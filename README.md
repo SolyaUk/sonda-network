@@ -24,7 +24,7 @@ Built by [Solya validator](https://solya.studio).
 
 ## Pages
 
-- `/` overview: chain vitals, live infrastructure, insights, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. On the community cluster also the share and size of post-quantum transactions
+- `/` overview: chain vitals, what stands out now, live infrastructure, insights, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. On the community cluster also the share and size of post-quantum transactions
 - `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, a map to pick continents and cities, ranges of stake, shared risk, commissions, age and missed votes, sorting, live refresh; on mainnet also ranks in four performance pools (Jito, xSHIN, SOL Strategies, JPool) and who would lose a place at the next scoring of the Jito pool
 - `/validator?id=<vote account>` validator profile: what it does for the network, every place it has been (since 2021 on mainnet), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool
 - `/datacenters` network providers with locations, hosted validators, infrastructure, performance, places in the pools and the change of their share of stake in 30 days
@@ -86,6 +86,7 @@ src/
     sources.js          outside sources that have gone quiet, logos that do not load
     votes.js            missed votes, share in finality certificates, breaks in voting
     home-votes.js       homepage section on votes and finality
+    home-facts.js       the sentences under the vitals: what stands out now
     post-quantum.js     homepage card on post-quantum transactions (community cluster)
     clusters.js         cluster keys and the names people see
     status.js           LIVE, DELAYED, DEGRADED or HALTED, and why

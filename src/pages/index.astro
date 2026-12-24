@@ -9,6 +9,7 @@ import '../styles/home-votes.css';
 import '../styles/chart.css';
 import '../styles/world-map.css';
 import '../styles/share.css';
+import '../styles/facts.css';
 ---
 
 <BaseLayout>
@@ -38,6 +39,9 @@ import '../styles/share.css';
           <div class="vital sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
         </div>
       </section>
+
+      <!-- what stands out now, counted from the same data; every sentence leads to its section -->
+      <section class="facts" id="facts" aria-label="What stands out"></section>
 
       <!-- LIVE INFRASTRUCTURE -->
       <section class="section" data-collapsible="live-infra">
@@ -86,7 +90,7 @@ import '../styles/share.css';
       </section>
 
       <!-- INSIGHTS -->
-      <section class="section" data-collapsible="insights">
+      <section class="section" id="insights" data-collapsible="insights">
         <div class="section-header">
           <div>
             <h2 class="section-title">Insights</h2>
@@ -801,8 +805,8 @@ import '../styles/share.css';
 /* bar-row card-kit CSS moved to src/styles/cards.css (2026-09-10) */
 
 /* Matrix */
-.matrix-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 0.5rem 0; }
-.matrix-cell { padding: 0.85rem 0.7rem; background: var(--bg-secondary); border: 1px solid var(--border); margin: -1px 0 0 -1px; display: flex; flex-direction: column; gap: 0.15rem; }
+.matrix-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0; flex: 1; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 0.5rem 0; }
+.matrix-cell { padding: 0.85rem 0.7rem; background: var(--bg-secondary); border: 1px solid var(--border); margin: -1px 0 0 -1px; display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; }
 .matrix-cell[data-cell="both"] { background: linear-gradient(135deg, rgba(167,139,250,0.1), rgba(34,211,238,0.1)); }
 .matrix-cell[data-cell="bam"] { background: rgba(34,211,238,0.06); }
 .matrix-cell[data-cell="dz"] { background: rgba(167,139,250,0.06); }
@@ -1030,6 +1034,12 @@ import '../styles/share.css';
   overflow: hidden; text-overflow: ellipsis;
   min-width: 0;
 }
+.donut-legend .donut-legend-label.has-mark { display: flex; align-items: center; gap: 0.35rem; }
+.donut-legend .legend-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.infra-summary-grid .donut-mini { width: 74px; height: 74px; }
+.infra-summary-grid .donut-block-body { gap: 0.55rem; }
+.infra-summary-grid .donut-legend { column-gap: 0.38rem; }
+.donut-legend .donut-legend-label > svg, .donut-legend .donut-legend-label > .dc-logo { width: 15px; height: 15px; flex-shrink: 0; }
 .donut-legend .donut-legend-num {
   font-family: var(--font-mono);
   font-size: 0.7rem;
@@ -1374,6 +1384,8 @@ import { drawSharedRisk } from '../lib/shared-risk.js';
 import { revealByVersion } from '../lib/since.js';
 import { citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
+import { drawFacts, factsOf, initFacts } from '../lib/home-facts.js';
+import { cityParts, flagMark, providerMark } from '../lib/places.js';
 import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 
 // ───────── Constants ─────────
@@ -2733,7 +2745,7 @@ function renderInfra(d: any) {
     const asn = dz.device_geo?.asn_distribution || {};
     let donutHtml = '';
     if (Object.keys(asn).length > 0) {
-      const items = makeDonutItems(asn, 5, pickPalette('dz'));
+      const items = makeDonutItems(asn, 5, pickPalette('dz'), 'provider');
       const donut = renderDonut(items, { size: 84, ringR: 36, innerR: 22 });
       donutHtml = `
         <div class="donut-block">
@@ -2785,7 +2797,7 @@ function renderInfra(d: any) {
 
     const blocks: string[] = [];
     if (Object.keys(vCountry).length > 0) {
-      const items1 = makeDonutItems(vCountry, 5, pickPalette('rpc'));
+      const items1 = makeDonutItems(vCountry, 5, pickPalette('rpc'), 'country');
       const d1 = renderDonut(items1, { size: 80, ringR: 34, innerR: 22 });
       blocks.push(`
         <div class="donut-block">
@@ -2797,7 +2809,7 @@ function renderInfra(d: any) {
         </div>`);
     }
     if (Object.keys(vProvider).length > 0) {
-      const items2 = makeDonutItems(vProvider, 5, pickPalette('rpc-secondary'));
+      const items2 = makeDonutItems(vProvider, 5, pickPalette('rpc-secondary'), 'provider');
       const d2 = renderDonut(items2, { size: 80, ringR: 34, innerR: 22 });
       blocks.push(`
         <div class="donut-block">
@@ -2857,7 +2869,7 @@ function renderInfra(d: any) {
     // devnet: keep both Solana country and Solana ASN (no Jito on devnet).
     if (cluster === 'devnet') {
       if (Object.keys(solCountry).length > 0) {
-        const items1 = makeDonutItems(solCountry, 4, pickPalette('rpc'));
+        const items1 = makeDonutItems(solCountry, 4, pickPalette('rpc'), 'country');
         const d1 = renderDonut(items1, { size: 80, ringR: 34, innerR: 22 });
         blocks.push(`
           <div class="donut-block">
@@ -2869,7 +2881,7 @@ function renderInfra(d: any) {
           </div>`);
       }
       if (Object.keys(solAsn).length > 0) {
-        const items2 = makeDonutItems(solAsn, 4, pickPalette('rpc-secondary'));
+        const items2 = makeDonutItems(solAsn, 4, pickPalette('rpc-secondary'), 'provider');
         const d2 = renderDonut(items2, { size: 80, ringR: 34, innerR: 22 });
         blocks.push(`
           <div class="donut-block">
@@ -2883,7 +2895,7 @@ function renderInfra(d: any) {
     } else {
       // testnet
       if (Object.keys(solAsn).length > 0) {
-        const items2 = makeDonutItems(solAsn, 4, pickPalette('rpc-secondary'));
+        const items2 = makeDonutItems(solAsn, 4, pickPalette('rpc-secondary'), 'provider');
         const d2 = renderDonut(items2, { size: 80, ringR: 34, innerR: 22 });
         blocks.push(`
           <div class="donut-block">
@@ -2895,7 +2907,7 @@ function renderInfra(d: any) {
           </div>`);
       }
       if (hasJitoCity) {
-        const items3 = makeDonutItems(jitoCity, 4, pickPalette('jito'));
+        const items3 = makeDonutItems(jitoCity, 4, pickPalette('jito'), 'city');
         const d3 = renderDonut(items3, { size: 80, ringR: 34, innerR: 22 });
         blocks.push(`
           <div class="donut-block">
@@ -2997,23 +3009,26 @@ function getRegion(cc: string): string {
   return REGION_MAP[cc] || 'Other';
 }
 
+// kind says what the keys are, so that the legend can show a flag or a logo and the full name.
+type DonutKind = 'provider' | 'country' | 'city';
+const SHORT_COUNTRY: Record<string, string> = { US: 'USA', GB: 'UK', AE: 'UAE' };   // the legend is narrow
+let donutSummary: any = null;   // knows the logos of providers
+function donutLabel(kind: DonutKind, key: string): { label: string; mark: string } {
+  if (kind === 'country') return { label: escapeHtml(SHORT_COUNTRY[key] || countryName(key)), mark: flagMark(key) };
+  if (kind === 'city') { const [city, cc] = cityParts(key); return { label: escapeHtml(city), mark: flagMark(cc) }; }
+  return { label: escapeHtml(asnLabel(key)), mark: providerMark(asnLabel(key), donutSummary) };
+}
 function makeDonutItems(
   dist: Record<string, number>,
   topN: number,
   palette: string[],
-): { label: string; value: number; color?: string }[] {
+  kind: DonutKind,
+): { label: string; mark?: string; value: number; color?: string }[] {
   const entries = Object.entries(dist).sort((a, b) => (b[1] as number) - (a[1] as number));
-  const top = entries.slice(0, topN);
+  const items: { label: string; mark?: string; value: number; color?: string }[] = entries.slice(0, topN)
+    .map(([k, v], i) => ({ ...donutLabel(kind, k), value: v as number, color: palette[i % palette.length] }));
   const rest = entries.slice(topN);
-  const items = top.map(([k, v], i) => ({
-    label: asnLabel(k),
-    value: v as number,
-    color: palette[i % palette.length],
-  }));
-  if (rest.length > 0) {
-    const otherTotal = rest.reduce((s, [, c]) => s + (c as number), 0);
-    items.push({ label: `Other (${rest.length})`, value: otherTotal, color: 'var(--text-muted)' });
-  }
+  if (rest.length > 0) items.push({ label: `Other (${rest.length})`, value: rest.reduce((sum, [, c]) => sum + (c as number), 0), color: 'var(--text-muted)' });
   return items;
 }
 
@@ -3075,8 +3090,8 @@ function renderRpcSummary(d: any) {
 
   // Two donuts side-by-side: ASN distribution (left) + Country distribution (right)
   // Different palette ordering on the two donuts so they read as visually distinct.
-  const asnItems = makeDonutItems(byProvider(rpc), 5, pickPalette('rpc'));
-  const cyItems  = makeDonutItems(rpc.country_distribution || {}, 5, pickPalette('rpc-secondary'));
+  const asnItems = makeDonutItems(byProvider(rpc), 5, pickPalette('rpc'), 'provider');
+  const cyItems  = makeDonutItems(rpc.country_distribution || {}, 5, pickPalette('rpc-secondary'), 'country');
 
   const dAsn = renderDonut(asnItems, { size: 88, ringR: 38, innerR: 24 });
   const dCy  = renderDonut(cyItems,  { size: 88, ringR: 38, innerR: 24 });
@@ -3127,11 +3142,12 @@ function renderPath(d: any) {
 
   const topCountries = Object.entries(stakeByCountry).filter(([k]) => k !== 'OFFLINE').sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 3);
   const top3CountryPct = topCountries.reduce((acc, [, val]) => acc + Number(val), 0);
-  const top3CountryNames = topCountries.map(([cc]) => cc).join(' + ');
+  const inWords = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] || '');
+  const top3CountryNames = inWords(topCountries.map(([cc]) => countryName(cc)));
 
   const topCities = Object.entries(stakeByCity).filter(([k]) => k !== 'OFFLINE').sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 2);
   const top2CityPct = topCities.reduce((acc, [, val]) => acc + Number(val), 0);
-  const top2CityNames = topCities.map(([c]) => c.split(',')[0]).join(' + ');
+  const top2CityNames = inWords(topCities.map(([c]) => cityParts(c)[0]));
 
   const items = [
     {
@@ -3139,7 +3155,7 @@ function renderPath(d: any) {
       severity: topAsnPct > 25 ? 'crit' : topAsnPct > 15 ? 'warn' : 'good',
       explainer: topAsnPct > 25
         ? `${(topAsnPct - 25).toFixed(1)}% of network stake would need to migrate from ${topAsnName} to other providers.`
-        : `Within healthy threshold. To stay safe as the network grows, keep ASN concentration below 25%.`,
+        : `Within healthy threshold. To stay safe as the network grows, keep every provider below 25%.`,
       target_label: 'SFDP requirement: under 25%',
     },
     {
@@ -3385,6 +3401,14 @@ async function renderGeoChange(cluster: string) {
 const placesIn = (dist: any) => Object.keys(dist || {}).filter(k => k && k !== '??' && k !== 'Unknown').length;
 /** Nodes per provider, the company behind one or more networks; per network on old snapshots. */
 const byProvider = (x: any) => x?.provider_distribution || x?.asn_distribution || {};
+
+// ───────── What stands out ─────────
+async function renderFacts(summary: any, records: any[], cluster: string) {
+  const el = document.getElementById('facts');
+  if (!el || !summary) return;
+  const trends = await fetchTrends(cluster).catch(() => null);
+  if (cluster === getCluster()) drawFacts(el, factsOf(summary, records.filter(isValidatorRecord), trends, cluster));
+}
 
 // ───────── Shared risk of the network ─────────
 // The card knows its height only with the history (trends.json), so it appears drawn.
@@ -3690,6 +3714,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
   try {
     summary = await fetchSummary(cluster);
     setAsnNames(summary);
+    donutSummary = summary;
     renderHeroAndStrip(summary);
     try { renderInfra(summary); } catch (e) { console.warn('renderInfra:', e); }
     try { renderRpcSummary(summary); } catch (e) { console.warn('renderRpcSummary:', e); }
@@ -3713,6 +3738,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
     try { renderGeoAsnFromRecords(summary, records); } catch (e) { console.warn('renderGeoAsnFromRecords:', e); }
     renderGeoChange(cluster);
     try { renderGeoMap(records, cluster); } catch (e) { console.warn('renderGeoMap:', e); }
+    renderFacts(summary, records, cluster).catch((e) => console.warn('renderFacts:', e));
     try { renderVotes(summary, records, cluster); } catch (e) { console.warn('renderVotes:', e); }
     try { await renderStories(summary, records, cluster); } catch (e) { console.warn('renderStories:', e); }
   } catch (e) {
@@ -3744,6 +3770,7 @@ window.addEventListener('sonda:cluster-change', (e: Event) => {
 
 document.addEventListener('DOMContentLoaded', () => {
   initVotes();
+  initFacts(document.getElementById('facts')!);
   startLoop();
   // Production overlay disabled (v2.4): the BETA dev-banner at the top of the page
   // is sufficient signaling that we're still in active development. The full-screen
