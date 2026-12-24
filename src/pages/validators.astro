@@ -5,6 +5,8 @@ import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import BetaBanner from '../components/BetaBanner.astro';
 import Footer from '../components/Footer.astro';
+import '../styles/world-map.css';
+import '../styles/ranges.css';
 ---
 
 <BaseLayout title="Validators · SONDA">
@@ -45,6 +47,21 @@ import Footer from '../components/Footer.astro';
         <div class="vagg-block" data-group="decentralization">
           <button class="vagg-block-title" type="button" aria-expanded="true"><svg class="vagg-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>Validator decentralization</button>
           <div class="vagg-grid vagg-grid-3" id="vagg-group-decentralization"></div>
+        </div>
+        <div class="vagg-block" data-group="regions" data-start="closed">
+          <button class="vagg-block-title" type="button" aria-expanded="false"><svg class="vagg-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>Regions and ranges<span class="vagg-block-hint">a map, stake, shared risk, commission, age</span></button>
+          <div class="vagg-grid vr-grid" id="vagg-group-regions">
+            <div class="story vagg-card vr-map-card">
+              <div class="story-header"><span class="story-tag cluster-tag">Continents</span><span class="vagg-meta" id="vr-map-meta"></span></div>
+              <div class="story-title">Validators by continent and city</div>
+              <div class="vr-map"><div id="vr-map"></div><div class="vagg-rows vr-lands" id="vr-lands"></div></div>
+            </div>
+            <div class="story vagg-card">
+              <div class="story-header"><span class="story-tag cluster-tag">Ranges</span></div>
+              <div class="story-title">Narrow by a number</div>
+              <div class="vr-ranges" id="vr-ranges"></div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -262,6 +279,8 @@ import { scoringText } from '../lib/jito-outlook.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
 import { initSortMenu, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, signatureMap, changedIdentities, preserveScroll } from '../lib/refresh.js';
+import { citiesOf, continentsOf, CONTINENTS, worldMap } from '../lib/world-map.js';
+import { isRange, parseRange, RANGES, rangeCard, rangeHasData, rangeText } from '../lib/ranges.js';
 import { POOLS, poolById, poolLogoHtml, inPool, poolMeta, poolStaleReason } from '../lib/pools.js';
 import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
 
@@ -284,12 +303,13 @@ function setUrlParam(key, value) {
 }
 
 const FILTER_LABELS = {
-  country: 'Country', city: 'City', provider: 'Provider', asn: 'ASN', client: 'Client', version: 'Version',
+  continent: 'Continent', country: 'Country', city: 'City', provider: 'Provider', asn: 'ASN', client: 'Client', version: 'Version',
   dz: 'DZ', bam: 'BAM', rakurai: 'Rakurai',
   sfdp: 'SFDP', delinquent: 'Delinquent', superminority: 'Superminority', gossip: 'Gossip',
   pool: 'Pool', checks: 'Checks', risk: 'Shared risk', fees: 'Fees', outages: 'Outages', raised: 'Commission', jito: 'Jito',
+  ...Object.fromEntries(RANGES.map(x => [x.key, x.label])),
 };
-const LIST_FILTERS = ['country', 'city', 'provider', 'asn', 'client', 'version', 'sfdp', 'pool'];
+const LIST_FILTERS = ['continent', 'country', 'city', 'provider', 'asn', 'client', 'version', 'sfdp', 'pool'];
 
 function listParam(key) {
   return (params.get(key) || '').split(',').map(v => v.trim()).filter(Boolean);
@@ -347,6 +367,8 @@ function chipText(key, value) {
   if (key === 'delinquent') return value === 'true' ? 'Delinquent' : 'Not delinquent';
   if (key === 'superminority') return 'Superminority';
   if (key === 'jito') return 'Would lose its Jito place';
+  if (key === 'continent') return CONTINENTS[value] || value;
+  if (isRange(key)) return `${FILTER_LABELS[key]}: ${rangeText(key, value) || value}`;
   const pick = NET_PICKS.find(k => k.key === key && k.val === value);
   if (pick) return pick.name;
   if (key === 'sfdp') return `SFDP ${value.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}`;
@@ -383,11 +405,12 @@ function setNote(text) {
 // switch: a shared link to a version that nobody runs any more should say so. Delinquent,
 // superminority and gossip always stay, for them "nobody" is an answer.
 const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp', 'checks', 'risk', 'fees', 'outages', 'raised', 'jito'];
-const VALUE_FILTERS = ['country', 'city', 'provider', 'asn', 'client', 'version'];
+const VALUE_FILTERS = ['continent', 'country', 'city', 'provider', 'asn', 'client', 'version'];
 function dropMissingFilters(switched) {
   // places in pools come with the summary, which may still be on its way here
   const has = (key, value) => (key === 'pool' ? !!tableAvail.pools : NET_PICKS.some(k => k.key === key) ? !!tableAvail[NET_PICKS.find(k => k.key === key).needs] : filterValidators(allRecords, new URLSearchParams({ [key]: value })).length > 0);
-  const gone = dropMissing(params, switched ? [...DATA_FILTERS, ...VALUE_FILTERS] : DATA_FILTERS, k => LIST_FILTERS.includes(k), has);
+  const ranges = RANGES.map(x => x.key), hasAny = (key, value) => (isRange(key) ? !!parseRange(value) && rangeHasData(key, allRecords) : has(key, value));
+  const gone = dropMissing(params, [...DATA_FILTERS, ...ranges, ...(switched ? VALUE_FILTERS : [])], k => LIST_FILTERS.includes(k), hasAny);
   gone.forEach(g => setUrlParam(g.key, params.get(g.key)));
   setNote(droppedText(gone, getCluster(), chipText));
 }
@@ -457,6 +480,7 @@ function applyAndRender(opts = {}) {
   renderFilterChips();
   renderNetStrip();
   renderAggCards(allRecords, filtered, getCluster(), latestSummary);
+  renderRegions();
 }
 
 // An empty result says so in words instead of a table head with nothing under it
@@ -1072,6 +1096,41 @@ function renderAggCards(records, filteredRecords, cluster, summary) {
   section.hidden = false;
 }
 
+// ----- Regions and ranges -----
+// A map of the validators in view and sliders for the numbers. Drawn only while the block is
+// open. A click on land or on a row picks a continent, a click on a circle a city; like in the
+// cards, the numbers of a choice are counted among the validators that pass all other filters.
+let regionMap = null, rangeSliders = null;
+const facetOf = (...keys) => { const p = new URLSearchParams(params.toString()); keys.forEach(k => p.delete(k)); return filterValidators(allRecords, p); };
+function setRange(key, text) {
+  setNote('');
+  if (text) params.set(key, text); else params.delete(key);
+  setUrlParam(key, text);
+  applyAndRender();
+}
+function renderRegions() {
+  const block = document.querySelector('.vagg-block[data-group="regions"]');
+  if (!block || block.classList.contains('is-collapsed') || !allRecords.length) return;
+  const total = allRecords.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0);
+  // the map: cities without the choice of a city, continents without the choice of a continent
+  const cities = citiesOf(facetOf('city'), total), lands = new Map(continentsOf(citiesOf(facetOf('continent'), total)).map(x => [x.code, x])), known = continentsOf(citiesOf(allRecords, total));
+  const picked = listParam('continent').filter(v => !v.startsWith('!')), stateOf = (key, v) => ({ include: 'in', exclude: 'out' })[filterState(key, v)] || '';
+  const options = {
+    cities, names: 6,
+    attrs: (c) => `data-fkey="city" data-fval="${escapeAttr(c.city)}" class="${stateOf('city', c.city) ? `is-${stateOf('city', c.city)}` : ''}"`,
+    land: (code) => { const k = known.find(x => x.code === code), n = lands.get(code); return k ? { tip: `${k.name}: ${plural(n?.count || 0, 'validator')}, ${(n?.pct || 0).toFixed(1)}% of stake`, state: stateOf('continent', code), attrs: `data-fkey="continent" data-fval="${code}"` } : null; },
+  };
+  const view = picked.length === 1 ? picked[0] : 'world';
+  if (!regionMap) regionMap = worldMap(document.getElementById('vr-map'), { ...options, view }); else regionMap.update({ ...options, view });
+  document.getElementById('vr-map-meta').textContent = plural(cities.length, 'city', 'cities');
+  document.getElementById('vr-lands').innerHTML = known.map(k => {
+    const n = lands.get(k.code), st = filterState('continent', k.code);
+    return `<div class="vagg-row ${st === 'include' ? 'is-selected' : st === 'exclude' ? 'is-excluded' : n?.count ? '' : 'is-dim'}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="continent" data-fval="${k.code}"><span class="vagg-name"><span>${k.name}</span><span class="legend-leader"></span></span><span class="vagg-count">${NOT_BUTTON}${fmt(n?.count || 0)}</span><span class="vagg-stake">${(n?.pct || 0).toFixed(1)}%</span></div>`;
+  }).join('');
+  rangeSliders ??= rangeCard(document.getElementById('vr-ranges'), { get: key => params.get(key), set: setRange, facet: key => facetOf(key), all: () => allRecords });
+  rangeSliders.update();
+}
+
 // One delegated click handler for every filterable entry in the cards.
 function initAggFilterClicks() {
   const section = document.getElementById('vagg');
@@ -1100,11 +1159,14 @@ function initAggBlockToggles() {
     if (!btn) return;
     const key = `sonda-vcards-block-${block.dataset.group}`;
     const apply = (open) => { block.classList.toggle('is-collapsed', !open); btn.setAttribute('aria-expanded', String(open)); };
-    apply(localStorage.getItem(key) !== '0');
+    // regions and ranges start closed, unless the address already has one of their filters
+    const stored = localStorage.getItem(key), closed = block.dataset.start === 'closed';
+    apply(closed ? stored === '1' || !!params.get('continent') || RANGES.some(x => params.get(x.key)) : stored !== '0');
     btn.addEventListener('click', () => {
       const nowOpen = block.classList.contains('is-collapsed');
       apply(nowOpen);
       localStorage.setItem(key, nowOpen ? '1' : '0');
+      if (closed) renderRegions();
     });
   });
 }
@@ -1142,7 +1204,7 @@ async function loadAndRender(switched = false) {
   // Clear cluster-specific summary and cards right away: stale cards recoloured in the new
   // accent and then vanishing was disorienting when switching clusters.
   const aggSection = document.getElementById('vagg');
-  if (aggSection) { aggSection.hidden = true; aggSection.querySelectorAll('.vagg-grid').forEach(g => { g.innerHTML = ''; }); }
+  if (aggSection) { aggSection.hidden = true; aggSection.querySelectorAll('.vagg-grid:not(.vr-grid)').forEach(g => { g.innerHTML = ''; }); }
   latestSummary = null;
   const strip = document.getElementById('net-strip');
   if (strip) { strip.hidden = true; strip.innerHTML = ''; }

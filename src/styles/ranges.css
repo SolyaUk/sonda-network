@@ -1,0 +1,39 @@
+/* Breakdown, block "Regions and ranges": the map with its continents, sliders with bar charts */
+.vagg-block-hint { margin-left: 0.7rem; font-family: var(--font-body); font-size: 0.74rem; letter-spacing: 0; text-transform: none; color: var(--text-muted); opacity: 0.85; }
+.vagg-block:not(.is-collapsed) .vagg-block-hint { display: none; }
+.vr-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.vr-map { position: relative; }
+.vr-lands { position: absolute; left: 0; bottom: 0; width: 215px; }
+.vr-lands .vagg-row { grid-template-columns: minmax(0, 1fr) auto 3.1rem; background: color-mix(in srgb, var(--bg-card) 78%, transparent); }
+.vr-ranges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.6rem; align-content: space-between; flex: 1; }
+.vr-head { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; line-height: 1.3; min-height: 1.35rem; color: var(--text-primary); }
+.vr-head [data-tip] { cursor: help; }
+.vr-now { margin-left: auto; font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); text-align: right; }
+.vr-row.is-on .vr-now { color: var(--cluster-accent); }
+.vr-x { display: none; width: 18px; height: 18px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: none; color: var(--text-secondary); font-size: 0.8rem; line-height: 1; cursor: pointer; flex-shrink: 0; }
+.vr-row.is-on .vr-x { display: inline-flex; align-items: center; justify-content: center; }
+.vr-bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; align-items: end; height: 34px; margin-top: 0.35rem; }
+.vr-bars i { position: relative; display: block; height: 100%; }
+.vr-bars i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h, 0%); border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--text-muted) 45%, transparent); }
+.vr-bars i.is-in::after { background: var(--cluster-accent); }
+.vr-row:not(.is-on) .vr-bars i.is-in::after { background: color-mix(in srgb, var(--cluster-accent) 60%, var(--bg-card)); }
+.vr-slider { position: relative; height: 20px; }
+.vr-slider::before, .vr-slider::after { content: ""; position: absolute; top: 8px; height: 4px; border-radius: 2px; }
+.vr-slider::before { left: 0; right: 0; background: var(--bg-card-hover); }
+.vr-slider::after { left: var(--a, 0%); right: calc(100% - var(--b, 100%)); background: var(--cluster-accent); }
+/* two native sliders on one track: only the thumbs take the pointer; a thumb is 16px wide, so
+   the inputs reach 8px over both ends and its centre stands exactly on the edge of a bar */
+.vr-slider input { position: absolute; left: -8px; width: calc(100% + 16px); top: 0; height: 20px; margin: 0; background: none; appearance: none; -webkit-appearance: none; pointer-events: none; z-index: 2; }
+.vr-slider input::-webkit-slider-runnable-track { background: none; height: 20px; }
+.vr-slider input::-moz-range-track { background: none; height: 20px; }
+.vr-slider input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; pointer-events: auto; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--cluster-accent); background: var(--bg-card); cursor: grab; }
+.vr-slider input::-moz-range-thumb { pointer-events: auto; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--cluster-accent); background: var(--bg-card); cursor: grab; }
+.vr-slider input:active::-webkit-slider-thumb { cursor: grabbing; background: var(--cluster-accent); }
+.vr-slider input:focus-visible { outline: none; }
+.vr-slider input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cluster-accent) 40%, transparent); }
+.vr-slider input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cluster-accent) 40%, transparent); }
+.wm-cities circle.is-in { fill: color-mix(in srgb, var(--cluster-accent) 80%, transparent); stroke: var(--text-primary); }
+.wm-cities circle.is-out { fill: color-mix(in srgb, var(--status-critical) 35%, transparent); stroke: var(--status-critical); }
+@media (max-width: 1150px) { .vr-grid { grid-template-columns: minmax(0, 1fr); } .vr-ranges { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .vr-lands { position: static; width: 100%; margin-top: 0.4rem; } .vr-ranges { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vagg-block-hint { display: none; } }
+@media (max-width: 480px) { .vr-ranges { grid-template-columns: minmax(0, 1fr); } }

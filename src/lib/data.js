@@ -4,6 +4,7 @@ import { missedPct } from './votes.js';
 import { jitoVerdict } from './jito-outlook.js';
 import { CLUSTERS } from './clusters.js';
 import { dropOldIbrl } from './ibrl.js';
+import { filterRanges } from './ranges.js';
 import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverDown, neverRaised, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
 export const R2_BASE = 'https://data.sonda.network';
 export const DEFAULT_CLUSTER = 'mainnet-beta';
@@ -197,6 +198,8 @@ export function filterValidators(records, params) {
   // A value with a "!" prefix excludes instead of including (client=Jito,!Agave).
   const list = (key) => (params.get(key) || '').split(',').map(v => v.trim()).filter(Boolean);
   const apply = (key, accessor, opts) => { const vals = list(key); if (vals.length) out = applyListFilter(out, vals, accessor, opts); };
+  apply('continent', r => r.geolocation?.continent_code);
+
   apply('country', r => r.geolocation?.country_code);
 
   apply('asn', r => r.geolocation?.asn);
@@ -245,6 +248,8 @@ export function filterValidators(records, params) {
   // A validator can be in several pools at once, so several included pools narrow the list
   // to those with a place in every one of them (the other list keys hold one value per record).
   apply('pool', r => poolIdsOf(r), { all: true });
+  // stake, commission, age and other numbers: key=from..to
+  out = filterRanges(out, params);
 
   const q = (params.get('q') || '').trim().toLowerCase();
   if (q) {
