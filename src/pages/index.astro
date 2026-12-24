@@ -901,7 +901,7 @@ a.sfdp-item:focus-visible, a.sfdp-overlap-row:focus-visible { outline: 2px solid
 .infra-card.degraded { border-color: rgba(249,115,22,0.4); }
 .infra-card.down { border-color: rgba(239,68,68,0.4); }
 .infra-card.absent { opacity: 0.55; }
-.infra-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.2rem; }
+.infra-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin-bottom: 0.2rem; }
 .infra-card-name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
 .infra-card-status-dot { width: 8px; height: 8px; border-radius: 50%; }
 .infra-card-status-dot.ok { background: var(--status-good); box-shadow: 0 0 6px var(--status-good); }
@@ -2534,7 +2534,8 @@ function renderInfra(d: any) {
     // mainnet: the BAM API (nodes, connected validators, stake); other clusters: the relays
     // we can see and port-check ourselves (v3.12, port 50055), counted from record_counts
     if (bam && bam.node_count != null) {
-      return { name: 'Jito BAM', main: `${fmt(bam.node_count)} nodes`, sub: `${fmt(bam.total_connected_validators ?? 0)} validators · ${pct(bam.stake_percentage, 1)} stake`, status: 'ok', cls: 'healthy' };
+      const down = ep.jito?.by_service?.bam?.unreachable || 0;
+      return { name: 'Jito BAM', main: `${fmt(bam.node_count)} nodes`, sub: `${down ? `${fmt(down)} down · ` : ''}${fmt(bam.total_connected_validators ?? 0)} validators · ${pct(bam.stake_percentage, 1)} stake`, status: down ? 'warn' : 'ok', cls: down ? 'degraded' : 'healthy' };
     }
     // v3.13: per-service reachability of the relays we port-check ourselves
     const bs = ep.jito?.by_service?.bam;
@@ -2546,15 +2547,24 @@ function renderInfra(d: any) {
     if (n > 0) return { name: 'Jito BAM', main: `${fmt(n)} nodes`, sub: 'relays found and port-checked', status: 'ok', cls: 'healthy' };
     return null;
   };
+  // Shred receivers speak UDP and give no answer to check: they are named, not counted as up or down
+  const answering = (name: string, e: any, services: any, tip: string) => {
+    const down = e.unreachable ?? 0, udp = services?.['shred-receiver']?.unverifiable ?? 0;
+    return { name, main: `${fmt(e.reachable)} / ${fmt(e.total - (e.unverifiable ?? 0))}`, sub: `${fmt(down)} down${udp ? ` · ${plural(udp, 'shred receiver')} on UDP` : ''}`, status: down >= 3 ? 'bad' : down ? 'warn' : 'ok', cls: down >= 3 ? 'down' : down ? 'degraded' : 'healthy', tip: `${tip}${udp ? '. Shred receivers speak UDP and give no answer that could be checked' : ''}` };
+  };
   const cardJito = () => {
     if (!(ep.jito && ep.jito.total != null)) return null;
     const e = ep.jito;
+    // BAM has a card of its own, and the NTP names lead to a handful of time servers of Google
+    const engines = e.by_service?.['block-engine'];
+    if (engines?.total) return answering('Jito block engines', engines, e.by_service, 'One in every region of Jito');
     const status = e.unreachable > 0 ? (e.unreachable >= 3 ? 'bad' : 'warn') : 'ok';
     return { name: 'Jito Endpoints', main: `${fmt(e.reachable)} / ${fmt(e.total)}`, sub: `${fmt(e.unreachable ?? 0)} down · ${fmt(e.unverifiable ?? 0)} unverified`, status, cls: e.unreachable > 0 ? (e.unreachable >= 3 ? 'down' : 'degraded') : 'healthy' };
   };
   const cardHarmonic = () => {
     if (!(ep.harmonic && ep.harmonic.total != null)) return null;
     const e = ep.harmonic;
+    if (e.by_service) return answering('Harmonic', e, e.by_service, 'Auction, bundles and TPU relayer in every region of Harmonic');
     return { name: 'Harmonic', main: `${fmt(e.reachable)} / ${fmt(e.total)}`, sub: `${fmt(e.unverifiable ?? 0)} unverified`, status: e.unreachable > 0 ? 'warn' : 'ok', cls: 'healthy' };
   };
 

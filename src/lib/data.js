@@ -148,8 +148,14 @@ export async function fetchRpc(cluster = getCluster()) {
   return useMetro(await loadJson(`/current/${cluster}/rpc.json`));
 }
 
+/** Every NTP name of Jito leads to the same few time servers: each of them counts once. */
+function onceEach(data) {
+  const seen = new Set();
+  if (Array.isArray(data?.records)) data.records = data.records.filter(r => r.role !== 'jito-ntp' || (!seen.has(r.ip_address) && seen.add(r.ip_address)));
+  return data;
+}
 export async function fetchInfrastructure(cluster = getCluster()) {
-  return useMetro(await loadJson(`/current/${cluster}/infrastructure.json`));
+  return onceEach(useMetro(await loadJson(`/current/${cluster}/infrastructure.json`)));
 }
 
 export async function fetchValidatorHistory(identity, cluster = getCluster()) {

@@ -69,8 +69,9 @@ export function netFieldOfRole(role) {
  * { byProvider: Map(name -> net), byProviderCity: Map(name -> Map("City|CC" -> net)) }.
  * asnToProvider fills in records whose provider is missing.
  */
-/** Display name of an infrastructure node: endpoint label, record name, or its address. */
+/** Display name of an infrastructure node: endpoint label, record name, or its address (time servers). */
 export function infraNodeName(r) {
+  if (r?.role === 'jito-ntp') return r.ip_address || '';
   return r?.endpoint?.label || r?.name || r?.dz_device_name || r?.hostname || r?.ip_address || r?.identity_pubkey || '';
 }
 function bumpNames(e, field, r) {
