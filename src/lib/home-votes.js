@@ -13,6 +13,8 @@ import { esc } from './ui.js';
 import { providerLogoUrl } from './data.js';
 import { circleFlagSvg, slugOf } from './validator-table.js';
 import { votesOf, votesScope } from './votes.js';
+import { stakeOwner } from './clusters.js';
+import { flagImage, loadImage, openShare, SHARE_ICON } from './share.js';
 
 const pct1 = (v) => (!v ? '0%' : v >= 99.95 ? '100%' : v < 0.05 ? '<0.1%' : `${Number(v).toFixed(1)}%`);
 
@@ -71,8 +73,9 @@ function placeOf(dim, key) {
   return { marker: '', label: key, href: null, hint: '' };
 }
 
+const finalityList = (f) => Object.entries(f[state.dim] || {}).map(([key, x]) => ({ key, ...x })).filter(x => x.stake_pct > 0 || x.signed_pct > 0);
 function finalityRows(f) {
-  const all = Object.entries(f[state.dim] || {}).map(([key, x]) => ({ key, ...x })).filter(x => x.stake_pct > 0 || x.signed_pct > 0);
+  const all = finalityList(f);
   const list = state.all ? all : all.slice(0, ROWS);
   const max = Math.max(1, ...all.map(x => Math.max(x.stake_pct, x.signed_pct)));
   const width = (v) => (v > 0 ? Math.max(0.4, 100 * v / max).toFixed(2) : 0);
@@ -95,6 +98,7 @@ function drawFinality() {
   el('fin-title').textContent = TITLES[state.cluster] || 'Who finalizes this cluster';
   const got = finalityOf(state.summary);
   el('fin-card').classList.toggle('is-waiting', !got);
+  if (el('fin-share')) el('fin-share').hidden = !got;
   if (!got) {
     const n = state.summary.metrics.votes.now?.samples ?? 0;
     el('fin-headline').textContent = 'Collecting signatures';
@@ -117,6 +121,32 @@ function drawFinality() {
   more.textContent = state.all ? `Show the first ${ROWS}` : `Show all ${rows.total}`;
   document.querySelectorAll('#fin-tabs [data-dim]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.dim === state.dim)); b.hidden = !f[b.dataset.dim] || !Object.keys(f[b.dataset.dim]).length; });
   el('fin-scope').textContent = `${votesScope(state.summary, which)}, ${plural(state.summary.metrics.votes[which].samples, 'sample')}`;
+}
+
+/** The rows of the open tab as a picture for openShare(). */
+function finalityPicture() {
+  const { which, f } = finalityOf(state.summary), all = finalityList(f), shown = all.slice(0, 6), top = [...all].sort((a, b) => b.signed_pct - a.signed_pct)[0], name = (x) => placeOf(state.dim, x.key).label;
+  // the place whose stake is seen least in the certificates: the other half of the story
+  const far = all.filter(x => x !== top && x.stake_pct >= 5).sort((a, b) => a.signed_pct / a.stake_pct - b.signed_pct / b.stake_pct)[0], whose = stakeOwner(state.cluster);
+  return {
+    title: `${name(top)} holds ${pct1(top.stake_pct)} of stake and makes ${pct1(top.signed_pct)} of the signatures`,
+    subtitle: `${TITLES[state.cluster] || 'Who finalizes this cluster'}: stake against signatures in finality certificates`,
+    footer: `${votesScope(state.summary, which).replace(/^./, c => c.toUpperCase())}, ${plural(state.summary.metrics.votes[which].samples, 'sample')}${all.length > shown.length ? `. The first ${shown.length} of ${fmt(all.length)}` : ''}`, file: 'sonda-finality',
+    text: `${name(top)} holds ${pct1(top.stake_pct)} of ${whose} stake and makes ${pct1(top.signed_pct)} of the signatures that make blocks final.${far && far.signed_pct < far.stake_pct ? ` ${name(far)}: ${pct1(far.stake_pct)} of stake, ${pct1(far.signed_pct)} of signatures.` : ''}`,
+    async draw(p, { w, h, pad }) {
+      const cc = (x) => (state.dim === 'by_country' ? x.key : state.dim === 'by_city' ? x.key.slice(-2) : null), marks = state.dim !== 'by_continent';
+      const images = await Promise.all(shown.map(x => (state.dim === 'by_provider' ? loadImage(providerLogoUrl(state.summary, x.key, '')) : cc(x) ? flagImage(cc(x)) : null)));
+      const y0 = 268, step = Math.min(66, (h - 84 - y0) / shown.length), max = Math.max(...shown.map(x => Math.max(x.stake_pct, x.signed_pct))), x1 = pad + 320, x2 = w - pad - 250, head = { size: 16, weight: 500, face: 'mono', fill: 'text-muted', align: 'right' };
+      p.text('STAKE', w - pad - 130, y0 - 6, head); p.text('SIGNATURES', w - pad, y0 - 6, { ...head, fill: 'cluster-accent' });
+      shown.forEach((x, i) => {
+        const mid = y0 + step * (i + 0.5) + 4, bar = (v) => (v > 0 ? Math.max(3, ((x2 - x1) * v) / max) : 0);
+        if (marks) p.round(images[i], pad, mid - 16, 32, name(x)[0]);
+        p.text(name(x), pad + (marks ? 46 : 0), mid + 8, { size: 24, weight: 500, max: marks ? 260 : 300 });
+        p.box(x1, mid - 13, bar(x.stake_pct), 11, 3, 'text-muted', 0.55); p.box(x1, mid + 2, bar(x.signed_pct), 11, 3, 'cluster-accent');
+        p.text(pct1(x.stake_pct), w - pad - 130, mid + 8, { size: 22, face: 'mono', fill: 'text-secondary', align: 'right' }); p.text(pct1(x.signed_pct), w - pad, mid + 8, { size: 22, weight: 600, face: 'mono', align: 'right' });
+      });
+    },
+  };
 }
 
 /** Validators by the share of votes they lost, in the epoch votesOf() judges by. */
@@ -179,5 +209,7 @@ export function initVotes() {
     state.dim = b.dataset.dim; state.all = false;
     drawFinality();
   });
+  const share = document.getElementById('fin-share');
+  if (share) { share.innerHTML = `${SHARE_ICON}<span>Share</span>`; share.addEventListener('click', () => openShare({ ...finalityPicture(), url: `https://sonda.network/?cluster=${state.cluster}#votes-section` })); }
   document.getElementById('fin-more')?.addEventListener('click', () => { state.all = !state.all; drawFinality(); });
 }

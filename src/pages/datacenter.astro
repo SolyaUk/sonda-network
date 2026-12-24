@@ -8,6 +8,7 @@ import Footer from '../components/Footer.astro';
 import '../styles/page.css';
 import '../styles/history.css';
 import '../styles/provider-pools.css';
+import '../styles/share.css';
 ---
 
 <BaseLayout title="Datacenter · SONDA" description="Validators hosted by one provider: stake, locations, infrastructure participation and performance.">
@@ -288,7 +289,9 @@ import { initSortMenu } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { renderProviderHistory } from '../lib/provider-history.js';
-import { renderProviderOutages } from '../lib/outages.js';
+import { fetchOutages, renderProviderOutages } from '../lib/outages.js';
+import { providerPicture } from '../lib/places-table.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
 
 const params = new URLSearchParams(window.location.search);
 const providerParam = params.get('provider') || params.get('asn');
@@ -462,7 +465,7 @@ function renderHeader(e) {
   const lvl = e.level;
   document.getElementById('dc-head-side').innerHTML = (e.net_only
     ? `<div class="dc-level"><span class="dc-level-badge dc-level-ok" style="color:var(--text-secondary);border-color:var(--border);background:transparent">Network infrastructure only</span><span class="dc-level-sub">no validators rent here</span></div>`
-    : `<div class="dc-level"><span class="dc-level-badge dc-level-${lvl}">${lvl === 'critical' ? 'Critical concentration' : lvl === 'warning' ? 'Elevated concentration' : 'Healthy concentration'}</span><span class="dc-level-sub">${pct(e.stake_pct, 2)} of cluster stake · SFDP threshold 25%</span></div>`) + `<div class="dc-presence" id="dc-presence"></div>`;
+    : `<div class="dc-level"><span class="dc-level-badge dc-level-${lvl}">${lvl === 'critical' ? 'Critical concentration' : lvl === 'warning' ? 'Elevated concentration' : 'Healthy concentration'}</span><span class="dc-level-sub">${pct(e.stake_pct, 2)} of cluster stake · SFDP threshold 25%</span></div>`) + `<div class="dc-presence" id="dc-presence"></div><button type="button" class="share-btn" id="dc-share" hidden>${SHARE_ICON}<span>Share</span></button>`;
   renderPresence(e, getCluster());
 }
 
@@ -660,6 +663,14 @@ function initDcTableHead() {
   document.getElementById('dc-clear').addEventListener('click', clearFilters);
 }
 
+// The provider as a picture: only where the file with the past of its places is made (mainnet).
+async function offerPicture(cluster, summary, records) {
+  const e = entry, data = e.net_only ? null : await fetchOutages(cluster).catch(() => null), button = document.getElementById('dc-share');
+  if (!button || !data || e !== entry) return;
+  button.hidden = false;
+  button.onclick = () => openShare(providerPicture({ entry: e, records, data, summary, cluster }));
+}
+
 async function loadAndRender() {
   const cluster = getCluster();
   document.getElementById('back-link').href = `/datacenters?cluster=${cluster}`;
@@ -729,6 +740,7 @@ async function loadAndRender() {
     document.querySelector('.dc-vals').style.display = entry.net_only ? 'none' : '';
     document.getElementById('dc-head-tag').textContent = entry.net_only ? 'Network infrastructure host' : 'Network provider';
     renderHeader(entry);
+    offerPicture(cluster, summary, records);
     initDcTableHead();
     renderAll();
     document.getElementById('dc-loading').style.display = 'none';

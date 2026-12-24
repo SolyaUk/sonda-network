@@ -26,12 +26,14 @@ Built by [Solya validator](https://solya.studio).
 
 - `/` overview: chain vitals, live infrastructure, insights, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. On the community cluster also the share and size of post-quantum transactions
 - `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, a map to pick continents and cities, ranges of stake, shared risk, commissions, age and missed votes, sorting, live refresh; on mainnet also ranks in four performance pools (Jito, xSHIN, SOL Strategies, JPool) and who would lose a place at the next scoring of the Jito pool
-- `/validator?id=<vote account>` validator profile: what it does for the network, every place it has been (since 2021 on mainnet), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool; two cards can be shared as pictures
+- `/validator?id=<vote account>` validator profile: what it does for the network, every place it has been (since 2021 on mainnet), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool
 - `/datacenters` network providers with locations, hosted validators, infrastructure, performance, places in the pools and the change of their share of stake in 30 days
 - `/datacenter?provider=<slug>` one provider: how it has changed, common outages, how the pools see it city by city, cities, networks, validators
 - `/where` places for a node, a provider in a city, compared: shared risk of a newcomer, time offline in 90 days, common outages, location scores of the pools
 - `/history` shares of stake since April 2026 by provider, country, city and client, the shared risk and what moved it, every move of a validator, common outages
 - `/methodology` how every figure is made, what it rests on and what it cannot tell
+
+Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, two cards of a validator.
 
 Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpenglow-community`. All four run the Alpenglow consensus; the community cluster tests protocol changes before testnet gets them, since December 2026 post-quantum transaction signatures.
 
@@ -80,6 +82,7 @@ src/
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
     share.js            draws a card as a picture and opens a post with it
+    places-table.js     what is known about every place, for /where and for the picture of a provider
     sources.js          outside sources that have gone quiet, logos that do not load
     votes.js            missed votes, share in finality certificates, breaks in voting
     home-votes.js       homepage section on votes and finality

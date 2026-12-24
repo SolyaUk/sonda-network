@@ -8,6 +8,7 @@ import '../styles/page.css';
 import '../styles/vtable.css';
 import '../styles/where.css';
 import '../styles/provider-pools.css';
+import '../styles/share.css';
 ---
 
 <BaseLayout title="Where to run a node · SONDA" description="Places where Solana validators run today: how much stake shares the risk of a newcomer, how long its validators were offline in 90 days, and which places went dark together.">
@@ -24,7 +25,7 @@ import '../styles/provider-pools.css';
       <input type="search" class="filter-search" id="wh-q" placeholder="City, country or provider" aria-label="Search a place" autocomplete="off" />
       <div class="wh-picks" id="wh-picks"></div>
     </div>
-    <p class="wh-count" id="wh-count" hidden></p>
+    <div class="wh-over"><p class="wh-count" id="wh-count" hidden></p><button type="button" class="share-btn" id="wh-share" hidden></button></div>
     <div class="wh-wrap" id="wh-wrap" hidden><table class="wh-table"><thead id="wh-head"></thead><tbody id="wh-body"></tbody></table></div>
     <div class="wh-empty" id="wh-empty" hidden></div>
     <p class="page-footnote" id="wh-note" hidden></p>
@@ -39,15 +40,15 @@ import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { countryName, flagMark, providerMark } from '../lib/places.js';
 import { riskText } from '../lib/network-value.js';
-import { missedPct, fmtMissed } from '../lib/votes.js';
+import { fmtMissed } from '../lib/votes.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
-import { placeInPools, xshinScoreHtml, penaltyHtml } from '../lib/provider-pools.js';
+import { xshinScoreHtml, penaltyHtml } from '../lib/provider-pools.js';
 import { dayText } from '../lib/history.js';
 import { duration, fetchOutages, forgetOutages, share } from '../lib/outages.js';
+import { drawPlaces, ENOUGH, joinPlaces, STEADY } from '../lib/places-table.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
 
 const $ = (id) => document.getElementById(id);
-const ENOUGH = 3;      // validators watched for a month, fewer say little about a place
-const STEADY = 10;     // minutes offline in 90 days
 const CONTINENTS = { EU: 'Europe', AS: 'Asia', NA: 'North America', SA: 'South America', OC: 'Oceania', AF: 'Africa' };
 const s = { data: null, rows: [], since: '', average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false };
 
@@ -71,38 +72,6 @@ const PICKS = [
 ];
 
 const below = (r) => r.shared_fate_pct != null && s.average != null && r.shared_fate_pct < s.average;
-const placeKey = (p, c, cc) => `${p}|${c}|${cc}`;
-const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
-
-/**
- * Places where validators run today, with what the file knows about them. The file is made
- * once an epoch from the state at its start: a place that everybody has left since then, or
- * that turned out to be another city, is not listed; one that is new has no past yet.
- */
-function join(data, records, summary) {
-  const here = new Map(), continent = {}, known = new Map(), risk = new Map();
-  const total = records.reduce((x, r) => x + (r.activated_stake_lamports || 0), 0) || 1;
-  for (const p of data.places) {
-    known.set(placeKey(p.provider, p.city, p.country_code), p);
-    risk.set(`${p.provider}|${p.country_code}`, p.shared_fate_pct);   // the same for all cities of a country
-  }
-  for (const r of records) {
-    const g = r.geolocation;
-    if (!g?.country_code) continue;
-    if (g.continent_code) continent[g.country_code] = g.continent_code;
-    const provider = g.provider || g.asn_name, k = placeKey(provider, g.city, g.country_code);
-    if (!here.has(k)) here.set(k, { provider, city: g.city, country_code: g.country_code, records: [] });
-    here.get(k).records.push(r);
-  }
-  return [...here].map(([k, { records: rs, ...place }]) => ({
-    watched: 0, offline_90d_min: null, never_offline_90d: 0, events: null, events_90d: 0,
-    ...known.get(k), ...place,
-    shared_fate_pct: risk.get(`${place.provider}|${place.country_code}`) ?? null,
-    continent: continent[place.country_code] || '', validators: rs.length, stake_pct: (100 * rs.reduce((x, r) => x + (r.activated_stake_lamports || 0), 0)) / total,
-    pools: placeInPools(rs, summary),
-    missed: mean(rs.map(missedPct).filter(v => v != null)), ibrl: mean(rs.map(r => r.ibrl?.ibrl_score).filter(v => v != null)),
-  }));
-}
 
 function shown() {
   const q = s.q.trim().toLowerCase(), col = COLUMNS.find(c => c[0] === s.sort), get = col[4];
@@ -138,6 +107,7 @@ function draw() {
   $('wh-count').innerHTML = `<b>${plural(list.length, 'place')}</b><label class="wh-small"><input type="checkbox" id="wh-few"${s.small ? ' checked' : ''} /> also ${fmt(few)} places with one or two validators, too few to judge</label>`;
   $('wh-few').addEventListener('change', (e) => { s.small = e.target.checked; write(); draw(); });
   $('wh-empty').hidden = list.length > 0;
+  $('wh-share').hidden = !list.length;
   $('wh-empty').textContent = 'No place fits all of this. Take one filter off.';
   const near = s.rows.filter(r => s.small || r.watched >= ENOUGH), have = Object.keys(CONTINENTS).filter(k => near.some(r => r.continent === k));
   $('wh-picks').innerHTML = [...PICKS.map(([key, name, f]) => [key, name, near.filter(f).length]), ...have.map(k => [k, CONTINENTS[k], near.filter(r => r.continent === k).length])]
@@ -164,7 +134,22 @@ function read() {
   $('wh-q').value = s.q;
 }
 
+// The first places of the list as a picture, in the order and with the filters of the page.
+const PICK_WORDS = { risk: 'below the average shared risk', steady: `up to ${STEADY} minutes offline in 90 days`, calm: 'never dark together' };
+function picture() {
+  const list = shown(), first = list.slice(0, 7), of = s.rows.length, where = [...s.picks].filter(k => CONTINENTS[k]).map(k => CONTINENTS[k]), words = [...s.picks].filter(k => PICK_WORDS[k]).map(k => PICK_WORDS[k]);
+  const what = [...words, where.length ? `in ${where.join(' or ')}` : '', s.q.trim() ? `"${s.q.trim()}"` : ''].filter(Boolean).join(', '), n = plural(list.length, 'place');
+  return {
+    title: 'Where to run a Solana node', subtitle: what ? `${n} of ${fmt(of)}: ${what}` : `${n} compared, a place is one provider in one city`, file: 'sonda-places',
+    footer: `${list.length > first.length ? `The first ${first.length}, by ${COLUMNS.find(c => c[0] === s.sort)[1].toLowerCase()}. ` : ''}Shared risk: stake at the same provider or in the same country`,
+    text: what ? `Where to run a Solana node? ${n} of ${fmt(of)}: ${what}` : 'Where to run a Solana node? Places compared by shared risk, time offline and location scores of stake pools',
+    url: `https://sonda.network/where${location.search}`,
+    draw: (p, pic) => drawPlaces(p, pic, { rows: first, summary: s.summary, average: s.average }),
+  };
+}
+
 function visible(on, text = '') {
+  if (!on) $('wh-share').hidden = true;
   ['wh-bar', 'wh-count', 'wh-wrap', 'wh-note'].forEach(id => { $(id).hidden = !on; });
   if (!on) $('wh-lead').innerHTML = text;
 }
@@ -185,13 +170,15 @@ async function load() {
   s.summary = summary; s.average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null;
   if (!vals?.records?.length) { visible(false, 'The list of validators is not available at the moment, please try again in a minute.'); return; }
   s.since = dayText(Date.parse(`${data.since}T00:00:00Z`));
-  s.rows = join(data, vals.records, summary);
+  s.rows = joinPlaces(data, vals.records, summary);
   visible(true);
   lead(); draw();
   $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology#shared-risk">methodology</a>, as is <a href="/methodology#outages">how steady a place is</a>. We see that validators went dark together, not why. This is what the validators there went through, not a promise for a new server. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
 }
 
 $('wh-head').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; if (s.sort === b.dataset.sort) s.dir = -s.dir; else { s.sort = b.dataset.sort; s.dir = Number(b.dataset.dir); } write(); draw(); });
+$('wh-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('wh-share').addEventListener('click', () => openShare(picture()));
 $('wh-picks').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; const k = b.dataset.pick; if (s.picks.has(k)) s.picks.delete(k); else s.picks.add(k); write(); draw(); $('wh-picks').querySelector(`[data-pick="${k}"]`)?.focus(); });
 $('wh-q').addEventListener('input', (e) => { s.q = e.target.value; write(); draw(); });
 $('wh-body').addEventListener('click', (e) => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-href]'); if (tr) location.href = tr.dataset.href; });

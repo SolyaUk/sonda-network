@@ -9,6 +9,9 @@
 .wh-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .wh-picks .pool-pick { font-family: inherit; }
 .wh-gap { width: 1px; height: 1.2rem; background: var(--border); margin: 0 0.3rem; }
+.wh-over { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1.2rem; margin-bottom: 0.6rem; }
+.wh-over .wh-count { margin: 0; }
+.wh-over [hidden] { display: none; }
 .wh-count { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0 0 0.6rem; font-size: 0.82rem; color: var(--text-muted); }
 .wh-count b { color: var(--text-primary); font-weight: 600; }
 .wh-small { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }

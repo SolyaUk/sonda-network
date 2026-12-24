@@ -68,7 +68,7 @@ function painter(ctx) {
     /** A picture in a circle, filled to its edges; without one the first letter. */
     round(img, x, y, d, letter = '') {
       ctx.save(); ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
-      ctx.fillStyle = color('bg-card-hover'); ctx.fill();
+      ctx.fillStyle = img && isDark(img) ? '#e8e8ee' : color('bg-card-hover'); ctx.fill();
       ctx.save(); ctx.clip();
       if (img) { const k = Math.max(d / img.width, d / img.height), w = img.width * k, h = img.height * k; ctx.drawImage(img, x + (d - w) / 2, y + (d - h) / 2, w, h); }
       ctx.restore();
@@ -84,26 +84,43 @@ async function avatar(r, p) {
   return await loadImage(logoUrl(r)) || svgImage(identiconSvg(seed, 200).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replaceAll('var(--cluster-accent)', p.color('cluster-accent')));
 }
 
+/** Logos drawn in black on nothing cannot be seen on a dark card: they get a light plate. */
+function isDark(img) {
+  const c = document.createElement('canvas'), n = 24;
+  c.width = c.height = n;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0, n, n);
+  const d = x.getImageData(0, 0, n, n).data;
+  let all = 0, black = 0, white = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 40) continue;
+    const v = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    all++; if (v < 80) black++; else if (v > 190) white++;
+  }
+  return all < 0.85 * n * n && black > 0.2 * all && white < 0.08 * all;
+}
+
 /**
- * Name and logo of the validator, or a title, on the left, SONDA on the right; draw() fills the
- * rest. under() draws what lies below the words at the top, a map for example.
+ * On the left a validator (record), somebody else with a logo (name, face = its address) or a
+ * title, on the right SONDA; draw() fills the rest. under() draws what lies below the words at
+ * the top, a map for example.
  */
-async function paint({ record, title, subtitle, footer, under, draw }) {
+async function paint({ record, name: other, face: logo, title, subtitle, footer, under, draw }) {
   const canvas = document.createElement('canvas'), { w, h, pad } = PICTURE;
   canvas.width = w * SCALE; canvas.height = h * SCALE;
   const ctx = canvas.getContext('2d');
   ctx.scale(SCALE, SCALE);
-  const p = painter(ctx), name = record ? nameOf(record) : title;
+  const p = painter(ctx), name = record ? nameOf(record) : other || title;
   await Promise.all(['700 44px "Space Grotesk"', '600 24px Inter', '500 24px Inter', '400 24px Inter', '500 20px "JetBrains Mono"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f, name).catch(() => null)));
-  const [face, mark] = await Promise.all([record ? avatar(record, p) : null, loadImage('/logo-500.png')]);
+  const [face, mark] = await Promise.all([record ? avatar(record, p) : loadImage(logo), loadImage('/logo-500.png')]);
 
   ctx.fillStyle = p.color('bg-primary'); ctx.fillRect(0, 0, w, h);
   const glow = ctx.createRadialGradient(w, 0, 0, w, 0, 620);
   ctx.save(); ctx.globalAlpha = 0.16; glow.addColorStop(0, p.color('cluster-accent')); glow.addColorStop(1, 'transparent'); ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h); ctx.restore();
 
   await under?.(p, PICTURE);
-  if (record) {
-    p.round(face, pad, 44, 84, name);
+  if (record || other) {
+    p.round(face, pad, 44, 84, name[0]);
     p.text(name, pad + 106, 84, { size: 42, weight: 700, face: 'display', max: 700 });
     p.text(subtitle, pad + 106, 119, { size: 23, fill: 'text-secondary', max: 760 });
   } else {
@@ -143,7 +160,8 @@ function dialog() {
 }
 
 /**
- * Opens the dialog. what: { record or title, subtitle, footer, under, draw, text, url, file }.
+ * Opens the dialog. what: { record, or name and face, or title; subtitle, footer, under, draw,
+ * text, url, file }.
  * text and url go into the post, file is the name of the saved picture.
  */
 export async function openShare(what) {
