@@ -1358,7 +1358,6 @@ import { fetchSummary, fetchValidators, fetchValidatorsCached, fetchMainnetSumma
 import { circleFlagSvg, slugOf, creditsFollowStake } from '../lib/validator-table.js';
 import { fmt, pct, flag, fmtTimestamp, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor, inkOn, plural } from '../lib/formatters.js';
 import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
-import { savePreviousFetch } from '../lib/compare.js';
 import { renderVotes, initVotes } from '../lib/home-votes.js';
 import { postQuantumHtml } from '../lib/post-quantum.js';
 import { clusterLabel, CLUSTER_SHORT, stakeOwner } from '../lib/clusters.js';
@@ -1366,6 +1365,7 @@ import { agoText, degradedReason } from '../lib/status.js';
 import { signaturesTile } from '../lib/signatures.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
 import { revealByVersion } from '../lib/since.js';
+import { startAutoRefresh } from '../lib/refresh.js';
 import { citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { drawFacts, factsOf, initFacts } from '../lib/home-facts.js';
@@ -3676,24 +3676,34 @@ function resetDynamicValues() {
   });
 }
 
-async function loadAll(cluster: string, isClusterChange: boolean = false) {
-  console.log('[SONDA] loading data for cluster:', cluster, isClusterChange ? '(cluster switch)' : '');
+// The snapshots on screen. A refresh that brings the same ones draws nothing again.
+const drawn = { summary: '', records: '' };
+function isNew(part: 'summary' | 'records', cluster: string, data: any) {
+  const key = data ? `${cluster} ${data.timestamp}` : '', changed = drawn[part] !== key;
+  drawn[part] = key;
+  return changed;
+}
 
+async function loadAll(cluster: string, isClusterChange: boolean = false) {
   // Reset persistent values only on cluster switch — not on periodic refresh,
   // since steady-state refresh should update smoothly without a flash to placeholders.
   if (isClusterChange) resetDynamicValues();
 
   // Cluster banner (sticky, separately managed component)
-  if ((window as any).sondaSetClusterBanner) {
-    (window as any).sondaSetClusterBanner(cluster);
-  }
+  (window as any).sondaSetClusterBanner?.(cluster);
 
-  let summary: any = null;
+  let summary: any = null, changed = false;
   try {
     summary = await fetchSummary(cluster);
+    if (cluster !== currentCluster) return;   // another cluster was chosen while this one was loading
+    changed = isNew('summary', cluster, summary);
+  } catch (e) {
+    console.warn('[SONDA] summary fetch failed:', e);
+  }
+  if (summary && changed) {
     setAsnNames(summary);
     donutSummary = summary;
-    renderHeroAndStrip(summary);
+    try { renderHeroAndStrip(summary); } catch (e) { console.warn('renderHeroAndStrip:', e); }
     try { renderInfra(summary); } catch (e) { console.warn('renderInfra:', e); }
     try { renderRpcSummary(summary); } catch (e) { console.warn('renderRpcSummary:', e); }
     try { renderPath(summary); } catch (e) { console.warn('renderPath:', e); }
@@ -3704,57 +3714,44 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
     renderSharedRisk(summary, cluster);
     // shares need the summary only; missed votes and links to cities follow with the records
     try { renderVotes(summary, null, cluster); } catch (e) { console.warn('renderVotes:', e); }
-    savePreviousFetch(cluster, summary);
-  } catch (e) {
-    console.warn('[SONDA] summary fetch failed:', e);
   }
 
   try {
     const validatorsData = await fetchValidators(cluster);
-    const records = (validatorsData?.records || []).filter((r: any) => r != null);
-    try { renderVitals(summary, records, cluster); } catch (e) { console.warn('renderVitals:', e); }
-    try { renderGeoAsnFromRecords(summary, records); } catch (e) { console.warn('renderGeoAsnFromRecords:', e); }
-    renderGeoChange(cluster);
-    try { renderGeoMap(records, cluster); } catch (e) { console.warn('renderGeoMap:', e); }
-    renderFacts(summary, records, cluster).catch((e) => console.warn('renderFacts:', e));
-    try { renderVotes(summary, records, cluster); } catch (e) { console.warn('renderVotes:', e); }
-    try { await renderStories(summary, records, cluster); } catch (e) { console.warn('renderStories:', e); }
+    if (cluster !== currentCluster) return;
+    if (isNew('records', cluster, validatorsData) || changed) {
+      const records = (validatorsData?.records || []).filter((r: any) => r != null);
+      try { renderVitals(summary, records, cluster); } catch (e) { console.warn('renderVitals:', e); }
+      try { renderGeoAsnFromRecords(summary, records); } catch (e) { console.warn('renderGeoAsnFromRecords:', e); }
+      renderGeoChange(cluster);
+      try { renderGeoMap(records, cluster); } catch (e) { console.warn('renderGeoMap:', e); }
+      renderFacts(summary, records, cluster).catch((e) => console.warn('renderFacts:', e));
+      try { renderVotes(summary, records, cluster); } catch (e) { console.warn('renderVotes:', e); }
+      try { await renderStories(summary, records, cluster); } catch (e) { console.warn('renderStories:', e); }
+    }
   } catch (e) {
     console.warn('[SONDA] validators fetch failed:', e);
   }
 
-  // About epoch (always mainnet, cached) + about stats for ALL 3 clusters
+  // About epoch (always mainnet, cached) + about stats for all clusters
+  if (!changed) return;
   try { await renderAboutEpoch(); } catch (e) { console.warn('renderAboutEpoch:', e); }
   try { await renderAboutStats(); } catch (e) { console.warn('renderAboutStats:', e); }
 }
 
 let currentCluster = bootstrapCluster();
-let refreshInterval: ReturnType<typeof setInterval> | null = null;
-
-function startLoop() {
-  loadAll(currentCluster);
-  if (refreshInterval) clearInterval(refreshInterval);
-  refreshInterval = setInterval(() => loadAll(currentCluster), 30000);
-}
 
 window.addEventListener('sonda:cluster-change', (e: Event) => {
-  const newCluster = (e as CustomEvent).detail.cluster;
-  console.log('[SONDA] cluster-change:', newCluster);
-  currentCluster = newCluster;
+  currentCluster = (e as CustomEvent).detail.cluster;
+  drawn.summary = drawn.records = '';
   loadAll(currentCluster, /* isClusterChange */ true);
-  if (refreshInterval) clearInterval(refreshInterval);
-  refreshInterval = setInterval(() => loadAll(currentCluster), 30000);
 });
 
 document.addEventListener('DOMContentLoaded', () => {
   initVotes();
   initFacts(document.getElementById('facts')!);
-  startLoop();
-  // Production overlay disabled (v2.4): the BETA dev-banner at the top of the page
-  // is sufficient signaling that we're still in active development. The full-screen
-  // "IN DEVELOPMENT" overlay was blocking sonda.network visitors from the site,
-  // which is no longer the right tradeoff once Phase 1 stories are live.
-
+  loadAll(currentCluster);
+  startAutoRefresh(() => loadAll(currentCluster), { intervalMs: 30000 });   // not while the tab is hidden
   setupMobileTooltips();
 });
 

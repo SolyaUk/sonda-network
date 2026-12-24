@@ -100,7 +100,6 @@ src/
     tooltip.js          tooltip engine
     refresh.js          in-place auto refresh
     formatters.js       number formatting, client palette, rating thresholds
-    compare.js          glow on changed values
   styles/       global.css and cards.css for every page, the rest by page or component
 ```
 
