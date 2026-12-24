@@ -1,6 +1,6 @@
 /**
- * "Share" on a card of the validator page: a picture of 1200 x 675, the size of a post on X,
- * drawn on a canvas in the colours of the current theme and cluster. A phone hands it over to
+ * "Share" on a card: a picture of 1200 x 675, the size of a post on X, drawn on a canvas in
+ * the colours of the current theme and cluster. A phone hands it over to
  * any app. On a computer it is copied or saved, and the post opens with its text and link:
  * X takes no picture from another site, so it has to be pasted.
  */
@@ -84,23 +84,33 @@ async function avatar(r, p) {
   return await loadImage(logoUrl(r)) || svgImage(identiconSvg(seed, 200).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replaceAll('var(--cluster-accent)', p.color('cluster-accent')));
 }
 
-/** Name and logo of the validator on the left, SONDA on the right; draw() fills the rest. */
-async function paint({ record, subtitle, footer, draw }) {
+/**
+ * Name and logo of the validator, or a title, on the left, SONDA on the right; draw() fills the
+ * rest. under() draws what lies below the words at the top, a map for example.
+ */
+async function paint({ record, title, subtitle, footer, under, draw }) {
   const canvas = document.createElement('canvas'), { w, h, pad } = PICTURE;
   canvas.width = w * SCALE; canvas.height = h * SCALE;
   const ctx = canvas.getContext('2d');
   ctx.scale(SCALE, SCALE);
-  const p = painter(ctx), name = nameOf(record);
+  const p = painter(ctx), name = record ? nameOf(record) : title;
   await Promise.all(['700 44px "Space Grotesk"', '600 24px Inter', '500 24px Inter', '400 24px Inter', '500 20px "JetBrains Mono"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f, name).catch(() => null)));
-  const [face, mark] = await Promise.all([avatar(record, p), loadImage('/logo-500.png')]);
+  const [face, mark] = await Promise.all([record ? avatar(record, p) : null, loadImage('/logo-500.png')]);
 
   ctx.fillStyle = p.color('bg-primary'); ctx.fillRect(0, 0, w, h);
   const glow = ctx.createRadialGradient(w, 0, 0, w, 0, 620);
   ctx.save(); ctx.globalAlpha = 0.16; glow.addColorStop(0, p.color('cluster-accent')); glow.addColorStop(1, 'transparent'); ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h); ctx.restore();
 
-  p.round(face, pad, 44, 84, name);
-  p.text(name, pad + 106, 84, { size: 42, weight: 700, face: 'display', max: 700 });
-  p.text(subtitle, pad + 106, 119, { size: 23, fill: 'text-secondary', max: 760 });
+  await under?.(p, PICTURE);
+  if (record) {
+    p.round(face, pad, 44, 84, name);
+    p.text(name, pad + 106, 84, { size: 42, weight: 700, face: 'display', max: 700 });
+    p.text(subtitle, pad + 106, 119, { size: 23, fill: 'text-secondary', max: 760 });
+  } else {
+    p.font(40, 700, 'display');
+    const size = ctx.measureText(title).width > 1500 ? 34 : 40, y = p.lines(title, pad, 86, 800, 48, { size, weight: 700, face: 'display' });
+    if (subtitle) p.lines(subtitle, pad, y - 8, 800, 30, { size: 22, fill: 'text-secondary' });
+  }
   const word = p.text('SONDA', w - pad, 80, { size: 30, weight: 700, face: 'display', align: 'right' });
   if (mark) p.round(mark, w - pad - word - 56, 47, 44);
   p.text('sonda.network', w - pad, 119, { size: 18, face: 'mono', fill: 'text-muted', align: 'right' });
@@ -133,7 +143,7 @@ function dialog() {
 }
 
 /**
- * Opens the dialog. what: { record, subtitle, footer, draw, text, url, file }.
+ * Opens the dialog. what: { record or title, subtitle, footer, under, draw, text, url, file }.
  * text and url go into the post, file is the name of the saved picture.
  */
 export async function openShare(what) {

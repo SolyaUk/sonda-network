@@ -13,7 +13,8 @@ export const CONTINENTS = { EU: 'Europe', NA: 'North America', AS: 'Asia', SA: '
 // what a view shows: [west, east, south, north]
 const WORLD = [52, 10, 925, 390];   // the plane without its empty edges
 const VIEWS = { EU: [-11, 32, 37, 61.5], NA: [-126, -64, 17, 52], AS: [68, 146, -4, 45], SA: [-78, -36, -38, 4], OC: [108, 180, -47, 0], AF: [-22, 56, -36, 38] };
-const BIG = 27, SMALL = 2.6, MOVE = 420;
+const BIG = 27, SMALL = 2.6, MOVE = 420, ROOM = 4.6;   // pixels: the largest and the smallest circle, dots not closer than ROOM
+const WIDE = 2000;   // km
 
 /** Natural Earth projection, longitude and latitude in degrees to the plane of the map. */
 export function project(lon, lat) {
@@ -24,15 +25,14 @@ export function project(lon, lat) {
     GRID.top - GRID.scale * y * (1.007226 + y2 * (0.015085 + y4 * (-0.044475 + 0.028874 * y2 - 0.005916 * y4))),
   ];
 }
-let runs = null;
-/** { EU: [[row, column], ...], ... } */
-function dots() {
-  runs ??= Object.fromEntries(Object.entries(DOTS).map(([c, text]) => [c, text.split(';').flatMap(row => {
-    const [j, xs] = row.split(':');
-    return xs.split(',').flatMap(run => { const [a, n = '1'] = run.split('+').map(v => v); const from = parseInt(a, 36); return Array.from({ length: parseInt(n, 36) }, (_, i) => [parseInt(j, 36), from + i]); });
-  })]));
-  return runs;
-}
+/** Packed rows of dots as { EU: [[row, column], ...], ... } */
+const unpack = (packed) => Object.fromEntries(Object.entries(packed).map(([c, text]) => [c, text.split(';').flatMap(row => {
+  const [j, xs] = row.split(':');
+  return xs.split(',').flatMap(run => { const [a, n = '1'] = run.split('+'), from = parseInt(a, 36); return Array.from({ length: parseInt(n, 36) }, (_, i) => [parseInt(j, 36), from + i]); });
+})]));
+let coarse = null, fine = null, asked = null;
+/** The finer grid of a close view is a file of its own, read when it is first needed. */
+const askFine = () => (asked ??= import('./world-dots-fine.js').then(m => { fine = unpack(m.DOTS); return true; }).catch(() => { asked = null; return false; }));
 
 /** Cities with their validators and share of stake, the largest first. total = stake the share is of. */
 export function citiesOf(records, total = records.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0)) {
@@ -55,17 +55,24 @@ export function continentsOf(cities) {
 }
 const RAD = Math.PI / 180;
 const km = (a, b) => 12742 * Math.asin(Math.sqrt(Math.sin(((b.lat - a.lat) * RAD) / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(((b.lon - a.lon) * RAD) / 2) ** 2));
-/** How far from the largest city one has to go to have half of the stake: { city, km, cities }. */
+/**
+ * How far from the largest city one has to go to have half of the stake: { city, km, cities }.
+ * null where the stake is spread so wide that the distance says nothing about a place.
+ */
 export function halfAround(cities) {
   const top = cities[0];
   if (!top || cities.length < 5) return null;
   let sum = 0, n = 0;
-  for (const c of cities.map(c => ({ c, d: km(top, c) })).sort((a, b) => a.d - b.d)) { sum += c.c.pct; n++; if (sum >= 50) return { city: top, km: c.d, cities: n }; }
+  for (const c of cities.map(c => ({ c, d: km(top, c) })).sort((a, b) => a.d - b.d)) { sum += c.c.pct; n++; if (sum >= 50) return c.d <= WIDE ? { city: top, km: c.d, cities: n } : null; }
   return null;
 }
 
 /** The part of the plane that a view needs, with the proportions of the element. */
-function boxOf(view, ratio) {
+function boxOf(view, ratio, ring) {
+  if (view === 'half' && ring) {
+    const pts = ringAround(ring, ring.km), [x, y] = project(ring.lon, ring.lat), ys = pts.map(p => p[1]), h = 1.75 * (Math.max(...ys) - Math.min(...ys)), w = h * ratio;
+    return [x - w / 2, y - h / 2, w, h];
+  }
   if (!VIEWS[view]) { const [x, y, w0, h0] = WORLD, h = Math.max(h0, w0 / ratio), w = h * ratio; return [x + w0 / 2 - w / 2, y + h0 / 2 - h / 2, w, h]; }
   const [w, e, s, n] = VIEWS[view], pts = [[w, s], [w, n], [e, s], [e, n], [(w + e) / 2, s], [(w + e) / 2, n]].map(p => project(...p));
   const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
@@ -73,74 +80,112 @@ function boxOf(view, ratio) {
   return [(x0 + x1) / 2 - W / 2, (y0 + y1) / 2 - H / 2, W, H];
 }
 
+/** The circle of dist km around a place, as points of the plane. */
+function ringAround({ lat, lon }, dist) {
+  const d = dist / 6371, la = lat * RAD, lo = lon * RAD;
+  return Array.from({ length: 73 }, (_, i) => {
+    const a = i * 5 * RAD, y = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(a));
+    return project((lo + Math.atan2(Math.sin(a) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(y))) / RAD, y / RAD);
+  });
+}
+const NEAR = 1 / 3;   // each dot of the finer grid
+/** Land inside a box: { EU: [[x, y], ...] }. every: 1 takes each dot of the grid, 3 each third... */
+function landIn(b, every) {
+  const near = every === NEAR, s = near ? GRID.step / 3 : GRID.step, n = near ? 1 : every, mid = n >> 1, out = {};
+  for (const [code, list] of Object.entries(near ? fine : (coarse ??= unpack(DOTS)))) {
+    const pts = [];
+    for (const [j, i] of list) {
+      if (i % n !== mid || j % n !== mid) continue;
+      const x = (i + 0.5) * s, y = (j + 0.5) * s;
+      if (x > b[0] - 4 && x < b[0] + b[2] + 4 && y > b[1] - 4 && y < b[1] + b[3] + 4) pts.push([x, y]);
+    }
+    if (pts.length) out[code] = pts;
+  }
+  return out;
+}
+/** Which dots to take, so that they stay about as dense on the screen in every view. */
+const everyFor = (px, room) => [NEAR, 1, 3, 6, 9].find(n => (n * GRID.step) / px >= room && (n !== NEAR || fine)) || 9;
+const wantsFine = (px, room) => !fine && (NEAR * GRID.step) / px >= room;
+
+/** Circles of the cities: { c, x, y, r }, x and y on the plane, r in pixels of the screen. */
+function circlesOf(cities, k) {
+  const top = Math.max(30, cities[0]?.pct || 0);
+  return cities.map(c => { const [x, y] = project(c.lon, c.lat); return { c, x, y, r: (SMALL + (BIG - SMALL) * Math.sqrt(c.pct / top)) * k }; });
+}
+/** The circle around the largest city, where a view is close enough for it to be seen around the city. */
+function ringIn(ring, shown, px) {
+  if (!ring) return null;
+  const pts = ringAround(ring, ring.km), ys = pts.map(p => p[1]), half = (Math.max(...ys) - Math.min(...ys)) / 2 / px;
+  if (half < 1.7 * Math.max(...shown.map(s => s.r))) return null;
+  return { pts, x: project(ring.lon, ring.lat)[0], y: Math.max(...ys), text: `half of all stake: ${kmText(ring.km)}` };
+}
+/**
+ * Names of cities, the largest first: right, left, below or above the circle, only where there
+ * is room. size = height of the letters in pixels, taken = boxes that are not free.
+ */
+function namesIn(shown, b, px, { count, size = 11, taken = [] }) {
+  const k = size / 11, busy = [...taken, ...shown.slice(0, 14).map(({ x, y, r }) => { const q = Math.min(r, 9 * k) * px; return [x - q, y - q, x + q, y + q]; })], out = [];
+  for (const { c, x, y, r } of shown) {
+    if (out.length >= count || (c.pct < 0.3 && out.length > 3)) break;
+    if (x < b[0] || x > b[0] + b[2] || y < b[1] || y > b[1] + b[3]) continue;
+    const share = `${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}%`, w = (c.city.length * 6.3 + share.length * 6.6 + 8) * k * px, hh = 13 * k * px, g = (r + 5 * k) * px, up = (r + 11 * k) * px;
+    const spot = [[x + g, y, 'start'], [x - g, y, 'end'], [x, y + up, 'middle'], [x, y - up, 'middle']].find(([tx, ty, a]) => {
+      const x0 = a === 'start' ? tx : a === 'end' ? tx - w : tx - w / 2, q = [x0, ty - hh / 2, x0 + w, ty + hh / 2];
+      return q[0] > b[0] + 2 * px && q[2] < b[0] + b[2] - 2 * px && q[1] > b[1] && q[3] < b[1] + b[3] && !busy.some(z => q[0] < z[2] && q[2] > z[0] && q[1] < z[3] && q[3] > z[1]) && (busy.push(q), true);
+    });
+    if (spot) out.push({ c, share, x: spot[0], y: spot[1], anchor: spot[2] });
+  }
+  return out;
+}
+/** The words under the circle and the box they take. */
+const ringBox = (g, px, size = 11) => { const w = g.text.length * 0.6 * size * px, y = g.y + size * px; return [g.x - w / 2, y - 0.6 * size * px, g.x + w / 2, y + 0.6 * size * px]; };
+
 /**
  * Draws the map into el and returns { update(options), go(view), destroy() }. Options:
  *   cities    from citiesOf()
- *   view      'world' or a continent
+ *   view      'world', a continent or 'half', the circle that holds half of the stake
  *   hrefOf    (city) => address that a circle opens
  *   land      (code) => { tip, state } for a continent that can be clicked, null for the rest
  *   onLand    (code) => a click on that continent
  *   attrs     (city) => attributes of a circle, for a page that has its own click handler
  *   names     how many names to try to place (0 = none)
+ *   ring      { lat, lon, km }: that circle; seen in every view that is close enough
  */
 export function worldMap(el, options) {
   let o = { cities: [], view: 'world', names: 8, ...options }, box = null, frame = 0, size = 0;
   el.classList.add('wm');
-  el.innerHTML = '<svg class="wm-svg" role="img" preserveAspectRatio="xMidYMid meet"><g class="wm-land"></g><g class="wm-cities"></g><g class="wm-names" aria-hidden="true"></g></svg>';
-  const svg = el.firstElementChild, land = svg.querySelector('.wm-land'), spots = svg.querySelector('.wm-cities'), names = svg.querySelector('.wm-names');
+  el.innerHTML = '<svg class="wm-svg" role="img" preserveAspectRatio="xMidYMid meet"><g class="wm-land"></g><g class="wm-ring" aria-hidden="true"></g><g class="wm-cities"></g><g class="wm-names" aria-hidden="true"></g></svg>';
+  const svg = el.firstElementChild, land = svg.querySelector('.wm-land'), ring = svg.querySelector('.wm-ring'), spots = svg.querySelector('.wm-cities'), names = svg.querySelector('.wm-names');
   const ratio = () => (el.clientWidth || 1000) / (el.clientHeight || 421);
 
   function drawLand(b) {
-    // dots stay about as dense on the screen in every view: a far one takes each 3rd, 6th or 9th
-    const s = GRID.step, cell = (s * (el.clientWidth || 1000)) / b[2], every = [1, 3, 6, 9].find(n => n * cell >= 4.6) || 9, mid = every >> 1, r = 0.25 * s * every;
-    const out = [];
-    for (const [code, list] of Object.entries(dots())) {
-      let d = '';
-      for (const [j, i] of list) {
-        if (i % every !== mid || j % every !== mid) continue;
-        const x = (i + 0.5) * s, y = (j + 0.5) * s;
-        if (x < b[0] - 4 || x > b[0] + b[2] + 4 || y < b[1] - 4 || y > b[1] + b[3] + 4) continue;
-        d += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
-      }
-      if (!d) continue;
-      const a = o.land?.(code);
-      out.push(`<g data-land="${code}"${a ? ` class="is-live${a.state ? ` is-${a.state}` : ''}" data-tip="${esc(a.tip)}" ${a.attrs || ''}` : ''}>${a ? `<path class="wm-hit" d="${d}" stroke-width="${(s * every * 1.7).toFixed(1)}"/>` : ''}<path class="wm-dots" d="${d}" stroke-width="${(2 * r).toFixed(2)}"/></g>`);
-    }
-    land.innerHTML = out.join('');
+    const px = b[2] / (el.clientWidth || 1000), every = everyFor(px, ROOM), step = GRID.step * every;
+    if (wantsFine(px, ROOM)) askFine().then((ok) => { if (ok && el.contains(svg) && !el.classList.contains('is-moving')) draw(); });
+    land.innerHTML = Object.entries(landIn(b, every)).map(([code, pts]) => {
+      const a = o.land?.(code), d = pts.map(([x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join('');
+      return `<g data-land="${code}"${a ? ` class="is-live${a.state ? ` is-${a.state}` : ''}" data-tip="${esc(a.tip)}" ${a.attrs || ''}` : ''}>${a ? `<path class="wm-hit" d="${d}" stroke-width="${(step * 1.7).toFixed(1)}"/>` : ''}<path class="wm-dots" d="${d}" stroke-width="${(step / 2).toFixed(2)}"/></g>`;
+    }).join('');
   }
   function drawCities(b) {
-    const px = b[2] / (el.clientWidth || 1000), k = Math.min(1, Math.max(0.5, (el.clientWidth || 1000) / 1000)) * (b[2] < 700 ? 1.15 : 1);
-    const top = Math.max(30, o.cities[0]?.pct || 0), rOf = (c) => (SMALL + (BIG - SMALL) * Math.sqrt(c.pct / top)) * k;
-    const shown = o.cities.map(c => { const [x, y] = project(c.lon, c.lat); return { c, x, y, r: rOf(c) }; });
+    const wide = el.clientWidth || 1000, px = b[2] / wide, shown = circlesOf(o.cities, Math.min(1, Math.max(0.5, wide / 1000)) * (b[2] < 700 ? 1.15 : 1));
+    const g = ringIn(o.ring, shown, px), say = g && wide >= 560;
+    ring.innerHTML = g ? `<path d="M${g.pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}Z"/>` : '';
     spots.innerHTML = shown.map(({ c, x, y, r }) => {
       const tip = `${c.city}, ${countryName(c.cc)}\n${plural(c.count, 'validator')} at ${plural(c.providers, 'provider')}, ${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}% of stake`;
       const dot = `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(r * px).toFixed(3)}" data-tip="${esc(tip)}" ${o.attrs?.(c) || ''}/>`;
       return o.hrefOf ? `<a href="${esc(o.hrefOf(c))}" aria-label="${esc(tip.replace('\n', ': '))}">${dot}</a>` : dot;
     }).join('');
-    // names: the largest first, right, left, below or above the circle, only where there is room
-    const boxes = shown.slice(0, 14).map(({ x, y, r }) => { const q = Math.min(r, 9) * px; return [x - q, y - q, x + q, y + q]; }), placed = [];
-    let html = '', left = o.names;
-    for (const { c, x, y, r } of shown) {
-      if (!left || (c.pct < 0.3 && placed.length > 3)) break;
-      if (x < b[0] || x > b[0] + b[2] || y < b[1] || y > b[1] + b[3]) continue;
-      const share = `${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}%`, w = (c.city.length * 6.3 + share.length * 6.6 + 8) * px, hh = 13 * px, g = (r + 5) * px;
-      const spot = [[x + g, y, 'start'], [x - g, y, 'end'], [x, y + (r + 11) * px, 'middle'], [x, y - (r + 11) * px, 'middle']].find(([tx, ty, a]) => {
-        const x0 = a === 'start' ? tx : a === 'end' ? tx - w : tx - w / 2, q = [x0, ty - hh / 2, x0 + w, ty + hh / 2];
-        return q[0] > b[0] + 2 * px && q[2] < b[0] + b[2] - 2 * px && q[1] > b[1] && q[3] < b[1] + b[3] && ![...boxes, ...placed].some(z => q[0] < z[2] && q[2] > z[0] && q[1] < z[3] && q[3] > z[1]) && (placed.push(q), true);
-      });
-      if (!spot) continue;
-      left--;
-      html += `<text x="${spot[0].toFixed(2)}" y="${spot[1].toFixed(2)}" text-anchor="${spot[2]}" dominant-baseline="central" font-size="${(11 * px).toFixed(3)}" stroke-width="${(3 * px).toFixed(3)}">${esc(c.city)} <tspan>${share}</tspan></text>`;
-    }
-    names.innerHTML = html;
+    const text = (x, y, anchor, inner, cls = '') => `<text${cls} x="${x.toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anchor}" dominant-baseline="central" font-size="${(11 * px).toFixed(3)}" stroke-width="${(3 * px).toFixed(3)}">${inner}</text>`;
+    names.innerHTML = (say ? text(g.x, g.y + 11 * px, 'middle', esc(g.text), ' class="wm-half"') : '')
+      + namesIn(shown, b, px, { count: o.names, taken: say ? [ringBox(g, px)] : [] }).map(n => text(n.x, n.y, n.anchor, `${esc(n.c.city)} <tspan>${n.share}</tspan>`)).join('');
   }
   function show(b) { box = b; svg.setAttribute('viewBox', b.map(v => v.toFixed(2)).join(' ')); }
-  function draw() { const b = boxOf(o.view, ratio()); show(b); drawLand(b); drawCities(b); size = el.clientWidth; svg.setAttribute('aria-label', `Map of ${plural(o.cities.length, 'city', 'cities')} with validators`); }
+  function draw() { const b = boxOf(o.view, ratio(), o.ring); el.classList.toggle('is-near', o.view !== 'world'); show(b); drawLand(b); drawCities(b); size = el.clientWidth; svg.setAttribute('aria-label', `Map of ${plural(o.cities.length, 'city', 'cities')} with validators`); }
   function go(view) {
     if (view === o.view) return;
     o.view = view;
     cancelAnimationFrame(frame);
-    const from = box, to = boxOf(view, ratio()), t0 = performance.now();
+    const from = box, to = boxOf(view, ratio(), o.ring), t0 = performance.now();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !from || document.hidden) { draw(); return; }
     el.classList.add('is-moving');
     const step = (t) => {
@@ -158,7 +203,45 @@ export function worldMap(el, options) {
   return {
     update(next) { const v = o.view; o = { ...o, ...next, view: v }; if (!el.classList.contains('is-moving')) draw(); if (next.view && next.view !== v) go(next.view); },
     go, get view() { return o.view; },
-    destroy() { watch.disconnect(); cancelAnimationFrame(frame); el.innerHTML = ''; el.classList.remove('wm', 'is-moving'); },
+    destroy() { watch.disconnect(); cancelAnimationFrame(frame); el.innerHTML = ''; el.classList.remove('wm', 'is-moving', 'is-near'); },
   };
 }
+/** Kilometres in words: to 5, never less than 10. */
 export const kmText = (v) => `${fmt(v < 100 ? Math.max(10, Math.round(v / 5) * 5) : Math.round(v / 5) * 5)} km`;
+
+/**
+ * The same map on a canvas, for a picture to share: p is the painter of share.js, room the
+ * place where the view has to fit; the land runs on to the edges of the picture.
+ */
+export async function mapPicture(p, { cities, view, ring }, room, { w, h }) {
+  const b = boxOf(view, room.w / room.h, ring), px = b[2] / room.w;
+  if (wantsFine(px, 6.5)) await askFine();
+  const all = [b[0] - room.x * px, b[1] - room.y * px, w * px, h * px], { ctx } = p;
+  const X = (x) => (x - all[0]) / px, Y = (y) => (y - all[1]) / px, every = everyFor(px, 6.5), size = 19;
+  ctx.save(); ctx.fillStyle = p.color('text-muted'); ctx.globalAlpha = 0.38;
+  for (const pts of Object.values(landIn(all, every))) for (const [x, y] of pts) { ctx.beginPath(); ctx.arc(X(x), Y(y), (0.25 * GRID.step * every) / px, 0, 2 * Math.PI); ctx.fill(); }
+  ctx.restore();
+  const shown = circlesOf(cities, 1.45), g = ringIn(ring, shown, px);
+  if (g) {
+    ctx.save(); ctx.beginPath(); g.pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.closePath();
+    ctx.globalAlpha = 0.1; ctx.fillStyle = p.color('cluster-accent'); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = p.color('cluster-accent'); ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.stroke(); ctx.restore();
+  }
+  for (const { x, y, r } of shown) {
+    ctx.save(); ctx.beginPath(); ctx.arc(X(x), Y(y), r, 0, 2 * Math.PI); ctx.fillStyle = ctx.strokeStyle = p.color('cluster-accent');
+    ctx.globalAlpha = 0.4; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore();
+  }
+  return { X, Y, g, names: namesIn(shown, [b[0], b[1], b[2], b[3]], px, { count: 9, size, taken: g ? [ringBox(g, px, size)] : [] }), size };
+}
+/** Names of the picture; drawn after everything that may lie under them. */
+export function mapPictureNames(p, { X, Y, g, names, size }) {
+  const { ctx } = p, put = (parts, x, y, anchor) => {
+    ctx.save(); ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = p.color('bg-primary'); ctx.textAlign = 'left';
+    const wide = parts.map(([t, weight, face]) => { p.font(size, weight, face); return ctx.measureText(t).width; }), sum = wide.reduce((a, v) => a + v, 0);
+    let at = anchor === 'start' ? x : anchor === 'end' ? x - sum : x - sum / 2;
+    parts.forEach(([t, weight, face, fill], i) => { p.font(size, weight, face); ctx.strokeText(t, at, y); ctx.fillStyle = p.color(fill); ctx.fillText(t, at, y); at += wide[i]; });
+    ctx.restore();
+  };
+  if (g) put([[g.text, 600, 'body', 'cluster-accent']], X(g.x), Y(g.y) + size, 'middle');
+  for (const n of names) put([[`${n.c.city} `, 500, 'body', 'text-primary'], [n.share, 500, 'mono', 'text-secondary']], X(n.x), Y(n.y), n.anchor);
+}

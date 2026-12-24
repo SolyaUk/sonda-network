@@ -8,6 +8,7 @@ import Footer from '../components/Footer.astro';
 import '../styles/home-votes.css';
 import '../styles/chart.css';
 import '../styles/world-map.css';
+import '../styles/share.css';
 ---
 
 <BaseLayout>
@@ -169,7 +170,7 @@ import '../styles/world-map.css';
 
         <!-- Shared risk (analyzer 3.16.0): hidden on snapshots without it -->
         <div class="story sr-card" id="sr-card" hidden>
-          <div class="story-header"><span class="story-tag cluster-tag">Shared risk</span><a class="story-link" href="/history#risk">History &rarr;</a></div>
+          <div class="story-header"><span class="story-tag cluster-tag">Shared risk</span><span class="story-acts"><button type="button" class="share-btn" id="sr-share" hidden></button><a class="story-link" href="/history#risk">History &rarr;</a></span></div>
           <div class="story-title" id="sr-title">Stake that shares a provider or a country</div>
           <div id="sr-body"></div>
         </div>
@@ -410,7 +411,7 @@ import '../styles/world-map.css';
       </section>
 
       <!-- GEOGRAPHIC -->
-      <section class="section" data-collapsible="geo">
+      <section class="section" id="geography" data-collapsible="geo">
         <div class="section-header">
           <div>
             <h2 class="section-title">Geographic distribution</h2>
@@ -422,6 +423,7 @@ import '../styles/world-map.css';
         <div class="geo-block geo-map-card" id="geo-map-card" hidden>
           <div class="wm-head"><p class="wm-lead" id="geo-lead"></p><div class="wm-views" id="geo-views" role="group" aria-label="Part of the world"></div></div>
           <div id="geo-map"></div>
+          <button type="button" class="share-btn geo-map-share" id="geo-map-share"></button>
         </div>
         <div class="geo-grid">
           <div class="geo-block">
@@ -1095,7 +1097,8 @@ import '../styles/world-map.css';
 .geo-block { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
 .card-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.3rem; }
 .geo-chart { display: flex; flex-direction: column; gap: 0.5rem; }
-.geo-map-card { margin-bottom: 1rem; }
+.geo-map-card { position: relative; margin-bottom: 1rem; }
+.geo-map-share { position: absolute; right: 0.9rem; bottom: 0.85rem; }
 .geo-map-card[hidden] { display: none; }
 .geo-check { margin: 0.8rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); }
 .geo-check b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
@@ -1364,12 +1367,13 @@ import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
 import { savePreviousFetch } from '../lib/compare.js';
 import { renderVotes, initVotes } from '../lib/home-votes.js';
 import { postQuantumHtml } from '../lib/post-quantum.js';
-import { clusterLabel, CLUSTER_SHORT } from '../lib/clusters.js';
+import { clusterLabel, CLUSTER_SHORT, stakeOwner } from '../lib/clusters.js';
 import { agoText, degradedReason } from '../lib/status.js';
 import { signaturesTile } from '../lib/signatures.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
 import { revealByVersion } from '../lib/since.js';
-import { citiesOf, continentsOf, halfAround, kmText, worldMap } from '../lib/world-map.js';
+import { citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
 import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 
 // ───────── Constants ─────────
@@ -3327,14 +3331,40 @@ function renderGeoMap(records: any[], cluster: string) {
   const cities = citiesOf(records.filter(isValidatorRecord)), parts = continentsOf(cities), half = halfAround(cities);
   card.hidden = cities.length < 2;
   if (card.hidden) return;
-  lead.innerHTML = half ? `Half of all stake sits within <b>${kmText(half.km)}</b> of ${escapeHtml(half.city.city)}` : `Validators run in <b>${plural(cities.length, 'city', 'cities')}</b>`;
-  const options = { cities, hrefOf: (c: any) => `/validators?cluster=${cluster}&city=${encodeURIComponent(c.city)}`, land: (code: string) => { const p = parts.find((x: any) => x.code === code); return p ? { tip: `${p.name}: ${plural(p.count, 'validator')}, ${p.pct < 0.05 ? '<0.1' : p.pct.toFixed(1)}% of stake\nClick to come closer` } : null; } };
-  if (geoMap && !parts.some((p: any) => p.code === geoMap.view)) geoMap.go('world');
-  if (!geoMap) geoMap = worldMap(box, { ...options, onLand: (code: string) => { geoMap.go(geoMap.view === code ? 'world' : code); mark(); } }); else geoMap.update(options);
+  lead.innerHTML = half ? `Half of all stake sits within <button type="button" class="wm-near" data-view="half" data-tip="Show it on the map">${kmText(half.km)}</button> of ${escapeHtml(half.city.city)}` : `Validators run in <b>${plural(cities.length, 'city', 'cities')}</b>`;
+  const ring = half ? { lat: half.city.lat, lon: half.city.lon, km: half.km } : null;
+  const options = { cities, ring, hrefOf: (c: any) => `/validators?cluster=${cluster}&city=${encodeURIComponent(c.city)}`, land: (code: string) => { const p = parts.find((x: any) => x.code === code); return p ? { tip: `${p.name}: ${plural(p.count, 'validator')}, ${p.pct < 0.05 ? '<0.1' : p.pct.toFixed(1)}% of stake\nClick to come closer` } : null; } };
+  if (geoMap && !(geoMap.view === 'half' ? half : parts.some((p: any) => p.code === geoMap.view))) geoMap.go('world');
+  if (!geoMap) geoMap = worldMap(box, { ...options, onLand: (code: string) => go(code) }); else geoMap.update(options);
   views.innerHTML = [`<button type="button" data-view="world">World</button>`, ...parts.map((p: any) => `<button type="button" data-view="${p.code}">${p.name} <b>${p.pct < 0.05 ? '<0.1' : p.pct.toFixed(p.pct < 10 ? 1 : 0)}%</b></button>`)].join('');
-  const mark = () => views.querySelectorAll<HTMLElement>('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === geoMap.view)));
-  views.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-view]'); if (b) { geoMap.go(b.dataset.view); mark(); } };
+  const mark = () => card.querySelectorAll<HTMLElement>('.wm-head [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === geoMap.view)));
+  const go = (view: string) => { geoMap.go(geoMap.view === view ? 'world' : view); mark(); };
+  card.querySelector<HTMLElement>('.wm-head')!.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-view]'); if (b) go(b.dataset.view!); };
   mark();
+  const share = document.getElementById('geo-map-share')!, where = stakeOwner(cluster);
+  share.innerHTML ||= `${SHARE_ICON}<span>Share</span>`;
+  share.onclick = () => openShare({ ...mapShare({ cities, parts, half, ring, view: geoMap.view, where }), url: `https://sonda.network/?cluster=${cluster}#geography` });
+}
+// The map as a picture: the part of the world that is open, with what it says.
+function mapShare({ cities, parts, half, ring, view, where }: any) {
+  const near = view === 'half', part = near ? null : parts.find((p: any) => p.code === view), of = part || parts[0], share = (p: any) => `${p.pct < 0.05 ? '<0.1' : p.pct.toFixed(1)}%`;
+  const title = near ? `Half of all ${where} stake sits within ${kmText(half.km).replace(' ', '\u00a0')} of ${half.city.city}` : `${share(of)} of ${where} stake is in ${of.name}`;
+  const rest = parts.slice(1).map((p: any) => `${share(p)} in ${p.name}`), top = near ? 268 : 220;
+  let map: any = null;
+  return {
+    title, file: `sonda-map-${(near ? 'half' : part ? part.name : 'world').toLowerCase().replace(/ /g, '-')}`,
+    subtitle: `${part ? `${plural(part.count, 'validator')} in ${plural(cities.filter((c: any) => c.continent === part.code).length, 'city', 'cities')}` : near ? `${parts[0].name} has ${share(parts[0])}` : plural(cities.length, 'city', 'cities')}, a circle is a share of stake`,
+    footer: !near && !part && rest.length ? rest.join(', ') : '',
+    text: `${title.replace('\u00a0', ' ')}${!near && !part && rest.length ? `, ${rest.join(', ')}` : ''}`,
+    async under(p: any, pic: any) {
+      const { ctx } = p, { w, h, pad } = pic, y = near ? 200 : top - 60;
+      map = await mapPicture(p, { cities, view, ring }, { x: pad, y, w: w - 2 * pad, h: h - y - (near || part ? 24 : 62) }, pic);
+      const fade = ctx.createLinearGradient(0, 0, 0, top);   // the land fades out below the words
+      fade.addColorStop(0, p.color('bg-primary')); fade.addColorStop(0.7, p.color('bg-primary')); fade.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.save(); ctx.fillStyle = fade; ctx.fillRect(0, 0, w, top); ctx.restore();
+    },
+    draw(p: any) { mapPictureNames(p, map); },
+  };
 }
 
 // Change of every share in 30 days, from the history of the cluster; the column is there only
@@ -3363,7 +3393,7 @@ async function renderSharedRisk(d: any, cluster: string) {
   const card = document.getElementById('sr-card'), body = document.getElementById('sr-body');
   if (!card || !body) return;
   if (Date.now() - historyReadAt > 3600000) { forgetHistory(); historyReadAt = Date.now(); }   // a tab open for days
-  const shown = await drawSharedRisk(body, d, cluster, { title: document.getElementById('sr-title') }).catch(() => false);
+  const shown = await drawSharedRisk(body, d, cluster, { title: document.getElementById('sr-title'), share: document.getElementById('sr-share') }).catch(() => false);
   if (getCluster() === cluster) card.hidden = !shown;
 }
 

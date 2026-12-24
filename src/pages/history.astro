@@ -7,6 +7,7 @@ import BetaBanner from '../components/BetaBanner.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/page.css';
 import '../styles/history.css';
+import '../styles/share.css';
 ---
 
 <BaseLayout title="History · SONDA" description="How the stake of Solana validators moves between hosting providers, countries, cities and clients, epoch by epoch since April 2026, with every move of a validator.">
@@ -76,7 +77,7 @@ import '../styles/history.css';
       </section>
 
       <section class="story h-card" id="risk" hidden>
-        <div class="story-header"><span class="story-tag cluster-tag">Shared risk</span></div>
+        <div class="story-header"><span class="story-tag cluster-tag">Shared risk</span><button type="button" class="share-btn" id="h-risk-share" hidden></button></div>
         <div class="story-title" id="h-risk-title">Stake that shares a provider or a country</div>
         <div id="h-risk"></div>
       </section>
@@ -255,7 +256,7 @@ function drawConcentration() {
 
 // ---- shared risk ----
 async function drawRisk() {
-  const cluster = s.cluster, shown = await drawSharedRisk($('h-risk'), s.summary, cluster, { trends: s.trends, days: s.days, title: $('h-risk-title') }).catch(() => false);
+  const cluster = s.cluster, shown = await drawSharedRisk($('h-risk'), s.summary, cluster, { trends: s.trends, days: s.days, title: $('h-risk-title'), share: $('h-risk-share') }).catch(() => false);
   if (cluster === s.cluster) $('risk').hidden = !shown;
 }
 

@@ -17,3 +17,6 @@ export const clusterInText = (c) => IN_TEXT[c] || CLUSTER_SHORT[c] || c;
 
 /** Key without its suffix, used in CSS class names: cluster-mainnet, cluster-alpenglow. */
 export const clusterClass = (c) => `cluster-${String(c).replace(/-beta|-community/g, '')}`;
+
+/** Whose stake it is, for a sentence that is read away from the site: "half of all Solana testnet stake". */
+export const stakeOwner = (cluster) => (cluster === 'mainnet-beta' ? 'Solana' : cluster === 'alpenglow-community' ? 'community cluster' : `Solana ${CLUSTER_SHORT[cluster] || cluster}`);

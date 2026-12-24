@@ -124,3 +124,24 @@ export function sparkline(values, { width = 220, height = 46, color = 'var(--clu
   const last = values.length - 1;
   return `<svg class="spark" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true" style="--c:${color}"><path d="${linePath(xs, values, y)}" vector-effect="non-scaling-stroke"/>${values[last] != null ? `<circle cx="${xs[last]}" cy="${y(values[last]).toFixed(1)}" r="2.6"/>` : ''}</svg>`;
 }
+
+/**
+ * One line with its axis on the canvas of a picture to share: p is the painter of share.js.
+ * marks: [{ i, text, below }] name moments of it, for example the lowest one.
+ */
+export function paintLine(p, { times, values, color, fmt, marks = [] }, { x, y, w, h }) {
+  const { ctx } = p, left = 62, right = 16, foot = 34, t0 = times[0], t1 = times[times.length - 1], top = Math.max(...values.filter(v => v != null));
+  const step = niceStep(top * 1.04, 4), max = Math.ceil((top * 1.04) / step) * step, X = (t) => x + left + ((w - left - right) * (t - t0)) / (t1 - t0 || 1), Y = (v) => y + (h - foot) * (1 - v / max), small = { size: 17, face: 'mono', fill: 'text-muted' };
+  for (let v = 0; v <= max + step / 2; v += step) { p.line([[x + left, Y(v)], [x + w, Y(v)]], 1, 'border'); p.text(fmt(v), x + left - 12, Y(v) + 6, { ...small, align: 'right' }); }
+  for (const [t, name] of timeTicks(t0, t1, (w - left) * 0.8)) p.text(name, X(t), y + h, { ...small, align: 'center' });
+  const known = values.map((v, i) => (v == null ? null : [X(times[i]), Y(v)])), run = known.filter(Boolean);
+  ctx.save(); ctx.beginPath(); run.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.lineTo(run[run.length - 1][0], Y(0)); ctx.lineTo(run[0][0], Y(0)); ctx.closePath();
+  ctx.globalAlpha = 0.13; ctx.fillStyle = p.color(color); ctx.fill(); ctx.restore();
+  let part = [];
+  for (const q of [...known, null]) { if (q) part.push(q); else { if (part.length > 1) p.line(part, 4, color); part = []; } }
+  for (const { i, text, below } of marks) {
+    const [a, b] = known[i], end = i === values.length - 1;
+    ctx.save(); ctx.beginPath(); ctx.arc(a, b, 7, 0, 2 * Math.PI); ctx.fillStyle = p.color(color); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = p.color('bg-primary'); ctx.stroke(); ctx.restore();
+    p.text(text, end ? a + 4 : Math.max(x + left + 4, a), below ? b + 32 : b - 18, { size: 20, weight: 600, face: 'mono', align: end ? 'right' : i === 0 ? 'left' : 'center' });
+  }
+}

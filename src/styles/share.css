@@ -1,5 +1,7 @@
 /* Share button of a card and the dialog with the picture (src/lib/share.js) */
 .share-btn { display: inline-flex; align-items: center; gap: 0.4rem; font: inherit; font-size: 0.76rem; line-height: 1; padding: 0.42rem 0.7rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card-hover); color: var(--text-secondary); cursor: pointer; }
+.story-acts { display: inline-flex; align-items: center; gap: 0.9rem; }
+.story-acts .story-link { margin: 0; padding: 0; }
 .share-btn:hover { color: var(--text-primary); border-color: var(--border-accent); }
 .share-btn:focus-visible, .share-act:focus-visible, .share-close:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
 /* the card says whose it is and where it is from, so a screenshot of it needs no caption */
