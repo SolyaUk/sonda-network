@@ -1,0 +1,263 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/page.css';
+import '../styles/methodology.css';
+
+const TOC = [
+  ['snapshots', 'Snapshots'], ['locations', 'Locations'], ['decentralization', 'Decentralization'], ['votes', 'Votes and finality'],
+  ['performance', 'Performance'], ['network', 'For the network'], ['history', 'History and moves'], ['pools', 'Stake pools'], ['infrastructure', 'Infrastructure and software'],
+  ['post-quantum', 'Post-quantum signatures'], ['data', 'Open data'],
+];
+const REPO = 'https://github.com/SolyaUk/sonda';
+---
+
+<BaseLayout title="Methodology · SONDA" description="How SONDA finds out where Solana validators run, how it measures decentralization, missed votes, finality and performance, and what these numbers cannot tell.">
+  <Header activePage="methodology" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main">
+    <a href="/" class="back-link" id="back-link">&larr; Back to overview</a>
+    <section class="page-hero"><h1 class="page-title">Methodology</h1></section>
+    <p class="md-lead">How the numbers on SONDA are made, what they rest on, and what they cannot tell. The code is open: <a href={REPO} target="_blank" rel="noopener">the collector</a> and <a href="https://github.com/SolyaUk/sonda-network" target="_blank" rel="noopener">this site</a>.</p>
+
+    <div class="md">
+      <nav class="md-toc" id="md-toc" aria-label="Sections">{TOC.map(([id, name]) => <a href={`#${id}`}>{name}</a>)}</nav>
+      <div>
+
+        <section id="snapshots">
+          <h2><a href="#snapshots">Snapshots</a></h2>
+          <p>SONDA reads four clusters around the clock: mainnet, testnet, devnet and the community cluster. A new snapshot of mainnet and of the community cluster comes every one to two minutes, of testnet and devnet every five. It joins gossip, vote accounts and RPC data with outside sources, and each of those is asked as often as it changes: stake pools every half an hour, for example.</p>
+          <p>All live figures on a page come from one snapshot, and the strip at the top shows its age. When no new one has come for ten minutes (twenty on testnet and devnet), LIVE turns into DELAYED. HALTED means that slots stand still on every RPC node we ask. DEGRADED means that at least 20% of stake does not vote, or that blocks become final very late.</p>
+          <div data-since="3.18" hidden>
+            <h3 id="sources">How old a figure may be</h3>
+            <p>An outside source can stop without an error and go on answering with the figures of last month. One performance score did so for 59 epochs. We therefore judge every source in every snapshot: by the epoch of its figures where it names one, otherwise by the last time that the value of any validator changed. After three days, or a few epochs, without news its figures are taken off the site until it is back. Ranks of stake pools stay and show the epoch they belong to.</p>
+          </div>
+          <h3>Who is a validator</h3>
+          <p>Every vote account with stake in the current epoch, also when its server is down. It is delinquent when its last vote is more than 128 slots behind the newest one. Some validators vote but are not visible in gossip. We know no address of theirs, so they have no place, version or client here.</p>
+        </section>
+
+        <section id="locations">
+          <h2><a href="#locations">Locations</a></h2>
+          <p>No node says where it stands, so we find out in two steps: databases first, then ping.</p>
+          <p class="md-now" id="md-geo" hidden></p>
+          <h3>Four databases</h3>
+          <p>Every address is looked up in DB-IP, IPinfo and GeoJS, and in ip-api too when they name different countries. We publish the answer of DB-IP, or of IPinfo where DB-IP has none. Confidence is high when at least two databases answer and name the same country, medium when they name two countries, low in all other cases. When they name different countries, the page of the validator shows what each of them said.</p>
+          <h3>Proof by ping</h3>
+          <p>Light in fiber goes about 100 km there and back in a millisecond, so no answer can come sooner than the distance allows. A detour makes an answer later, never earlier. That is why a fast answer proves that a server is near, while a slow one proves nothing.</p>
+          <p>We ask probes of <a href="https://globalping.io/" target="_blank" rel="noopener">Globalping</a> near the place that the databases name, and if they are not close, probes all over the world. A location is proven when probes of two different networks in one city get an answer within 2 ms and no other answer contradicts them. Six packets are sent and the fastest one counts; nodes that ignore ping are asked by TCP on their gossip port. In a few cities there are probes of only one network. There an answer within 0.5 ms is shown as supported by one network and is not counted as proven.</p>
+          <p>A proven location wins over every database. If they had named another place, more than 60 km away, their version stays on the page of the validator. Every address is measured again once a week. We tried the method on an invented world: with 3% of probes listed in a wrong place, 30,000 attempts gave no false proof; with 10% there were three.</p>
+          <h3>Cities and providers</h3>
+          <p>A large city, its suburbs and its data center towns are one place: Eschborn and Offenbach count as Frankfurt am Main. The page of a validator keeps the name from the database. A provider is the company that a server is rented from, with all its networks together. The registry of providers, with 144 networks, is checked by hand.</p>
+          <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>Servers that answer nothing, most of Amazon and Google among them, keep the location from the databases.</li><li>Ping proves a city, not a building or a district.</li><li>A provider is not always the owner of the building: many rent space in the same data centers.</li></ul></div>
+        </section>
+
+        <section id="decentralization">
+          <h2><a href="#decentralization">Decentralization</a></h2>
+          <p>The figures for providers, countries and cities use stake with a known location, counted as 100%; those for validators use all stake. Stake outside gossip is shown apart and is never treated as a country or a provider.</p>
+          <h3>How few could do harm</h3>
+          <p>The smallest number of validators, providers, countries or cities that together hold a given share of stake, starting with the largest. The shares come from the consensus of Solana, Alpenglow:</p>
+          <div class="md-table"><table>
+            <thead><tr><th>Share of stake</th><th>What happens when it stops voting</th></tr></thead>
+            <tbody>
+              <tr><td>20%</td><td>Blocks no longer become final in one round of votes, which takes 80% of stake. A second round is needed, so finality takes longer.</td></tr>
+              <tr><td>40%</td><td>Fewer than 60% are left to vote, and finality stops.</td></tr>
+              <tr><td>33.3%</td><td>The line of the former consensus, TowerBFT, known as the Nakamoto coefficient. No cluster runs it any more. We keep it to compare with earlier years.</td></tr>
+            </tbody>
+          </table></div>
+          <h3>How uneven it is</h3>
+          <ul>
+            <li><b>HHI</b>: the sum of squared shares in percent. One provider with everything gives 10,000, a hundred equal ones 100. Below 1,500 counts as low, above 2,500 as high.</li>
+            <li><b>Gini</b>: 0% when every validator holds the same stake, 100% when one holds everything.</li>
+            <li><b>Shannon evenness</b>: the entropy of the shares divided by its largest possible value, so 1 means that all are equal.</li>
+          </ul>
+          <p>A provider is marked elevated from 15% of stake and critical from 25%, the limit of the Solana Foundation Delegation Program.</p>
+        </section>
+
+        <section id="votes">
+          <h2><a href="#votes">Votes and finality</a></h2>
+          <h3>Missed votes</h3>
+          <p>With Alpenglow votes are no longer transactions, and vote credits are a reward in lamports that follows stake. Credits therefore show how big a validator is, not how well it votes. Still, every vote that the network accepted pays a validator the same whole number of lamports all epoch long. So we read all vote accounts every 20 seconds and divide the growth of credits by the price of one vote. That gives the exact number of votes accepted, and the rest is missed.</p>
+          <ul>
+            <li>When at least 5% of validators lose the same vote, the reason is the block and not the validator. Such votes are left out.</li>
+            <li>While a validator produces blocks itself, it is also paid for the votes of others, so these intervals are left out for it. The largest validators are measured about half of the time.</li>
+            <li>A percentage appears once at least 500 votes could be counted. The table judges by the last full epoch when there is one.</li>
+            <li>"Not admitted" means that a validator is outside the voting set of the epoch: it had no 0.8 SOL for the epoch ticket or no BLS key.</li>
+          </ul>
+          <p>On 24 December 2026 we compared this with per-slot data of Vortex on mainnet: the price of a vote was the same for all 635 validators, the missed votes for all 29 that we compared over 2,576 slots.</p>
+          <h3>Who finalizes</h3>
+          <p>A block is final when a certificate has collected votes of enough stake. It closes at that moment, and votes that arrive later are not in it. Every 20 seconds we look whose signatures are in the newest certificate, and compare the share of signatures with the share of stake by country, provider and city. After the start of an epoch this needs 100 samples, about 35 minutes; until then the last epoch is shown.</p>
+          <div class="md-cant"><p><b>What this cannot tell</b></p><p>A validator that is rarely in certificates is usually far from most of the stake. It loses no rewards and is not at fault. A problem shows in missed votes, not here.</p></div>
+        </section>
+
+        <section id="performance">
+          <h2><a href="#performance">Performance</a></h2>
+          <div class="md-table"><table>
+            <thead><tr><th>Figure</th><th>What it is</th><th>Source</th></tr></thead>
+            <tbody>
+              <tr><td>IBRL</td><td>How long a validator holds its leader slots, once per epoch. 100 when the average slot stays within 203.5 ms, half of that for every 20 ms more; skipped slots lower it. The older score per block ended with epoch 1063 and is not shown.</td><td><a href="https://ibrl.wtf/methodology" target="_blank" rel="noopener">Jito</a></td></tr>
+              <tr><td>Missed votes</td><td>See <a href="#votes">above</a>.</td><td>SONDA</td></tr>
+              <tr><td>Skip rate</td><td>Leader slots of the current epoch without a block. Most validators have none.</td><td>RPC</td></tr>
+              <tr><td>Slot time</td><td>Median duration of the slots that a validator leads.</td><td>Trillium</td></tr>
+            </tbody>
+          </table></div>
+          <p>In tables a figure is tinted green or red when it is among the best or the worst fifth of the cluster and the difference is large enough to mean something. Missed votes turn red from 1%, IBRL below 75. A provider gets the average of its validators.</p>
+          <p>A small provider with one bad server looks worse than a large one with ten. The number of validators next to the average helps to judge.</p>
+        </section>
+
+        <section id="network">
+          <h2><a href="#network">What a validator does for the network</a></h2>
+          <p>A list sorted by stake or by a performance score puts exchanges and private nodes on top. The figures here answer another question: does stake given to this validator make Solana harder to stop? They are facts that anyone can check. There are no weights in them and there is no SONDA score.</p>
+          <h3 id="shared-risk">Shared risk</h3>
+          <p>The share of stake that sits with the same provider or in the same country as a validator, its own stake included: everything that one failure there can take down together with it. Both kinds of failure have happened. On 12 August 2026 <a href="https://decrypt.co/375404" target="_blank" rel="noopener">a wrong route at the provider TeraSwitch</a> took almost 29% of stake offline for half an hour. In November 2022 the provider Hetzner cut off its Solana servers, and more than 20% of stake was gone within a day. In January 2022 Kazakhstan, then the second largest home of Bitcoin mining, switched off its internet. The city lies in the country, so it adds nothing to the figure and is shown apart.</p>
+          <p>The figure of the network is the average over stake: how much shares its provider or country with an average SOL. Stake given to a validator below the average always lowers the figure of the network, and stake given to one above it always raises it. That is arithmetic, not an opinion.</p>
+          <p>On the <a href="/history#risk">history page</a> every change of the figure is split into three parts that add up exactly: validators that moved, stake that was delegated somewhere else, validators that came and left.</p>
+          <h3 id="online">Time online</h3>
+          <p>Every minute (every five on testnet and devnet) we see whether a validator with stake is delinquent. The percentage covers the last 90 days, the record goes back to 25 May 2026. Time in which SONDA itself was not running is left out, and a break shorter than a minute can be missed. Before Alpenglow vote credits show the same thing from another side, so we compared 52,449 pairs of validator and epoch: where we saw a validator offline, the chain shows the lost credits, without an exception.</p>
+          <h3 id="commission">Record of commission</h3>
+          <p>On mainnet the ValidatorHistory accounts of Jito keep the commission of every validator for up to 512 epochs, about two and a half years. We show when it was raised and by how much. There is one value per epoch, so a change that was taken back within the same epoch is not seen.</p>
+          <h3 id="checks">Five checks</h3>
+          <div class="md-table"><table>
+            <thead><tr><th>Check</th><th>Passed when</th></tr></thead>
+            <tbody>
+              <tr><td>Votes</td><td>In the voting set, and less than 1% of its votes missed</td></tr>
+              <tr><td>Online</td><td>At least 99.9% of the last 90 days, about two hours offline</td></tr>
+              <tr><td>Slots</td><td>IBRL of 90 or more: it does not hold its leader slots for too long (mainnet)</td></tr>
+              <tr><td>Fees</td><td>Takes 10% or less of the rewards, and of MEV (mainnet)</td></tr>
+              <tr><td>Name</td><td>Has a published name</td></tr>
+            </tbody>
+          </table></div>
+          <p>A check with nothing to judge by stays open and does not count as failed.</p>
+          <h3 id="order">The order of the list</h3>
+          <p>The list of validators starts with the fewest failed checks, then the least shared risk, then the least time offline, then the smaller stake. Every other order is one click away. Three picks above the list are for delegators: no fees (0% of rewards and of MEV), never down (not one outage since we began to watch), never raised fees (neither commission has gone up in its record).</p>
+          <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>Several validators can belong to one operator. We do not know that for certain, so it is not counted.</li><li>Providers that rent space in the same building count as different ones.</li><li>A validator that passes everything is not a recommendation to stake with it.</li></ul></div>
+        </section>
+
+        <section id="history">
+          <h2><a href="#history">History and moves</a></h2>
+          <p>Since 24 April 2026 we keep the state of mainnet, testnet and devnet at the start of each epoch. The community cluster starts its chain anew from time to time, and its records begin with 24 December 2026. Shares and concentration on the <a href="/history">history page</a> are counted from these records, all epochs in the same way, so a line has no steps from changes of the method. Only the use of DoubleZero, BAM and Rakurai is shown as it was recorded at the time.</p>
+          <ul>
+            <li>A place is a provider, a country and a city with its suburbs.</li>
+            <li>A move needs another address and at least two epochs in both places. A validator that is back within two epochs only switched to its spare server.</li>
+            <li>The same address in another place is a correction of a database, not a move. The last known place of an address counts for all the time it was in use, a proven one first.</li>
+          </ul>
+          <p>Where a validator was before April 2026 comes from the archives of Jito and of the Solana Foundation, on mainnet back to 2021. They name cities differently, so there a place is a provider in a country.</p>
+          <div data-file="outages" hidden>
+            <h3 id="outages">Common outages</h3>
+            <p>Since 25 May 2026 we also know for every minute which validators were delinquent. A common outage is a moment when at least three validators of one provider, a third of all that it has in a city, or at least seven in all its cities, were delinquent at the same time after they had gone dark within three minutes of each other. Moments when the whole network stumbled do not count, nor do servers that stayed off for more than a day. Waves less than an hour apart are one event.</p>
+            <p>How steady a place is, we judge by the validator in the middle: how many minutes it was offline in the last 90 days. One bad server or one careless operator does not change that number. Only validators that have been in the place for at least 30 days are asked.</p>
+            <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>We see that validators went dark together, not why. The reason can be the provider, a network between them, or one operator with several servers.</li><li>Outages shorter than a minute can be missed, and when SONDA itself was not running, the event says so.</li></ul></div>
+          </div>
+        </section>
+
+        <section id="pools">
+          <h2><a href="#pools">Stake pools</a></h2>
+          <p>Ranks and scores are those of the pools themselves; we do not make our own. They are read every half an hour, and the stake of a pool is read from its accounts on chain.</p>
+          <div class="md-table"><table>
+            <thead><tr><th>Pool</th><th>Where the rank comes from</th></tr></thead>
+            <tbody>
+              <tr data-until="3.18"><td>Jito</td><td>Events of the steward program, from the public API of Jito. Scored once in ten epochs, so a rank can be two weeks old.</td></tr>
+              <tr data-since="3.18" hidden><td>Jito</td><td>The account of the steward program on chain: scores, order and who has a share of the pool. Scored once in ten epochs, so a rank can be eleven days old. The reasons for a zero are not kept on chain: we apply the rules of the program ourselves, see below.</td></tr>
+              <tr><td>xSHIN</td><td>Public files of the Shinobi Frontier Pool. It ranks by one thing, how far a place is from the rest of the stake. The number of validators per provider and per place is limited, so a good score does not always give a place in the pool.</td></tr>
+              <tr><td>SOL Strategies</td><td>The Wiz Score of StakeWiz, by which this pool delegates. The location penalty is the part of it that StakeWiz takes off for stake in the same network and city.</td></tr>
+              <tr><td>JPool</td><td>Performance ranks of the pool, from svt.one.</td></tr>
+            </tbody>
+          </table></div>
+          <p>A validator counts as funded when a pool holds more than 1.5 SOL on it. Pools keep about 1 SOL on accounts that they do not fund.</p>
+          <div data-since="3.18" hidden>
+            <h3 id="jito-outlook">Outlook for the Jito pool</h3>
+            <p>Once in ten epochs a program called the steward scores the validators of the Jito pool. Who fails one of its rules gets nothing; the others are sorted by commission, then by average MEV commission, then by age, and the best of them share the stake. Nobody is told beforehand. The code of the program and all its inputs are public, so at the start of every epoch we apply the same rules to the same accounts and show what the scoring would say if it ran today: the rules that a validator would fail, its rank, and whether it would have a place.</p>
+            <p>Every time we also repeat the last scoring and compare the result with the scores on chain. On 24 December 2026 all 627 were the same, to the last bit. A reason is shown only for a validator whose score came out the same, and the outlook only while at least 98% of them do: if Jito changes the rules, the outlook disappears until we have caught up.</p>
+            <div class="md-cant"><p><b>What this cannot tell</b></p><p>Commissions, votes and connections to BAM can change before the scoring, and the vote of the Jito DAO can change the limits. A place today is not a promise.</p></div>
+          </div>
+        </section>
+
+        <section id="infrastructure">
+          <h2><a href="#infrastructure">Infrastructure and software</a></h2>
+          <ul>
+            <li><b>DoubleZero</b>: users and devices from its public data. On mainnet and testnet they are matched with validators by address, on the community cluster by the owner key.</li>
+            <li><b>Jito BAM</b>: nodes and connected validators from the BAM explorer.</li>
+            <li><b>SFDP</b>: the state of a validator in the Solana Foundation Delegation Program.</li>
+            <li><b>Age</b>: epochs in which a validator earned vote credits, the way Jito counts it (JIP-25). On testnet from the vote history of svt.one; on devnet and the community cluster it is "at least", because older history is not kept on chain.</li>
+            <li><b>Client</b>: the code that a node reports in gossip, named by the public registry of client ids. <b>Outdated</b> and <b>ancient</b> are relative to other validators with the same client.</li>
+            <li><b>Endpoints</b> of Jito, Harmonic and Solana are checked from one server: by a TCP connection, an HTTPS request or an NTP query. Services that only take UDP cannot be checked and are listed as such, not as down.</li>
+          </ul>
+        </section>
+
+        <section id="post-quantum">
+          <h2><a href="#post-quantum">Post-quantum signatures</a></h2>
+          <p>The community cluster accepts transactions signed with ML-DSA-44 next to the usual Ed25519 (SIMD-0759). We read three final blocks a minute, count both kinds and measure their size. It is a sample, not every block. We also count the wallets behind it: when a handful of them sends everything, the share shows a load test and not how many people use the new signatures.</p>
+        </section>
+
+        <section id="data">
+          <h2><a href="#data">Open data</a></h2>
+          <p>The site has no data of its own: it reads the same public files that anyone can read. Replace the cluster with <code>mainnet-beta</code>, <code>testnet</code>, <code>devnet</code> or <code>alpenglow-community</code>.</p>
+          <div class="md-table"><table>
+            <thead><tr><th>File on data.sonda.network</th><th>What is in it</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://data.sonda.network/current/mainnet-beta/network_summary.json" target="_blank" rel="noopener"><code>/current/&lt;cluster&gt;/network_summary.json</code></a></td><td>Status of the cluster and all totals</td></tr>
+              <tr><td><a href="https://data.sonda.network/current/mainnet-beta/validators.json" target="_blank" rel="noopener"><code>/current/&lt;cluster&gt;/validators.json</code></a></td><td>One record per validator</td></tr>
+              <tr><td><a href="https://data.sonda.network/current/mainnet-beta/infrastructure.json" target="_blank" rel="noopener"><code>/current/&lt;cluster&gt;/infrastructure.json</code></a></td><td>Endpoints and DoubleZero devices</td></tr>
+              <tr><td><a href="https://data.sonda.network/epochs/mainnet-beta/trends.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/trends.json</code></a></td><td>Shares and concentration, epoch by epoch</td></tr>
+              <tr><td><a href="https://data.sonda.network/epochs/mainnet-beta/moves.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/moves.json</code></a></td><td>Places and moves of every validator</td></tr>
+              <tr><td><a href="https://data.sonda.network/epochs/mainnet-beta/record.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/record.json</code></a></td><td>Outages and changes of commission of every validator</td></tr>
+              <tr data-file="outages" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/outages.json</code></a></td><td>Common outages of a provider, and how steady every place is</td></tr>
+              <tr data-file="index" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/index.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/index.json</code></a></td><td>List of the full snapshots that are kept, one per epoch, with checksums</td></tr>
+            </tbody>
+          </table></div>
+          <p>The fields are described in the <a href={`${REPO}#output-format`} target="_blank" rel="noopener">readme of the collector</a>. When you use the data, please name SONDA as the source.</p>
+          <p>Found a mistake, a node in a wrong city, a provider with a wrong name? Tell us in <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener">Telegram</a>, on <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">X</a> or open an <a href={`${REPO}/issues`} target="_blank" rel="noopener">issue</a>.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster, R2_BASE } from '../lib/data.js';
+import { clusterInText } from '../lib/clusters.js';
+import { fmt, pct, plural } from '../lib/formatters.js';
+
+// Parts about figures that the data does not carry yet wait for them: data-since and
+// data-until name the version of the analyzer, data-file a file of epochs/<cluster>/.
+const older = (a, b) => { const [x, y] = [a, b].map(v => String(v || '0').split('.').map(Number)); return (x[0] - y[0] || (x[1] || 0) - (y[1] || 0)) < 0; };
+function revealByVersion(version) {
+  document.querySelectorAll('[data-since]').forEach(e => { e.hidden = older(version, e.dataset.since); });
+  document.querySelectorAll('[data-until]').forEach(e => { e.hidden = !older(version, e.dataset.until); });
+}
+for (const name of new Set([...document.querySelectorAll('[data-file]')].map(e => e.dataset.file))) {
+  fetch(`${R2_BASE}/epochs/mainnet-beta/${name}.json`, { method: 'HEAD' })
+    .then(r => { if (r.ok) document.querySelectorAll(`[data-file="${name}"]`).forEach(e => { e.hidden = false; }); }).catch(() => {});
+}
+
+/** How far the check by ping has come on the chosen cluster. */
+async function drawNow() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  const s = await fetchSummary(cluster).catch(() => null);
+  if (!s || cluster !== getCluster()) return;
+  window.sondaUpdateStrip?.(s);
+  revealByVersion(s.analyzer_version);
+  const g = s.metrics?.validators?.location_check, el = document.getElementById('md-geo');
+  el.hidden = !g;
+  if (g) el.innerHTML = `Now on ${clusterInText(cluster)}: <b>${fmt(g.proven)}</b> of ${plural(g.online, 'location')} proven by ping, with ${pct(g.proven_stake_pct, 1)} of stake${g.corrected ? `. The databases were wrong about <b>${fmt(g.corrected)}</b> of them` : ''}.`;
+}
+bootstrapCluster();
+drawNow();
+window.addEventListener('sonda:cluster-change', drawNow);
+
+// the section on screen is marked in the list
+const links = [...document.querySelectorAll('#md-toc a')];
+const seen = new Set();
+const watch = new IntersectionObserver((entries) => {
+  for (const e of entries) { if (e.isIntersecting) seen.add(e.target.id); else seen.delete(e.target.id); }
+  const first = links.find(a => seen.has(a.hash.slice(1)));
+  if (first) links.forEach(a => a.classList.toggle('is-on', a === first));
+}, { rootMargin: '-130px 0px -55% 0px' });
+document.querySelectorAll('.md section[id]').forEach(x => watch.observe(x));
+</script>

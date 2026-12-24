@@ -178,7 +178,7 @@ html:not([data-theme]) {
 .footer-solya-link { display: flex; align-items: center; gap: 0.35rem; text-decoration: none; color: var(--text-secondary); font-size: 0.82rem; }
 .footer-solya-link:hover { color: var(--cluster-accent); }
 .footer-solya-logo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
-.footer-links { display: flex; gap: 1.25rem; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
 .footer-link { font-size: 0.82rem; color: var(--text-secondary); text-decoration: none; }
 .footer-link:hover { color: var(--cluster-accent); }
 .footer-sources { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.75rem; }

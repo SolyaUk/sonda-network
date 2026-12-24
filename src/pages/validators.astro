@@ -87,8 +87,7 @@ import Footer from '../components/Footer.astro';
     </div>
 
     <p class="page-footnote">
-      Recent changes (delinquency events, IP moves, version updates) and a synthetic centralization score
-      are coming soon, derived from the backend timeseries.
+      Where validators moved from and to is on the <a href="/history">history page</a>, where the numbers come from in the <a href="/methodology">methodology</a>.
     </p>
   </main>
   <Footer />
@@ -241,8 +240,9 @@ import Footer from '../components/Footer.astro';
     font-size: 0.78rem;
     text-align: center;
     margin-top: 2rem;
-    font-style: italic;
   }
+  .page-footnote a { color: var(--cluster-accent); text-decoration: none; }
+  .page-footnote a:hover { text-decoration: underline; }
 
   /* Mobile cards */
 </style>

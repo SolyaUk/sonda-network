@@ -11,3 +11,5 @@
 .vsummary-line .warn { color: var(--status-critical); }
 .vsummary-line .muted { color: var(--text-muted); font-weight: 400; }
 .page-footnote { margin-top: 1.4rem; font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+.page-footnote a { color: var(--cluster-accent); text-decoration: none; }
+.page-footnote a:hover { text-decoration: underline; }
