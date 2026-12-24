@@ -23,6 +23,8 @@
     </div>
   </div>
 </div>
+<!-- figures that an outside source has stopped sending; written by sondaUpdateStrip -->
+<div class="source-note" id="source-note" role="status" hidden></div>
 
 <style>
 .status-strip {
@@ -79,6 +81,10 @@
 
 .strip-ago { color: var(--text-muted); font-size: 0.68rem; }
 
+/* not a part of the sticky stack: it scrolls away with the page */
+.source-note { max-width: 1280px; margin: 0 auto; padding: 0.6rem 1.5rem; font-size: 0.8rem; line-height: 1.5; color: var(--status-warning); }
+.source-note[hidden] { display: none; }
+
 @media (max-width: 768px) {
   .strip-bar-wrap { display: none; }
   .strip-inner { gap: 0.5rem; }
@@ -92,6 +98,7 @@ import { fetchSummary, getCluster } from '../lib/data.js';
 import { clusterLabel } from '../lib/clusters.js';
 import { agoText, liveState } from '../lib/status.js';
 import { isPostQuantum, pqIcon, PQ_TIP } from '../lib/signatures.js';
+import { markSources, missingFigures } from '../lib/sources.js';
 
 const sentinel = document.getElementById('status-strip-sentinel');
 const strip = document.getElementById('status-strip');
@@ -164,6 +171,9 @@ setInterval(renderState, 5000);
     clusterEl.textContent = clusterLabel(data.cluster);
     if (pq) { clusterEl.insertAdjacentHTML('afterbegin', pqIcon(12)); clusterEl.setAttribute('data-tip', PQ_TIP); } else clusterEl.removeAttribute('data-tip');
   }
+  const note = document.getElementById('source-note'), missing = missingFigures(data);
+  if (note) { note.hidden = !missing.length; note.textContent = missing.join(' '); }
+  markSources(document.getElementById('data-sources'), data);
   shown = data;
   lastCheck = Date.now();
   renderState();

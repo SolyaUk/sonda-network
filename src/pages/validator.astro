@@ -31,6 +31,7 @@ import Footer from '../components/Footer.astro';
           <div class="v-head-main">
             <h1 class="v-name" id="v-name">—</h1>
             <div class="v-name-badges" id="v-name-badges"></div>
+            <div id="v-logo-note"></div>
             <div class="v-keys-block">
               <div class="v-key-row">
                 <span class="v-key-label">identity</span>
@@ -220,6 +221,9 @@ import Footer from '../components/Footer.astro';
   /* Custom fast tooltip — shows on hover with 80ms delay. Native title="" is ~1.5s. */
   /* Tooltips: shared engine in src/lib/tooltip.js + .sonda-tip in global.css */
   .v-keys-block { display: flex; flex-direction: column; gap: 0.35rem; }
+  .v-logo-note { display: block; width: fit-content; margin: -0.2rem 0 0.6rem; font-size: 0.76rem; color: var(--text-muted); cursor: help; }
+  .v-logo-note i { font-style: normal; opacity: 0.75; }
+  #v-logo-note:empty { display: none; }
   .v-key-row { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.78rem; flex-wrap: wrap; }
   .v-key-label { color: var(--text-muted); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; min-width: 50px; }
   .v-key-val { color: var(--text-secondary); background: var(--bg-card-hover); padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.75rem; }
@@ -377,7 +381,9 @@ import Footer from '../components/Footer.astro';
     .v-head-side { grid-column: 3; grid-row: 1; align-items: flex-end; gap: 0.35rem; }
     .v-name-badges { grid-column: 1 / -1; grid-row: 2; margin: 0; }
     .v-name-badges:empty { display: none; }
-    .v-keys-block { grid-column: 1 / -1; grid-row: 3; gap: 0.4rem; }
+    #v-logo-note { grid-column: 1 / -1; grid-row: 3; }
+    .v-logo-note { margin: 0; }
+    .v-keys-block { grid-column: 1 / -1; grid-row: 4; gap: 0.4rem; }
     .v-key-row { flex-wrap: nowrap; }
     .v-key-label { min-width: 58px; }
     /* Unnamed validator: the identity stays on one line and is cut at the end to whatever
@@ -391,7 +397,8 @@ import Footer from '../components/Footer.astro';
 </style>
 
 <script>
-import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fmtStakeShort, isValidatorRecord, isInGossip } from '../lib/data.js';
+import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fmtStakeShort, isValidatorRecord, isInGossip, R2_BASE } from '../lib/data.js';
+import { logoNote } from '../lib/sources.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.js';
 import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake, logoHtml } from '../lib/validator-table.js';
@@ -590,6 +597,8 @@ function renderValidator(r, cluster, opts = {}) {
   document.title = `${r.name || shortenIdentity(r.identity_pubkey)} · SONDA`;
 
   document.getElementById('v-icon').innerHTML = logoHtml(r, 72, 'v-icon-large');
+  document.getElementById('v-logo-note').innerHTML = '';
+  logoNote(r, R2_BASE).then(html => { document.getElementById('v-logo-note').innerHTML = html; }).catch(() => {});
 
   const nameEl = document.getElementById('v-name');
   const nameCopy = `<button type="button" class="copy-btn" data-copy="${esc(r.name || r.identity_pubkey || '')}" data-tip="${r.name ? 'Copy name' : 'Copy identity'}" aria-label="Copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>`;
