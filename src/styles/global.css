@@ -202,7 +202,7 @@ html:not([data-theme]) {
 .footer-by-text { font-size: 0.8rem; color: var(--text-muted); }
 .footer-solya-link { display: flex; align-items: center; gap: 0.35rem; text-decoration: none; color: var(--text-secondary); font-size: 0.82rem; }
 .footer-solya-link:hover { color: var(--cluster-accent); }
-.footer-solya-logo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+.footer-solya-logo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--border); }
 .footer-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
 .footer-link { font-size: 0.82rem; color: var(--text-secondary); text-decoration: none; }
 .footer-link:hover { color: var(--cluster-accent); }
