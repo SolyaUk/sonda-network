@@ -310,12 +310,14 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 }
 @media (max-width: 345px) { .pool-strip-label { display: none; } }
 /* the picks for the network: between the count and the sort; their names stay on phones too */
-.net-strip { flex: 1 1 auto; margin-left: 0.6rem; }
+.net-strip { flex: 1 1 0; min-width: 0; margin-left: 0.6rem; gap: 0.45rem 1rem; }
+.net-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .net-pick { padding: 0.35rem 0.7rem 0.35rem 0.5rem; }
 .net-pick .net-ico { color: var(--status-good); flex-shrink: 0; }
 .net-pick.is-excluded .net-ico { color: var(--text-muted); }
 @media (max-width: 600px) {
-  .net-strip { order: 3; flex: 1 0 100%; margin-left: 0; }
+  .net-strip { order: 3; flex: 1 0 100%; margin-left: 0; gap: 0.35rem; }
+  .net-group { display: contents; }
   .net-strip .pool-strip-label { display: none; }
   .net-pick .pool-pick-name { display: inline; }
 }

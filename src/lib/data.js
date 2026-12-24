@@ -3,7 +3,7 @@ import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
 import { missedPct } from './votes.js';
 import { CLUSTERS } from './clusters.js';
 import { dropOldIbrl } from './ibrl.js';
-import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, onlineOf, riskOf, setNetworkLimits } from './network-value.js';
+import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverDown, neverRaised, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
 export const R2_BASE = 'https://data.sonda.network';
 export const DEFAULT_CLUSTER = 'mainnet-beta';
 
@@ -234,6 +234,10 @@ export function filterValidators(records, params) {
   // for the network: no failed check; less shared risk than the average
   single('checks', { passed: r => r.checks?.failed === 0 });
   single('risk', { low: r => lowersRisk(r) });
+  // for delegators: takes nothing, was never down, never raised its commission
+  single('fees', { none: takesNothing });
+  single('outages', { none: neverDown });
+  single('raised', { never: neverRaised });
   // pool is a list over the performance pools a validator holds a place in (pool=jito,!xshin).
   // A validator can be in several pools at once, so several included pools narrow the list
   // to those with a place in every one of them (the other list keys hold one value per record).

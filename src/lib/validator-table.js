@@ -393,6 +393,8 @@ export function tableAvailability(records) {
   return {
     network: hasNetworkValue(rs),
     online: rs.some(r => onlineOf(r) != null),
+    fees: rs.some(r => r.checks?.fees != null),
+    raises: rs.some(r => r.checks?.fees != null && r.commission_record),
     missed: rs.some(r => missedPct(r) != null),
     credits: !creditsByStake,
     skip: rs.some(r => r.skip_rate != null),

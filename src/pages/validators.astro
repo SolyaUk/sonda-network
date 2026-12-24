@@ -287,7 +287,7 @@ const FILTER_LABELS = {
   country: 'Country', city: 'City', provider: 'Provider', asn: 'ASN', client: 'Client', version: 'Version',
   dz: 'DZ', bam: 'BAM', rakurai: 'Rakurai',
   sfdp: 'SFDP', delinquent: 'Delinquent', superminority: 'Superminority', gossip: 'Gossip',
-  pool: 'Pool', checks: 'Checks', risk: 'Shared risk',
+  pool: 'Pool', checks: 'Checks', risk: 'Shared risk', fees: 'Fees', outages: 'Outages', raised: 'Commission',
 };
 const LIST_FILTERS = ['country', 'city', 'provider', 'asn', 'client', 'version', 'sfdp', 'pool'];
 
@@ -346,8 +346,8 @@ function chipText(key, value) {
   if (key === 'gossip') return value === 'no' ? 'Not in gossip' : 'In gossip';
   if (key === 'delinquent') return value === 'true' ? 'Delinquent' : 'Not delinquent';
   if (key === 'superminority') return 'Superminority';
-  if (key === 'checks') return 'Passes all checks';
-  if (key === 'risk') return 'Lowers shared risk';
+  const pick = NET_PICKS.find(k => k.key === key && k.val === value);
+  if (pick) return pick.name;
   if (key === 'sfdp') return `SFDP ${value.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}`;
   if (key === 'bam') return value === 'false' ? 'Not on BAM' : 'Jito BAM';
   if (key === 'rakurai') return 'Rakurai';
@@ -381,11 +381,11 @@ function setNote(text) {
 // dropped on any load, filters by a value (a country, a version) only after a cluster
 // switch: a shared link to a version that nobody runs any more should say so. Delinquent,
 // superminority and gossip always stay, for them "nobody" is an answer.
-const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp', 'checks', 'risk'];
+const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp', 'checks', 'risk', 'fees', 'outages', 'raised'];
 const VALUE_FILTERS = ['country', 'city', 'provider', 'asn', 'client', 'version'];
 function dropMissingFilters(switched) {
   // places in pools come with the summary, which may still be on its way here
-  const has = (key, value) => (key === 'pool' ? !!tableAvail.pools : key === 'checks' || key === 'risk' ? !!tableAvail.network : filterValidators(allRecords, new URLSearchParams({ [key]: value })).length > 0);
+  const has = (key, value) => (key === 'pool' ? !!tableAvail.pools : NET_PICKS.some(k => k.key === key) ? !!tableAvail[NET_PICKS.find(k => k.key === key).needs] : filterValidators(allRecords, new URLSearchParams({ [key]: value })).length > 0);
   const gone = dropMissing(params, switched ? [...DATA_FILTERS, ...VALUE_FILTERS] : DATA_FILTERS, k => LIST_FILTERS.includes(k), has);
   gone.forEach(g => setUrlParam(g.key, params.get(g.key)));
   setNote(droppedText(gone, getCluster(), chipText));
@@ -399,7 +399,7 @@ function renderFilterChips() {
   // only took the room of the search. On phones the pick of a pool is a logo and a number,
   // and the chip is where the pool is named (the rule is in vtable.css, next to the one that
   // hides the names in the picks). The picks for the network keep their names everywhere.
-  const ownState = c => c.key === 'pool' || c.key === 'checks' || c.key === 'risk';
+  const ownState = c => c.key === 'pool' || NET_PICKS.some(k => k.key === c.key);
   wrap.classList.toggle('only-pool', chips.length > 0 && chips.every(ownState));
   wrap.classList.toggle('only-net', chips.length > 0 && chips.every(c => ownState(c) && c.key !== 'pool'));
   wrap.innerHTML = chips.map(c => {
@@ -522,32 +522,43 @@ function renderPoolStrip() {
   el.hidden = false;
   if (focused) el.querySelector(`.pool-pick[data-fval="${focused}"]`)?.focus();
 }
-// Two picks for the network, above the table: who passes all the checks, who makes the
-// network harder to stop. The label says in what order the list stands and why.
+// Picks above the table. For the network: who passes all the checks, who makes it harder to
+// stop; the label says in what order the list stands and why. For delegators: who takes
+// nothing, was never down, never raised its commission. Several picks narrow the list, and
+// the order inside stays the same.
 const NET_STRIP_TIP = 'By default the list starts with validators that make the network harder to stop:\nthe fewest failed checks, then the least shared risk, then the least time offline, then the smaller stake\nNo weights and no points: every figure is a fact you can check';
+const PICK_GROUPS = [
+  { label: 'For the network', tip: NET_STRIP_TIP, picks: ['checks', 'risk'] },
+  { label: 'For delegators', tip: 'Three facts about what you get and how safe it is\nPick all three to see who keeps nothing for itself, was never down and never changed the terms', picks: ['fees', 'outages', 'raised'] },
+];
 const NET_PICKS = [
-  { key: 'checks', val: 'passed', name: 'Passes all checks', tip: 'No failed check: votes, time online, leader slots, fees, a name', ico: '<path d="M4 10.5l4 4 8-9"/>' },
-  { key: 'risk', val: 'low', name: 'Lowers shared risk', tip: '', ico: '<path d="M10 4v11M5.5 10.5L10 15l4.5-4.5"/>' },
+  { key: 'checks', val: 'passed', needs: 'network', name: 'Passes all checks', ico: '<path d="M4 10.5l4 4 8-9"/>', tip: () => 'No failed check: votes, time online, leader slots, fees, a name' },
+  { key: 'risk', val: 'low', needs: 'network', name: 'Lowers shared risk', ico: '<path d="M10 4v11M5.5 10.5L10 15l4.5-4.5"/>',
+    tip: () => { const average = riskAverage(allRecords.find(r => riskAverage(r) != null)); return `Share of stake at the same provider or in the same country is below the average of the network${average != null ? `, ${riskText(average)}` : ''}\nStake given to them lowers that average`; } },
+  { key: 'fees', val: 'none', needs: 'fees', name: 'No fees', ico: '<path d="M10 3.5a4.6 6.5 0 1 0 0 13a4.6 6.5 0 1 0 0-13"/>', tip: () => 'Takes 0% of rewards and 0% of MEV' },
+  { key: 'outages', val: 'none', needs: 'online', name: 'Never down', ico: '<path d="M3 11h3.2l2-5.5 3.4 9 2-3.5H17"/>',
+    tip: () => { const since = allRecords.find(r => r.uptime?.since)?.uptime.since; return `Not one outage since we began to watch${since ? `, ${new Date(since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}`; } },
+  { key: 'raised', val: 'never', needs: 'raises', name: 'Never raised fees', ico: '<path d="M4 10h12"/>', tip: () => 'Its commission and its commission on MEV have never gone up, as far back as the chain remembers: up to two and a half years' },
 ];
 function renderNetStrip() {
   const el = document.getElementById('net-strip');
   if (!el) return;
   if (!tableAvail?.network) { el.hidden = true; el.innerHTML = ''; return; }
-  const average = riskAverage(allRecords.find(r => riskAverage(r) != null));
-  const picks = NET_PICKS.map(k => {
+  const pick = (k) => {
     const others = new URLSearchParams(params.toString());
     others.delete(k.key);
     const base = filterValidators(allRecords, others);
-    const p = new URLSearchParams([[k.key, k.val]]);
-    const n = filterValidators(base, p).length;
+    const n = filterValidators(base, new URLSearchParams([[k.key, k.val]])).length;
     const st = filterState(k.key, k.val);
-    const own = k.key === 'risk' ? `Share of stake at the same provider or in the same country is below the average of the network${average != null ? `, ${riskText(average)}` : ''}\nStake given to them lowers that average` : k.tip;
-    const tip = `{head}${k.name}\n${fmt(n)} of ${fmt(base.length)} validators\n${own}`;
+    const tip = `{head}${k.name}\n${fmt(n)} of ${fmt(base.length)} validators\n${k.tip()}`;
     const cls = st === 'include' ? ' is-selected' : st === 'exclude' ? ' is-excluded' : (n === 0 ? ' is-dim' : '');
     return `<span class="pool-pick net-pick${cls}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="${k.key}" data-fval="${k.val}" data-tip="${escapeAttr(tip)}" data-tip-rich><svg class="net-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k.ico}</svg><span class="pool-pick-name">${k.name}</span><b>${fmt(n)}</b>${NOT_BUTTON}</span>`;
-  }).join('');
+  };
   const focused = el.contains(document.activeElement) ? document.activeElement.closest('.pool-pick')?.dataset.fkey : null;
-  el.innerHTML = `<span class="pool-strip-label" data-tip="${escapeAttr(NET_STRIP_TIP)}">For the network</span>${picks}`;
+  el.innerHTML = PICK_GROUPS.map(g => {
+    const picks = g.picks.map(key => NET_PICKS.find(k => k.key === key)).filter(k => tableAvail[k.needs]);
+    return picks.length ? `<span class="net-group"><span class="pool-strip-label" data-tip="${escapeAttr(g.tip)}">${g.label}</span>${picks.map(pick).join('')}</span>` : '';
+  }).join('');
   el.hidden = false;
   if (focused) el.querySelector(`.pool-pick[data-fkey="${focused}"]`)?.focus();
 }

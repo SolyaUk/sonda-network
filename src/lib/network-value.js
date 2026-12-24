@@ -61,6 +61,14 @@ export function onlineTip(r) {
     `{dim}Watched since ${new Date(u.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`].join('\n');
 }
 
+// ---------- what a delegator asks first ----------
+/** Takes nothing: 0% of rewards and 0% of MEV (no commission on MEV set counts as 0). */
+export const takesNothing = (r) => r?.commission === 0 && !(r.mev_commission > 0);
+/** Not one outage in all the time we watch. */
+export const neverDown = (r) => r?.uptime?.outages === 0;
+/** Neither commission has ever gone up, as far back as the record goes. */
+export const neverRaised = (r) => !!r?.commission_record && !r.commission_record.last_raise && !r.commission_record.mev_last_raise;
+
 const NAMES = { votes: 'Votes', online: 'Online', slots: 'Slots', fees: 'Fees', named: 'Name' };
 export const CHECKS = Object.keys(NAMES);
 
