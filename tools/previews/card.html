@@ -1,0 +1,145 @@
+<!doctype html>
+<!-- One preview picture, 1200 x 630: ?p=<page>. make.py opens this file and saves what it shows.
+     No figures here on purpose: messengers keep a preview for weeks. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: SG; src: url(/font/space-grotesk) format('woff2'); font-weight: 300 700; }
+@font-face { font-family: IN; src: url(/font/inter) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: JB; src: url(/font/jetbrains-mono) format('woff2'); font-weight: 100 800; }
+:root { --bg: #09090f; --ink: #f0ede8; --ink2: #c4c1d4; --cluster-accent: #3b82f6; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1200px; height: 630px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: IN; position: relative; }
+.glow { position: absolute; inset: 0; background: radial-gradient(900px 620px at 100% 0, rgba(59,130,246,.2), transparent 70%), radial-gradient(700px 520px at 88% 100%, rgba(167,139,250,.13), transparent 70%); }
+#art { position: absolute; inset: 0; }
+.type { position: absolute; left: 64px; top: 0; bottom: 0; width: 600px; display: flex; flex-direction: column; justify-content: center; gap: 24px; padding-bottom: 8px; }
+h1 { font: 700 80px/1 SG; letter-spacing: -.03em; text-wrap: balance; }
+p { font: 400 30px/1.38 IN; color: var(--ink2); max-width: 520px; text-wrap: pretty; }
+.brand { position: absolute; left: 64px; top: 52px; display: flex; align-items: center; gap: 16px; font: 700 34px/1 SG; letter-spacing: .01em; }
+.brand img { width: 52px; height: 52px; border-radius: 12px; }
+.addr { position: absolute; left: 64px; bottom: 52px; font: 500 24px/1 JB; color: #8ab4ff; }
+svg { display: block; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div id="art"></div>
+<div class="brand"><img src="/logo" alt="">SONDA</div>
+<div class="type"><h1 id="title"></h1><p id="line"></p></div>
+<div class="addr" id="address"></div>
+<script type="module">
+import { project, citiesOf } from '/lib/world-map.js';
+import { identiconSvg, PIE_PALETTE } from '/lib/charts.js';
+import { GRID } from '/lib/world-dots.js';
+import { DOTS } from '/lib/world-dots-fine.js';
+
+const PAGES = {
+  where: ['Where to run a node', 'Every place with validators today: the risk a newcomer would share, and how steady it has been.', 'sonda.network/where'],
+  datacenters: ['Who hosts Solana validators', 'Providers with their stake, cities and outages.', 'sonda.network/datacenters'],
+  history: ['How the stake moves', 'Between providers, countries, cities and clients, epoch by epoch.', 'sonda.network/history'],
+  validators: ['Every Solana validator', 'First those that make the network harder to stop.', 'sonda.network/validators'],
+  methodology: ['How every figure is made', 'Where the data comes from, how it is checked, and what it cannot tell.', 'sonda.network/methodology'],
+  validator: ['One validator, up close', 'What it does for the network, where it has been and how it votes.', 'sonda.network'],
+  datacenter: ['One provider, city by city', 'How steady every place is, and how its share of stake has changed.', 'sonda.network'],
+};
+const GOOD = '#22c55e', SOME = '#fbbf24', BAD = '#fb7185', LINES = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'];
+const page = new URLSearchParams(location.search).get('p'), [title, line, address] = PAGES[page];
+document.getElementById('title').textContent = title;
+document.getElementById('line').textContent = line;
+document.getElementById('address').textContent = address;
+
+const json = (file) => fetch(`/data/${file}`).then(r => r.json());
+const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const noise = (i, a = 127.1, b = 11.7) => { const q = Math.sin(i * a + b) * 43758.5; return q - Math.floor(q); };   // the same picture every time
+const tick = (r, k) => `<circle r="${r}" fill="rgba(34,197,94,.18)"/><path d="M${-6 * k} 0l${4 * k} ${5 * k} ${8 * k}${-9 * k}" fill="none" stroke="${GOOD}" stroke-width="${3.4 * k}" stroke-linecap="round" stroke-linejoin="round"/>`;
+function show(body, defs = '') {
+  document.getElementById('art').innerHTML = `<svg width="1200" height="630" viewBox="0 0 1200 630"><defs>
+    <linearGradient id="fade" x1="0" x2="1"><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff"/></linearGradient>
+    <mask id="right"><rect width="1200" height="630" fill="url(#fade)"/></mask>${defs}</defs>${body}</svg>`;
+}
+/** Land as dots: the part [west, east, south, north] of the world fills the box [x, y, w, h] of the picture. */
+function land([west, east, south, north], [X, Y, W, H]) {
+  const corners = [[west, south], [west, north], [east, south], [east, north]].map(p => project(...p)), xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.max(W / (x1 - x0), H / (y1 - y0));
+  const place = (x, y) => [X + W / 2 + (x - (x0 + x1) / 2) * k, Y + H / 2 + (y - (y0 + y1) / 2) * k], step = GRID.step / 3;
+  let d = '';
+  for (const text of Object.values(DOTS)) for (const row of text.split(';')) {
+    const [j, runs] = row.split(':');
+    for (const run of runs.split(',')) {
+      const [a, n = '1'] = run.split('+');
+      for (let i = 0; i < parseInt(n, 36); i++) {
+        const [x, y] = place((parseInt(a, 36) + i + 0.5) * step, (parseInt(j, 36) + 0.5) * step);
+        if (x > -5 && x < 1205 && y > -5 && y < 635) d += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+      }
+    }
+  }
+  return { at: (lon, lat) => place(...project(lon, lat)), dots: `<path d="${d}" stroke="rgba(196,193,212,.24)" stroke-width="${(step * k * 0.5).toFixed(2)}" stroke-linecap="round" fill="none"/>` };
+}
+
+const DRAW = {
+  // cities of Europe, the more stake the redder
+  async where() {
+    const { records } = await json('mainnet-beta_validators.json'), map = land([-10, 27, 38, 60], [520, 0, 680, 630]);
+    const tone = (share) => (share >= 6 ? BAD : share >= 1 ? SOME : GOOD);
+    const cities = citiesOf(records.filter(r => r.geolocation?.city)).map(c => { const [x, y] = map.at(c.lon, c.lat); return `<circle cx="${x}" cy="${y}" r="${9 + 15 * Math.sqrt(c.pct)}" fill="${tone(c.pct)}" fill-opacity=".3" stroke="${tone(c.pct)}" stroke-width="2.5"/>`; });
+    show(`<g mask="url(#right)">${map.dots}${cities.join('')}</g>
+      <g font-family="JB" font-size="22" fill="#c4c1d4" transform="translate(846 578)"><circle cy="-7" r="8" fill="${GOOD}"/><text x="18">calm</text><circle cx="120" cy="-7" r="8" fill="${SOME}"/><circle cx="152" cy="-7" r="8" fill="${BAD}"/><text x="170">crowded</text></g>`);
+  },
+  // providers by stake: the largest in the middle, the next ones as near to it as they fit
+  async datacenters() {
+    const by = {}, CX = 905, CY = 316, put = [];
+    for (const { geolocation: g, activated_stake_lamports: s } of (await json('mainnet-beta_validators.json')).records) { const p = g?.provider || g?.asn_name; if (p) by[p] = (by[p] || 0) + (s || 0); }
+    const list = Object.values(by).sort((a, b) => b - a), sum = list.reduce((a, b) => a + b, 0);
+    for (const share of list) {
+      const r = Math.max(6, 292 * Math.sqrt(share / sum));
+      let best = put.length ? null : [CX, CY, r, 0];
+      for (let k = 0; k < 720 && put.length; k++) for (let d = 0; d < 520; d += 4) {
+        const x = CX + d * Math.cos(k * 2.399963), y = CY + d * Math.sin(k * 2.399963) * 0.92;
+        if (put.every(q => Math.hypot(x - q[0], y - q[1]) > r + q[2] + 5)) { if (!best || d < best[3]) best = [x, y, r, d]; break; }
+      }
+      if (best) put.push(best);
+    }
+    show(put.map(([x, y, r], i) => { const c = i < 12 ? PIE_PALETTE[i % PIE_PALETTE.length] : '#8c89a3'; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" fill-opacity="${i < 12 ? 0.26 : 0.16}" stroke="${c}" stroke-width="2.5"/>`; }).join(''));
+  },
+  // shares of the five largest providers, epoch by epoch
+  async history() {
+    const { by } = await json('epochs_mainnet-beta_trends.json'), X0 = 664, X1 = 1128, Y0 = 104, Y1 = 536;
+    const lines = Object.values(by.provider).map(p => p.stake_pct).sort((a, b) => (b.at(-1) || 0) - (a.at(-1) || 0)).slice(0, 5), top = 1.06 * Math.max(...lines.flat());
+    const x = (i) => X0 + ((X1 - X0) * i) / (lines[0].length - 1), y = (v) => Y1 - ((Y1 - Y0) * v) / top, path = (v) => v.map((q, i) => (q == null ? '' : `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(q).toFixed(1)}`)).join('');
+    show(`${range(5, i => `<path d="M${X0} ${Y1 - ((Y1 - Y0) * i) / 4}H1200" stroke="rgba(255,255,255,.08)"/>`).join('')}<path d="${path(lines[0])}L${X1} ${Y1}L${X0} ${Y1}Z" fill="url(#area)"/>
+      ${lines.map((v, i) => `<path d="${path(v)}" fill="none" stroke="${LINES[i]}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X1}" cy="${y(v.at(-1))}" r="10" fill="${LINES[i]}" stroke="#09090f" stroke-width="4"/>`).join('')}`,
+      `<linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${LINES[0]}" stop-opacity=".28"/><stop offset="1" stop-color="${LINES[0]}" stop-opacity="0"/></linearGradient>`);
+  },
+  // the list: faces, stake, five checks. Drawn, no real validator is shown
+  validators() {
+    const rows = [['11111', 150, 0.34, 1], ['11111', 210, 0.22, 1], ['11110', 120, 0.5, 0.95], ['11011', 180, 0.16, 0.82], ['10110', 140, 0.42, 0.62], ['01101', 200, 0.72, 0.42], ['01000', 160, 0.95, 0.26]];
+    show(rows.map(([checks, name, stake, alpha], i) => `<g transform="translate(640 ${36 + i * 84})" opacity="${alpha}"><rect width="516" height="70" rx="14" fill="#16161f" stroke="rgba(255,255,255,.1)"/>
+      <g transform="translate(16 13) scale(1.1)">${identiconSvg(`sonda-preview-${i + 3}`, 40)}</g><rect x="80" y="20" width="${name}" height="12" rx="6" fill="#c4c1d4" opacity=".8"/><rect x="80" y="42" width="${200 * stake}" height="8" rx="4" fill="#3b82f6"/>
+      ${[...checks].map((v, k) => `<g transform="translate(${318 + k * 40} 35)">${v === '1' ? tick(14, 1) : '<circle r="14" fill="rgba(255,255,255,.05)"/><path d="M-5 0h10" stroke="#8c89a3" stroke-width="3" stroke-linecap="round"/>'}</g>`).join('')}</g>`).join(''));
+  },
+  // a city proven by ping: a node cannot be further from a probe than light gets in that time
+  methodology() {
+    const map = land([-14, 22, 41, 60], [480, 0, 720, 630]), [x, y] = map.at(8.68, 50.11), probes = [[-0.13, 51.5], [18.06, 59.33], [16.4, 43.5]].map(p => map.at(...p));
+    show(`<g mask="url(#right)">${map.dots}<g fill="none">${probes.map(([a, b]) => `<circle cx="${a}" cy="${b}" r="${Math.hypot(a - x, b - y) * 1.04}" stroke="#a78bfa" stroke-opacity=".75" stroke-width="2.5" stroke-dasharray="3 9" stroke-linecap="round"/><path d="M${a} ${b}L${x} ${y}" stroke="#a78bfa" stroke-opacity=".5" stroke-width="2"/><circle cx="${a}" cy="${b}" r="9" fill="#a78bfa"/>`).join('')}
+      ${[24, 42, 60].map((r, i) => `<circle cx="${x}" cy="${y}" r="${r}" stroke="#22d3ee" stroke-width="${4 - i}" stroke-opacity="${0.95 - i * 0.3}"/>`).join('')}<circle cx="${x}" cy="${y}" r="12" fill="#fff"/></g></g>`);
+  },
+  // the profile: five checks, 90 days online, the places it has been in
+  validator() {
+    show(`<g transform="translate(640 92)"><rect width="640" height="446" rx="24" fill="#16161f" stroke="rgba(255,255,255,.12)" stroke-width="2"/><g transform="translate(36 34) scale(1.9)">${identiconSvg('sonda-preview-3', 40)}</g>
+      <rect x="136" y="46" width="250" height="18" rx="9" fill="#f0ede8"/><rect x="136" y="82" width="160" height="12" rx="6" fill="#8c89a3"/>${range(5, k => `<g transform="translate(${56 + k * 62} 166)">${tick(20, 1.35)}</g>`).join('')}
+      ${range(90, i => `<rect x="${36 + (i % 18) * 27}" y="${220 + Math.floor(i / 18) * 27}" width="21" height="21" rx="5" fill="${i === 37 ? BAD : i === 61 ? SOME : GOOD}" opacity="${i === 37 || i === 61 ? 0.95 : (0.35 + 0.4 * noise(i)).toFixed(2)}"/>`).join('')}
+      <g transform="translate(36 386)"><rect width="150" height="24" rx="6" fill="${LINES[0]}"/><rect x="156" width="96" height="24" rx="6" fill="${LINES[1]}"/><rect x="258" width="360" height="24" rx="6" fill="${LINES[2]}"/></g></g>`);
+  },
+  // cities of a provider, a circle per validator
+  datacenter() {
+    const rows = [[9, 120], [7, 96], [6, 140], [4, 80], [3, 110], [3, 90], [2, 70]];
+    show(rows.map(([n, name], i) => `<rect x="650" y="${86 + i * 72}" width="${name}" height="13" rx="6.5" fill="#c4c1d4" opacity="${0.85 - i * 0.08}"/>${range(n, k => { const c = i === 3 && k === 3 ? BAD : i === 1 && k === 5 ? SOME : GOOD; return `<circle cx="${830 + k * 42}" cy="${93 + i * 72}" r="15" fill="${c}" fill-opacity="${c === GOOD ? (0.32 + 0.3 * noise(i * 9 + k)).toFixed(2) : 0.62}" stroke="${c}" stroke-width="2.5"/>`; }).join('')}`).join(''));
+  },
+};
+await DRAW[page]();
+await document.fonts.ready;
+window.READY = true;
+</script>
+</body>
+</html>

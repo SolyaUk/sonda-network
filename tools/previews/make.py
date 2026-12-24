@@ -1,0 +1,38 @@
+"""Draws the pictures that links to the pages show in posts and chats: public/og/<page>.jpg.
+
+    pip install playwright pillow && playwright install chromium
+    python3 tools/previews/make.py [page ...]
+
+Fresh shapes come from data.sonda.network; SAMPLES=<folder> takes saved files instead.
+"""
+import io, mimetypes, os, re, sys, urllib.request
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE)); OUT = os.environ.get('OUT', f'{REPO}/public/og')
+PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter']
+
+def data(name):
+    """mainnet-beta_validators.json, epochs_mainnet-beta_trends.json"""
+    if os.environ.get('SAMPLES'): return open(f"{os.environ['SAMPLES']}/{name}", 'rb').read()
+    path = name.replace('epochs_', 'epochs/').replace('_', '/', 1) if name.startswith('epochs_') else 'current/' + name.replace('_', '/', 1)
+    return urllib.request.urlopen(urllib.request.Request(f'https://data.sonda.network/{path}', headers={'User-Agent': 'Mozilla/5.0 (SONDA previews)'}), timeout=60).read()
+
+def serve(route):
+    p = re.sub(r'^https://previews\.local', '', route.request.url).split('?')[0]; f = None
+    if p.startswith('/data/'): return route.fulfill(status=200, body=data(p[6:]), content_type='application/json')
+    if p == '/': f = f'{HERE}/card.html'
+    elif p.startswith('/lib/'): f = f'{REPO}/src{p}'
+    elif p == '/logo': f = f'{REPO}/public/logo-500.png'
+    elif p.startswith('/font/'): f = f'{REPO}/node_modules/@fontsource-variable/{p[6:]}/files/{p[6:]}-latin-wght-normal.woff2'
+    if not f or not os.path.exists(f): return route.abort()
+    route.fulfill(status=200, body=open(f, 'rb').read(), content_type='text/javascript' if f.endswith('.js') else mimetypes.guess_type(f)[0] or 'application/octet-stream')
+
+os.makedirs(OUT, exist_ok=True)
+with sync_playwright() as p:
+    page = p.chromium.launch().new_page(viewport={'width': 1200, 'height': 630})
+    page.route('**/*', serve); page.on('pageerror', lambda e: print('error:', e))
+    for name in PAGES:
+        page.goto(f'https://previews.local/?p={name}'); page.wait_for_function('window.READY', timeout=60000); page.wait_for_timeout(150)
+        Image.open(io.BytesIO(page.screenshot())).convert('RGB').save(f'{OUT}/{name}.jpg', quality=88, subsampling=0, optimize=True, progressive=True)
+        print(f'{name}.jpg', os.path.getsize(f'{OUT}/{name}.jpg') // 1024, 'KB')
