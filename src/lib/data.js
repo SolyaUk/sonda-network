@@ -447,6 +447,7 @@ export function providerMeta(summary, name, asn = null) {
 export function providerLogoUrl(summary, name, fallbackAsn) {
   const meta = providerMeta(summary, name, fallbackAsn);
   if (meta && meta.logo) return `${DATA_ORIGIN}/${String(meta.logo).replace(/^\/+/, '')}`;
+  if (meta && meta.logo === null) return '';   // v3.18.1: the backend knows that there is no file
   const regAsn = Array.isArray(meta?.asns) && meta.asns.length ? String(meta.asns[0]).replace(/^(?!AS)/, 'AS') : null;
   const asn = regAsn || fallbackAsn;
   return asn ? `${DATA_ORIGIN}/assets/dc/${asn}.png` : '';

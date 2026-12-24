@@ -10,7 +10,7 @@ import { riskText } from './network-value.js';
 import { missedPct } from './votes.js';
 import { placeInPools } from './provider-pools.js';
 import { inPool, POOLS } from './pools.js';
-import { duration, share } from './outages.js';
+import { duration, eventsOf, share } from './outages.js';
 import { flagImage, loadImage } from './share.js';
 
 export const ENOUGH = 3;      // validators watched for a month, fewer say little about a place
@@ -82,7 +82,7 @@ export async function drawPlaces(p, { w, h, pad }, { rows, summary, average, own
  */
 export function providerPicture({ entry, records, data, summary, cluster }) {
   const mine = joinPlaces(data, records, summary).filter(r => r.provider === entry.provider).sort((a, b) => b.validators - a.validators || b.stake_pct - a.stake_pct), rows = mine.slice(0, 5), own = mine.length ? records.filter(r => (r.geolocation?.provider || r.geolocation?.asn_name) === entry.provider) : [];
-  const average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null, events = (data.events || []).filter(e => e.provider === entry.provider).length, one = mine.length === 1 ? mine[0] : null;
+  const average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null, events = eventsOf(data, entry.provider).length, one = mine.length === 1 ? mine[0] : null;
   const where = one ? `in ${one.city}${countryName(one.country_code) === one.city ? '' : `, ${countryName(one.country_code)}`}` : `in ${plural(entry.cities.length, 'city', 'cities')} of ${plural(entry.countries.length, 'country', 'countries')}`, n = plural(entry.count, 'validator');
   const pools = POOLS.map(p => [p.name, own.filter(r => inPool(r, p.key)).length]);
   return {

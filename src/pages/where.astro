@@ -44,7 +44,7 @@ import { fmtMissed } from '../lib/votes.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { xshinScoreHtml, penaltyHtml } from '../lib/provider-pools.js';
 import { dayText } from '../lib/history.js';
-import { duration, fetchOutages, forgetOutages, share } from '../lib/outages.js';
+import { duration, fetchOutages, forgetOutages, movedIn90, share } from '../lib/outages.js';
 import { drawPlaces, ENOUGH, joinPlaces, STEADY } from '../lib/places-table.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 
@@ -57,13 +57,13 @@ const COLUMNS = [
   ['place', 'Place', 1, 'City and provider', r => `${r.city} ${r.provider}`.toLowerCase()],
   ['risk', 'Shared risk', 1, 'How much of all stake is at the same provider or in the same country: what a newcomer would share\nThe lower it is, the more your node does for the network', r => r.shared_fate_pct],
   ['offline', 'Offline, 90 days', 1, 'How long the validator in the middle was offline in 90 days\nOne bad server or one careless operator does not change this figure', r => r.offline_90d_min],
-  ['never', 'Never down', -1, 'Validators here without one outage in 90 days, of those that we have watched for at least a month', r => (r.watched ? r.never_offline_90d / r.watched : null)],
+  ['never', 'Never down', -1, 'Validators without one outage in 90 days, of all that stood here for a month or longer in that time, also those that have left since', r => (r.watched ? r.never_offline_90d / r.watched : null)],
   ['events', 'Went dark together', 1, 'How many times since May 2026 several validators of the provider went dark here in the same minutes', r => r.events],
   ['missed', 'Missed votes', 1, 'Average of the validators here, last full epoch', r => r.missed],
   ['xshin', 'xSHIN score', -1, 'How far the place is from the rest of the stake, by the count of the xSHIN pool: median of the validators here\nGreen = enough for the pool by location alone', r => r.pools.xshin],
   ['penalty', 'StakeWiz penalty', -1, 'Points that the StakeWiz score takes off for a crowded network and city: median of the validators here\nSOL Strategies delegates by that score', r => r.pools.penalty],
   ['ibrl', 'IBRL', -1, 'Average of the validators here: 100 means that they pass their leader slots on in time', r => r.ibrl],
-  ['validators', 'Validators', -1, 'Validators here now and their share of stake', r => r.validators],
+  ['validators', 'Validators', -1, 'Validators here now and their share of stake\nBelow: how many came and how many left in 90 days', r => r.validators],
 ];
 const PICKS = [
   ['risk', 'Below the average risk', r => below(r)],
@@ -83,6 +83,8 @@ function shown() {
     .sort((a, b) => { const x = get(a), y = get(b); return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x < y ? -s.dir : x > y ? s.dir : (a.shared_fate_pct ?? 100) - (b.shared_fate_pct ?? 100) || b.validators - a.validators; });
 }
 
+const movedHtml = (r) => { const m = movedIn90(r); return m ? `<small class="wh-moved" data-tip="${esc(m.tip)}">${m.text}</small>` : ''; };
+
 function draw() {
   const list = shown(), top = 60;
   $('wh-head').innerHTML = `<tr>${COLUMNS.map(([key, title, dir, tip]) => `<th class="c-${key}${key === s.sort ? ' is-active' : ''}" aria-sort="${key === s.sort ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}" data-dir="${dir}" data-tip="${esc(tip)}">${title}<span aria-hidden="true">${key === s.sort ? (s.dir > 0 ? '\u2191' : '\u2193') : '\u2195'}</span></button></th>`).join('')}</tr>`;
@@ -100,7 +102,7 @@ function draw() {
       ${cell('xshin', 'xSHIN score', xshinScoreHtml(r.pools))}
       ${cell('penalty', 'StakeWiz penalty', penaltyHtml(r.pools))}
       ${cell('ibrl', 'IBRL', r.ibrl == null ? '<span class="wh-dim">\u2014</span>' : `<b class="${r.ibrl < IBRL_POOR ? 'is-warn' : ''}">${fmtIbrl(r.ibrl)}</b>`)}
-      ${cell('validators', 'Validators', `<b>${fmt(r.validators)}</b> <span class="wh-dim">${share(r.stake_pct)}</span>`)}
+      ${cell('validators', 'Validators', `<b>${fmt(r.validators)}</b> <span class="wh-dim">${share(r.stake_pct)}</span>${movedHtml(r)}`)}
     </tr>`;
   }).join('');
   const all = s.rows.filter(r => r.watched >= ENOUGH), few = s.rows.length - all.length;

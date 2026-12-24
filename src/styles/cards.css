@@ -215,3 +215,6 @@
 .stake-meter.is-small i:nth-child(2) { height: 7px; }
 .stake-meter.is-small i:nth-child(3) { height: 9px; }
 .stake-meter.is-small i:nth-child(4) { height: 12px; }
+
+/* +16 -10: who came to a place and who left it in 90 days, on /where and on the page of a provider */
+.wh-moved { display: block; width: fit-content; font-family: var(--font-mono); font-size: 0.7rem; line-height: 1.4; color: var(--text-muted); white-space: nowrap; cursor: help; }

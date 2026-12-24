@@ -101,7 +101,7 @@ import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchTrends, firstOf, flows
 import { lineChart, sparkline } from '../lib/line-chart.js';
 import { movesHtml } from '../lib/moves-list.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
-import { eventsHtml, eventsLead, EVENTS_NOTE, fetchOutages, forgetOutages } from '../lib/outages.js';
+import { eventsHtml, eventsLead, eventsOf, EVENTS_NOTE, fetchOutages, forgetOutages } from '../lib/outages.js';
 
 const $ = (id) => document.getElementById(id);
 const DIMS = { provider: ['provider', 'Stake by provider'], country: ['country', 'Stake by country'], city: ['city', 'Stake by city'], client: ['client', 'Stake by client'] };
@@ -268,7 +268,7 @@ async function drawOutages() {
   $('outages').hidden = !data;
   if (!data) return;
   const from = s.days ? Date.parse(s.summary?.timestamp || new Date().toISOString()) / 1000 - s.days * 86400 : 0;
-  const list = data.events.filter(e => e.start >= from && (s.dim !== 'provider' || !s.focus || e.provider === s.focus));
+  const list = data.events.filter(e => e.start >= from && (s.dim !== 'provider' || !s.focus || eventsOf(data, s.focus).includes(e)));
   $('h-out-lead').innerHTML = eventsLead(data);
   $('h-out').innerHTML = list.length ? eventsHtml(list, { summary: s.summary, cluster, limit: allOutages ? 0 : 6 }) : `<p class="h-note">${data.events.length ? 'None with this choice' : 'None'}</p>`;
   $('h-out-more').hidden = list.length <= 6;

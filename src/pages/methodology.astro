@@ -52,7 +52,7 @@ const REPO = 'https://github.com/SolyaUk/sonda';
           <p>We ask probes of <a href="https://globalping.io/" target="_blank" rel="noopener">Globalping</a> near the place that the databases name, and if they are not close, probes all over the world. A location is proven when probes of two different networks in one city get an answer within 2 ms and no other answer contradicts them. Six packets are sent and the fastest one counts; nodes that ignore ping are asked by TCP on their gossip port. In a few cities there are probes of only one network. There an answer within 0.5 ms is shown as supported by one network and is not counted as proven.</p>
           <p>A proven location wins over every database. If they had named another place, more than 60 km away, their version stays on the page of the validator. Every address is measured again once a week. We tried the method on an invented world: with 3% of probes listed in a wrong place, 30,000 attempts gave no false proof; with 10% there were three.</p>
           <h3>Cities and providers</h3>
-          <p>A large city, its suburbs and its data center towns are one place: Eschborn and Offenbach count as Frankfurt am Main. The page of a validator keeps the name from the database. A provider is the company that a server is rented from, with all its networks together. The registry of providers, with 144 networks, is checked by hand.</p>
+          <p>A large city, its suburbs and its data center towns are one place: Eschborn and Offenbach count as Frankfurt am Main. The page of a validator keeps the name from the database. A provider is the company that a server is rented from, with all its networks together. The registry of providers, with more than 140 networks, is checked by hand.</p>
           <p>The map on the homepage adds up the stake city by city, from the largest city outward, and names the distance at which half of all stake is reached.</p>
           <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>Servers that answer nothing, most of Amazon and Google among them, keep the location from the databases.</li><li>Ping proves a city, not a building or a district.</li><li>A provider is not always the owner of the building: many rent space in the same data centers.</li></ul></div>
         </section>
@@ -151,7 +151,7 @@ const REPO = 'https://github.com/SolyaUk/sonda';
             <h3 id="outages">Common outages</h3>
             <p>Since 25 May 2026 we also know for every minute which validators were delinquent. A common outage is a moment when at least three validators of one provider, a third of all that it has in a city, or at least seven in all its cities, were delinquent at the same time after they had gone dark within three minutes of each other. Moments when the whole network stumbled do not count, nor do servers that stayed off for more than a day. Waves less than an hour apart are one event.</p>
             <p>How steady a place is, we judge by the validator in the middle: how many minutes it was offline in the last 90 days. One bad server or one careless operator does not change that number. Only validators that have been in the place for at least 30 days are asked.</p>
-            <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>We see that validators went dark together, not why. The reason can be the provider, a network between them, or one operator with several servers.</li><li>Outages shorter than a minute can be missed, and when SONDA itself was not running, the event says so. That is how it was on 12 August: we had no data for the first half an hour, so our record has only the last minutes of the outage and less stake than was offline at its height.</li></ul></div>
+            <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>We see that validators went dark together, not why. The reason can be the provider, a network between them, or one operator with several servers.</li><li>Outages shorter than a minute can be missed, and when SONDA itself was not running, the event says so. That is how it was on 12 August: we had no data for the first half an hour<span data-has="no-chain">, so our record has only the last minutes of the outage and less stake than was offline at its height</span><span data-has="chain" hidden>. The size of such an outage is counted from the vote credits on the chain: until Alpenglow every slot that a validator voted on brought it credits, so they tell who was silent and for how long</span>.</li></ul></div>
           </div>
         </section>
 
@@ -227,8 +227,12 @@ import { revealByVersion } from '../lib/since.js';
 
 // parts about a file of epochs/<cluster>/ wait for that file
 for (const name of new Set([...document.querySelectorAll('[data-file]')].map(e => e.dataset.file))) {
-  fetch(`${R2_BASE}/epochs/mainnet-beta/${name}.json`, { method: 'HEAD' })
-    .then(r => { if (r.ok) document.querySelectorAll(`[data-file="${name}"]`).forEach(e => { e.hidden = false; }); }).catch(() => {});
+  fetch(`${R2_BASE}/epochs/mainnet-beta/${name}.json`, { method: name === 'outages' ? 'GET' : 'HEAD' }).then(async r => {
+    if (!r.ok) return;
+    document.querySelectorAll(`[data-file="${name}"]`).forEach(e => { e.hidden = false; });
+    if (name !== 'outages' || !(await r.json()).events?.some(e => e.chain)) return;
+    document.querySelectorAll('[data-has]').forEach(e => { e.hidden = e.dataset.has !== 'chain'; });
+  }).catch(() => {});
 }
 
 /** How far the check by ping has come on the chosen cluster. */
