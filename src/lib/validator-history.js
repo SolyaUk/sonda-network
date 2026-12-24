@@ -14,16 +14,23 @@ import { dayText, fetchMoves, timesOf } from './history.js';
 
 const DAY = 86400000;
 const SHOWN = 6;
-// Mainnet epochs and their first day, counted from 2020-10-16; between them a straight line, right to two days
-const CALENDAR = [[97, 0], [119, 40], [140, 88], [153, 126], [160, 150], [180, 206], [208, 291], [231, 354], [254, 412], [300, 544], [324, 625], [357, 722], [393, 804], [416, 864], [460, 967], [559, 1184], [595, 1259], [614, 1304], [708, 1513], [774, 1646], [958, 2009]];
+// First days of epochs, counted from the day given: read from block times, between them a
+// straight line. Right to two days; on testnet nobody kept the blocks before epoch 310, so
+// there the line goes from the genesis and is right to a few weeks ("about").
+const CALENDAR = {
+  'mainnet-beta': { day0: Date.UTC(2020, 9, 16), exact: 97, at: [[97, 0], [119, 40], [140, 88], [153, 126], [160, 150], [180, 206], [208, 291], [231, 354], [254, 412], [300, 544], [324, 625], [357, 722], [393, 804], [416, 864], [460, 967], [559, 1184], [595, 1259], [614, 1304], [708, 1513], [774, 1646], [958, 2009]] },
+  testnet: { day0: Date.UTC(2020, 1, 4), exact: 310, at: [[0, 0], [310, 801], [330, 862], [350, 923], [370, 970], [390, 1017], [410, 1065], [430, 1107], [450, 1152], [470, 1197], [490, 1242], [510, 1284], [610, 1499], [650, 1583], [670, 1630], [690, 1683], [710, 1742], [730, 1792], [750, 1842], [770, 1891], [790, 1937], [810, 1982], [830, 2026], [850, 2070], [870, 2111], [890, 2159], [910, 2198], [930, 2237], [950, 2276]] },
+};
 
 export function oldEpochTime(cluster, epoch) {
-  if (cluster !== 'mainnet-beta' || epoch < CALENDAR[0][0]) return null;
-  const i = Math.max(1, CALENDAR.findIndex(([e]) => e >= epoch)), [e0, d0] = CALENDAR[i - 1], [e1, d1] = CALENDAR[i] || CALENDAR[CALENDAR.length - 1];
-  return Date.UTC(2020, 9, 16) + DAY * (d0 + (d1 - d0) * (epoch - e0) / (e1 - e0));
+  const c = CALENDAR[cluster];
+  if (!c || epoch < c.at[0][0]) return null;
+  const i = Math.max(1, c.at.findIndex(([e]) => e >= epoch)), [e0, d0] = c.at[i - 1], [e1, d1] = c.at[i] || c.at[c.at.length - 1];
+  return c.day0 + DAY * (d0 + (d1 - d0) * (epoch - e0) / (e1 - e0));
 }
 
 /** Name of the provider behind an ASN: the registry, then the names in the snapshot, then the archive's own. */
+const isRough = (cluster, epoch) => epoch < (CALENDAR[cluster]?.exact ?? 0);
 function providerName(asn, raw, summary) {
   const m = summary?.metrics || {};
   for (const [name, p] of Object.entries(m.providers || {})) if (p?.asns?.includes(asn)) return name;
@@ -68,18 +75,30 @@ const span = (ms) => { const d = Math.max(1, Math.round(ms / DAY)); return d < 6
 export async function staysOf(record, cluster, summary) {
   const [moves, archive] = await Promise.all([fetchMoves(cluster), fetchValidatorHistory(record.identity_pubkey, cluster).catch(() => null)]);
   const out = oldStays(archive?.location_changes, summary);
-  for (const x of out) { x.t0 = oldEpochTime(cluster, x.from); x.t1 = oldEpochTime(cluster, x.to + 1); }
+  for (const x of out) { x.t0 = oldEpochTime(cluster, x.from); x.t1 = oldEpochTime(cluster, x.to + 1); x.rough = isRough(cluster, x.from) || isRough(cluster, x.to); }
   const times = moves ? timesOf(moves.dates) : [], at = new Map((moves?.epochs || []).map((e, i) => [e, times[i]]));
   const next = (e) => { const i = moves.epochs.findIndex(x => x > e); return i < 0 ? times[times.length - 1] : times[i]; };
   for (const [from, to, k] of moves?.stays?.[record.vote_account] || []) {
     const p = moves.places[k], prev = out[out.length - 1];
     const stay = { ...p, from, to, old: false, t0: at.get(from), t1: to == null ? Date.now() : next(to) };
     // the archive ends three epochs before our record begins: the same place is one stay
-    if (prev?.old && prev.provider === p.provider && prev.country_code === p.country_code) out[out.length - 1] = { ...stay, from: prev.from, t0: prev.t0, joined: true };
+    if (prev?.old && prev.provider === p.provider && prev.country_code === p.country_code) out[out.length - 1] = { ...stay, from: prev.from, t0: prev.t0, rough: prev.rough, joined: true };
     else out.push(stay);
   }
   return out;
 }
+  // Where it is now is best known from the snapshot. A city proven by ping today reaches the
+  // records of epochs only with the next one; a new place is a stay there after two epochs.
+  const now = out[out.length - 1], g = record.geolocation;
+  if (now && now.to == null && times.length && g?.city && g.country_code && g.provider) {
+    const same = g.country_code === now.country_code && g.provider === now.provider;
+    if (same && (g.city === now.city || g.primary_source === 'ping')) now.city = g.city;
+    else {
+      const t = times[times.length - 1], epoch = moves.epochs[moves.epochs.length - 1];
+      if (now.t0 == null || now.t0 < t) Object.assign(now, { to: epoch, t1: t }); else out.pop();
+      out.push({ provider: g.provider, country_code: g.country_code, city: g.city, from: epoch, to: null, old: false, fresh: true, t0: t, t1: Date.now() });
+    }
+  }
 
 function stripHtml(stays, color) {
   const first = stays.find(s => s.t0 != null)?.t0, last = stays[stays.length - 1].t1;
@@ -93,8 +112,9 @@ const placeText = (s) => `${s.provider}, ${s.city ? `${s.city}, ` : ''}${country
 function whenText(s) {
   if (s.t0 == null) return s.to == null ? `since epoch ${s.from}` : s.from === s.to ? `epoch ${s.from}` : `epochs ${s.from} to ${s.to}`;
   const day = (t, old) => (old ? monthYear(t) : dayText(t));
+  if (s.fresh) return 'now';
   const a = day(s.t0, s.old || s.joined), b = s.to == null ? 'now' : day(s.t1, s.old);
-  return a === b ? a : `${a} to ${b}`;
+  return `${s.rough ? 'about ' : ''}${a === b ? a : `${a} to ${b}`}`;
 }
 
 /** Fills the card; false when there is nothing to show. */
@@ -111,7 +131,7 @@ export async function renderValidatorHistory(el, record, cluster, summary) {
       <span class="vh-place">${flagMark(s.country_code)}<span>${esc(s.city || countryName(s.country_code))}</span></span>
       <span class="vh-prov">${providerMark(s.provider, summary)}<span>${esc(s.provider)}</span></span>
       <span class="vh-when" data-tip="${esc(s.to == null ? `Since epoch ${s.from}` : `Epochs ${s.from} to ${s.to}`)}">${whenText(s)}</span>
-      <span class="vh-long">${s.t0 != null ? span(s.t1 - s.t0) : plural((s.to ?? s.from) - s.from + 1, 'epoch')}</span></div>`;
+      <span class="vh-long"${s.fresh ? ' data-tip="It has just been seen here. This counts as a move after two epochs in the new place."' : ''}>${s.fresh ? 'just arrived' : s.t0 != null ? span(s.t1 - s.t0) : plural((s.to ?? Math.max(s.from, summary?.epoch ?? 0)) - s.from + 1, 'epoch')}</span></div>`;
   const rows = [...stays].reverse();
   const countries = new Set(stays.map(s => s.country_code)).size;
   const draw = (all) => {
