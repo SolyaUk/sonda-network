@@ -102,6 +102,7 @@ src/
     formatters.js       number formatting, client palette, rating thresholds
   styles/       global.css and cards.css for every page, the rest by page or component
 public/og/      pictures of links in posts and chats
+public/llms.txt pages, data files and their main fields, for AI assistants
 tools/previews/ draws them from the parts of the site: python3 tools/previews/make.py
 ```
 

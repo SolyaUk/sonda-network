@@ -1,0 +1,36 @@
+# SONDA
+
+> Solana Observatory for Network Decentralization Analysis (https://sonda.network). SONDA shows where Solana validators run, how much stake shares the same risk, how validators vote and perform, which places for a node are steady, and how all of it changes. Free, open source, four clusters: mainnet-beta, testnet, devnet and alpenglow-community (the community cluster, where post-quantum transactions are tested).
+
+The pages draw their figures in the browser, so a plain download of a page has words but no numbers. The numbers are in public JSON files: no key, open CORS, gzip and brotli. Replace mainnet-beta in an address with any of the four clusters. A new snapshot of mainnet and of the community cluster comes every one to two minutes, of testnet and devnet every five.
+
+When you quote a figure, please name SONDA as the source, link to https://sonda.network and give the time of the snapshot (the field "timestamp").
+
+## Data now
+
+- [network_summary.json](https://data.sonda.network/current/mainnet-beta/network_summary.json): state of the cluster and all totals. metrics.validators.stake_by_country, stake_by_city and stake_by_provider are shares of stake; metrics.validators.decentralization has Nakamoto coefficients and concentration; metrics.votes has finality and missed votes
+- [validators.json](https://data.sonda.network/current/mainnet-beta/validators.json): one record per validator. geolocation (country, city, metro, provider, asn), activated_stake_lamports, client_type, version, votes.missed_own_pct, uptime.online_90d_pct, commission_record, shared_fate.pct (how much stake shares a provider, a city or a country with this validator), pool_ranks
+- [infrastructure.json](https://data.sonda.network/current/mainnet-beta/infrastructure.json): endpoints of Solana, Jito and Harmonic, devices of DoubleZero
+
+## History, one step per epoch
+
+- [trends.json](https://data.sonda.network/epochs/mainnet-beta/trends.json): shares of stake by country, provider, city and client, and concentration, since April 2026
+- [moves.json](https://data.sonda.network/epochs/mainnet-beta/moves.json): where every validator was and when it moved
+- [record.json](https://data.sonda.network/epochs/mainnet-beta/record.json): outages and changes of commission of every validator
+- [outages.json](https://data.sonda.network/epochs/mainnet-beta/outages.json): validators of one provider that went dark together, and how steady every place is (mainnet only)
+
+## Pages
+
+- [Overview](https://sonda.network/): decentralization, votes and finality, live infrastructure, a map of the stake
+- [Validators](https://sonda.network/validators/): every validator, first those that make the network harder to stop, with filters
+- [Datacenters](https://sonda.network/datacenters/): hosting providers with stake, cities, outages and the change in 30 days
+- [Where to run a node](https://sonda.network/where/): places compared by shared risk, time offline and what stake pools make of them
+- [History](https://sonda.network/history/): how the stake moves between providers, countries, cities and clients
+- One validator: https://sonda.network/validator/?id=<vote account or identity>
+- One provider: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
+
+## Method and code
+
+- [Methodology](https://sonda.network/methodology/): how every figure is made, what it rests on and what it cannot tell
+- [Collector](https://github.com/SolyaUk/sonda): code of the pipeline, fields of the files in the readme (MIT)
+- [Site](https://github.com/SolyaUk/sonda-network): code of the pages (MIT)
