@@ -173,7 +173,7 @@ import '../styles/page.css';
 <script>
 import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fetchInfrastructure, isValidatorRecord } from '../lib/data.js';
 import { aggregateProviders, sortProviders, filterProviders, networkInfraFromRecords, applyNetworkInfra, networkOnlyProviders, netBadgeTip, providerPerfBasis, PROVIDER_PERF } from '../lib/providers.js';
-import { penaltyBadgeHtml } from '../lib/pools.js';
+import { penaltyBadgeHtml, poolCountChips, POOLS } from '../lib/pools.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
 import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { renderDonut } from '../lib/charts.js';
@@ -307,6 +307,8 @@ function infraBadges(e, opts = {}) {
   if (net) parts.push(`<div class="vbadges-group">${net}</div>`);
   return parts.join('');
 }
+// how many of its validators have a place in each performance pool
+const poolCounts = (e) => poolCountChips(e.pools, e.count, { losing: e.pools_losing, sortKey: (document.getElementById('dcs-sort-select').value || '').split('-')[0] });
 function sfdpBadge(e) {
   return e.sfdp ? `<span class="vbadge vbadge-sfdp" data-tip="${plural(e.sfdp, 'validator')} approved in the Solana Foundation Delegation Program">SFDP ${fmt(e.sfdp)}</span>` : '';
 }
@@ -430,7 +432,7 @@ function renderRowP(e, pos, maxCount) {
     <td class="p-stake-cell">${e.net_only ? '<span class="vdash">—</span>' : `${stakeMeterP(e)}<div class="vstake">${fmtStakeSol(e.stake_lamports)} <small>SOL</small></div><div class="p-stake-pct is-${e.level}" data-tip="${e.level === 'critical' ? 'Above the 25% SFDP threshold' : e.level === 'warning' ? 'Between 15% and 25% of cluster stake' : 'Share of all cluster stake hosted here'}">${pct(e.stake_pct, 1)} of cluster</div>`}</td>
     <td>${flagsRow(e)}<div class="p-cities">${fmt(e.cities.length)} cit${e.cities.length === 1 ? 'y' : 'ies'} \u00b7 ${fmt(e.countries.length)} countr${e.countries.length === 1 ? 'y' : 'ies'}</div>${penaltyBadge(e)}</td>
     <td class="p-infra">${infraBadges(e) || '<span class="vdash">—</span>'}</td>
-    <td class="p-perf"><div class="vbadges">${e.net_only ? '<span class="vdash">—</span>' : perfBadgesP(e)}</div></td>
+    <td class="p-perf"><div class="vbadges">${e.net_only ? '<span class="vdash">—</span>' : perfBadgesP(e) + poolCounts(e)}</div></td>
   </tr>${exp ? `<tr class="p-sub"><td colspan="8"><div class="p-sub-chips">${e.asns.map(a => asnChip(a, e)).join('')}</div></td></tr>` : ''}`;
 }
 
@@ -441,7 +443,7 @@ function renderCardP(e, pos) {
       <div class="p-name-row"><a class="p-name" href="${esc(providerHref(e))}">${esc(e.provider)}</a></div>
       <div class="pcard-line">${e.net_only ? '<span class="vbadge vbadge-net">network only</span>' : `<span class="p-count">${fmt(e.count)}${e.delinquent ? `<span class="vagg-delinq">${e.delinquent}</span>` : ''}</span><span>validators</span><span class="vcard-sep"></span><span class="vstake">${fmtStakeSol(e.stake_lamports)} <small>SOL</small></span><span>${pct(e.stake_pct, 1)}</span>`}</div>
       <div class="pcard-line">${flagsRow(e, 6)}<span>${fmt(e.cities.length)} cities · ${fmt(e.asns.length)} ASN${e.asns.length === 1 ? '' : 's'}</span>${penaltySpan(e)}</div>
-      <div class="vbadges">${levelBadge(e)}${tagBadges(e)}${infraBadges(e, { flat: true })}${sfdpBadge(e)}${perfBadgesP(e, { short: true })}</div>
+      <div class="vbadges">${levelBadge(e)}${tagBadges(e)}${infraBadges(e, { flat: true })}${sfdpBadge(e)}${perfBadgesP(e, { short: true })}${poolCounts(e)}</div>
     </div>
   </div>`;
 }
@@ -772,6 +774,7 @@ function ingest(data, summary) {
     votes: !creditsFollowStake(allRecords) && allRecords.some(r => r.vote_credits_ratio_prev != null),
     net: providers.some(e => e.net_total > 0),
     penalty: providers.some(e => e.loc_penalty != null),
+    ...Object.fromEntries(POOLS.map(p => [`pool_${p.id}`, providers.some(e => e.pools?.[p.id])])),
   };
   if (sortMenu && sortMenu.update(availability).fellBack) setUrlParam('sort', null);
   syncPerfHead();

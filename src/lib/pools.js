@@ -12,7 +12,7 @@
  *
  * Everything here is driven by the data: no pool_ranks on the records means no pool UI.
  */
-import { fmt } from './formatters.js';
+import { fmt, plural } from './formatters.js';
 import { esc, EXT_ICON } from './ui.js';
 import { jitoVerdict, outlookLine } from './jito-outlook.js';
 
@@ -350,6 +350,21 @@ export function poolChips(r, ctx = {}) {
     if (info) out.push(chipHtml(info));
   }
   return out.length ? `<span class="vpools">${out.join('')}</span>` : '';
+}
+
+/**
+ * How many validators of a provider have a place in each pool: chips with the mark of the
+ * pool and the number, only pools with somebody in. counts: { <pool id>: n }; losing = how
+ * many would lose the place at the next scoring of Jito; the pool the list is sorted by
+ * goes first and stays even with a zero.
+ */
+export function poolCountChips(counts, total, { losing = 0, sortKey = null } = {}) {
+  if (!POOLS_ENABLED || !counts) return '';
+  return [...POOLS].sort((a, b) => (b.id === sortKey) - (a.id === sortKey)).filter(p => counts[p.id] || p.id === sortKey).map(p => {
+    const n = counts[p.id] || 0;
+    const tip = `{head}${p.full}\n${fmt(n)} of ${plural(total, 'validator')} here ${p.many}${p.id === 'jito' && losing ? `\n{warn}${fmt(losing)} of them would lose it at the next scoring` : ''}`;
+    return `<span class="vpool${n ? '' : ' is-out'}${p.id === sortKey ? ' is-sorted' : ''}" data-tip="${esc(tip)}" data-tip-rich>${poolLogoHtml(p)}<b>${fmt(n)}</b></span>`;
+  }).join('');
 }
 
 /** StakeWiz location penalty of a record (0 = none, negative = points off), or null. */

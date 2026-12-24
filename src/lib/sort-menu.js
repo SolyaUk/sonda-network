@@ -90,6 +90,13 @@ export const PROVIDER_SORT_GROUPS = [
     { key: 'sfdp', label: 'SFDP approved', dir: 'desc', labels: { desc: 'most first', asc: 'fewest first' }, needs: 'sfdp' },
     { key: 'net', label: 'Network infrastructure', dir: 'desc', labels: { desc: 'most hosted first', asc: 'fewest first' }, needs: 'net' },
   ] },
+  // how many of its validators have a place in a performance pool (mainnet)
+  { id: 'pools', label: 'Performance pools', items: [
+    { key: 'jito', label: 'Places in the Jito pool', dir: 'desc', labels: { desc: 'most first', asc: 'fewest first' }, needs: 'pool_jito' },
+    { key: 'xshin', label: 'Places in the xSHIN pool', dir: 'desc', labels: { desc: 'most first', asc: 'fewest first' }, needs: 'pool_xshin' },
+    { key: 'solstrategies', label: 'Stake from SOL Strategies', dir: 'desc', labels: { desc: 'most first', asc: 'fewest first' }, needs: 'pool_solstrategies' },
+    { key: 'jpool', label: 'Performance stake from JPool', dir: 'desc', labels: { desc: 'most first', asc: 'fewest first' }, needs: 'pool_jpool' },
+  ] },
   { id: 'performance', label: 'Performance', items: [
     { key: 'ibrl', label: 'Average IBRL', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' }, needs: 'ibrl' },
     { key: 'skip', label: 'Average skip', dir: 'asc', labels: { asc: 'low to high', desc: 'high to low' }, needs: 'skip' },

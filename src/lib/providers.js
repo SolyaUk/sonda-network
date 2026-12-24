@@ -8,7 +8,8 @@
 import { isValidatorRecord, isInGossip, providerOf, providerMeta, providerLogoUrl, providerTagsText, fetchValidators } from './data.js';
 import { applyListFilter } from './ui.js';
 import { CLUSTERS } from './clusters.js';
-import { locationPenaltyOf, medianPenalty } from './pools.js';
+import { locationPenaltyOf, medianPenalty, poolIdsOf } from './pools.js';
+import { jitoVerdict } from './jito-outlook.js';
 
 /**
  * Where else this provider (by slug) has validators: [{cluster, count, stake_pct, slug}] in the
@@ -220,7 +221,7 @@ export function aggregateProviders(records, summary) {
     if (!map.has(key)) map.set(key, {
       provider: key, count: 0, delinquent: 0, stake_lamports: 0, stake_pct: 0,
       _asns: new Map(), _countries: new Map(), _cities: new Map(),
-      dz: 0, multicast: 0, bam: 0, sfdp: 0, superminority: 0, _skips: [], _ibrl: [], _slot: [], _vlat: [], _votes: [], _top: [], _pen: [],
+      dz: 0, multicast: 0, bam: 0, sfdp: 0, superminority: 0, pools: {}, pools_losing: 0, _skips: [], _ibrl: [], _slot: [], _vlat: [], _votes: [], _top: [], _pen: [],
     });
     const e = map.get(key);
     e.count++;
@@ -248,6 +249,8 @@ export function aggregateProviders(records, summary) {
     if (r.bam_node) e.bam++;
     if (r.sfdp_state === 'Approved') e.sfdp++;
     if (r.is_superminority) e.superminority++;
+    for (const id of poolIdsOf(r)) e.pools[id] = (e.pools[id] || 0) + 1;   // validators with a place in the pool
+    if (jitoVerdict(r) === 'loses') e.pools_losing++;
     if (r.skip_rate != null) e._skips.push(r.skip_rate);
     e._top.push({ name: r.name || null, identity: r.identity_pubkey, vote: r.vote_account, logo: r.logo || null, icon_url: r.icon_url || null, stake: r.activated_stake_lamports || 0 });
     if (r.ibrl?.ibrl_score != null) e._ibrl.push(r.ibrl.ibrl_score);
@@ -346,6 +349,8 @@ export function sortProviders(list, key, dir) {
     // location penalty: 0 is the best, more negative is worse; providers without one go last
     penalty: e => (e.loc_penalty == null ? -Infinity * (dir === 'asc' ? -1 : 1) : e.loc_penalty),
     net: e => e.net_total,
+    // validators with a place in a performance pool
+    ...Object.fromEntries(['jito', 'xshin', 'solstrategies', 'jpool'].map(id => [id, e => e.pools?.[id] || 0])),
   }[key] || (e => e.stake_lamports);
   // Tie-break: performance keys fall back to validator count (a 2-node provider with a
   // great median should not outrank a 100-node one at equal values), the rest to stake.
