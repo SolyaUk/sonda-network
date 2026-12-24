@@ -1354,7 +1354,7 @@ import '../styles/facts.css';
 
 
 <script>
-import { fetchSummary, fetchValidators, fetchValidatorsCached, fetchMainnetSummaryCached, bootstrapCluster, aggregateByAsn, aggregateByProvider, isValidatorRecord, isInGossip, providerLogoUrl, providerTagsText, getCluster } from '../lib/data.js';
+import { fetchSummary, fetchValidators, fetchValidatorsCached, fetchMainnetSummaryCached, bootstrapCluster, aggregateByAsn, aggregateByProvider, clientLabel, isValidatorRecord, isInGossip, providerLogoUrl, providerTagsText, getCluster } from '../lib/data.js';
 import { circleFlagSvg, slugOf, creditsFollowStake } from '../lib/validator-table.js';
 import { fmt, pct, flag, fmtTimestamp, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor, inkOn, plural } from '../lib/formatters.js';
 import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
@@ -1420,9 +1420,6 @@ function asnLabel(key: string): string {
 function getClientColor(name: string): string {
   const base = name.replace(/\s*\(\d+\)\s*$/, '').trim();
   return clientColor(base);
-}
-function cleanClientName(name: string): string {
-  return name.replace(/\s*\(\d+\)\s*$/, '').trim();
 }
 function setText(id: string, val: string) {
   const el = document.getElementById(id);
@@ -1861,38 +1858,7 @@ function renderMainnetStories(records: any[], d: any): string {
   const onboarded = records.filter(r => r?.sfdp_state === 'TestnetOnboarded').length;
   const rejected = records.filter(r => r?.sfdp_state === 'Rejected').length;
 
-  // Client distribution (stacked bar), stake-weighted like the /validators cards: the bar
-  // and the legend percentage are shares of stake, the count sits next to it.
-  const clientCounts: Record<string, number> = {};
-  const clientStake: Record<string, number> = {};
-  let totalClient = 0;
-  let totalClientStake = 0;
-  for (const r of records) {
-    if (!r?.client_type) continue;
-    const name = cleanClientName(r.client_type);
-    clientCounts[name] = (clientCounts[name] || 0) + 1;
-    clientStake[name] = (clientStake[name] || 0) + (r.activated_stake_lamports || 0);
-    totalClient++;
-    totalClientStake += r.activated_stake_lamports || 0;
-  }
-  const sortedClients = Object.entries(clientCounts).sort((a, b) => (clientStake[b[0]] || 0) - (clientStake[a[0]] || 0));
-  const clientSegments = sortedClients.map(([name, count]) => {
-    const w = totalClientStake ? (clientStake[name] / totalClientStake) * 100 : (count / totalClient) * 100;
-    const share = (count / totalClient) * 100;
-    const color = getClientColor(name);
-    const showLabel = w >= 8;
-    return `<div class="stacked-segment" data-tip="${escapeHtml(name)}: ${plural(count, 'validator')} (${share.toFixed(1)}%), ${w.toFixed(1)}% of stake" style="width:${w}%; background:${color}; color:${inkOn(color)};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
-  }).join('');
-  const clientLegend = sortedClients.map(([name, count]) => {
-    const w = totalClientStake ? (clientStake[name] / totalClientStake) * 100 : (count / totalClient) * 100;
-    const color = getClientColor(name);
-    return `<span class="stacked-legend-item">
-      <span class="stacked-legend-dot" style="background:${color};"></span>
-      <span class="stacked-legend-name">${escapeHtml(name)}</span>
-      <span class="legend-leader"></span>
-      <span class="stacked-legend-stat">${count} · ${w.toFixed(1)}%</span>
-    </span>`;
-  }).join('');
+  const clients = stackedParts(groupsOf(records, r => clientLabel(r) || 'Unknown', 'client', getClientColor), 'mainnet-beta');
 
   return `
     <!-- DZ multicast (span-1, 25%) -->
@@ -1985,8 +1951,7 @@ function renderMainnetStories(records: any[], d: any): string {
         ${consensusBadgeHtml(d)}
       </div>
       <div class="story-title">Validator client distribution</div>
-      <div class="stacked-bar"><div class="stacked-bar-inner">${clientSegments}</div></div>
-      <div class="stacked-legend">${clientLegend}</div>
+      ${clients}
     </div>
 
     <!-- SFDP (span-2, 50%) -->
@@ -2016,17 +1981,29 @@ function renderMainnetStories(records: any[], d: any): string {
   `;
 }
 
-// Versions from records, same universe and grouping as the Versions card on /validators
-// (validators in gossip with a known version, delinquent ones included); stake_by_version
-// counted voters only, which is why the homepage and the table disagreed (2026-09-27).
-function versionRowsFromRecords(records: any[]) {
-  const map = new Map<string, { version: string; current: number; stake: number }>();
-  for (const r of records) {
-    if (!isValidatorRecord(r) || r.role !== 'validator' || !r.version || r.version === 'unknown') continue;
-    const row = map.get(r.version) || { version: r.version, current: 0, stake: 0 };
-    row.current++; row.stake += r.activated_stake_lamports || 0; map.set(r.version, row);
+// Clients and versions: the same validators, groups and order as in the cards of /validators.
+// Whoever is not in gossip has neither and stands last.
+const versionOf = (r: any) => (r.version && r.version !== 'unknown' ? r.version : 'Unknown');
+function groupsOf(records: any[], nameOf: (r: any) => string, key: string, colorOf: (name: string) => string) {
+  const map = new Map<string, any>();
+  for (const r of records.filter(isValidatorRecord)) {
+    const name = isInGossip(r) ? nameOf(r) : 'Not in gossip';
+    const g = map.get(name) || { name, count: 0, stake: 0, ...(isInGossip(r) ? { color: colorOf(name), query: `${key}=${encodeURIComponent(name)}` } : { color: '#8c89a3', query: 'gossip=no', last: true }) };
+    g.count++; g.stake += r.activated_stake_lamports || 0; map.set(name, g);
   }
-  return [...map.values()].sort((a, b) => (b.stake - a.stake) || (b.current - a.current));
+  return [...map.values()].sort((a, b) => Number(!!a.last) - Number(!!b.last) || b.stake - a.stake || b.count - a.count);
+}
+/** Bar by share of stake and its legend with counts; a row of the legend opens its validators in the list. */
+function stackedParts(rows: any[], cluster: string, top = Infinity) {
+  const count = rows.reduce((s, r) => s + r.count, 0) || 1, stake = rows.reduce((s, r) => s + r.stake, 0);
+  const share = (r: any) => 100 * (stake ? r.stake / stake : r.count / count), said = (v: number) => (v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`);
+  const tip = (r: any) => escapeHtml(`${r.name}: ${plural(r.count, 'validator')} (${said((100 * r.count) / count)}), ${said(share(r))} of stake`);
+  const main = rows.filter(r => !r.last), rest = main.slice(top);
+  const other = rest.length > 1 ? [{ name: `Other (${rest.length})`, count: rest.reduce((s, r) => s + r.count, 0), stake: rest.reduce((s, r) => s + r.stake, 0), color: 'var(--text-muted)', query: '' }] : rest;
+  return `<div class="stacked-bar"><div class="stacked-bar-inner">${rows.map(r => `<div class="stacked-segment" data-tip="${tip(r)}" style="width:${share(r)}%; background:${r.color}; color:${inkOn(r.color)};">${share(r) >= 8 ? `${share(r).toFixed(0)}%` : ''}</div>`).join('')}</div></div>
+      <div class="stacked-legend">${[...main.slice(0, top), ...other, ...rows.filter(r => r.last)].map(r => `<a class="stacked-legend-item" href="/validators?cluster=${cluster}${r.query ? `&amp;${r.query}` : ''}" data-tip="${tip(r)}">
+        <span class="stacked-legend-dot" style="background:${r.color};"></span><span class="stacked-legend-name">${escapeHtml(r.name)}</span><span class="legend-leader"></span><span class="stacked-legend-stat">${r.count} · ${escapeHtml(said(share(r)))}</span>
+      </a>`).join('')}</div>`;
 }
 
 // ───────── Performance brackets (Variant D) ─────────
@@ -2087,38 +2064,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
   const perfMidW = perfTotal ? (perf.mid / perfTotal) * 100 : 0;
   const perfLagW = perfTotal ? (perf.lagging / perfTotal) * 100 : 0;
 
-  // Software versions — use cluster_health.stake_by_version for full picture (count + stake share).
-  // Bar segments are sized by validator count (more informative on testnet/devnet where stake is artificial),
-  // but legend shows stake share too — important context (one version may dominate stake while others test fixes).
-  const versionRows = versionRowsFromRecords(records);
-  const totalActiveStake = versionRows.reduce((s, r) => s + r.stake, 0);
-  const versionsForRender = versionRows;
-
-  const totalVer = versionsForRender.reduce((s, r) => s + r.current, 0) || 1;
-  // Bar is stake-weighted (share of stake per version); the count share stays in the tooltip.
-  const versionSegments = versionsForRender.map(r => {
-    const share = (r.current / totalVer) * 100;
-    const stakePct = totalActiveStake ? (r.stake / totalActiveStake) * 100 : 0;
-    const w = totalActiveStake ? stakePct : share;
-    const color = versionColor(r.version);
-    const showLabel = w >= 10;
-    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${plural(r.current, 'validator')} (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color}; color:${inkOn(color)};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
-  }).join('');
-  const versionLegend = versionsForRender.slice(0, 8).map(r => {
-    const w = (r.current / totalVer) * 100;
-    const color = versionColor(r.version);
-    const stakePct = totalActiveStake ? (r.stake / totalActiveStake) * 100 : 0;
-    // Legend: 2 numbers (count + stake%). The bar already shows count-share visually,
-    // and stake% reveals dominance — e.g. one version may run on a few validators
-    // but hold most of the stake. Tooltip on hover keeps all three.
-    const secondary = totalActiveStake ? `${stakePct.toFixed(1)}%` : `${w.toFixed(1)}%`;
-    return `<span class="stacked-legend-item">
-      <span class="stacked-legend-dot" style="background:${color};"></span>
-      <span class="stacked-legend-name">${escapeHtml(r.version)}</span>
-      <span class="legend-leader"></span>
-      <span class="stacked-legend-stat">${r.current} · ${secondary}</span>
-    </span>`;
-  }).join('');
+  const versions = stackedParts(groupsOf(records, versionOf, 'version', versionColor), cluster, 8);
 
   const whatIsTitle = cluster === 'testnet' ? 'What is testnet?' : 'What is devnet?';
   const whatIsText = cluster === 'testnet'
@@ -2233,8 +2179,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
         ${consensusBadgeHtml(d)}
       </div>
       <div class="story-title">Validator versions</div>
-      <div class="stacked-bar"><div class="stacked-bar-inner">${versionSegments}</div></div>
-      <div class="stacked-legend">${versionLegend}</div>
+      ${versions}
     </div>
 
     ${fourthCard}
@@ -2286,32 +2231,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
   const blsPendingW = (blsPending / blsDenom) * 100;
   const blsPctText = blsTotal > 0 ? `${(blsAdopted / blsTotal * 100).toFixed(1)}% adopted` : 'no data';
 
-  // ── Card: Software versions (span-2) ── (same pattern as testnet/devnet)
-  const versionRows = versionRowsFromRecords(records);
-  const totalActiveStake = versionRows.reduce((s, r) => s + r.stake, 0);
-  const versionsForRender = versionRows;
-  const totalVer = versionsForRender.reduce((s, r) => s + r.current, 0) || 1;
-  // Bar is stake-weighted (share of stake per version); the count share stays in the tooltip.
-  const versionSegments = versionsForRender.map(r => {
-    const share = (r.current / totalVer) * 100;
-    const stakePct = totalActiveStake ? (r.stake / totalActiveStake) * 100 : 0;
-    const w = totalActiveStake ? stakePct : share;
-    const color = versionColor(r.version);
-    const showLabel = w >= 10;
-    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${plural(r.current, 'validator')} (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color}; color:${inkOn(color)};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
-  }).join('');
-  const versionLegend = versionsForRender.slice(0, 8).map(r => {
-    const w = (r.current / totalVer) * 100;
-    const color = versionColor(r.version);
-    const stakePct = totalActiveStake ? (r.stake / totalActiveStake) * 100 : 0;
-    const secondary = totalActiveStake ? `${stakePct.toFixed(1)}%` : `${w.toFixed(1)}%`;
-    return `<span class="stacked-legend-item">
-      <span class="stacked-legend-dot" style="background:${color};"></span>
-      <span class="stacked-legend-name">${escapeHtml(r.version)}</span>
-      <span class="legend-leader"></span>
-      <span class="stacked-legend-stat">${r.current} · ${secondary}</span>
-    </span>`;
-  }).join('');
+  const versions = stackedParts(groupsOf(records, versionOf, 'version', versionColor), 'alpenglow-community', 8);
 
   // ── Card: Validators by stake (span-2) ── donut top-7 + Other (same as devnet)
   const TOP_N = 7;
@@ -2420,8 +2340,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
         ${consensusBadge}
       </div>
       <div class="story-title">Validator versions</div>
-      <div class="stacked-bar"><div class="stacked-bar-inner">${versionSegments}</div></div>
-      <div class="stacked-legend">${versionLegend}</div>
+      ${versions}
     </div>
 
     <!-- Validators by stake (span-2) -->
