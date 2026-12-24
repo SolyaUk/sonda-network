@@ -389,6 +389,7 @@ import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.j
 import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake, logoHtml } from '../lib/validator-table.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { votesOf, fmtMissed, missedTip, votingCellsHtml, votesScope } from '../lib/votes.js';
+import { ibrlCells } from '../lib/ibrl.js';
 import { esc, safeUrl } from '../lib/ui.js';
 
 let lastSnapshotTs = null;
@@ -538,7 +539,6 @@ function clusterHas(field) {
   if (field === 'bam') return allRecordsForRank.some(x => x.bam_node);
   if (field === 'rakurai') return allRecordsForRank.some(x => x.is_rakurai);
   if (field === 'sfdp') return allRecordsForRank.some(x => x.sfdp_state);
-  if (field === 'ibrl') return allRecordsForRank.some(x => x.ibrl?.ibrl_score != null);
   return false;
 }
 
@@ -705,13 +705,7 @@ function renderValidator(r, cluster, opts = {}) {
   perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Vote credits earned in the current epoch. ${creditsByStake ? CREDITS_BY_STAKE_TIP : 'Higher is better'}">Epoch Credits</div><div class="v-perf-cell-val"${creditsByStake && creditsFull ? ` data-tip="${creditsFull}"` : ''}>${creditsText}</div></div>`);
   if (hasSlot) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median slot duration in milliseconds">Slot Duration</div><div class="v-perf-cell-val">${r.slot_duration_median != null ? r.slot_duration_median.toFixed(0) + 'ms' : '—'}</div><div class="v-perf-cell-sub">median</div></div>`);
   if (hasVlat) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median vote latency in slots. Lower is better">Vote Latency</div><div class="v-perf-cell-val">${r.median_vote_latency != null ? r.median_vote_latency.toFixed(2) : '—'}</div><div class="v-perf-cell-sub">median (slots)</div></div>`);
-  if (clusterHas('ibrl') && r.ibrl?.ibrl_score != null) {
-    perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="IBRL score by Jito: how the validator builds blocks as leader. Higher is better">IBRL Overall</div><div class="v-perf-cell-val">${r.ibrl.ibrl_score.toFixed(0)}</div></div>`);
-    perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Slot time score, 40% of IBRL: blocks built within the time allowance">IBRL Slot Time</div><div class="v-perf-cell-val">${r.ibrl.build_time_score != null ? r.ibrl.build_time_score.toFixed(0) : '—'}</div></div>`);
-    perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Non-vote packing score, 45% of IBRL: transactions spread evenly through the block, not packed late or in bursts">IBRL Tx Packing</div><div class="v-perf-cell-val">${r.ibrl.non_vote_packing_score != null ? r.ibrl.non_vote_packing_score.toFixed(0) : '—'}</div></div>`);
-    perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Vote packing score, 15% of IBRL: votes processed early in the block">IBRL Vote Packing</div><div class="v-perf-cell-val">${r.ibrl.vote_packing_score != null ? r.ibrl.vote_packing_score.toFixed(0) : '—'}</div></div>`);
-    perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median block build time in milliseconds">Block Build (ms)</div><div class="v-perf-cell-val">${r.ibrl.median_block_build_ms != null ? r.ibrl.median_block_build_ms.toFixed(0) : '—'}</div></div>`);
-  }
+  perfCells.push(...ibrlCells(r, (label, val, sub, tip) => `<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="${esc(tip)}">${label}</div><div class="v-perf-cell-val">${val}</div><div class="v-perf-cell-sub">${sub}</div></div>`));
   document.getElementById('v-perf-grid').innerHTML = perfCells.join('');
 
   currentRecord = r;

@@ -85,7 +85,7 @@ export const PROVIDER_SORT_GROUPS = [
     { key: 'net', label: 'Network infrastructure', dir: 'desc', labels: { desc: 'most hosted first', asc: 'fewest first' }, needs: 'net' },
   ] },
   { id: 'performance', label: 'Performance', items: [
-    { key: 'ibrl', label: 'Median IBRL', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' }, needs: 'ibrl' },
+    { key: 'ibrl', label: 'Average IBRL', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' }, needs: 'ibrl' },
     { key: 'skip', label: 'Average skip', dir: 'asc', labels: { asc: 'low to high', desc: 'high to low' }, needs: 'skip' },
     { key: 'slot', label: 'Median slot time', dir: 'asc', labels: { asc: 'fast to slow', desc: 'slow to fast' }, needs: 'slot' },
     { key: 'votes', label: 'Vote performance', dir: 'desc', labels: { desc: 'best first', asc: 'worst first' }, needs: 'votes' },

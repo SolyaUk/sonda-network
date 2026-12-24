@@ -16,6 +16,7 @@ import { copyButtonHtml, esc, logoUrl } from './ui.js';
 import { identiconSvg } from './charts.js';
 import { poolAvailability, poolChips, locationPenaltyOf } from './pools.js';
 import { missedPct, fmtMissed, missedTip, notAdmitted, NOT_ADMITTED_TIP } from './votes.js';
+import { fmtIbrl, ibrlTip, IBRL_POOR } from './ibrl.js';
 
 export const SITE_ORIGIN = 'https://sonda.network';
 
@@ -276,7 +277,6 @@ export function flagBadges(r) {
 // without vote counts (analyzer before 3.13.7) show vote credits there, or skip rate when
 // credits follow stake (Alpenglow): stake-weighted rewards do not compare validators, so on
 // such a cluster credits are left out of the row altogether once missed votes are known.
-const IBRL_TIP = 'IBRL score by Jito: fast slots, evenly packed transactions, votes included early';
 export function perfBadges(r, opts = {}) {
   const avail = opts.avail || {};
   const bands = opts.bands || null;
@@ -288,7 +288,7 @@ export function perfBadges(r, opts = {}) {
   const skip = cls => pb(cls, r.skip_rate != null ? `${r.skip_rate.toFixed(2)}%` : '\u2014', 'skip', 'Skip rate: leader slots skipped this epoch', 'skip', r.skip_rate);
   const missed = cls => pb(cls, fmtMissed(missedPct(r)), 'missed', missedTip(r), 'missed', missedPct(r));
   const out = [];
-  if (avail.ibrl) out.push(pb('vperf-lead vperf-ibrl', r.ibrl?.ibrl_score != null ? r.ibrl.ibrl_score.toFixed(0) : '\u2014', 'ibrl', IBRL_TIP, 'ibrl', r.ibrl?.ibrl_score));
+  if (avail.ibrl) out.push(pb('vperf-lead vperf-ibrl', fmtIbrl(r.ibrl?.ibrl_score), 'ibrl', ibrlTip(r), 'ibrl', r.ibrl?.ibrl_score));
   if (avail.missed) out.push(missed('vperf-main'));
   else if (skipFirst) out.push(skip('vperf-main'));
   else if (!(opts.short && byStake)) out.push(credits('vperf-main'));
@@ -311,10 +311,9 @@ export function perfBadges(r, opts = {}) {
 }
 
 /**
- * Performance bands (2026-09-27): each secondary metric is compared with the whole
- * cluster, thirds of the distribution. The best third gets a pale green tint, the worst
- * third a pale rose, the middle stays neutral, so a number inside a small filtered set
- * still reads as good or poor for the cluster.
+ * Performance bands: each secondary metric is compared with the whole cluster. The best
+ * fifth gets a pale green tint, the worst fifth a pale rose, the middle stays neutral, so a
+ * number inside a small filtered set still reads as good or poor for the cluster.
  */
 // [key, accessor, better direction, minimum spread between the 20th and 80th percentile for
 // the bands to mean anything: slot times 253 / 254 / 255 ms are not three verdicts]
@@ -323,7 +322,6 @@ const PERF_METRICS = [
   ['slot', r => r.slot_duration_median, 'low', 15],
   ['vlat', r => r.mean_vote_latency ?? r.median_vote_latency, 'low', 0.1],
   ['votes', r => r.vote_credits_ratio_prev, 'high', 0.003],
-  ['ibrl', r => r.ibrl?.ibrl_score, 'high', 5],
   // StakeWiz location penalty (mainnet): 0 is the best, the scale goes down to -30
   ['penalty', r => locationPenaltyOf(r), 'high', 2],
 ];
@@ -356,9 +354,11 @@ export function computePerfBands(records) {
     if (hi - lo < minSpread) continue;   // tight distribution: no verdicts
     bands[key] = { lo, hi, better };
   }
-  // Missed votes: most validators miss none, so thirds say nothing. Losing one vote in a
+  // Missed votes: most validators miss none, so fifths say nothing. Losing one vote in a
   // hundred is a problem on any cluster; a clean record is the norm and gets no tint.
   bands.missed = { lo: -1, hi: 1, better: 'low' };
+  // IBRL: more than half have the full score, so only a poor one is marked
+  bands.ibrl = { lo: IBRL_POOR, hi: Infinity, better: 'high' };
   return bands;
 }
 export function perfBandClass(bands, key, value) {

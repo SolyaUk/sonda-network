@@ -154,7 +154,7 @@ export function concentrationLevelOf(pct) {
 /**
  * Returns [{ provider, count, delinquent, stake_lamports, stake_pct, asns: [{asn, name, count, stake_lamports}],
  *   countries: Map(cc -> {cc, country, count}), cities: [{city, cc, country, count, stake_lamports, asns:Set}],
- *   dz, multicast, bam, sfdp, superminority, skip_avg, ibrl_median, perf_quarter, tags, website, logo, level }]
+ *   dz, multicast, bam, sfdp, superminority, skip_avg, ibrl_avg, perf_quarter, tags, website, logo, level }]
  * sorted by stake desc. Records outside gossip (no geolocation) are skipped.
  */
 /**
@@ -190,7 +190,7 @@ export function networkOnlyProviders(existing, infraRecords, summary, asnToProvi
       countries: [...countries.values()].sort((a, b) => b.nodes - a.nodes),
       cities: [...cities.values()].map(c => Object.assign(c, { asns: [...c.asns] })).sort((a, b) => b.nodes - a.nodes),
       dz: 0, multicast: 0, bam: 0, sfdp: 0, superminority: 0,
-      skip_avg: null, ibrl_median: null, slot_median: null, vlat_median: null, vlat_mean: null, votes_mean: null,
+      skip_avg: null, ibrl_avg: null, slot_median: null, vlat_median: null, vlat_mean: null, votes_mean: null,
       loc_penalty: null, loc_penalty_n: 0,
       tags: Array.isArray(meta.tags) ? meta.tags : [], tagsText: providerTagsText(summary, name), website: meta.website || null,
       logo: providerLogoUrl(summary, name, asns[0]?.asn || null),
@@ -265,7 +265,7 @@ export function aggregateProviders(records, summary) {
     e.cities = [...e._cities.values()].map(c => { const pens = c._pen; delete c._pen; return Object.assign(c, { asns: [...c.asns], stake_pct: totalStake ? (c.stake_lamports / totalStake) * 100 : 0, loc_penalty: medianPenalty(pens), loc_penalty_n: pens.length }); }).sort((a, b) => b.stake_lamports - a.stake_lamports);
     e.stake_pct = totalStake ? (e.stake_lamports / totalStake) * 100 : 0;
     e.skip_avg = mean(e._skips);
-    e.ibrl_median = median(e._ibrl);
+    e.ibrl_avg = mean(e._ibrl);   // not the median: more than half of all validators score 100
     e.slot_median = median(e._slot);
     e.vlat_median = median(e._vlat);
     e.vlat_mean = mean(e._vlat);   // mean of the validators' mean latencies (v3.13), medians as fallback
@@ -309,17 +309,17 @@ export function aggregateProviders(records, summary) {
 }
 
 /**
- * What a provider's performance is measured by in a cluster: the median IBRL of its
+ * What a provider's performance is measured by in a cluster: the average IBRL of its
  * validators where the cluster has IBRL, otherwise their average skip rate. There is no
  * rank by vote credits: under Alpenglow credits are stake-weighted rewards.
  */
 export const PROVIDER_PERF = {
-  ibrl: { value: e => e.ibrl_median, better: 'high', sort: 'ibrl', dir: 'desc' },
+  ibrl: { value: e => e.ibrl_avg, better: 'high', sort: 'ibrl', dir: 'desc' },
   skip: { value: e => e.skip_avg, better: 'low', sort: 'skip', dir: 'asc' },
 };
 export function providerPerfBasis(list) {
   const rs = list || [];
-  if (rs.some(e => e.ibrl_median != null)) return 'ibrl';
+  if (rs.some(e => e.ibrl_avg != null)) return 'ibrl';
   if (rs.some(e => e.skip_avg != null)) return 'skip';
   return null;
 }
@@ -339,7 +339,7 @@ export function sortProviders(list, key, dir) {
     bam: e => e.bam,
     sfdp: e => e.sfdp,
     skip: e => (e.skip_avg == null ? Infinity * (dir === 'asc' ? 1 : -1) : e.skip_avg),
-    ibrl: e => (e.ibrl_median == null ? -Infinity * (dir === 'asc' ? -1 : 1) : e.ibrl_median),
+    ibrl: e => (e.ibrl_avg == null ? -Infinity * (dir === 'asc' ? -1 : 1) : e.ibrl_avg),
     slot: e => (e.slot_median == null ? Infinity * (dir === 'asc' ? 1 : -1) : e.slot_median),
     vlat: e => (e.vlat_mean == null ? Infinity * (dir === 'asc' ? 1 : -1) : e.vlat_mean),
     votes: e => (e.votes_mean == null ? -Infinity * (dir === 'asc' ? -1 : 1) : e.votes_mean),

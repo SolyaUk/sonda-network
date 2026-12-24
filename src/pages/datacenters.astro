@@ -199,6 +199,7 @@ import { renderDonut } from '../lib/charts.js';
 import { circleFlagSvg, pinFlagSvg, fmtStakeSol, slugOf, logoHtml as vLogoHtml, validatorHref, creditsFollowStake, computePerfBands, perfBandClass } from '../lib/validator-table.js';
 import { initSortMenu, PROVIDER_SORT_GROUPS, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
+import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
 const params = new URLSearchParams(window.location.search);
 let allRecords = [];
@@ -361,13 +362,13 @@ function facesHtml(e) {
   const label = (v) => v.name || `${v.identity.slice(0, 6)}...${v.identity.slice(-6)}`;
   return `<div class="p-faces">${shown.map(v => `<a class="p-face" href="${esc(validatorHref({ vote_account: v.vote, identity_pubkey: v.identity }, getCluster(), `provider:${e.slug}`))}" data-tip="${esc(label(v))}\n${fmtStakeSol(v.stake)} SOL">${vLogoHtml({ identity_pubkey: v.identity, icon_url: v.icon_url, name: v.name }, 18)}</a>`).join('')}${rest > 0 ? `<span class="p-more">+${fmt(rest)}</span>` : ''}</div>`;
 }
-// bands across providers (thirds), pale tints like the validator table
+// bands across providers (best and worst fifth), pale tints like the validator table
 let providerBands = null;
 let validatorBands = null;   // bands across the cluster's validators, for per-location figures
 function computeProviderBands(list) {
-  const defs = [['skip', e => e.skip_avg, 'low'], ['ibrl', e => e.ibrl_median, 'high'], ['slot', e => e.slot_median, 'low'], ['votes', e => e.votes_mean, 'high'], ['vlat', e => e.vlat_mean, 'low']];
+  const defs = [['skip', e => e.skip_avg, 'low'], ['slot', e => e.slot_median, 'low'], ['votes', e => e.votes_mean, 'high'], ['vlat', e => e.vlat_mean, 'low']];
   const out = {};
-  const minSpread = { skip: 0.5, ibrl: 5, slot: 15, votes: 0.003, vlat: 0.1 };
+  const minSpread = { skip: 0.5, slot: 15, votes: 0.003, vlat: 0.1 };
   const linked = creditsFollowStake(allRecords);
   for (const [k, get, better] of defs) {
     if (k === 'votes' && linked) continue;
@@ -378,6 +379,7 @@ function computeProviderBands(list) {
     if (hi - lo < minSpread[k]) continue;
     out[k] = { lo, hi, better };
   }
+  out.ibrl = { lo: IBRL_POOR, hi: Infinity, better: 'high' };
   return out;
 }
 function bandCls(k, v) {
@@ -389,7 +391,7 @@ function bandCls(k, v) {
 // IBRL leads where the cluster has it, then skip rate; the rest hide on the mobile card.
 function perfBadgesP(e, opts = {}) {
   const out = [];
-  if (availability.ibrl && e.ibrl_median != null) out.push(`<span class="vperf vperf-lead${bandCls('ibrl', e.ibrl_median)}" data-tip="Median IBRL score of the validators here"><b>${e.ibrl_median.toFixed(0)}</b><i>ibrl</i></span>`);
+  if (availability.ibrl && e.ibrl_avg != null) out.push(`<span class="vperf vperf-lead${bandCls('ibrl', e.ibrl_avg)}" data-tip="Average IBRL score of the validators here"><b>${fmtIbrl(e.ibrl_avg)}</b><i>ibrl</i></span>`);
   if (availability.skip && e.skip_avg != null) out.push(`<span class="vperf${bandCls('skip', e.skip_avg)}" data-tip="Average skip rate across the provider's validators"><b>${e.skip_avg.toFixed(2)}%</b><i>skip</i></span>`);
   if (!opts.short) {
     if (availability.slot && e.slot_median != null) out.push(`<span class="vperf${bandCls('slot', e.slot_median)}" data-tip="Median slot time of the validators here"><b>${e.slot_median.toFixed(0)}</b><i>ms</i></span>`);
@@ -555,11 +557,11 @@ function renderCards(all, filtered) {
   ];
   if (all.some(e => e.net_only)) sizeRows.push({ key: 'size', val: '0', label: 'Network nodes only', fill: 'neutral', cur: cntIn(fSize, e => e.count === 0), tip: 'Carriers and hosts with DoubleZero devices, BAM nodes or endpoints but no validators' });
   // Performance: providers by quarter of the cluster's performance measure (1 = best quarter):
-  // median IBRL where the cluster has IBRL, otherwise average skip rate (providerPerfBasis).
+  // average IBRL where the cluster has IBRL, otherwise average skip rate (providerPerfBasis).
   const basis = providerPerfBasis(all);
   const PERF_TEXT = {
-    ibrl: { title: 'Median IBRL by provider', sub: 'best median', show: v => v.toFixed(0),
-      tips: ['Providers with the highest median IBRL', 'Median IBRL above the middle of all providers', 'Median IBRL below the middle of all providers', 'Providers with the lowest median IBRL'] },
+    ibrl: { title: 'Average IBRL by provider', sub: 'best average', show: fmtIbrl,
+      tips: ['Providers with the highest average IBRL', 'Average IBRL above the middle of all providers', 'Average IBRL below the middle of all providers', 'Providers with the lowest average IBRL'] },
     skip: { title: 'Average skip rate by provider', sub: 'lowest average', show: v => `${v.toFixed(2)}%`,
       tips: ['Providers with the lowest average skip rate', 'Average skip rate better than the middle of all providers', 'Average skip rate worse than the middle of all providers', 'Providers with the highest average skip rate'] },
   };
@@ -722,8 +724,8 @@ function initHead() {
   });
 }
 
-// The Performance column sorts by the cluster's performance measure (median IBRL or
-// average skip rate); without one the header is not clickable.
+// The Performance column sorts by the cluster's performance measure (average IBRL
+// or average skip rate); without one the header is not clickable.
 function syncPerfHead() {
   const th = document.querySelector('#dcs-table th.p-perf');
   if (!th) return;

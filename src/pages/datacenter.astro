@@ -273,6 +273,7 @@ import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort,
 import { locationPenaltyOf, medianPenalty, penaltyBadgeHtml } from '../lib/pools.js';
 import { initSortMenu } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
+import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 
 const params = new URLSearchParams(window.location.search);
 const providerParam = params.get('provider') || params.get('asn');
@@ -386,8 +387,7 @@ function passes(r, keys) {
 function selected() { return allProviderRecords.filter(r => passes(r, ['city', 'asn', 'country'])); }
 function scopeOf(records) {
   const clusterStake = dcClusterStake || 1;
-  const nums = (fn) => records.map(fn).filter(v => v != null).sort((a, b) => a - b);
-  const med = (a) => (a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null);
+  const ibrl = records.map(r => r.ibrl?.ibrl_score).filter(v => v != null);
   const skips = records.map(r => r.skip_rate).filter(v => v != null);
   const stake = records.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0);
   return {
@@ -400,8 +400,8 @@ function scopeOf(records) {
     bam: records.filter(r => r.bam_node).length,
     sfdp: records.filter(r => r.sfdp_state === 'Approved').length,
     skip_avg: skips.length ? skips.reduce((s, v) => s + v, 0) / skips.length : null,
-    ibrl_median: med(nums(r => r.ibrl?.ibrl_score)),
-    ibrl_best: records.reduce((m, r) => (r.ibrl?.ibrl_score != null && (m == null || r.ibrl.ibrl_score > m) ? r.ibrl.ibrl_score : m), null),
+    ibrl_avg: ibrl.length ? ibrl.reduce((s, v) => s + v, 0) / ibrl.length : null,
+    ibrl_poor: ibrl.filter(v => v < IBRL_POOR).length,
     cities: new Set(records.map(r => `${r.geolocation?.city}|${r.geolocation?.country_code}`)).size,
     countries: new Set(records.map(r => r.geolocation?.country_code).filter(Boolean)).size,
   };
@@ -481,9 +481,9 @@ function renderStats(s, total) {
     { l: 'Validators', v: `${fmt(s.count)}${inView ? `<span class="dim">of ${fmt(total.count)}</span>` : ''}`, s: `${fmt(s.count - s.delinquent)} active${s.delinquent ? ` · <span class="crit">${fmt(s.delinquent)} delinquent</span>` : ''}` },
     { l: 'Stake', v: `${fmtStakeSol(s.stake_lamports)}<small>SOL</small>`, s: `${pct(s.stake_pct, 2)} of cluster` },
   ];
-  // Performance of the validators in view: median IBRL where the cluster has IBRL, otherwise
+  // Performance of the validators in view: average IBRL where the cluster has IBRL, otherwise
   // the average skip rate; no card when the cluster has neither.
-  if (dcAvail?.ibrl) cards.push({ l: 'Performance', v: s.ibrl_median != null ? s.ibrl_median.toFixed(0) : '\u2014', s: `median IBRL${s.ibrl_best != null ? ` \u00b7 best ${s.ibrl_best.toFixed(0)}` : ''}${s.skip_avg != null ? ` \u00b7 skip ${s.skip_avg.toFixed(2)}%` : ''}` });
+  if (dcAvail?.ibrl) cards.push({ l: 'Performance', v: fmtIbrl(s.ibrl_avg), s: `average IBRL${s.ibrl_avg != null ? ` \u00b7 ${s.ibrl_poor || 'none'} below ${IBRL_POOR}` : ''}${s.skip_avg != null ? ` \u00b7 skip ${s.skip_avg.toFixed(2)}%` : ''}` });
   else if (dcAvail?.skip) cards.push({ l: 'Performance', v: s.skip_avg != null ? `${s.skip_avg.toFixed(2)}<small>%</small>` : '\u2014', s: 'average skip rate' });
   if (dcAvail?.connections) {
     cards.push({ l: 'DoubleZero', v: fmt(s.dz), s: `${fmt(s.multicast)} multicast publishers` });
