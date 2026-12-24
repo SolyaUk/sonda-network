@@ -6,7 +6,8 @@ import { CLUSTERS } from './clusters.js';
 import { dropOldIbrl } from './ibrl.js';
 import { filterRanges } from './ranges.js';
 import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverDown, neverRaised, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
-export const R2_BASE = 'https://data.sonda.network';
+import { loadJson, R2_BASE } from './load.js';
+export { R2_BASE };
 export const DEFAULT_CLUSTER = 'mainnet-beta';
 
 // Validator universe shown on /validators and /validator: every vote account with
@@ -92,14 +93,8 @@ export function setCluster(cluster) {
 // Module-level cache for cross-cluster lookups
 const _cache = new Map();
 
-async function fetchJson(url) {
-  const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
-  return await res.json();
-}
-
 export async function fetchSummary(cluster = getCluster()) {
-  const summary = await fetchJson(`${R2_BASE}/current/${cluster}/network_summary.json`);
+  const summary = await loadJson(`/current/${cluster}/network_summary.json`);
   setPoolPlaces(summary);   // who has a place in a pool depends on how many places it pays for
   setNetworkLimits(summary);
   return summary;
@@ -132,7 +127,7 @@ function useMetro(data) {
 }
 
 export async function fetchValidators(cluster = getCluster()) {
-  const data = await fetchJson(`${R2_BASE}/current/${cluster}/validators.json`);
+  const data = await loadJson(`/current/${cluster}/validators.json`);
   dropOldIbrl(data?.records);
   markAverage(data?.records);
   return useMetro(data);
@@ -150,15 +145,15 @@ export async function fetchValidatorsCached(cluster, ttlMs = 60000) {
 }
 
 export async function fetchRpc(cluster = getCluster()) {
-  return useMetro(await fetchJson(`${R2_BASE}/current/${cluster}/rpc.json`));
+  return useMetro(await loadJson(`/current/${cluster}/rpc.json`));
 }
 
 export async function fetchInfrastructure(cluster = getCluster()) {
-  return useMetro(await fetchJson(`${R2_BASE}/current/${cluster}/infrastructure.json`));
+  return useMetro(await loadJson(`/current/${cluster}/infrastructure.json`));
 }
 
 export async function fetchValidatorHistory(identity, cluster = getCluster()) {
-  return fetchJson(`${R2_BASE}/history/${cluster}/${identity}.json`);
+  return loadJson(`/history/${cluster}/${identity}.json`);
 }
 // ============================================================================
 // Phase 2 utilities — validators list/detail, datacenters list/detail

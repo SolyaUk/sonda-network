@@ -7,6 +7,8 @@ import '@fontsource-variable/jetbrains-mono';
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import grotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
 import mono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import { CLUSTERS } from '../lib/clusters.js';
+import { R2_BASE } from '../lib/load.js';
 
 const {
   title = 'SONDA - Solana Network Decentralization Analysis',
@@ -14,6 +16,9 @@ const {
   ogImage = '/og-image.png',
   // pages that show one thing named in the address (?id=, ?provider=) have no single address
   canonical = true,
+  // files of data.sonda.network that the page reads first; ~ stands for the chosen cluster,
+  // a file named with its cluster is for that cluster only
+  first = [],
 } = Astro.props;
 const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
 ---
@@ -23,6 +28,31 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <script is:inline define:vars={{ base: R2_BASE, clusters: CLUSTERS, first }}>
+    // Storage can be closed: all cookies blocked, some browsers inside apps. A choice then lasts until the page is left.
+    try { localStorage.getItem('sonda-theme'); } catch (e) {
+      const kept = new Map();
+      Object.defineProperty(window, 'localStorage', { configurable: true, value: {
+        getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)); }, removeItem: (k) => { kept.delete(k); },
+      } });
+    }
+    const light = window.matchMedia('(prefers-color-scheme: light)').matches;
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('sonda-theme') || (light ? 'light' : 'dark'));
+
+    // The data is on its way before the scripts that will read it: load() in lib/load.js takes the answers.
+    const known = (c) => clusters.includes(c) && c;
+    const cluster = known(new URLSearchParams(location.search).get('cluster')) || known(localStorage.getItem('sonda-cluster')) || clusters[0];
+    const cache = performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'no-cache' : 'default';
+    window.sondaEarly = {};
+    for (const file of first) {
+      const path = file.replace('~', cluster);
+      if (!path.includes(`/${cluster}/`)) continue;
+      const url = `${base}/${path}.json`;
+      window.sondaEarly[url] = fetch(url, { cache });
+      window.sondaEarly[url].catch(() => {});
+    }
+  </script>
   <meta name="generator" content={Astro.generator} />
 
   <title>{title}</title>
@@ -47,14 +77,6 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
 
   {[inter, grotesk, mono].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
   <link rel="preconnect" href="https://data.sonda.network" crossorigin />
-
-  <script is:inline>
-    (function() {
-      var stored = localStorage.getItem('sonda-theme');
-      var preferred = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', stored || preferred);
-    })();
-  </script>
 
   <!-- Privacy-friendly analytics by Plausible. is:inline keeps Astro from bundling these. -->
   <script is:inline async src="https://plausible.io/js/pa--2xxdeO6wAI3ZKf1W6WFJ.js"></script>

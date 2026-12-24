@@ -69,7 +69,8 @@ src/
   layouts/      BaseLayout: document shell, theme init, shared UI init
   pages/        index, validators, validator, datacenters, datacenter, where, history, methodology, 404
   lib/
-    data.js             fetch, cluster bootstrap, validator filtering and sorting
+    data.js             cluster bootstrap, records, validator filtering and sorting
+    load.js             reads data files: the copy of the browser first, then only what is new
     validator-table.js  shared validators table and mobile cards
     providers.js        provider aggregation for the datacenter pages
     sort-menu.js        sort menu

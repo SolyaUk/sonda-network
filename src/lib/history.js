@@ -7,15 +7,14 @@
  * city with its suburbs is one place. A move needs another address and at least two epochs
  * in both places, so short switches to a spare server are left out.
  */
-import { R2_BASE } from './data.js';
+import { loadIfAny } from './load.js';
 import { fmt, plural } from './formatters.js';
 
 const cache = new Map();
 async function load(cluster, name) {
   const key = `${cluster}/${name}`;
   if (!cache.has(key)) {
-    cache.set(key, fetch(`${R2_BASE}/epochs/${key}.json`, { cache: 'no-cache' })
-      .then(r => (r.ok ? r.json() : null)).catch(() => null)
+    cache.set(key, loadIfAny(`/epochs/${key}.json`)
       .then(d => { if (!d?.epochs?.length) { cache.delete(key); return null; } return d; }));
   }
   return cache.get(key);

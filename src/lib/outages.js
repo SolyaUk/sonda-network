@@ -8,7 +8,7 @@
  *           (1.3) how many validators came and left in 90 days.
  * We see that they went dark together, not why: the texts say that and nothing more.
  */
-import { R2_BASE } from './data.js';
+import { loadIfAny } from './load.js';
 import { fmt, plural } from './formatters.js';
 import { esc } from './ui.js';
 import { countryName, flagMark, providerMark } from './places.js';
@@ -20,7 +20,7 @@ let file = null;
 export function fetchOutages(cluster) {
   if (cluster !== 'mainnet-beta') return Promise.resolve(null);
   if (!file) {
-    file = fetch(`${R2_BASE}/epochs/${cluster}/outages.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+    file = loadIfAny(`/epochs/${cluster}/outages.json`)
       .then(d => { if (!d?.places?.length) { file = null; return null; } return d; });
   }
   return file;

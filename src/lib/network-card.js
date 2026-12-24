@@ -4,7 +4,8 @@
  * commission, and the five checks. The figures are in the record (src/lib/network-value.js),
  * the days of the outages in epochs/<cluster>/record.json, read only when there were any.
  */
-import { providerOf, R2_BASE } from './data.js';
+import { providerOf } from './data.js';
+import { loadIfAny } from './load.js';
 import { plural } from './formatters.js';
 import { esc } from './ui.js';
 import { countryName } from './places.js';
@@ -18,8 +19,7 @@ const DAY = 86400000, DAYS = 90, LONG = 60;   // minutes offline in a day from w
 const files = new Map();
 function fetchRecord(cluster) {
   if (!files.has(cluster)) {
-    files.set(cluster, fetch(`${R2_BASE}/epochs/${cluster}/record.json`, { cache: 'no-cache' })
-      .then(x => (x.ok ? x.json() : null)).catch(() => null)
+    files.set(cluster, loadIfAny(`/epochs/${cluster}/record.json`)
       .then(d => { if (!d?.validators) { files.delete(cluster); return null; } return d; }));
   }
   return files.get(cluster);
