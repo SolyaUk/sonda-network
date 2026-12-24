@@ -82,7 +82,6 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
   {[inter, grotesk, mono].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
-  <link rel="preconnect" href="https://data.sonda.network" crossorigin />
 
   <!-- Privacy-friendly analytics by Plausible. is:inline keeps Astro from bundling these. -->
   <script is:inline async src="https://plausible.io/js/pa--2xxdeO6wAI3ZKf1W6WFJ.js"></script>

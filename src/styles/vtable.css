@@ -254,7 +254,10 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 /* the pool is withdrawing its stake: the place is gone, the stake not yet */
 .vpool.is-leaving { border-style: dashed; border-color: color-mix(in srgb, var(--status-warning) 60%, var(--border)); }
 .vpool.is-leaving b { color: var(--status-warning); }
-.vpool.is-stale { opacity: 0.55; }
+/* late figures: a faint logo and a grey rank, still easy to read */
+.vpool.is-stale { background: none; }
+.vpool.is-stale .plogo { opacity: 0.55; }
+.vpool.is-stale b { color: var(--text-muted); }
 /* the pool the list is sorted by: first in the row, outlined in the cluster colour */
 .vpool.is-sorted { border-color: color-mix(in srgb, var(--cluster-accent) 55%, var(--border)); }
 

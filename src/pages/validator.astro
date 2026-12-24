@@ -383,7 +383,9 @@ import Footer from '../components/Footer.astro';
   .v-pool-note.is-warn { color: var(--status-warning); }
   .v-pool.is-out .plogo { filter: grayscale(1); opacity: 0.6; }
   .v-pool.is-out .v-pool-rank b, .v-pool.is-staked .v-pool-rank b { color: var(--text-secondary); }
-  .v-pool.is-stale { opacity: 0.6; }
+  .v-pool.is-stale { background: none; }
+  .v-pool.is-stale .plogo { opacity: 0.55; }
+  .v-pool.is-stale :is(.v-pool-name, .v-pool-rank b, .v-pool-stake, .v-pool-kv b, .v-pool-pill) { color: var(--text-muted); }
 
   @media (max-width: 900px) {
     .v-quick-stats { grid-template-columns: repeat(2, 1fr); }
