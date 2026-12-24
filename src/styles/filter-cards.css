@@ -119,7 +119,7 @@
   .vagg-donut { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
   .vagg-donut .donut-svg, .vagg-donut .legend-leader, .vagg-donut .vagg-unit { display: none; }
   .vagg-donut .vagg-rows { display: grid; grid-template-columns: 18px minmax(0, 1fr) clamp(36px, 17%, 56px) auto auto; column-gap: 0.4rem; align-content: start; }
-  .vagg-donut .vagg-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .vagg-donut .vagg-row { grid-column: 1 / -1; grid-template-columns: 18px minmax(0, 1fr) 48px auto auto; grid-template-columns: subgrid; }
   .vagg-donut .vagg-track { display: block; }
   .vagg-donut .vagg-stake.ink.ink { color: var(--text-primary); }
 }
