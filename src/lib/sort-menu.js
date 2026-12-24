@@ -21,11 +21,13 @@ const ICONS = {
 export const SORT_GROUPS = [
   { id: 'performance', label: 'Performance', items: [
     { key: 'ibrl', label: 'IBRL', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' }, needs: 'ibrl' },
+    { key: 'missed', label: 'Missed votes', dir: 'asc', labels: { asc: 'fewest first', desc: 'most first' }, needs: 'missed' },
     { key: 'skip', label: 'Skip rate', dir: 'asc', labels: { asc: 'low to high', desc: 'high to low' }, needs: 'skip' },
     { key: 'slot', label: 'Slot time', dir: 'asc', labels: { asc: 'fast to slow', desc: 'slow to fast' }, needs: 'slot' },
     { key: 'votes', label: 'Vote performance', dir: 'desc', labels: { desc: 'best first', asc: 'worst first' }, needs: 'votes' },
     { key: 'vlat', label: 'Vote latency', dir: 'asc', labels: { asc: 'low to high', desc: 'high to low' }, needs: 'vlat' },
-    { key: 'credits', label: 'Credits', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' } },
+    // where credits follow stake (Alpenglow) this would be the stake sort under another name
+    { key: 'credits', label: 'Credits', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' }, needs: 'credits' },
   ] },
   { id: 'stake', label: 'Stake', items: [
     { key: 'stake', label: 'Stake', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' } },

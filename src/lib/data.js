@@ -1,5 +1,6 @@
 import { splitFilterValues, applyListFilter } from './ui.js';
 import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
+import { missedPct } from './votes.js';
 // src/lib/data.js
 export const R2_BASE = 'https://data.sonda.network';
 export const CLUSTERS = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-community'];
@@ -383,6 +384,7 @@ export function sortValidators(records, sort = 'stake', dir = 'desc') {
     name: r => (r.name || '').toLowerCase(),
     city: r => (r.geolocation?.city || '').toLowerCase(),
     skip: r => r.skip_rate ?? nullSink(),
+    missed: r => missedPct(r) ?? nullSink(),
     credits: r => r.epoch_credits ?? nullSink(),
     slot: r => r.slot_duration_median ?? nullSink(),
     vlat: r => r.mean_vote_latency ?? r.median_vote_latency ?? nullSink(),

@@ -78,7 +78,12 @@ import Footer from '../components/Footer.astro';
           <div class="qs-val mono" id="qs-skip">—</div>
           <div class="qs-sub">current epoch</div>
         </div>
-        <div class="qs-card">
+        <div class="qs-card" id="qs-missed-card" hidden>
+          <div class="qs-label">MISSED VOTES</div>
+          <div class="qs-val mono" id="qs-missed">&mdash;</div>
+          <div class="qs-sub" id="qs-missed-sub">current epoch</div>
+        </div>
+        <div class="qs-card" id="qs-credits-card">
           <div class="qs-label">CREDITS</div>
           <div class="qs-val mono" id="qs-credits">—</div>
           <div class="qs-sub" id="qs-credits-sub">current epoch</div>
@@ -112,6 +117,12 @@ import Footer from '../components/Footer.astro';
           <div class="v-card-tag">CROSS-CLUSTER</div>
           <h2 class="v-card-title">Linked nodes on other clusters</h2>
           <div id="v-related-body"></div>
+        </div>
+        <!-- Votes (analyzer 3.13.7): hidden on snapshots without them -->
+        <div class="v-card span-4" id="v-votes-card" style="display:none">
+          <div class="v-card-head"><span class="v-card-tag">VOTING</span><span class="v-card-scope mono" id="v-votes-scope"></span></div>
+          <h2 class="v-card-title">How this validator votes</h2>
+          <div class="v-votes-grid" id="v-votes-grid"></div>
         </div>
         <!-- Performance pools (mainnet): one tile per pool that ranks this validator or stakes to it -->
         <div class="v-card span-4" id="v-pools-card" style="display:none">
@@ -279,6 +290,25 @@ import Footer from '../components/Footer.astro';
   .v-perf-cell-val { font-family: var(--font-mono); font-size: 1.1rem; color: var(--text-primary); font-weight: 600; }
   .v-perf-cell-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem; }
 
+  /* Voting card: missed votes | share in certificates | breaks in voting */
+  .v-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+  .v-card-scope { font-size: 0.65rem; color: var(--text-muted); padding-top: 0.2rem; }
+  .v-votes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 0.8rem; }
+  .v-vote-cell { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.85rem 0.8rem; min-width: 0; }
+  .v-vote-cell .v-perf-cell-label { cursor: help; display: inline-block; }
+  .v-vote-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.5rem; }
+  .v-vote-big b { font-family: var(--font-mono); font-size: 1.35rem; font-weight: 600; color: var(--text-primary); line-height: 1.25; }
+  .v-vote-big span { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-secondary); }
+  .v-vote-big.is-good b { color: var(--status-good); }
+  .v-vote-big.is-bad b { color: var(--status-critical); }
+  .v-vote-big.is-text b { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.55; }
+  .v-vote-note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.5; margin-top: 0.35rem; }
+  .v-vote-outs { list-style: none; margin: 0.1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.28rem; }
+  .v-vote-outs li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 0.6rem; font-size: 0.76rem; align-items: baseline; }
+  .v-vote-outs span { color: var(--text-secondary); }
+  .v-vote-outs i { font-style: normal; color: var(--text-muted); }
+  .v-vote-outs b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); text-align: right; }
+
   /* Performance pools card: full width, one tile per pool */
   .v-card.span-4 { grid-column: 1 / -1; }
   .v-pools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.8rem; }
@@ -356,6 +386,7 @@ import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fmtStakeSh
 import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.js';
 import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake, logoHtml } from '../lib/validator-table.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
+import { votesOf, fmtMissed, missedTip, votingCellsHtml, votesScope } from '../lib/votes.js';
 import { esc, safeUrl } from '../lib/ui.js';
 
 let lastSnapshotTs = null;
@@ -366,8 +397,8 @@ const params = new URLSearchParams(window.location.search);
 const validatorId = params.get('id');
 
 let allRecordsForRank = [];
-// The summary (metrics.pools totals) arrives on its own; the pools card is drawn with the
-// record and drawn again when the summary lands.
+// The summary (metrics.pools totals, metrics.votes) arrives on its own; the voting and pools
+// cards are drawn with the record and drawn again when the summary lands.
 let latestSummary = null;
 let currentRecord = null;
 
@@ -380,6 +411,19 @@ function renderPoolsCard(r) {
   card.style.display = tiles.length ? 'block' : 'none';
   grid.innerHTML = tiles.join('');
 }
+
+// Voting card: only for records that carry votes (analyzer 3.13.7 and newer, every cluster).
+function renderVotesCard(r) {
+  const card = document.getElementById('v-votes-card');
+  if (!card) return;
+  const cells = votingCellsHtml(r, latestSummary);
+  card.style.display = cells ? 'block' : 'none';
+  document.getElementById('v-votes-grid').innerHTML = cells;
+  document.getElementById('v-votes-scope').textContent = votesScope(latestSummary, r.votes?.epoch != null ? 'now' : 'previous');
+}
+
+// What makes the profile redraw on refresh: the row itself plus the figures that move.
+const recordSig = r => [rowSignature(r), r.epoch_credits ?? '', r.votes?.possible ?? '', r.votes?.missed_own ?? ''].join('|');
 
 async function loadValidator() {
   const cluster = getCluster();
@@ -400,7 +444,7 @@ async function loadValidator() {
     if (!s) return;
     latestSummary = s;
     if (window.sondaUpdateStrip) window.sondaUpdateStrip(s);
-    if (currentRecord && getCluster() === cluster) renderPoolsCard(currentRecord);
+    if (currentRecord && getCluster() === cluster) { renderVotesCard(currentRecord); renderPoolsCard(currentRecord); }
   }).catch(() => {});
 
   if (!validatorId) {
@@ -414,7 +458,7 @@ async function loadValidator() {
     const records = (data?.records || []).filter(isValidatorRecord);
     allRecordsForRank = records;
     const r = records.find(x => x.vote_account === validatorId || x.identity_pubkey === validatorId);
-    if (r) lastRecordSig = rowSignature(r) + '|' + (r.epoch_credits ?? '');
+    if (r) lastRecordSig = recordSig(r);
     if (!r) {
       // Search across other clusters to suggest where this validator IS present
       const otherClusters = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-community'].filter(c => c !== cluster);
@@ -566,6 +610,16 @@ function renderValidator(r, cluster, opts = {}) {
   const creditsSub = document.getElementById('qs-credits-sub');
   creditsSub.textContent = creditsByStake ? 'current epoch \u00b7 scale with stake' : 'current epoch';
   if (creditsByStake) creditsSub.setAttribute('data-tip', CREDITS_BY_STAKE_TIP); else creditsSub.removeAttribute('data-tip');
+  // Missed votes compare validators of any size, so where credits do not they take the tile.
+  const voted = votesOf(r);
+  document.getElementById('qs-missed-card').hidden = !voted;
+  document.getElementById('qs-credits-card').hidden = !!voted && creditsByStake;
+  if (voted) {
+    const missedEl = document.getElementById('qs-missed');
+    missedEl.textContent = fmtMissed(voted.pct);
+    missedEl.setAttribute('data-tip', missedTip(r));
+    document.getElementById('qs-missed-sub').textContent = !voted.admitted ? 'not admitted this epoch' : !voted.possible ? 'not measured' : voted.full ? `last full epoch, ${voted.epoch}` : 'current epoch';
+  }
 
   // Validator age (analyzer v3.13): exact for the methods in EXACT_AGE_METHODS, a lower
   // bound ("66+") otherwise; the card is hidden when the backend has no age for this vote account.
@@ -662,6 +716,7 @@ function renderValidator(r, cluster, opts = {}) {
   document.getElementById('v-perf-grid').innerHTML = perfCells.join('');
 
   currentRecord = r;
+  renderVotesCard(r);
   renderPoolsCard(r);
 
   // Cross-cluster: search for this validator's identity/vote/testnet_pubkey across all
@@ -743,7 +798,7 @@ async function refreshValidator() {
   allRecordsForRank = records;
   const r = records.find(x => x.vote_account === validatorId || x.identity_pubkey === validatorId);
   if (!r) return;
-  const sig = rowSignature(r) + '|' + (r.epoch_credits ?? '');
+  const sig = recordSig(r);
   if (sig === lastRecordSig) return;
   lastRecordSig = sig;
   preserveScroll(() => renderValidator(r, cluster, { cross: false }));

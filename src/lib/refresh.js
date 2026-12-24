@@ -35,6 +35,7 @@ export function rowSignature(r) {
     g.country_code, g.city, g.asn,
     r.dz_connected ? 1 : 0, r.dz_multicast_publisher ? 1 : 0, r.bam_node || '',
     r.sfdp_state || '', r.is_superminority ? 1 : 0, r.commission, r.name || '',
+    r.votes?.admitted === false ? 1 : 0,
   ].join('|');
 }
 

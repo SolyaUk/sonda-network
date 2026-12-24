@@ -15,6 +15,7 @@ import { isInGossip, providerOf, providerLogoUrl, providerTagsText } from './dat
 import { copyButtonHtml, esc, logoUrl } from './ui.js';
 import { identiconSvg } from './charts.js';
 import { poolAvailability, poolChips, locationPenaltyOf } from './pools.js';
+import { missedPct, fmtMissed, missedTip, notAdmitted, NOT_ADMITTED_TIP } from './votes.js';
 
 export const SITE_ORIGIN = 'https://sonda.network';
 
@@ -264,15 +265,17 @@ export function flagBadges(r) {
   if (r.is_superminority) out.push(`<span class="vbadge vbadge-sm" data-tip="Superminority: among the fewest validators that together hold a third of stake">SM</span>`);
   if (r.sfdp_state === 'Approved') out.push(`<span class="vbadge vbadge-sfdp" data-tip="Solana Foundation Delegation Program: approved">SFDP</span>`);
   if (!isInGossip(r)) out.push(`<span class="vbadge vbadge-muted" data-tip="Vote account has stake but the node is not visible in gossip">No gossip</span>`);
+  if (notAdmitted(r)) out.push(`<span class="vbadge vbadge-muted" data-tip="${NOT_ADMITTED_TIP}">Not admitted</span>`);
   return out.join('');
 }
 
 // Metrics no validator in the cluster has (slot time on alpenglow, IBRL on devnet) are not
 // drawn at all, not even as dashes: a badge that never has a value is noise (principle 11.36).
 // Up to two badges stay visible everywhere (narrow tables, mobile cards): IBRL where the
-// cluster has it (the default sort of the table), then vote credits. Under Alpenglow credits
-// are stake-weighted rewards and do not compare validators, so skip rate takes their place
-// and credits move to the secondary badges. There is no rank by vote credits any more.
+// cluster has it (the default sort of the table), then the share of missed votes. Snapshots
+// without vote counts (analyzer before 3.13.7) show vote credits there, or skip rate when
+// credits follow stake (Alpenglow): stake-weighted rewards do not compare validators, so on
+// such a cluster credits are left out of the row altogether once missed votes are known.
 const IBRL_TIP = 'IBRL score by Jito: fast slots, evenly packed transactions, votes included early';
 export function perfBadges(r, opts = {}) {
   const avail = opts.avail || {};
@@ -283,12 +286,15 @@ export function perfBadges(r, opts = {}) {
   const creditsTip = `Vote credits this epoch${r.epoch_credits != null ? `: ${fmt(r.epoch_credits)}` : ''}${byStake ? '\nOn this cluster credits scale with stake, so they do not compare validators' : ''}`;
   const credits = cls => pb(cls, r.epoch_credits != null ? fmtCompact(r.epoch_credits) : '\u2014', opts.short ? 'cr' : 'credits', creditsTip);
   const skip = cls => pb(cls, r.skip_rate != null ? `${r.skip_rate.toFixed(2)}%` : '\u2014', 'skip', 'Skip rate: leader slots skipped this epoch', 'skip', r.skip_rate);
+  const missed = cls => pb(cls, fmtMissed(missedPct(r)), 'missed', missedTip(r), 'missed', missedPct(r));
   const out = [];
   if (avail.ibrl) out.push(pb('vperf-lead vperf-ibrl', r.ibrl?.ibrl_score != null ? r.ibrl.ibrl_score.toFixed(0) : '\u2014', 'ibrl', IBRL_TIP, 'ibrl', r.ibrl?.ibrl_score));
-  if (skipFirst) out.push(skip('vperf-main'));
+  if (avail.missed) out.push(missed('vperf-main'));
+  else if (skipFirst) out.push(skip('vperf-main'));
   else if (!(opts.short && byStake)) out.push(credits('vperf-main'));
   if (!opts.short) {
-    if (skipFirst) out.push(credits('vperf-sec'));
+    if (avail.missed) { if (avail.skip) out.push(skip('vperf-sec')); if (!byStake) out.push(credits('vperf-sec')); }
+    else if (skipFirst) out.push(credits('vperf-sec'));
     else if (avail.skip) out.push(skip('vperf-sec'));
     if (avail.slot) out.push(pb('vperf-sec', r.slot_duration_median != null ? r.slot_duration_median.toFixed(0) : '\u2014', 'ms', 'Median slot time', 'slot', r.slot_duration_median));
     // vote performance (v3.13): credits vs the best validator, last full epoch; latencies in the tooltip
@@ -350,6 +356,9 @@ export function computePerfBands(records) {
     if (hi - lo < minSpread) continue;   // tight distribution: no verdicts
     bands[key] = { lo, hi, better };
   }
+  // Missed votes: most validators miss none, so thirds say nothing. Losing one vote in a
+  // hundred is a problem on any cluster; a clean record is the norm and gets no tint.
+  bands.missed = { lo: -1, hi: 1, better: 'low' };
   return bands;
 }
 export function perfBandClass(bands, key, value) {
@@ -367,6 +376,8 @@ export function tableAvailability(records) {
   // then measures stake, not voting, so that badge and its sort are not offered.
   const creditsByStake = creditsFollowStake(rs);
   return {
+    missed: rs.some(r => missedPct(r) != null),
+    credits: !creditsByStake,
     skip: rs.some(r => r.skip_rate != null),
     slot: rs.some(r => r.slot_duration_median != null),
     vlat: rs.some(r => r.mean_vote_latency != null || r.median_vote_latency != null),
@@ -381,9 +392,10 @@ export function tableAvailability(records) {
   };
 }
 
-/** What a click on the Performance header sorts by: IBRL where the cluster has it, else skip rate. */
+/** What a click on the Performance header sorts by: IBRL where the cluster has it, else missed votes, else skip rate. */
 export function perfSortFor(avail) {
   if (avail?.ibrl) return { key: 'ibrl', dir: 'desc', hint: 'IBRL', label: 'IBRL score' };
+  if (avail?.missed) return { key: 'missed', dir: 'asc', hint: 'missed votes', label: 'missed votes' };
   if (avail?.skip) return { key: 'skip', dir: 'asc', hint: 'skip rate', label: 'skip rate' };
   return null;
 }

@@ -102,6 +102,8 @@
 .vbadge-sm { color: #fb7185; border-color: rgba(251,113,133,0.45); background: rgba(251,113,133,0.1); }
 .vbadge-sfdp { color: var(--accent-blue); border-color: rgba(59,130,246,0.45); background: rgba(59,130,246,0.1); }
 .vbadge-muted { color: var(--text-muted); border-style: dashed; border-color: var(--border); }
+/* the longest flag ("Not admitted") on the narrowest tables */
+@media (max-width: 1140px) { .c-flags .vbadge { font-size: 0.6rem; letter-spacing: 0; padding-inline: 0.3rem; } }
 .vdash { color: var(--text-muted); font-size: 0.7rem; }
 
 /* location */
