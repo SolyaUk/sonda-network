@@ -1829,11 +1829,11 @@ function renderMainnetStories(records: any[], d: any): string {
   const bamCount = sfdp.filter(r => r.bam_node).length;
   const sfdpMc = sfdp.filter(r => r.dz_multicast_publisher).length;
   const sfdpCountries = new Set<string>();
-  const sfdpAsns = new Set<string>();
+  const sfdpProviders = new Set<string>();
   for (const r of sfdp) {
     const geo = r.geolocation || {};
     if (geo.country_code && geo.country_code !== '??') sfdpCountries.add(geo.country_code);
-    if (geo.asn_name && geo.asn_name !== 'Unknown') sfdpAsns.add(geo.asn_name);
+    if (geo.provider || geo.asn_name) sfdpProviders.add(geo.provider || geo.asn_name);
   }
   const retired = records.filter(r => r?.sfdp_state === 'Retired').length;
   const onboarded = records.filter(r => r?.sfdp_state === 'TestnetOnboarded').length;
@@ -1982,7 +1982,7 @@ function renderMainnetStories(records: any[], d: any): string {
           <div class="sfdp-num mono">${fmt(approved)}</div>
           <div class="sfdp-sub">approved validators</div>
         </div>
-        <div class="sfdp-geo">across <span class="sfdp-geo-num">${fmt(sfdpCountries.size)}</span> countries and <span class="sfdp-geo-num">${fmt(sfdpAsns.size)}</span> network providers</div>
+        <div class="sfdp-geo">across <span class="sfdp-geo-num">${fmt(sfdpCountries.size)}</span> countries and <span class="sfdp-geo-num">${fmt(sfdpProviders.size)}</span> network providers</div>
         <div class="sfdp-overlap">
           <div class="sfdp-overlap-row"><span class="sfdp-overlap-label">DoubleZero connected</span><span class="sfdp-overlap-val violet">${fmt(dzCount)} / ${fmt(approved)}</span></div>
           <div class="sfdp-overlap-row"><span class="sfdp-overlap-label">Multicast publishers</span><span class="sfdp-overlap-val violet">${fmt(sfdpMc)} / ${fmt(approved)}</span></div>
@@ -2461,11 +2461,11 @@ async function renderTestnetSfdpLinkedCard(testnetRecords: any[]) {
   const approvedLinked = linkedPairs.filter(p => p.mainnet.sfdp_state === 'Approved').length;
 
   const countries = new Set<string>();
-  const asns = new Set<string>();
+  const providers = new Set<string>();
   for (const { testnet } of linkedPairs) {
     const geo = testnet.geolocation || {};
     if (geo.country_code && geo.country_code !== '??') countries.add(geo.country_code);
-    if (geo.asn_name && geo.asn_name !== 'Unknown') asns.add(geo.asn_name);
+    if (geo.provider || geo.asn_name) providers.add(geo.provider || geo.asn_name);
   }
 
   const stateCounts: Record<string, number> = {};
@@ -2509,7 +2509,7 @@ async function renderTestnetSfdpLinkedCard(testnetRecords: any[]) {
         <span class="sfdp-linked-num mono">${fmt(approvedLinked)}</span>
         <span class="sfdp-sub">approved on mainnet, also active on testnet</span>
       </div>
-      <div class="sfdp-geo">across <span class="sfdp-geo-num">${fmt(countries.size)}</span> countries and <span class="sfdp-geo-num">${fmt(asns.size)}</span> network providers</div>
+      <div class="sfdp-geo">across <span class="sfdp-geo-num">${fmt(countries.size)}</span> countries and <span class="sfdp-geo-num">${fmt(providers.size)}</span> network providers</div>
       <div class="sfdp-linked-states">${statesHtml}</div>
       <div class="sfdp-other">${linkedCount} total linked · ${approvedLinked} currently in good standing</div>
     </div>
@@ -2745,18 +2745,15 @@ function renderInfra(d: any) {
     if (stEl) stEl.style.fontStyle = '';
 
     const vMetrics = d?.metrics?.validators || {};
-    const vCountry = vMetrics.country_distribution || {};
-    const vAsn     = vMetrics.asn_distribution || {};
-    const vCity    = vMetrics.city_distribution || {};
-    const vCountries = Object.keys(vCountry).length;
-    const vCities    = Object.keys(vCity).length;
-    const vAsns      = Object.keys(vAsn).length;
+    const vCountries = placesIn(vMetrics.country_distribution);
+    const vCities    = placesIn(vMetrics.city_distribution);
+    const vCountry = vMetrics.country_distribution || {}, vProvider = byProvider(vMetrics), vProviders = placesIn(vProvider);
 
     if (dzStatsRow) {
       const statsParts: string[] = [];
       if (vCountries > 0) statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(vCountries)}</span> countries</span>`);
       if (vCities > 0)    statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(vCities)}</span> cities</span>`);
-      if (vAsns > 0)      statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(vAsns)}</span> providers</span>`);
+      if (vProviders > 0) statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(vProviders)}</span> providers</span>`);
       dzStatsRow.innerHTML = statsParts.join('');
     }
 
@@ -2773,12 +2770,12 @@ function renderInfra(d: any) {
           </div>
         </div>`);
     }
-    if (Object.keys(vAsn).length > 0) {
-      const items2 = makeDonutItems(vAsn, 5, pickPalette('rpc-secondary'));
+    if (Object.keys(vProvider).length > 0) {
+      const items2 = makeDonutItems(vProvider, 5, pickPalette('rpc-secondary'));
       const d2 = renderDonut(items2, { size: 80, ringR: 34, innerR: 22 });
       blocks.push(`
         <div class="donut-block">
-          <div class="donut-block-title">Validators by ASN</div>
+          <div class="donut-block-title">Validators by provider</div>
           <div class="donut-block-body">
             <div class="donut-mini">${d2.svg}</div>
             <div class="donut-legend">${d2.legend}</div>
@@ -2808,14 +2805,14 @@ function renderInfra(d: any) {
 
     // 2nd line stats: solana endpoints geography, then DoubleZero where the cluster has it
     // (testnet since analyzer v3.13 step 4; nobody asks DoubleZero about devnet)
-    const solCountries = Object.keys(sol.country_distribution || {}).length;
-    const solCities    = Object.keys(sol.city_distribution || {}).length;
-    const solAsns      = Object.keys(sol.asn_distribution || {}).length;
+    const solCountries = placesIn(sol.country_distribution);
+    const solCities    = placesIn(sol.city_distribution);
+    const solProviders = placesIn(byProvider(sol));
     if (dzStatsRow) {
       const statsParts: string[] = [];
       if (solCountries > 0) statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solCountries)}</span> countries</span>`);
       if (solCities > 0)    statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solCities)}</span> cities</span>`);
-      if (solAsns > 0)      statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solAsns)}</span> providers</span>`);
+      if (solProviders > 0) statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solProviders)}</span> providers</span>`);
       const dzVals = d?.metrics?.doublezero?.validators || 0;
       if (dzVals > 0) statsParts.push(`<a class="rpc-stat-item dz-stat" href="/validators?dz=connected"><span class="rpc-stat-val mono">${fmt(dzVals)}</span> validator${dzVals === 1 ? '' : 's'} on DoubleZero</a>`);
       dzStatsRow.innerHTML = statsParts.join('');
@@ -2824,7 +2821,7 @@ function renderInfra(d: any) {
     const blocks: string[] = [];
 
     const solCountry = sol.country_distribution || {};
-    const solAsn     = sol.asn_distribution || {};
+    const solAsn     = byProvider(sol);
     const jitoCity   = jito.city_distribution || {};
 
     const hasJitoCity = Object.keys(jitoCity).length > 0;
@@ -2850,7 +2847,7 @@ function renderInfra(d: any) {
         const d2 = renderDonut(items2, { size: 80, ringR: 34, innerR: 22 });
         blocks.push(`
           <div class="donut-block">
-            <div class="donut-block-title">Solana endpoints by ASN</div>
+            <div class="donut-block-title">Solana endpoints by provider</div>
             <div class="donut-block-body">
               <div class="donut-mini">${d2.svg}</div>
               <div class="donut-legend">${d2.legend}</div>
@@ -2864,7 +2861,7 @@ function renderInfra(d: any) {
         const d2 = renderDonut(items2, { size: 80, ringR: 34, innerR: 22 });
         blocks.push(`
           <div class="donut-block">
-            <div class="donut-block-title">Solana endpoints by ASN</div>
+            <div class="donut-block-title">Solana endpoints by provider</div>
             <div class="donut-block-body">
               <div class="donut-mini">${d2.svg}</div>
               <div class="donut-legend">${d2.legend}</div>
@@ -3018,9 +3015,9 @@ function renderRpcSummary(d: any) {
   const total = rpc.total;
   const officialReachable = sol?.reachable ?? 0;
   const officialTotal = sol?.total ?? 0;
-  const countries = Object.keys(rpc.country_distribution || {}).length;
-  const cities = Object.keys(rpc.city_distribution || {}).length;
-  const uniqueAsns = Object.keys(rpc.asn_distribution || {}).length;
+  const countries = placesIn(rpc.country_distribution);
+  const cities = placesIn(rpc.city_distribution);
+  const providers = placesIn(byProvider(rpc));
 
   // Validator-hosted RPC count: metrics.rpc.total counts every node that exposes an RPC
   // port (dedicated rpc-role nodes AND validators that opened :8899). record_counts.rpc
@@ -3046,13 +3043,13 @@ function renderRpcSummary(d: any) {
     statsRow.innerHTML = `
       <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(countries)}</span> countries</span>
       <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(cities)}</span> cities</span>
-      <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(uniqueAsns)}</span> network providers</span>
+      <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(providers)}</span> network providers</span>
     `;
   }
 
   // Two donuts side-by-side: ASN distribution (left) + Country distribution (right)
   // Different palette ordering on the two donuts so they read as visually distinct.
-  const asnItems = makeDonutItems(rpc.asn_distribution || {}, 5, pickPalette('rpc'));
+  const asnItems = makeDonutItems(byProvider(rpc), 5, pickPalette('rpc'));
   const cyItems  = makeDonutItems(rpc.country_distribution || {}, 5, pickPalette('rpc-secondary'));
 
   const dAsn = renderDonut(asnItems, { size: 88, ringR: 38, innerR: 24 });
@@ -3062,7 +3059,7 @@ function renderRpcSummary(d: any) {
   if (wrap) {
     wrap.innerHTML = `
       <div class="donut-block">
-        <div class="donut-block-title">RPC nodes by ASN</div>
+        <div class="donut-block-title">RPC nodes by provider</div>
         <div class="donut-block-body">
           <div class="donut-mini">${dAsn.svg}</div>
           <div class="donut-legend">${dAsn.legend}</div>
@@ -3293,6 +3290,11 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
   }
 }
 
+/** How many countries, cities or providers a distribution names; the unresolved ones do not count. */
+const placesIn = (dist: any) => Object.keys(dist || {}).filter(k => k && k !== '??' && k !== 'Unknown').length;
+/** Nodes per provider, the company behind one or more networks; per network on old snapshots. */
+const byProvider = (x: any) => x?.provider_distribution || x?.asn_distribution || {};
+
 // ───────── Shared risk of the network ─────────
 // The card knows its height only with the history (trends.json), so it appears drawn.
 let historyReadAt = Date.now();
@@ -3484,9 +3486,9 @@ async function renderAboutStats() {
     const ccEl = document.getElementById(`ac-${prefix}-countries`);
     const asnEl = document.getElementById(`ac-${prefix}-asns`);
     if (v) {
-      const validators = v.total ?? 0;
-      const countries = Object.keys(v.country_distribution || {}).filter(c => c !== '??').length;
-      const asns = Object.keys(v.asn_distribution || {}).length;
+      const validators = v.total_all ?? v.total ?? 0;
+      const countries = placesIn(v.country_distribution);
+      const asns = placesIn(byProvider(v));
       if (valEl) { valEl.textContent = fmt(validators); valEl.classList.remove('sk-val'); }
       if (ccEl)  { ccEl.textContent = fmt(countries);  ccEl.classList.remove('sk-val'); }
       if (asnEl) { asnEl.textContent = fmt(asns);      asnEl.classList.remove('sk-val'); }
