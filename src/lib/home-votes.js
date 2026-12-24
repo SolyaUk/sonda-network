@@ -15,6 +15,7 @@ import { circleFlagSvg, slugOf } from './validator-table.js';
 import { votesOf, votesScope } from './votes.js';
 import { stakeOwner } from './clusters.js';
 import { flagImage, loadImage, openShare, SHARE_ICON } from './share.js';
+import { countryName } from './places.js';
 
 const pct1 = (v) => (!v ? '0%' : v >= 99.95 ? '100%' : v < 0.05 ? '<0.1%' : `${Number(v).toFixed(1)}%`);
 
@@ -30,14 +31,6 @@ function finalityOf(summary) {
   if (v?.now?.finality) return { which: 'now', f: v.now.finality };
   if (v?.previous?.finality) return { which: 'previous', f: v.previous.finality };
   return null;
-}
-
-let regionNames = null;
-function countryName(cc) {
-  try {
-    regionNames = regionNames || new Intl.DisplayNames(['en'], { type: 'region' });
-    return regionNames.of(cc) || cc;
-  } catch { return cc; }
 }
 
 /** "Frankfurt am Main, DE" -> every spelling of that city in the records, districts included. */

@@ -6,9 +6,12 @@ import { providerLogoUrl } from './data.js';
 import { esc } from './ui.js';
 import { circleFlagSvg, slugOf } from './validator-table.js';
 
+// Safari and Firefox call these "Hong Kong SAR China" and "Macao SAR China", Chrome does not
+const PLAIN = { HK: 'Hong Kong', MO: 'Macao' };
 let regionNames = null;
 export function countryName(cc) {
   if (!/^[A-Z]{2}$/.test(cc || '')) return 'Unresolved';
+  if (PLAIN[cc]) return PLAIN[cc];
   try {
     regionNames = regionNames || new Intl.DisplayNames(['en'], { type: 'region' });
     return regionNames.of(cc) || cc;

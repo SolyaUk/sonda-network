@@ -1369,7 +1369,7 @@ import { revealByVersion } from '../lib/since.js';
 import { citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { drawFacts, factsOf, initFacts } from '../lib/home-facts.js';
-import { cityParts, flagMark, providerMark } from '../lib/places.js';
+import { cityParts, countryName, flagMark, providerMark } from '../lib/places.js';
 import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 
 // ───────── Constants ─────────
@@ -3186,12 +3186,6 @@ function renderPath(d: any) {
 }
 
 // ───────── Geographic distribution ─────────
-
-const COUNTRY_NAMES: Record<string, string> = { DE: 'Germany', NL: 'The Netherlands', US: 'United States', GB: 'United Kingdom', JP: 'Japan', LT: 'Lithuania', SG: 'Singapore', FR: 'France', CA: 'Canada', IE: 'Ireland', SE: 'Sweden', FI: 'Finland', PL: 'Poland', CH: 'Switzerland', AT: 'Austria', ES: 'Spain', IT: 'Italy', BR: 'Brazil', AR: 'Argentina', AU: 'Australia', HK: 'Hong Kong', KR: 'South Korea', IN: 'India', CZ: 'Czechia', UA: 'Ukraine', NO: 'Norway', DK: 'Denmark', BE: 'Belgium', RO: 'Romania', LV: 'Latvia', EE: 'Estonia', ZA: 'South Africa', MX: 'Mexico', TR: 'Turkey', IL: 'Israel', AE: 'United Arab Emirates', TW: 'Taiwan', TH: 'Thailand', MY: 'Malaysia', ID: 'Indonesia', VN: 'Vietnam', PH: 'Philippines', NZ: 'New Zealand', CL: 'Chile', CO: 'Colombia', PT: 'Portugal', GR: 'Greece', HU: 'Hungary', SK: 'Slovakia', BG: 'Bulgaria', RS: 'Serbia', HR: 'Croatia', SI: 'Slovenia', LU: 'Luxembourg', IS: 'Iceland', MD: 'Moldova', KZ: 'Kazakhstan', RU: 'Russia', CN: 'China' };
-function countryName(cc: string): string {
-  try { const dn = new (Intl as any).DisplayNames(['en'], { type: 'region' }); const n = dn.of(cc); if (n && n !== cc) return n; } catch (e) { /* fallback below */ }
-  return COUNTRY_NAMES[cc] || cc;
-}
 
 function renderGeo(d: any) {
   const v = d?.metrics?.validators || {};
