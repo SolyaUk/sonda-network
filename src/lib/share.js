@@ -10,7 +10,7 @@ import { esc, logoUrl, showToast } from './ui.js';
 
 export const PICTURE = { w: 1200, h: 675, pad: 56 };
 const SCALE = 2, WAIT = 6000;
-const FONTS = { display: '"Space Grotesk", sans-serif', body: 'Inter, sans-serif', mono: '"JetBrains Mono", monospace' };
+const FONTS = { display: '"Space Grotesk Variable", sans-serif', body: '"Inter Variable", sans-serif', mono: '"JetBrains Mono Variable", monospace' };
 
 export const nameOf = (r) => r.name || shortenIdentity(r.identity_pubkey || r.vote_account, 6, 6);
 
@@ -111,7 +111,7 @@ async function paint({ record, name: other, face: logo, title, subtitle, footer,
   const ctx = canvas.getContext('2d');
   ctx.scale(SCALE, SCALE);
   const p = painter(ctx), name = record ? nameOf(record) : other || title;
-  await Promise.all(['700 44px "Space Grotesk"', '600 24px Inter', '500 24px Inter', '400 24px Inter', '500 20px "JetBrains Mono"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f, name).catch(() => null)));
+  await Promise.all(['700 44px "Space Grotesk Variable"', '600 24px "Inter Variable"', '500 24px "Inter Variable"', '400 24px "Inter Variable"', '500 20px "JetBrains Mono Variable"', '600 20px "JetBrains Mono Variable"'].map(f => document.fonts.load(f, name).catch(() => null)));
   const [face, mark] = await Promise.all([record ? avatar(record, p) : loadImage(logo), loadImage('/logo-500.png')]);
 
   ctx.fillStyle = p.color('bg-primary'); ctx.fillRect(0, 0, w, h);

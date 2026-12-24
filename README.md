@@ -41,7 +41,8 @@ Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpengl
 
 - [Astro 6](https://astro.build/), static shell with client-side rendering from JSON
 - [Tailwind CSS v4](https://tailwindcss.com/) via `@tailwindcss/vite`
-- Cloudflare Pages, auto-deploy from this repository
+- Cloudflare Pages, auto-deploy from this repository; `public/_headers` sets what a browser may keep
+- Fonts Inter, Space Grotesk and JetBrains Mono (SIL Open Font License) from [Fontsource](https://fontsource.org/), served with the site
 - Data fetched in the browser from Cloudflare R2 (`data.sonda.network`)
 
 ## Local development

@@ -1,5 +1,12 @@
 ---
 import '../styles/global.css';
+// the fonts come with the site: two hosts less to wait for before the first text
+import '@fontsource-variable/inter';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/jetbrains-mono';
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import grotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+import mono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 
 const {
   title = 'SONDA - Solana Network Decentralization Analysis',
@@ -38,8 +45,8 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  {[inter, grotesk, mono].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+  <link rel="preconnect" href="https://data.sonda.network" crossorigin />
 
   <script is:inline>
     (function() {

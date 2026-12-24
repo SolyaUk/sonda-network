@@ -2,3 +2,11 @@
 # that copy stays out of search engines, sonda.network is the only address to index.
 https://sonda-network.pages.dev/*
   X-Robots-Tag: noindex
+
+# Names under /_astro carry a hash of the content: a browser may keep these files for good.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Pool logos keep their names and change rarely.
+/pools/*
+  Cache-Control: public, max-age=86400
