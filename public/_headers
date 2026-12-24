@@ -1,0 +1,4 @@
+# Cloudflare Pages response headers. The same site also answers on the default Pages domain:
+# that copy stays out of search engines, sonda.network is the only address to index.
+https://sonda-network.pages.dev/*
+  X-Robots-Tag: noindex

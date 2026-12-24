@@ -22,13 +22,13 @@ Built by [Solya validator](https://solya.studio).
 
 ## Pages
 
-- `/` overview: chain vitals, live infrastructure, insights, decentralization metrics, geographic distribution, roadmap
-- `/validators` every vote account with stake: filters with include and exclude, sorting, live refresh; on mainnet also ranks in four stake pools (Jito, xSHIN, SOL Strategies, JPool)
+- `/` overview: chain vitals, live infrastructure, insights, decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution, roadmap
+- `/validators` every vote account with stake: filters with include and exclude, sorting, live refresh; on mainnet also ranks in four performance pools (Jito, xSHIN, SOL Strategies, JPool)
 - `/validator?id=<vote account>` validator profile
 - `/datacenters` network providers with locations, hosted validators, infrastructure and performance
 - `/datacenter?provider=<slug>` one provider: cities, networks, validators
 
-Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpenglow-community`.
+Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpenglow-community`. All four run the Alpenglow consensus; the community cluster tests protocol changes before testnet gets them, since December 2026 post-quantum transaction signatures.
 
 ## Stack
 
@@ -65,7 +65,7 @@ src/
     validator-table.js  shared validators table and mobile cards
     providers.js        provider aggregation for the datacenter pages
     sort-menu.js        sort menu
-    pools.js            stake pool ranks: chips, tooltips, filter and sort helpers (mainnet)
+    pools.js            performance pool ranks: status, chips, tooltips, filter and sort helpers (mainnet)
     ui.js               copy buttons, toasts, sticky offset, filter helpers, HTML escaping
     charts.js           donut chart, identicons
     tooltip.js          tooltip engine
@@ -106,7 +106,7 @@ Dark theme by default, toggle in the header, stored in `localStorage` under `son
 |---|---|---|
 | 0 | Done | Backend pipeline: multi-source geolocation, R2 distribution, automated snapshots, Telegram bot for network events |
 | 1 | Done | Public dashboard launched on four clusters |
-| 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, stake pool ranks, datacenters by provider, chain vitals. Next: range and region filters, validator profile redesign, methodology page |
+| 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals. Next: range and region filters, validator profile redesign, methodology page |
 | 3 | Planned | Historical analytics: location history, per-epoch charts, decentralization trends, endpoints monitor, events archive |
 | 4 | Planned | Open data and discoverability: public API, JSON exports, attribution program, provider and location pages |
 | 5 | Vision | Validator Score and Datacenter Score, embeddable widgets, alerts, watchlists, internationalization |
@@ -122,7 +122,7 @@ Dark theme by default, toggle in the header, stored in `localStorage` under `son
 
 ## License
 
-MIT.
+MIT, see [LICENSE](LICENSE).
 
 ## Contributing
 
