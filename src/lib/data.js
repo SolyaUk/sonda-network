@@ -113,10 +113,24 @@ export async function fetchMainnetSummaryCached(ttlMs = 60000) {
   return data;
 }
 
+/**
+ * A large city and its suburbs are one place in everything counted by city (geolocation.metro,
+ * analyzer 3.15.0: Eschborn and Offenbach belong to Frankfurt am Main). Records are read with
+ * the metro as their city, so tables, filters and links agree with the counts; the name from
+ * the geolocation databases stays in city_exact.
+ */
+function useMetro(data) {
+  for (const r of data?.records || []) {
+    const g = r.geolocation;
+    if (g?.metro && g.metro !== g.city) { g.city_exact = g.city; g.city = g.metro; }
+  }
+  return data;
+}
+
 export async function fetchValidators(cluster = getCluster()) {
   const data = await fetchJson(`${R2_BASE}/current/${cluster}/validators.json`);
   dropOldIbrl(data?.records);
-  return data;
+  return useMetro(data);
 }
 
 // Cached fetch with TTL — used for cross-cluster mainnet lookup on testnet
@@ -131,11 +145,11 @@ export async function fetchValidatorsCached(cluster, ttlMs = 60000) {
 }
 
 export async function fetchRpc(cluster = getCluster()) {
-  return fetchJson(`${R2_BASE}/current/${cluster}/rpc.json`);
+  return useMetro(await fetchJson(`${R2_BASE}/current/${cluster}/rpc.json`));
 }
 
 export async function fetchInfrastructure(cluster = getCluster()) {
-  return fetchJson(`${R2_BASE}/current/${cluster}/infrastructure.json`);
+  return useMetro(await fetchJson(`${R2_BASE}/current/${cluster}/infrastructure.json`));
 }
 
 export async function fetchValidatorHistory(identity, cluster = getCluster()) {
@@ -183,7 +197,8 @@ export function filterValidators(records, params) {
 
   apply('asn', r => r.geolocation?.asn);
 
-  apply('city', r => r.geolocation?.city);
+  // links from before the metros may still name a suburb or a district
+  apply('city', r => (r.geolocation?.city_exact ? [r.geolocation.city, r.geolocation.city_exact] : r.geolocation?.city));
 
   // provider = the company the node is rented from (analyzer v3.11.1, R11.2); older
   // records fall back to the canonical ASN name, the same key providerOf() produces.

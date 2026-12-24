@@ -249,7 +249,7 @@ export function aggregateProviders(records, summary) {
     if (r.sfdp_state === 'Approved') e.sfdp++;
     if (r.is_superminority) e.superminority++;
     if (r.skip_rate != null) e._skips.push(r.skip_rate);
-    e._top.push({ name: r.name || null, identity: r.identity_pubkey, vote: r.vote_account, icon_url: r.icon_url || null, stake: r.activated_stake_lamports || 0 });
+    e._top.push({ name: r.name || null, identity: r.identity_pubkey, vote: r.vote_account, logo: r.logo || null, icon_url: r.icon_url || null, stake: r.activated_stake_lamports || 0 });
     if (r.ibrl?.ibrl_score != null) e._ibrl.push(r.ibrl.ibrl_score);
     if (r.slot_duration_median != null) e._slot.push(r.slot_duration_median);
     if (r.mean_vote_latency != null) e._vlat.push(r.mean_vote_latency); else if (r.median_vote_latency != null) e._vlat.push(r.median_vote_latency);

@@ -646,8 +646,8 @@ function renderValidator(r, cluster, opts = {}) {
       ${flagOk ? pinFlagSvg(cc, { extraClass: 'is-big', tip: geo.country || cc.toUpperCase() }) : '<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--text-muted)">?</span>'}
     </span>
     <div class="v-loc-text">
-      <div class="v-loc-city">${esc(inGossip ? (geo.city || 'Unknown city') : 'Not in gossip')}</div>
-      <div class="v-loc-country">${esc(inGossip ? `${geo.region ? geo.region + ', ' : ''}${geo.country || geo.country_code || 'Unknown'}` : 'No IP is visible for this node this cycle')}</div>
+      <div class="v-loc-city">${esc(inGossip ? (geo.city_exact || geo.city || 'Unknown city') : 'Not in gossip')}</div>
+      <div class="v-loc-country">${esc(inGossip ? [geo.city_exact ? `${geo.city} area` : '', geo.region, geo.country || geo.country_code || 'Unknown'].filter(Boolean).join(', ') : 'No IP is visible for this node this cycle')}</div>
     </div>`;
 
   // Geo Confidence is a string ("high"/"medium"/"low"), not a number. Render as-is with color.
@@ -722,15 +722,15 @@ function renderValidator(r, cluster, opts = {}) {
 
 // Where the location comes from. geolocation.measured (analyzer 3.13.8): the node was pinged
 // from many cities, and the answer from this one came too fast for any other. measured.from
-// (3.14.1) is the city of the closest probe, which may be a neighbour of the published one.
+// (3.14.1) is the city of the closest probe, which may be a neighbour of the published one;
+// older measurements do not name it.
 function geoSourceHtml(geo) {
   const m = geo.measured;
   if (m?.rtt_ms == null) return `<span class="v-loc-meta-val">${esc(geo.primary_source)}</span>`;
-  const near = m.from || geo.city;
-  const from = `${m.rtt_ms} ms from ${near || 'here'}`;
+  const from = `${m.rtt_ms} ms${m.from ? ` from ${m.from}` : ''}`;
   const text = geo.primary_source === 'ping' ? `Measured by ping, ${from}` : `${geo.primary_source}, ${m.networks === 1 ? 'supported' : 'confirmed'} by ping, ${from}`;
   // light in fiber goes 102 km there and back in a millisecond
-  const tip = [`The node answers a probe in ${near || 'this city'} in ${m.rtt_ms} ms, so it is within ${Math.max(1, Math.ceil(m.rtt_ms * 102))} km of it`,
+  const tip = [`The node answers a probe in ${m.from || 'this city or next to it'} in ${m.rtt_ms} ms, so it is within ${Math.max(1, Math.ceil(m.rtt_ms * 102))} km of it`,
     m.networks === 1 ? 'One network reached it within 2 ms: there are too few probes around for a second witness' : m.networks ? `${plural(m.networks, 'network')} reached it within 2 ms` : '',
     m.checked ? `Checked on ${m.checked}` : ''].filter(Boolean).join('\n');
   return `<span class="v-loc-meta-val" data-tip="${esc(tip)}">${esc(text)}</span>`;

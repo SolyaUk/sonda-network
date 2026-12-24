@@ -27,9 +27,10 @@ export function safeUrl(u) {
 }
 
 /**
- * Address of a validator logo, or null when it must not be loaded. Logos come straight from
- * the address the validator wrote on-chain, so the visitor's browser talks to that host. A
- * host that asks the browser for a client certificate makes Android show a system dialog
+ * Address of a validator logo, or null when there is none to load. Our own copy goes first
+ * (record.logo, a path on data.sonda.network). Without one the logo comes straight from the
+ * address the validator wrote on-chain, so the visitor's browser talks to that host. A host
+ * that asks the browser for a client certificate makes Android show a system dialog
  * ("No certificates found") on top of the site, so logos kept there are skipped and the
  * generated identicon is drawn instead. A short link hides its target: the known ones are
  * listed by their own address.
@@ -39,8 +40,9 @@ const LOGO_SKIP = [
   /^https?:\/\/bit\.ly\/4bbsShS$/i,
   /^https?:\/\/tinyurl\.com\/3473y36v$/i,
 ];
-export function logoUrl(u) {
-  const s = safeUrl(u);
+export function logoUrl(r) {
+  if (/^assets\/[\w./-]+$/.test(r?.logo || '')) return `https://data.sonda.network/${r.logo}`;
+  const s = safeUrl(r?.icon_url);
   return s && !LOGO_SKIP.some(re => re.test(s)) ? s : null;
 }
 

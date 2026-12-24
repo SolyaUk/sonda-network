@@ -360,7 +360,7 @@ function facesHtml(e) {
   const shown = top.slice(0, 4);
   const rest = e.count - shown.length;
   const label = (v) => v.name || `${v.identity.slice(0, 6)}...${v.identity.slice(-6)}`;
-  return `<div class="p-faces">${shown.map(v => `<a class="p-face" href="${esc(validatorHref({ vote_account: v.vote, identity_pubkey: v.identity }, getCluster(), `provider:${e.slug}`))}" data-tip="${esc(label(v))}\n${fmtStakeSol(v.stake)} SOL">${vLogoHtml({ identity_pubkey: v.identity, icon_url: v.icon_url, name: v.name }, 18)}</a>`).join('')}${rest > 0 ? `<span class="p-more">+${fmt(rest)}</span>` : ''}</div>`;
+  return `<div class="p-faces">${shown.map(v => `<a class="p-face" href="${esc(validatorHref({ vote_account: v.vote, identity_pubkey: v.identity }, getCluster(), `provider:${e.slug}`))}" data-tip="${esc(label(v))}\n${fmtStakeSol(v.stake)} SOL">${vLogoHtml({ identity_pubkey: v.identity, logo: v.logo, icon_url: v.icon_url, name: v.name }, 18)}</a>`).join('')}${rest > 0 ? `<span class="p-more">+${fmt(rest)}</span>` : ''}</div>`;
 }
 // bands across providers (best and worst fifth), pale tints like the validator table
 let providerBands = null;

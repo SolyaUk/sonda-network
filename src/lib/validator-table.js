@@ -124,7 +124,7 @@ export function ageIsExact(records) {
 // ---------- pieces ----------
 export function logoHtml(r, size = 48, extraClass = '') {
   const seed = r.identity_pubkey || r.vote_account || r.name || 'sonda';
-  const icon = logoUrl(r.icon_url);
+  const icon = logoUrl(r);
   if (icon) {
     return `<span class="vlogo-wrap ${extraClass}" style="width:${size}px;height:${size}px"><img class="vlogo" src="${esc(icon)}" alt="" width="${size}" height="${size}" loading="lazy" referrerpolicy="no-referrer" data-seed="${esc(seed)}" onerror="this.replaceWith(window.sondaIdenticon ? window.sondaIdenticon(this.dataset.seed, ${size}) : document.createTextNode(''))"></span>`;
   }
@@ -223,7 +223,7 @@ function pinHtml(r) {
   const medium = g.confidence === 'medium' || g.confidence === 'low';
   const tip = medium
     ? `Location confidence: ${g.confidence}\nSources disagree: ${g.discrepancy_details || 'see the validator page'}`
-    : `${g.city || ''}${g.city && g.country ? ', ' : ''}${g.country || g.country_code || ''}`;
+    : [g.city_exact, g.city, g.country || g.country_code].filter(Boolean).join(', ');
   return pinFlagSvg(cc, { unsure: medium, tip });
 }
 
