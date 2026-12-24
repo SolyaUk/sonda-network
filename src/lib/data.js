@@ -1,5 +1,5 @@
 import { splitFilterValues, applyListFilter } from './ui.js';
-import { poolIdsOf, poolRankById, poolById } from './pools.js';
+import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
 // src/lib/data.js
 export const R2_BASE = 'https://data.sonda.network';
 export const CLUSTERS = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-community'];
@@ -95,7 +95,9 @@ async function fetchJson(url) {
 }
 
 export async function fetchSummary(cluster = getCluster()) {
-  return fetchJson(`${R2_BASE}/current/${cluster}/network_summary.json`);
+  const summary = await fetchJson(`${R2_BASE}/current/${cluster}/network_summary.json`);
+  setPoolPlaces(summary);   // who has a place in a pool depends on how many places it pays for
+  return summary;
 }
 
 // Cached mainnet summary fetch for About epoch lookup (always uses mainnet epoch
@@ -345,7 +347,7 @@ export function filterValidators(records, params) {
   apply('sfdp', r => r.sfdp_state);
   single('delinquent', { true: r => !!r.delinquent, false: r => !r.delinquent });
   single('superminority', { true: r => !!r.is_superminority });
-  // pool is a list over the stake pools a validator holds a place in (pool=jito,!xshin).
+  // pool is a list over the performance pools a validator holds a place in (pool=jito,!xshin).
   // A validator can be in several pools at once, so several included pools narrow the list
   // to those with a place in every one of them (the other list keys hold one value per record).
   apply('pool', r => poolIdsOf(r), { all: true });
@@ -397,7 +399,7 @@ export function sortValidators(records, sort = 'stake', dir = 'desc') {
     sfdp: r => (r.sfdp_state === 'Approved' ? 0 : r.sfdp_state ? 1 : 2),
     // Delinquent first when desc
     delinquent: r => (r.delinquent ? 1 : 0),
-    // rank in a stake pool (1 = best); validators the pool does not rank sink like nulls
+    // rank in a performance pool (1 = best); validators the pool does not rank sink like nulls
   }[sort] || (poolById(sort) ? (r => poolRankById(r, sort) ?? nullSink()) : stakeOf);
   const ibrlOf = r => r.ibrl?.ibrl_score ?? null;
   out.sort((a, b) => {

@@ -171,8 +171,11 @@ function versionHtml(r) {
   const cl = inG ? displayClient(r.client_type, r.client_id_raw) : { label: '', tip: null };
   const tip = versionStatusTip(r);
   return `<div class="vver${versionStatusCls(r)}"${tip ? ` data-tip="${tip}"` : ''}>${esc(ver)}</div>` +
-    (cl.label ? `<div class="vcli" style="color:${clientColor(r.client_type)}"${cl.tip ? ` data-tip="${esc(cl.tip)}"` : ''}>${esc(cl.label)}</div>` : '');
+    (cl.label ? `<div class="vcli" style="color:${clientColor(r.client_type)}"${cl.tip ? ` data-tip="${esc(cl.tip)}"` : ''}>${clientNameHtml(cl.label)}</div>` : '');
 }
+// Two-part client names (HarmonicFiredancer, MithrilHarmonic) are wider than the column on
+// most screens: they may break between the parts, and only there.
+const clientNameHtml = (label) => esc(label).replace(/^(Harmonic|Mithril|Franken)(?=[A-Z])/, '$1<wbr>');
 
 function commissionBadges(r) {
   const out = [];
@@ -373,7 +376,7 @@ export function tableAvailability(records) {
     connections: rs.some(r => r.dz_connected || r.bam_node || r.dz_multicast_publisher),
     age: ageIsExact(rs),
     creditsByStake,
-    // stake pool ranks (mainnet): pools, pool_jito, pool_xshin, ...
+    // performance pool ranks (mainnet): pools, pool_jito, pool_xshin, ...
     ...poolAvailability(rs),
   };
 }

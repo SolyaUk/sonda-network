@@ -31,8 +31,8 @@ export const SORT_GROUPS = [
     { key: 'stake', label: 'Stake', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' } },
     { key: 'commission', label: 'Commission', dir: 'asc', labels: { asc: 'low to high', desc: 'high to low' } },
   ] },
-  // rank in a stake pool, 1 = best (keys are the pool ids of src/lib/pools.js); mainnet only
-  { id: 'pools', label: 'Stake pools', items: [
+  // rank in a performance pool, 1 = best (keys are the pool ids of src/lib/pools.js); mainnet only
+  { id: 'pools', label: 'Performance pools', items: [
     { key: 'jito', label: 'Jito rank', dir: 'asc', labels: { asc: 'best first', desc: 'worst first' }, needs: 'pool_jito' },
     { key: 'xshin', label: 'xSHIN rank', dir: 'asc', labels: { asc: 'best first', desc: 'worst first' }, needs: 'pool_xshin' },
     { key: 'solstrategies', label: 'SOL Strategies rank', dir: 'asc', labels: { asc: 'best first', desc: 'worst first' }, needs: 'pool_solstrategies' },

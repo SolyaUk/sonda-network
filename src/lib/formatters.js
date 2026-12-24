@@ -103,7 +103,7 @@ export function versionColor(version) {
 // ============================================================================
 // Client/software palette: the one canonical map, used on every page. Family-based:
 // clients of one family share a hue; grey is reserved for Unknown. Names follow the
-// backend registry (agave client_ids.rs, REFERENCE R12.3).
+// backend registry (solana-foundation/solana-validator-client-ids, REFERENCE R13.11).
 // ============================================================================
 const CLIENT_COLORS = {
   // Jito family: violet
@@ -115,6 +115,7 @@ const CLIENT_COLORS = {
   'HarmonicFiredancer':       '#0891b2',
   // Frankendancer family: magenta
   'Frankendancer':            '#e879f9',
+  'FrankenBAM':               '#d946ef',
   // Firedancer family: orange
   'Firedancer':               '#f97316',
   'FireBAM':                  '#fb923c',
@@ -124,7 +125,9 @@ const CLIENT_COLORS = {
   // Standalone clients: each its own color
   'Rakurai':                  '#eab308',
   'Raiku':                    '#fbbf24',
-  'Mithril':                  '#a3e635',  // Overclock client (gossip id 19785)
+  // Mithril family (Overclock): lime
+  'Mithril':                  '#a3e635',
+  'MithrilHarmonic':          '#65a30d',
   'Sig':                      '#60a5fa',  // Syndica client (client id 7), not on any cluster yet
   'Unknown':                  '#6b7280',
 };

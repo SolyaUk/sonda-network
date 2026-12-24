@@ -1,13 +1,14 @@
 /**
- * Stake pool ranks (analyzer v3.13 step 3, mainnet only). A validator record carries
+ * Performance pool ranks (analyzer v3.13 step 3, mainnet only): the stake pools that pick
+ * validators by performance or by decentralization. A validator record carries
  * pool_ranks: { jito, shinobi, solstrategies, jpool_perf } with only the pools where it is
  * ranked or holds pool stake; {} when nowhere; null outside mainnet and when the backend's
  * pool cache is unavailable. network_summary.json carries metrics.pools with the totals.
  *
- * Rank 1 is the best in every pool. "In the pool" means the pool's own selection gives the
- * validator a place right now: Jito steward `eligible`, xSHIN `in_pool`, SOL Strategies
- * `has_stake`, JPool `has_perf_stake`. The plain `has_stake` flag is not used for Jito and
- * JPool: there it is also true for dust and for zero stake (checked on 2026-10-08 data).
+ * Rank 1 is the best in every pool. "Has a place" means the pool pays for the validator by
+ * its own selection right now: Jito `eligible` and ranked inside the steward's number of
+ * places, xSHIN `status` staked or joining, SOL Strategies `has_stake`, JPool
+ * `has_perf_stake`.
  *
  * Everything here is driven by the data: no pool_ranks on the records means no pool UI.
  */
@@ -22,8 +23,8 @@ export const POOLS_ENABLED = true;
 // name and the external-link mark, so it stays short (full carries the whole wording);
 // member / out = status of one validator, many = the same for a count of validators
 export const POOLS = [
-  { key: 'jito', id: 'jito', name: 'Jito', kind: 'JitoSOL steward', full: 'Jito (JitoSOL steward)', url: 'https://www.jito.network/stakenet/steward/', wide: true, member: 'eligible', out: 'not eligible', many: 'eligible' },
-  { key: 'shinobi', id: 'xshin', name: 'xSHIN', kind: 'Shinobi Systems', full: 'xSHIN (Shinobi Systems)', url: 'https://xshin.fi/', logo: 'xshin.png', member: 'in the pool', out: 'not in the pool', many: 'in the pool' },
+  { key: 'jito', id: 'jito', name: 'Jito', kind: 'JitoSOL steward', full: 'Jito (JitoSOL steward)', url: 'https://www.jito.network/stakenet/steward/', wide: true, member: 'has a place', out: 'not eligible', many: 'with a place' },
+  { key: 'shinobi', id: 'xshin', name: 'xSHIN', kind: 'Frontier Pool', full: 'xSHIN (Shinobi Frontier Pool)', url: 'https://xshin.fi/', logo: 'xshin.png', member: 'in the pool', out: 'not in the pool', many: 'with a place' },
   { key: 'solstrategies', id: 'solstrategies', name: 'SOL Strategies', kind: 'StakeWiz', full: 'SOL Strategies (StakeWiz score)', url: 'https://stakewiz.com/', logo: 'solstrategies.png', member: 'has pool stake', out: 'no pool stake', many: 'with pool stake' },
   { key: 'jpool_perf', id: 'jpool', name: 'JPool', kind: 'performance rank', full: 'JPool performance', url: 'https://jpool.one/', logo: 'jpool.svg', member: 'receives performance stake', out: 'no performance stake', many: 'with performance stake' },
 ];
@@ -35,14 +36,38 @@ export function poolEntry(r, key) {
   return p && typeof p === 'object' ? (p[key] || null) : null;
 }
 
+/**
+ * What xSHIN does with a validator now (pool_ranks.shinobi.status, analyzer 3.13.6). The
+ * pool's own file also lists validators it is taking stake away from, so `in_pool` alone
+ * would count them as members. place = the pool has a stake target for the validator.
+ */
+const SHINOBI_STATUS = {
+  staked: { place: true, text: 'staked' },
+  joining: { place: true, text: 'joining, stake on the way' },
+  leaving: { place: false, text: 'leaving, stake is being withdrawn' },
+  eligible: { place: false, text: 'eligible, no place' },
+  not_eligible: { place: false, text: 'not eligible' },
+};
+const shinobiStatus = (e) => SHINOBI_STATUS[e?.status] || null;
+
+// Number of places the Jito steward pays for (metrics.pools, set by fetchSummary). Eligible
+// validators are ranked ahead of the rest, so an eligible rank beyond it holds no place.
+let jitoPlaces = null;
+export function setPoolPlaces(summary) {
+  const n = summary?.metrics?.pools?.pools?.jito?.places;
+  if (typeof n === 'number' && n > 0) jitoPlaces = n;
+}
+
 export function inPool(r, key) {
   const e = poolEntry(r, key);
   if (!e) return false;
-  if (key === 'jito') return e.eligible === true;
-  if (key === 'shinobi') return e.in_pool === true;
+  if (key === 'jito') return e.eligible === true && (jitoPlaces == null || (typeof e.rank === 'number' && e.rank <= jitoPlaces));
+  if (key === 'shinobi') return shinobiStatus(e) ? shinobiStatus(e).place : e.in_pool === true;
   if (key === 'jpool_perf') return e.has_perf_stake === true;
   return e.has_stake === true;
 }
+/** xSHIN is taking its stake away from this validator: no place any more, but still a chip. */
+const isLeaving = (e, key) => key === 'shinobi' && e?.status === 'leaving';
 
 /** Ids of the pools the validator holds a place in (accessor for the pool= filter). */
 export function poolIdsOf(r) {
@@ -138,18 +163,19 @@ export function shinobiReasonText(list) {
 
 const solText = (v) => `${fmt(Math.round(v || 0))} SOL`;
 
-/** An xSHIN score (a share of 1) as a percent with every digit the pool gives: 0.999645 is 99.9645%. */
+/** An xSHIN score (a share of 1) as a percent: 0.760797 is 76.08%. */
 export function fmtScorePct(v) {
   if (typeof v !== 'number' || Number.isNaN(v)) return '';
-  return v >= 0 && v <= 1.0001 ? `${(v * 100).toFixed(4)}%` : v.toFixed(4);
+  return v >= 0 && v <= 1.0001 ? `${(v * 100).toFixed(2)}%` : v.toFixed(2);
 }
 
 /**
  * Everything the site says about one validator in one pool:
- * { pool, entry, rank, total, member, stakeSol, status, reasons[], noReason, facts[],
+ * { pool, entry, rank, total, member, leaving, stakeSol, status, reasons[], why, facts[],
  *   poolFacts[], penalty, penaltyParts[], stale }, or null when the record has no entry.
  * facts are the validator's own numbers in the pool: { label, value, note?, tone? };
- * poolFacts are plain sentences about the pool itself.
+ * why explains a missing place when the pool lists no reason; poolFacts are plain sentences
+ * about the pool itself.
  */
 export function poolInfo(r, pool, summary) {
   const e = poolEntry(r, pool.key);
@@ -165,22 +191,34 @@ export function poolInfo(r, pool, summary) {
   const reasons = [];
   const facts = [];
   const poolFacts = [];
-  let noReason = false;
+  let status = member ? pool.member : pool.out;
+  let why = '';
   if (pool.key === 'jito') {
-    if (!member && e.eligible === false) reasons.push(...jitoFailedText(e.failed));
+    if (e.eligible == null) status = 'not ranked';
+    else if (e.eligible && !member) {
+      status = 'eligible, no place';
+      if (meta.places != null) why = `Ranked outside the ${fmt(meta.places)} places`;
+    } else if (!e.eligible) reasons.push(...jitoFailedText(e.failed));
     if (meta.eligible != null) poolFacts.push(`${fmt(meta.eligible)} validators eligible${meta.places != null ? `, ${fmt(meta.places)} places` : ''}`);
     if (meta.source_epoch != null) poolFacts.push(`Scored in epoch ${meta.source_epoch}`);
   } else if (pool.key === 'shinobi') {
+    const st = shinobiStatus(e);
+    if (st) status = st.text;
     if (!member) reasons.push(...shinobiReasonText(e.noneligibility));
-    // The pool holds `places` validators: a rank inside that number is a score high enough
-    // for a place, a rank outside it is not. The pool does not say more than that.
-    const inTop = rank != null && meta.places > 0 ? rank <= meta.places : null;
+    // Two different figures: the rank counts every validator, the rejected ones too, and says
+    // how good the location is; the place among the eligible says how close a seat is.
+    if (typeof e.rank_eligible === 'number') facts.push({ label: 'Among eligible', value: `#${fmt(e.rank_eligible)}${meta.total_eligible != null ? ` of ${fmt(meta.total_eligible)}` : ''}` });
     if (typeof e.score === 'number') {
-      facts.push({ label: 'Score', value: fmtScorePct(e.score), note: inTop == null ? '' : `${inTop ? 'in' : 'below'} the top ${fmt(meta.places)} (pool size)`, tone: inTop == null ? '' : (inTop ? 'good' : 'bad') });
+      const cut = typeof meta.cutoff_score === 'number' ? meta.cutoff_score : null;
+      const enough = cut != null ? e.score >= cut : null;
+      facts.push({ label: 'Location score', value: fmtScorePct(e.score), note: cut == null ? '' : `${enough ? 'above' : 'below'} the cutoff, ${fmtScorePct(cut)}`, tone: cut == null || e.status === 'not_eligible' ? '' : (enough ? 'good' : 'bad') });
+      // a score high enough, no place and no reason given: the pool caps places per provider
+      // and per location, which its file does not repeat for every validator
+      if (e.status === 'eligible' && enough) why = 'The pool limits places per provider and per location';
     }
-    // a score high enough, no place and no reason given: said in words, the chip alone is mute
-    noReason = !member && inTop === true && reasons.length === 0;
-    if (meta.places != null) poolFacts.push(`The pool holds ${fmt(meta.places)} validators`);
+    if (e.status === 'joining' && e.target_sol > 0) facts.push({ label: 'Planned stake', value: solText(e.target_sol) });
+    if (meta.places != null) poolFacts.push(`${fmt(meta.places)} places`);
+    if (meta.ranked_by && Object.keys(meta.ranked_by).join() === 'frontier') poolFacts.push('Ranked only by distance from the rest of the stake');
   } else if (pool.key === 'solstrategies') {
     if (typeof e.score === 'number') facts.push({ label: 'StakeWiz score', value: e.score.toFixed(2) });
     if (meta.places != null) poolFacts.push(`${fmt(meta.places)} validators with pool stake`);
@@ -188,10 +226,9 @@ export function poolInfo(r, pool, summary) {
     if (typeof e.perf_stake_sol === 'number' && e.perf_stake_sol > 0) facts.push({ label: 'For performance', value: solText(e.perf_stake_sol) });
     if (meta.places != null) poolFacts.push(`${fmt(meta.places)} validators receive performance stake`);
   }
-  const status = member ? pool.member : (pool.key === 'jito' && e.eligible == null ? 'not ranked' : pool.out);
   // the StakeWiz location penalty travels on the SOL Strategies entry
   const penalty = pool.key === 'solstrategies' && typeof e.location_penalty === 'number' ? e.location_penalty : null;
-  return { pool, entry: e, rank, total, member, stakeSol, status, reasons, noReason, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
+  return { pool, entry: e, rank, total, member, leaving: isLeaving(e, pool.key), stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
 }
 
 const capFirst = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
@@ -217,9 +254,10 @@ export function penaltyParts(entry) {
 }
 
 /**
- * One tile of the "Stake pools" card on the validator page: logo and name (a link to the
- * pool's own site, marked as external like every link that leaves SONDA), rank, status and pool stake, then a zone of rows: the pool's reasons, the
- * validator's numbers as "label ... value", and what the pool itself looks like.
+ * One tile of the "Performance pools" card on the validator page: logo and name (a link to
+ * the pool's own site, marked as external like every link that leaves SONDA), rank, status
+ * and pool stake, then a zone of rows: the pool's reasons, the validator's numbers as
+ * "label ... value", and what the pool itself looks like.
  */
 export function poolTileHtml(info) {
   const { pool } = info;
@@ -228,7 +266,7 @@ export function poolTileHtml(info) {
   const kv = (label, value, cls = '', attrs = '') => `<div class="v-pool-kv${cls}"${attrs}><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
   const rows = [];
   for (const t of info.reasons) rows.push(`<div class="v-pool-note is-bad">${esc(capFirst(t))}</div>`);
-  if (info.noReason) rows.push('<div class="v-pool-note">No reason listed by the pool</div>');
+  if (info.why) rows.push(`<div class="v-pool-note">${esc(info.why)}</div>`);
   for (const f of info.facts) {
     rows.push(kv(f.label, f.value));
     if (f.note) rows.push(`<div class="v-pool-note is-right${f.tone ? ` is-${f.tone}` : ''}">${esc(capFirst(f.note))}</div>`);
@@ -242,7 +280,7 @@ export function poolTileHtml(info) {
   // the logo keeps its colour while the pool stakes here at all (JPool outside the performance
   // pot, a Jito position being unstaked); 1 SOL is the minimum a pool leaves on a stake account
   const state = info.member ? 'is-in' : (info.stakeSol > 1.5 ? 'is-staked' : 'is-out');
-  return `<div class="v-pool ${state}${info.stale ? ' is-stale' : ''}">
+  return `<div class="v-pool ${state}${info.leaving ? ' is-leaving' : ''}${info.stale ? ' is-stale' : ''}">
     <div class="v-pool-head"><a class="v-pool-name" href="${pool.url}" target="_blank" rel="noopener" data-tip="Pool website, opens in a new tab">${poolLogoHtml(pool)}${pool.wide ? '' : esc(pool.name)}${EXT_ICON}</a><span class="v-pool-kind" data-tip-ellipsis>${esc(pool.kind)}</span></div>
     <div class="v-pool-rank">${rank}</div>
     <span class="v-pool-pill">${esc(info.status)}</span>
@@ -258,9 +296,9 @@ export function poolTileHtml(info) {
 export function poolTip(info) {
   const lines = [`{head}${info.pool.full}`];
   const rankTxt = info.rank != null ? `Rank ${fmt(info.rank)}${info.total != null ? ` of ${fmt(info.total)}` : ''}` : 'No rank';
-  lines.push(`${info.member ? '{good}' : ''}${rankTxt} \u00b7 ${info.status}`);
+  lines.push(`${info.member ? '{good}' : info.leaving ? '{warn}' : ''}${rankTxt} \u00b7 ${info.status}`);
   for (const t of info.reasons) lines.push(`{bad}${capFirst(t)}`);
-  if (info.noReason) lines.push('{dim}No reason listed by the pool');
+  if (info.why) lines.push(`{dim}${info.why}`);
   if (info.stakeSol >= 0.5) lines.push(`Pool stake here: ${solText(info.stakeSol)}`);
   for (const f of info.facts) lines.push(`${f.tone ? `{${f.tone}}` : ''}${f.label}: ${f.value}${f.note ? ` \u00b7 ${f.note}` : ''}`);
   if (info.penalty != null) {
@@ -281,14 +319,15 @@ export function poolLogoHtml(pool, cls = '') {
 }
 
 function chipHtml(info, extra = '') {
-  const cls = `vpool${info.member ? '' : ' is-out'}${info.stale ? ' is-stale' : ''}${extra}`;
+  const cls = `vpool${info.member ? '' : info.leaving ? ' is-leaving' : ' is-out'}${info.stale ? ' is-stale' : ''}${extra}`;
   return `<span class="${cls}" data-tip="${esc(poolTip(info))}" data-tip-rich>${poolLogoHtml(info.pool)}<b>${info.rank != null ? `#${fmt(info.rank)}` : '\u2013'}</b></span>`;
 }
 
 /**
- * Pool chips of a table row or a mobile card: the pools where the validator holds a place,
- * in the fixed pool order. When the list is sorted by a pool rank (ctx.sortKey), that pool's
- * chip goes first and is shown for every ranked validator, dimmed when it has no place.
+ * Pool chips of a table row or a mobile card: the pools where the validator holds a place
+ * (and xSHIN while it withdraws its stake, marked as leaving), in the fixed pool order. When
+ * the list is sorted by a pool rank (ctx.sortKey), that pool's chip goes first and is shown
+ * for every ranked validator, dimmed when it has no place.
  */
 export function poolChips(r, ctx = {}) {
   if (!POOLS_ENABLED || !ctx.avail?.pools) return '';
@@ -302,7 +341,7 @@ export function poolChips(r, ctx = {}) {
   }
   for (const p of POOLS) {
     if (sorted && p.id === sorted.id) continue;
-    if (!inPool(r, p.key)) continue;
+    if (!inPool(r, p.key) && !isLeaving(poolEntry(r, p.key), p.key)) continue;
     const info = poolInfo(r, p, ctx.summary);
     if (info) out.push(chipHtml(info));
   }

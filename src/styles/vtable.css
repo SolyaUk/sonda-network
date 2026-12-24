@@ -237,7 +237,7 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 .vperf.is-good { background: color-mix(in srgb, var(--status-good) 11%, var(--bg-primary)); border-color: color-mix(in srgb, var(--status-good) 32%, var(--border)); }
 .vperf.is-poor { background: color-mix(in srgb, var(--status-critical) 9%, var(--bg-primary)); border-color: color-mix(in srgb, var(--status-critical) 30%, var(--border)); }
 
-/* stake pool chips (src/lib/pools.js, mainnet): pool logo + rank. Rounded, to read apart from
+/* performance pool chips (src/lib/pools.js, mainnet): pool logo + rank. Rounded, to read apart from
    the square performance badges. The wrapper dissolves (display: contents), so the chips
    flow right after the badges and take a new line only when the row is full: a forced line
    made every row with a pool one line taller. */
@@ -256,14 +256,19 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 .vpool.is-out { border-style: dashed; }
 .vpool.is-out .plogo { filter: grayscale(1); opacity: 0.55; }
 .vpool.is-out b { color: var(--text-muted); font-weight: 500; }
+/* the pool is withdrawing its stake: the place is gone, the stake not yet */
+.vpool.is-leaving { border-style: dashed; border-color: color-mix(in srgb, var(--status-warning) 60%, var(--border)); }
+.vpool.is-leaving b { color: var(--status-warning); }
 .vpool.is-stale { opacity: 0.55; }
 /* the pool the list is sorted by: first in the row, outlined in the cluster colour */
 .vpool.is-sorted { border-color: color-mix(in srgb, var(--cluster-accent) 55%, var(--border)); }
 
-/* stake pool quick filter next to the search on /validators */
+/* performance pool quick filter next to the search on /validators */
 .pool-strip { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .pool-strip[hidden] { display: none; }
 .pool-strip-label { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); cursor: help; margin-right: 0.1rem; }
+.pool-strip-label .is-long { display: none; }
+@media (min-width: 1280px) { .pool-strip-label .is-long { display: inline; } }
 .pool-pick { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.7rem 0.4rem 0.55rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card); color: var(--text-secondary); font-size: 0.78rem; line-height: 1.2; cursor: pointer; user-select: none; white-space: nowrap; transition: border-color 0.12s, background 0.12s; }
 .pool-pick:hover { border-color: var(--border-accent); color: var(--text-primary); }
 .pool-pick:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
