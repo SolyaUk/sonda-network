@@ -1,0 +1,130 @@
+/**
+ * Validator page, card "What it does for the network": how much stake shares its provider and
+ * its country, how long it was offline in the last 90 days, whether it ever raised its
+ * commission, and the five checks. The figures are in the record (src/lib/network-value.js),
+ * the days of the outages in epochs/<cluster>/record.json, read only when there were any.
+ */
+import { providerOf, R2_BASE } from './data.js';
+import { plural } from './formatters.js';
+import { esc } from './ui.js';
+import { countryName } from './places.js';
+import { dayText, fetchMoves } from './history.js';
+import { oldEpochTime } from './validator-history.js';
+import { checkLimits, checksOf, minutesText, onlineOf, onlineText, riskAverage, riskText } from './network-value.js';
+
+const DAY = 86400000, DAYS = 90, LONG = 60;   // minutes offline in a day from which the day is marked as a long outage
+const files = new Map();
+function fetchRecord(cluster) {
+  if (!files.has(cluster)) {
+    files.set(cluster, fetch(`${R2_BASE}/epochs/${cluster}/record.json`, { cache: 'no-cache' })
+      .then(x => (x.ok ? x.json() : null)).catch(() => null)
+      .then(d => { if (!d?.validators) { files.delete(cluster); return null; } return d; }));
+  }
+  return files.get(cluster);
+}
+
+/** Minutes offline on each of the last 90 days, oldest first; null = not watched yet. */
+export function offlineByDay(uptime, outages) {
+  const last = Math.floor(Date.parse(uptime.as_of) / DAY), first = last - DAYS + 1, since = Math.floor(Date.parse(`${uptime.since}T00:00:00Z`) / DAY);
+  const days = Array.from({ length: DAYS }, (_, i) => (first + i < since ? null : 0));
+  for (const [start, min] of outages || []) {
+    for (let t = start * 1000, end = t + min * 60000; t < end;) {
+      const d = Math.floor(t / DAY), stop = Math.min(end, (d + 1) * DAY);
+      if (d >= first && d <= last) days[d - first] = (days[d - first] || 0) + (stop - t) / 60000;
+      t = stop;
+    }
+  }
+  return { first, days };
+}
+
+function daysHtml(uptime, outages) {
+  const { first, days } = offlineByDay(uptime, outages);
+  const cell = (min, i) => {
+    const day = dayText((first + i) * DAY);
+    if (min == null) return `<i class="is-none" data-tip="${day}: not watched yet"></i>`;
+    if (!min) return `<i data-tip="${day}: no outage"></i>`;
+    return `<i class="${min >= LONG ? 'is-long' : 'is-bit'}" data-tip="${day}: ${minutesText(Math.max(1, Math.round(min)))} offline"></i>`;
+  };
+  return `<div class="nv-days" role="img" aria-label="${plural(days.filter(Boolean).length, 'day')} with an outage out of ${DAYS}">${days.map(cell).join('')}</div>
+    <div class="nv-ends"><span>${dayText(first * DAY)}</span><span>${dayText((first + DAYS - 1) * DAY)}</span></div>`;
+}
+
+/** "October 2024" of an epoch: our own dates since April 2026, the calendar of mainnet before. */
+function monthOf(cluster, epoch, moves) {
+  const i = moves?.epochs?.indexOf(epoch) ?? -1;
+  const t = i >= 0 ? Date.parse(`${moves.dates[i]}T00:00:00Z`) : moves?.epochs?.length && epoch < moves.epochs[0] ? oldEpochTime(cluster, epoch) : null;
+  return t ? new Date(t).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+}
+
+function commissionHtml(r, cluster, moves) {
+  const c = r.commission_record;
+  if (!c || r.commission == null) return '';
+  const when = (e) => monthOf(cluster, e, moves) || `epoch ${e}`;
+  const raise = c.last_raise, mev = c.mev_last_raise;   // [epoch, was, now], percents
+  const main = raise ? `Raised in ${when(raise[0])}` : 'Never raised';
+  const sub = raise ? `from ${raise[1]}% to ${raise[2]}%, ${raise[2] === r.commission ? 'the same now' : `${r.commission}% now`}` : `${r.commission}% now, on record since ${when(c.from_epoch)}`;
+  const tips = mev ? `<p>Commission on MEV raised in ${when(mev[0])}, from ${mev[1]}% to ${mev[2]}%</p>` : '';
+  return `<div class="nv-label nv-second">Commission</div><div class="nv-mid ${!raise && r.commission <= checkLimits().commission_pct ? 'is-good' : ''}">${main}</div><p>${sub}</p>${tips}`;
+}
+
+const ICONS = {
+  true: '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="passed"><path d="M4 10.5l4 4 8-9"/></svg>',
+  false: '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="failed"><path d="M5 5l10 10M15 5L5 15"/></svg>',
+  null: '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="nothing to judge by"><path d="M5 10h10"/></svg>',
+};
+
+function riskHtml(r) {
+  const s = r.shared_fate, net = riskAverage(r);
+  if (!s) return '';
+  const g = r.geolocation || {}, good = net != null && s.pct < net, top = Math.max(60, s.pct, net || 0);
+  const row = (name, v, cls = '') => `<li class="${cls}"><span>${name}</span><b>${riskText(v)}</b></li>`;
+  return `<div class="nv-block">
+    <div class="nv-label">Shared risk</div>
+    <div class="nv-big ${good ? 'is-good' : 'is-warn'}">${riskText(s.pct)}</div>
+    <p>of all stake is at the same provider or in the same country</p>
+    ${net != null ? `<div class="nv-track" role="img" aria-label="${riskText(s.pct)}, the average of the network is ${riskText(net)}"><i class="${good ? 'is-good' : 'is-warn'}" style="width:${Math.max(0.8, (100 * s.pct) / top).toFixed(1)}%"></i><u style="left:${((100 * net) / top).toFixed(1)}%"></u></div>` : ''}
+    <ul class="nv-rows">
+      ${row(`Same provider${providerOf(r) ? `, ${esc(providerOf(r))}` : ''}`, s.provider_pct)}
+      ${row(`Same country${g.country_code ? `, ${esc(countryName(g.country_code))}` : ''}`, s.country_pct)}
+      ${net != null ? row('<u class="nv-tick"></u>Average of the network', net, 'is-dim') : ''}
+    </ul>
+    ${net != null ? `<p class="nv-say">Stake given to it <b>${good ? 'lowers' : 'raises'}</b> the shared risk of the network</p>` : ''}
+  </div>`;
+}
+
+function onlineHtml(r, commission) {
+  const u = r.uptime;
+  if (!u) return commission ? `<div class="nv-block">${commission.replace(' nv-second', '')}</div>` : '';
+  const before = u.offline_min - u.offline_90d_min, since = dayText(Date.parse(`${u.since}T00:00:00Z`));
+  const text = u.offline_90d_min ? `${minutesText(u.offline_90d_min)} offline in ${plural(u.outages_90d, 'outage')} over the last 90 days` : before > 0 ? `not one outage in the last 90 days, ${minutesText(before)} offline before that, since ${since}` : `not one outage since we began to watch on ${since}`;
+  return `<div class="nv-block">
+    <div class="nv-label">Time online, last 90 days</div>
+    <div class="nv-big ${u.online_90d_pct >= checkLimits().online_90d_pct ? 'is-good' : ''}">${onlineText(onlineOf(r))}</div>
+    <p>${text}</p>
+    <div id="nv-days">${u.outages_90d ? '' : daysHtml(u, [])}</div>
+    ${commission}
+  </div>`;
+}
+
+function checksCard(r) {
+  const list = checksOf(r);
+  if (!list.length) return '';
+  const failed = list.filter(c => c.state === false).length, passed = list.filter(c => c.state === true).length;
+  return `<div class="nv-block">
+    <div class="nv-label">Five checks</div>
+    <div class="nv-mid ${failed ? '' : 'is-good'}">${failed ? `${failed} failed` : passed === 5 ? 'All passed' : 'None failed'}</div>
+    <ul class="nv-checks">${list.map(c => `<li class="${c.state === true ? 'is-ok' : c.state === false ? 'is-no' : ''}">${ICONS[c.state]}<span>${esc(c.text)}${c.state === null || !c.limit ? '' : `<em>needs ${esc(c.limit)}</em>`}</span></li>`).join('')}</ul>
+  </div>`;
+}
+
+/** Draws the card; false when the snapshot has none of these figures. */
+export async function renderNetworkCard(el, r, cluster) {
+  if (!r.shared_fate && !r.checks) { el.innerHTML = ''; return false; }
+  const draw = (moves) => { el.innerHTML = `<div class="nv">${riskHtml(r)}${onlineHtml(r, commissionHtml(r, cluster, moves))}${checksCard(r)}</div>`; };
+  draw(await fetchMoves(cluster).catch(() => null));
+  if (r.uptime?.outages_90d) {
+    const own = (await fetchRecord(cluster))?.validators?.[r.vote_account], days = el.querySelector('#nv-days');
+    if (own?.outages && days) days.innerHTML = daysHtml(r.uptime, own.outages);
+  }
+  return true;
+}

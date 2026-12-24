@@ -17,7 +17,7 @@ const SHOWN = 6;
 // Mainnet epochs and their first day, counted from 2020-10-16; between them a straight line, right to two days
 const CALENDAR = [[97, 0], [119, 40], [140, 88], [153, 126], [160, 150], [180, 206], [208, 291], [231, 354], [254, 412], [300, 544], [324, 625], [357, 722], [393, 804], [416, 864], [460, 967], [559, 1184], [595, 1259], [614, 1304], [708, 1513], [774, 1646], [958, 2009]];
 
-function oldEpochTime(cluster, epoch) {
+export function oldEpochTime(cluster, epoch) {
   if (cluster !== 'mainnet-beta' || epoch < CALENDAR[0][0]) return null;
   const i = Math.max(1, CALENDAR.findIndex(([e]) => e >= epoch)), [e0, d0] = CALENDAR[i - 1], [e1, d1] = CALENDAR[i] || CALENDAR[CALENDAR.length - 1];
   return Date.UTC(2020, 9, 16) + DAY * (d0 + (d1 - d0) * (epoch - e0) / (e1 - e0));

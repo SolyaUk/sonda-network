@@ -5,6 +5,7 @@ import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import BetaBanner from '../components/BetaBanner.astro';
 import '../styles/history.css';
+import '../styles/network.css';
 import Footer from '../components/Footer.astro';
 ---
 
@@ -92,6 +93,12 @@ import Footer from '../components/Footer.astro';
       </section>
 
       <section class="v-cards-grid">
+        <!-- What it does for the network (analyzer 3.16.0): hidden on snapshots without it -->
+        <div class="v-card span-4" id="v-network-card" style="display:none">
+          <div class="v-card-tag">FOR THE NETWORK</div>
+          <h2 class="v-card-title">What it does for the network</h2>
+          <div id="v-network"></div>
+        </div>
         <div class="v-card span-2">
           <div class="v-card-tag">LOCATION</div>
           <h2 class="v-card-title">Where this validator runs</h2>
@@ -389,6 +396,7 @@ import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { votesOf, fmtMissed, missedTip, votingCellsHtml, votesScope } from '../lib/votes.js';
 import { ibrlCells } from '../lib/ibrl.js';
 import { renderValidatorHistory } from '../lib/validator-history.js';
+import { renderNetworkCard } from '../lib/network-card.js';
 import { esc, safeUrl } from '../lib/ui.js';
 
 let lastSnapshotTs = null;
@@ -435,6 +443,10 @@ async function renderHistoryCard(r, cluster) {
   await summaryReady;
   const shown = await renderValidatorHistory(document.getElementById('v-history'), r, cluster, latestSummary).catch(() => false);
   document.getElementById('v-history-card').style.display = shown ? 'block' : 'none';
+}
+async function renderNetwork(r, cluster) {
+  const shown = await renderNetworkCard(document.getElementById('v-network'), r, cluster).catch(() => false);
+  document.getElementById('v-network-card').style.display = shown ? 'block' : 'none';
 }
 
 // What makes the profile redraw on refresh: the row itself plus the figures that move.
@@ -723,6 +735,7 @@ function renderValidator(r, cluster, opts = {}) {
   currentRecord = r;
   renderVotesCard(r);
   renderPoolsCard(r);
+  renderNetwork(r, cluster);
   renderHistoryCard(r, cluster);
 
   // Cross-cluster: search for this validator's identity/vote/testnet_pubkey across all

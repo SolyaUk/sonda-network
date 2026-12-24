@@ -1,0 +1,42 @@
+/* Validator page, card "What it does for the network" (src/lib/network-card.js) */
+.nv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem 2.2rem; }
+.nv-block { min-width: 0; }
+.nv p { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--text-secondary); }
+.nv-label { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; }
+.nv-label.nv-second { margin-top: 1.1rem; }
+.nv-big { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; line-height: 1.1; color: var(--text-primary); margin-bottom: 0.2rem; }
+.nv-mid { font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; line-height: 1.25; color: var(--text-primary); margin-bottom: 0.15rem; }
+.nv-big.is-good, .nv-mid.is-good { color: var(--status-good); }
+.nv-big.is-warn { color: var(--status-warning); }
+
+/* shared risk: this validator as a bar, the average of the network as a tick */
+.nv-track { position: relative; height: 8px; border-radius: 4px; background: var(--bg-card-hover); margin: 0.75rem 0 0.7rem; }
+.nv-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--text-muted); }
+.nv-track i.is-good { background: var(--status-good); }
+.nv-track i.is-warn { background: var(--status-warning); }
+.nv-track u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-primary); }
+.nv-rows, .nv-checks { list-style: none; margin: 0; padding: 0; }
+.nv-rows li { display: flex; justify-content: space-between; gap: 0.8rem; padding: 0.22rem 0; font-size: 0.82rem; color: var(--text-secondary); }
+.nv-rows li span { min-width: 0; overflow-wrap: anywhere; }
+.nv-rows li b { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; color: var(--text-primary); flex-shrink: 0; }
+.nv-tick { display: inline-block; width: 2px; height: 12px; border-radius: 1px; background: var(--text-primary); margin-right: 0.5rem; vertical-align: -1px; text-decoration: none; }
+.nv p.nv-say { margin-top: 0.5rem; color: var(--text-primary); }
+
+/* 90 days: an outage is taller and coloured, a clean day is a low quiet mark */
+.nv-days { display: flex; align-items: flex-end; gap: 1px; height: 22px; margin-top: 0.75rem; }
+.nv-days i { flex: 1 1 0; min-width: 1px; height: 55%; border-radius: 1px; background: color-mix(in srgb, var(--status-good) 60%, transparent); }
+.nv-days i.is-bit { height: 100%; background: var(--status-warning); }
+.nv-days i.is-long { height: 100%; background: var(--status-critical); }
+.nv-days i.is-none { background: var(--bg-card-hover); }
+.nv-days i:hover { filter: brightness(1.25); }
+.nv-ends { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.62rem; color: var(--text-muted); margin-top: 0.3rem; }
+
+.nv-checks { margin-top: 0.45rem; }
+.nv-checks li { display: flex; gap: 0.55rem; padding: 0.28rem 0; font-size: 0.84rem; line-height: 1.4; color: var(--text-primary); }
+.nv-checks li svg { flex-shrink: 0; margin-top: 0.12rem; color: var(--text-muted); }
+.nv-checks li.is-ok svg { color: var(--status-good); }
+.nv-checks li.is-no svg { color: var(--status-critical); }
+.nv-checks em { display: block; font-style: normal; font-size: 0.72rem; color: var(--text-muted); }
+
+@media (max-width: 960px) { .nv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .nv { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
