@@ -802,7 +802,7 @@ function mergeSegments(all, filteredSegs, byCurrent = false) {
   if (byCurrent) {
     // donut cards (countries, cities, providers): the rows that match the other filters
     // rise to the top, selected ones first, so a chosen country's cities are visible
-    // without "Show all" (Viktor, 2026-09-27)
+    // without "Show all"
     const rank = (seg) => { const st = seg.filterKey ? filterState(seg.filterKey, seg.filterVal) : null; return st === 'include' ? 2 : st === 'exclude' ? 1 : 0; };
     merged.sort((a, b) => (a.special === b.special ? (rank(b) - rank(a) || b.stake - a.stake || b.count - a.count || b.all_stake - a.all_stake) : (a.special ? 1 : -1)));
   } else {

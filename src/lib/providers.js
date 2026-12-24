@@ -161,7 +161,7 @@ export function concentrationLevelOf(pct) {
  * Providers that host network infrastructure (DoubleZero devices, BAM nodes, Jito or
  * Harmonic endpoints, official RPC) but no validators: transit carriers like Cogent, Zayo,
  * Tata. They get their own rows (count 0, net_only: true) so the infrastructure is
- * visible even where nobody rents a validator (Viktor, 2026-09-27).
+ * visible even where nobody rents a validator.
  */
 export function networkOnlyProviders(existing, infraRecords, summary, asnToProvider = new Map()) {
   const known = new Set(existing.map(e => e.provider));

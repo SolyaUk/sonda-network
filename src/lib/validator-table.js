@@ -190,7 +190,7 @@ function commissionBadges(r) {
 // Flags inside a pin or a circle: the flag is sliced into a SQUARE the size of the head, so
 // centred emblems (JP, BR, HK) stay centred and the side crop is 12.5% per side (all three
 // stripes of FR / IE / IT visible). The pin tail is filled by a second, lower copy of the
-// same flag drawn underneath the head, so the whole shape is covered (Viktor, 2026-09-24).
+// same flag drawn underneath the head, so the whole shape is covered.
 let flagClipSeq = 0;
 export function pinFlagSvg(cc, opts = {}) {
   const id = `pin${++flagClipSeq}`;

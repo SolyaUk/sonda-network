@@ -499,7 +499,7 @@ function renderStats(s, total) {
 const CITIES_VISIBLE = () => (window.innerWidth <= 640 ? 6 : 12);
 // Cities of the provider: the ones with validators, then the ones where it only runs
 // network nodes (a BAM node in Hong Kong without a single validator there), so nothing
-// the provider hosts is hidden (Viktor, 2026-09-28).
+// the provider hosts is hidden.
 function cityList(e) {
   const out = e.cities.slice();
   const seen = new Set(out.map(c => `${c.city}|${c.cc || '??'}`));

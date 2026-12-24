@@ -1444,7 +1444,7 @@ function detectConsensus(d: any): 'Tower BFT' | 'Alpenglow' | null {
   return null;
 }
 
-// Badge for Software card headers on every cluster (Viktor 2026-09-07: show consensus
+// Badge for Software card headers on every cluster (show consensus
 // everywhere, not only on alpenglow). Hidden when the backend has no consensus data.
 function consensusBadgeHtml(d: any): string {
   const consensus = detectConsensus(d);
@@ -1526,7 +1526,7 @@ function slotBaseline(chain: any, vals: any[]): { ms: number, tip: string } | nu
   return { ms, tip: `Validators in this cluster usually take ${Math.round(ms)} ms per slot` };
 }
 
-// Cluster restart progress (Viktor 2026-10-09). While a cluster is halted, the share of
+// Cluster restart progress. While a cluster is halted, the share of
 // active stake back in gossip is the progress of the restart: restarted validators wait
 // until validators holding 80% of stake see each other in gossip before they produce
 // blocks again (agave --wait-for-supermajority). The threshold is a constant of the
@@ -1603,7 +1603,7 @@ function renderVitals(d: any, records: any[], cluster: string) {
 
   // Fifth tile, same on every cluster: stake inequality (Gini across validators, shown as
   // a percentage) with the superminority size next to it. Chosen over Nakamoto by provider,
-  // which will read 2 for years and says nothing new (Viktor 2026-09-12).
+  // which will read 2 for years and says nothing new.
   const dec = v.decentralization?.current || {};
   const gini = dec.gini_validators?.value;
   // 40% of stake offline stops finality under Alpenglow, a third did under Tower BFT
@@ -2529,7 +2529,7 @@ function renderInfra(d: any) {
   const grid = document.getElementById('infra-grid');
   if (!grid) return;
 
-  // Live infrastructure cards are a per-cluster set (Viktor, 2026-09-23). A builder returns
+  // Live infrastructure cards are a per-cluster set. A builder returns
   // null when the cluster has no such data, and the card is simply not drawn (11.36): no
   // "not deployed on this cluster" placeholders.
   const v = d?.metrics?.validators;

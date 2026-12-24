@@ -162,7 +162,7 @@ svg.vpin-unsure .vpin-ring { stroke: var(--accent-amber); stroke-width: 1.5; str
 /* card columns: logo + position (full height) | everything about the validator | go button.
    On tablets the two leading performance badges sit under the go button; on phones they
    move into the badge row of the middle column so the right column is only the button and
-   the middle column keeps its width (Viktor, 2026-09-25). */
+   the middle column keeps its width. */
 .vcard-badges { gap: 0.25rem; margin-top: 0.1rem; }
 .vcard .vkeys { margin-top: 0.1rem; }
 .vcard-perf-inline { display: none; gap: 0.25rem; }
@@ -172,7 +172,7 @@ svg.vpin-unsure .vpin-ring { stroke: var(--accent-amber); stroke-width: 1.5; str
   .vcard-perf-inline { display: inline-flex; flex-wrap: wrap; }
   .vcard-go { width: 30px; height: 30px; }
   /* phones: keys one per line with the age as the last line, as in the table; in a wrapping
-     row the age ended up beside the last key (Viktor, 2026-10-09) */
+     row the age ended up beside the last key */
   .vcard .vkeys-row { flex-direction: column; flex-wrap: nowrap; gap: 0.2rem; }
 }
 .vcard .vkeys-row .vkey { font-size: 0.68rem; }
