@@ -16,6 +16,7 @@ SONDA shows where the Solana network runs, and how well: validators, RPC nodes a
 | Autumn 2026 | SONDA went through Solana Startup Terminal 2.0 by Superteam Ukraine and was pitched at a program checkpoint. |
 | September 14 - October 12, 2026 | Colosseum Crypto World's Fair: four weeks of releases, all live on sonda.network (below). |
 | October 12, 2026 | Final submission to Crypto World's Fair (pitch and tech demo) and to the Superteam Ukraine track. |
+| December 2026 | The site follows mainnet to Alpenglow, opens its history and puts first what a validator does for the network (below). |
 
 ### Crypto World's Fair, week by week
 
@@ -27,13 +28,26 @@ SONDA shows where the Solana network runs, and how well: validators, RPC nodes a
 
 During the hackathon: 22 commits with about 7,900 added lines across the two repositories. Built with Claude (Anthropic) as a coding assistant; there is no AI in the data pipeline itself.
 
+### December 2026
+
+| Subject | Shipped |
+|---|---|
+| Alpenglow | Exact missed votes of every validator, whose stake signs the certificates that make blocks final, the thresholds of 20% and 40% |
+| Community cluster | Share, size and price of post-quantum transactions (ML-DSA), the same sign on every cluster once it switches |
+| Locations | A city is proven by ping, not only looked up; a city and its suburbs count as one place |
+| History | Shares of providers, countries, cities and clients since April 2026, every move of a validator, the path of every mainnet validator since 2021 |
+| Value for the network | Shared risk, 90 days online, record of commission and five checks; the list of validators starts with those who make the network harder to stop |
+| Places | "Where to run a node": every place with the risk a newcomer would share, how steady it is and what the pools make of it; common outages of providers |
+| Pools | Outlook for the Jito pool: who would keep a place at the next scoring and why |
+| Method | [Methodology](https://sonda.network/methodology): how every figure is made and what it cannot tell |
+
 ## Roadmap
 
 From the roadmap on [sonda.network](https://sonda.network/#about):
 
 - **Phase 0, done (2023 - March 2026).** Backend pipeline: validator analyzer with multi-source geolocation cross-checks, data distribution on Cloudflare R2, automated snapshots, Telegram bot for live network events.
 - **Phase 1, done (April - May 2026).** sonda.network launched on four clusters.
-- **Phase 2, in progress (since May 2026).** Per-page deep dives. Done: validators table with include and exclude filters, validator profiles, validator age, stake pool ranks, datacenters by provider, cluster status and chain vitals. Next: range and region filters, validator profile redesign, methodology page.
-- **Phase 3, planned.** Historical analytics: location history since 2021, per-epoch performance charts for validators and datacenters, decentralization trends over time, endpoint availability history, network events archive.
+- **Phase 2, in progress (since May 2026).** Per-page deep dives. Done: validators table with include and exclude filters, validator profiles, validator age, performance pool ranks, datacenters by provider, cluster status and chain vitals, votes and finality, value for the network, methodology. Next: range and region filters, validator profile redesign.
+- **Phase 3, in progress (since December 2026).** Historical analytics. Done: location history since 2021, trends of decentralization, common outages and steady places. Next: per-epoch performance charts for validators and datacenters, endpoint availability history, network events archive.
 - **Phase 4, planned.** Open data and discoverability: public API, JSON exports, attribution program for downstream tools, provider and location pages built for search engines and AI assistants.
 - **Phase 5, vision.** Validator Score and Datacenter Score, ratings built on them, embeddable widgets, custom alerts, watchlists, internationalization.
