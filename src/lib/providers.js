@@ -332,6 +332,7 @@ export function sortProviders(list, key, dir) {
   const m = dir === 'asc' ? 1 : -1;
   const acc = {
     stake: e => e.stake_lamports,
+    change: e => (e.change == null ? -Infinity * (dir === 'asc' ? -1 : 1) : e.change),   // share of stake against a month ago
     validators: e => e.count,
     delinquent: e => e.delinquent,
     name: e => e.provider.toLowerCase(),

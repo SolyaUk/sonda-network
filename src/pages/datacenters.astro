@@ -135,6 +135,7 @@ import '../styles/page.css';
   .p-share { height: 5px; background: color-mix(in srgb, var(--text-muted) 25%, transparent); border-radius: 3px; margin-top: 0.35rem; overflow: hidden; max-width: 120px; }
   .p-share i { display: block; height: 100%; background: var(--cluster-accent); border-radius: 3px; }
   .p-stake-pct { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.15rem; }
+  .p-change { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.15rem; white-space: nowrap; }
   .p-stake-pct.is-critical { color: var(--status-critical); font-weight: 600; }
   .p-stake-pct.is-warning { color: var(--accent-amber); font-weight: 600; }
   .p-stake-cell .stake-meter { margin-bottom: 0.3rem; }
@@ -183,6 +184,7 @@ import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
 import { revealByVersion } from '../lib/since.js';
+import { changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 const params = new URLSearchParams(window.location.search);
 let allRecords = [];
 let providers = [];
@@ -273,6 +275,13 @@ function renderChips() {
   document.querySelectorAll('#dcs-active-filters .chip-x').forEach(x => x.addEventListener('click', () => removeFilter(x.dataset.key, x.dataset.value)));
 }
 
+// ----- change of the share of stake in 30 days, from the history of the cluster -----
+let monthAgo = null, trendsReadAt = 0;
+function changeOf(e) {
+  const html = e.net_only ? '' : changeHtml(e.stake_pct, monthAgo, e.provider);
+  return html ? `<div class="p-change">${html} in 30 days</div>` : '';
+}
+
 // ----- badges shared by rows and cards -----
 const TAG_TIP = {
   isp: 'Internet access provider: validators here run on residential or office connections, not in a datacenter',
@@ -308,7 +317,9 @@ function infraBadges(e, opts = {}) {
   return parts.join('');
 }
 // how many of its validators have a place in each performance pool
-const poolCounts = (e) => poolCountChips(e.pools, e.count, { losing: e.pools_losing, sortKey: (document.getElementById('dcs-sort-select').value || '').split('-')[0] });
+const sortKeyNow = () => (document.getElementById('dcs-sort-select').value || '').split('-')[0];
+const sortedBy = (key) => sortKeyNow() === key;
+const poolCounts = (e) => poolCountChips(e.pools, e.count, { losing: e.pools_losing, sortKey: sortKeyNow() });
 function sfdpBadge(e) {
   return e.sfdp ? `<span class="vbadge vbadge-sfdp" data-tip="${plural(e.sfdp, 'validator')} approved in the Solana Foundation Delegation Program">SFDP ${fmt(e.sfdp)}</span>` : '';
 }
@@ -429,7 +440,7 @@ function renderRowP(e, pos, maxCount) {
     <td>${e.net_only
       ? `<span class="vbadge vbadge-net" data-tip="No validators rent here; the provider hosts network infrastructure only">network only</span>`
       : `<span class="p-count">${fmt(e.count)}${e.delinquent ? `<span class="vagg-delinq" data-tip="${e.delinquent} of ${e.count} delinquent">${e.delinquent}</span>` : ''}</span><div class="p-share" data-tip="Share of validators among providers in this list"><i style="width:${Math.max(2, (e.count / maxCount) * 100)}%"></i></div>${facesHtml(e)}${e.sfdp ? `<div class="vbadges p-sfdp">${sfdpBadge(e)}</div>` : ''}`}</td>
-    <td class="p-stake-cell">${e.net_only ? '<span class="vdash">—</span>' : `${stakeMeterP(e)}<div class="vstake">${fmtStakeSol(e.stake_lamports)} <small>SOL</small></div><div class="p-stake-pct is-${e.level}" data-tip="${e.level === 'critical' ? 'Above the 25% SFDP threshold' : e.level === 'warning' ? 'Between 15% and 25% of cluster stake' : 'Share of all cluster stake hosted here'}">${pct(e.stake_pct, 1)} of cluster</div>`}</td>
+    <td class="p-stake-cell">${e.net_only ? '<span class="vdash">—</span>' : `${stakeMeterP(e)}<div class="vstake">${fmtStakeSol(e.stake_lamports)} <small>SOL</small></div><div class="p-stake-pct is-${e.level}" data-tip="${e.level === 'critical' ? 'Above the 25% SFDP threshold' : e.level === 'warning' ? 'Between 15% and 25% of cluster stake' : 'Share of all cluster stake hosted here'}">${pct(e.stake_pct, 1)} of cluster</div>${changeOf(e)}`}</td>
     <td>${flagsRow(e)}<div class="p-cities">${fmt(e.cities.length)} cit${e.cities.length === 1 ? 'y' : 'ies'} \u00b7 ${fmt(e.countries.length)} countr${e.countries.length === 1 ? 'y' : 'ies'}</div>${penaltyBadge(e)}</td>
     <td class="p-infra">${infraBadges(e) || '<span class="vdash">—</span>'}</td>
     <td class="p-perf"><div class="vbadges">${e.net_only ? '<span class="vdash">—</span>' : perfBadgesP(e) + poolCounts(e)}</div></td>
@@ -441,7 +452,7 @@ function renderCardP(e, pos) {
     <div class="vcard-logo">${logoHtml(e)}<div class="vpos">#${pos}</div></div>
     <div class="pcard-main">
       <div class="p-name-row"><a class="p-name" href="${esc(providerHref(e))}">${esc(e.provider)}</a></div>
-      <div class="pcard-line">${e.net_only ? '<span class="vbadge vbadge-net">network only</span>' : `<span class="p-count">${fmt(e.count)}${e.delinquent ? `<span class="vagg-delinq">${e.delinquent}</span>` : ''}</span><span>validators</span><span class="vcard-sep"></span><span class="vstake">${fmtStakeSol(e.stake_lamports)} <small>SOL</small></span><span>${pct(e.stake_pct, 1)}</span>`}</div>
+      <div class="pcard-line">${e.net_only ? '<span class="vbadge vbadge-net">network only</span>' : `<span class="p-count">${fmt(e.count)}${e.delinquent ? `<span class="vagg-delinq">${e.delinquent}</span>` : ''}</span><span>validators</span><span class="vcard-sep"></span><span class="vstake">${fmtStakeSol(e.stake_lamports)} <small>SOL</small></span><span>${pct(e.stake_pct, 1)}</span>${sortedBy('change') ? changeOf(e) : ''}`}</div>
       <div class="pcard-line">${flagsRow(e, 6)}<span>${fmt(e.cities.length)} cities · ${fmt(e.asns.length)} ASN${e.asns.length === 1 ? '' : 's'}</span>${penaltySpan(e)}</div>
       <div class="vbadges">${levelBadge(e)}${tagBadges(e)}${infraBadges(e, { flat: true })}${sfdpBadge(e)}${perfBadgesP(e, { short: true })}${poolCounts(e)}</div>
     </div>
@@ -754,6 +765,7 @@ function ingest(data, summary) {
   allRecords = (data?.records || []).filter(isValidatorRecord);
   latestSummary = summary;
   providers = aggregateProviders(allRecords, summary);
+  for (const e of providers) e.change = monthAgo?.knows(e.provider) ? e.stake_pct - monthAgo.of(e.provider) : null;
   providerBands = computeProviderBands(providers);
   validatorBands = computePerfBands(allRecords);
   if (infraRecords) {
@@ -774,6 +786,7 @@ function ingest(data, summary) {
     votes: !creditsFollowStake(allRecords) && allRecords.some(r => r.vote_credits_ratio_prev != null),
     net: providers.some(e => e.net_total > 0),
     penalty: providers.some(e => e.loc_penalty != null),
+    change: providers.some(e => e.change != null),
     ...Object.fromEntries(POOLS.map(p => [`pool_${p.id}`, providers.some(e => e.pools?.[p.id])])),
   };
   if (sortMenu && sortMenu.update(availability).fellBack) setUrlParam('sort', null);
@@ -791,7 +804,9 @@ async function loadAndRender(switched = false) {
   document.getElementById('dcs-summary').textContent = 'Loading providers…';
   document.getElementById('dcs-agg').hidden = true;
   try {
-    const [data, summary, infra] = await Promise.all([fetchValidators(cluster), fetchSummary(cluster).catch(() => null), fetchInfrastructure(cluster).catch(() => null)]);
+    const [data, summary, infra, trends] = await Promise.all([fetchValidators(cluster), fetchSummary(cluster).catch(() => null), fetchInfrastructure(cluster).catch(() => null), fetchTrends(cluster)]);
+    monthAgo = sharesThen(trends, 'provider');
+    trendsReadAt = Date.now();
     if (summary && window.sondaUpdateStrip) window.sondaUpdateStrip(summary);
     revealByVersion(summary?.analyzer_version);
     lastSnapshotTs = data?.meta?.timestamp || null;
@@ -808,11 +823,13 @@ async function loadAndRender(switched = false) {
 
 async function refreshProviders() {
   const cluster = getCluster();
-  const [data, summary] = await Promise.all([fetchValidators(cluster), fetchSummary(cluster).catch(() => null)]);
+  if (Date.now() - trendsReadAt > 3600000) { forgetHistory(); trendsReadAt = Date.now(); }   // a tab open for days
+  const [data, summary, trends] = await Promise.all([fetchValidators(cluster), fetchSummary(cluster).catch(() => null), fetchTrends(cluster)]);
   if (summary && window.sondaUpdateStrip) window.sondaUpdateStrip(summary);
   const ts = data?.meta?.timestamp || null;
   if (!data?.records || (ts && ts === lastSnapshotTs) || getCluster() !== cluster) return;
   lastSnapshotTs = ts;
+  monthAgo = sharesThen(trends, 'provider');
   ingest(data, summary || latestSummary);
   preserveScroll(() => { renderSummary(providers); applyAndRender(); });
 }

@@ -415,11 +415,11 @@ import '../styles/chart.css';
             <h2 class="section-title">Geographic distribution</h2>
             <p class="section-desc" id="geo-desc">Validator count and stake share.</p>
           </div>
-          <a href="/datacenters" class="section-link">All datacenters →</a>
+          <span class="section-links"><a href="/history" class="section-link">How it changed →</a><a href="/datacenters" class="section-link">All datacenters →</a></span>
         </div>
         <div class="geo-grid">
           <div class="geo-block">
-            <div class="card-label">By country</div>
+            <div class="card-label">By country<span class="geo-cols" data-geo-head="country">validators, share of stake</span></div>
             <div class="geo-chart" id="geo-countries">
               <div class="sk-line" style="width:100%"></div>
               <div class="sk-line" style="width:80%"></div>
@@ -432,6 +432,7 @@ import '../styles/chart.css';
                 <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
                 <span class="tooltip-box">Provider = the company validators rent from, counted across all of its networks (ASNs). SFDP requires validators to avoid providers holding more than 25% of stake; providers above this threshold are highlighted.</span>
               </span>
+              <span class="geo-cols" data-geo-head="provider">validators, share of stake</span>
             </div>
             <div class="geo-chart" id="geo-asns">
               <div class="sk-line" style="width:100%"></div>
@@ -718,6 +719,7 @@ import '../styles/chart.css';
 .section-desc { font-size: 0.9rem; color: var(--text-secondary); margin: 0; }
 .section-link { font-size: 0.82rem; color: var(--cluster-accent); text-decoration: none; align-self: flex-end; padding-bottom: 0.2rem; }
 .section-link:hover { text-decoration: underline; }
+.section-links { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; align-self: flex-end; }
 .path-where { display: inline-block; margin-top: 0.9rem; }
 .path-where[hidden] { display: none; }
 .watermark { font-size: 0.62rem; color: var(--text-muted); opacity: 0.7; text-align: right; font-weight: 400; align-self: flex-end; padding-bottom: 0.2rem; letter-spacing: 0.04em; max-width: 100%; word-wrap: break-word; }
@@ -1108,11 +1110,18 @@ import '../styles/chart.css';
 .geo-bar.crit { background: var(--status-critical); }
 .geo-count { font-size: 0.78rem; color: var(--text-primary); text-align: right; font-family: var(--font-mono); }
 .geo-stake { font-size: 0.72rem; color: var(--text-muted); text-align: right; font-family: var(--font-mono); }
+.geo-change { display: none; font-size: 0.72rem; text-align: right; }
+.has-change .geo-change { display: block; }
+#geo-asns.has-change .geo-row { grid-template-columns: minmax(150px, 190px) 1fr 34px 48px 40px; }
+#geo-countries.has-change .geo-row { grid-template-columns: minmax(120px, 150px) 1fr 34px 48px 40px; }
+.geo-cols { margin-left: auto; font-size: 0.68rem; text-transform: none; letter-spacing: 0; }
 @media (max-width: 480px) {
+  #geo-asns.has-change .geo-row, #geo-countries.has-change .geo-row { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 44px 36px; }
+  .geo-cols { display: none; }
   /* name | bar | count; the id rules above would otherwise keep four fixed columns that
      are wider than a 360px phone */
   .geo-row, #geo-asns .geo-row, #geo-countries .geo-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 44px; }
-  .geo-stake { display: none; }
+  .geo-count { display: none; }
 }
 
 /* ACADEMIC METRICS — 5 cards. HHI gets more width (its "BY COUNTRY" / "BY ASN"
@@ -1352,7 +1361,7 @@ import { agoText, degradedReason } from '../lib/status.js';
 import { signaturesTile } from '../lib/signatures.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
 import { revealByVersion } from '../lib/since.js';
-import { forgetHistory } from '../lib/history.js';
+import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 
 // ───────── Constants ─────────
 
@@ -3174,16 +3183,19 @@ function countryName(cc: string): string {
 function renderGeo(d: any) {
   const v = d?.metrics?.validators || {};
 
+  // bars and order by stake, like everything about the places of validators; without it by number
+  const stakeIn = (cc: string) => Number(v.stake_by_country?.[cc] ?? 0), byStake = !!v.stake_by_country;
+  const size = ([cc, n]: [string, any]) => (byStake ? stakeIn(cc) : Number(n));
   const countries = Object.entries(v.country_distribution || {})
-    .filter(([cc]) => cc !== '??').slice(0, 10);
-  const maxC = Math.max(1, ...countries.map(e => e[1] as number));
+    .filter(([cc]) => cc !== '??').sort((a, b) => size(b) - size(a) || Number(b[1]) - Number(a[1])).slice(0, 10);
+  const maxC = Math.max(0.01, ...countries.map(size));
   const geoCountries = document.getElementById('geo-countries');
   if (geoCountries) {
     if (countries.length === 0) {
       geoCountries.innerHTML = '<span style="color:var(--text-muted); font-size:0.85rem;">No data</span>';
     } else {
       geoCountries.innerHTML = countries.map(([cc, count]) => {
-        const w = Math.round((count as number / maxC) * 100);
+        const w = Math.round((size([cc as string, count]) / maxC) * 100);
         const stake = v.stake_by_country?.[cc as string];
         const name = countryName(cc as string);
         return `<a class="geo-row geo-link" href="/validators?cluster=${getCluster()}&country=${escapeHtml(cc as string)}" data-tip="${escapeHtml(`${name}: ${plural(count, 'validator')}\nOpen the validators of ${name}`)}">
@@ -3191,6 +3203,7 @@ function renderGeo(d: any) {
           <div class="geo-bar-wrap"><div class="geo-bar normal" style="width:${w}%"></div></div>
           <div class="geo-count">${fmt(count)}</div>
           <div class="geo-stake">${stake != null ? pct(Number(stake), 1) : ''}</div>
+          <div class="geo-change" data-of="${escapeHtml(cc as string)}" data-now="${stake ?? ''}"></div>
         </a>`;
       }).join('');
     }
@@ -3260,7 +3273,7 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
   }
   if (agg.length === 0) return;
   const top = agg.slice(0, 10);
-  const maxA = Math.max(1, ...top.map(e => e.count));
+  const maxA = Math.max(0.01, ...top.map(e => e.stake_pct));
   // Per provider: most common ASN (names the R2 logo file) and the full ASN list for the tooltip
   const provInfo = new Map<string, { primary_asn: string | null; asns: { asn: string; name: string; count: number }[] }>();
   for (const e of aggregateByProvider(records)) provInfo.set(e.provider, { primary_asn: e.primary_asn, asns: e.asns });
@@ -3268,7 +3281,7 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
   if (geoAsns) {
     geoAsns.innerHTML = top.map(e => {
       const cls = e.stake_pct > 25 ? 'crit' : e.stake_pct > 15 ? 'warn' : 'normal';
-      const w = Math.round((e.count / maxA) * 100);
+      const w = Math.round((e.stake_pct / maxA) * 100);
       const label = shortenLabel(e.name, 22);
       const info = provInfo.get(e.name);
       const asn = e.asn !== e.name ? e.asn : (info?.primary_asn || '');
@@ -3283,6 +3296,7 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
         <div class="geo-bar-wrap"><div class="geo-bar ${cls}" style="width:${w}%"></div></div>
         <div class="geo-count">${fmt(e.count)}</div>
         <div class="geo-stake">${pct(e.stake_pct, 1)}</div>
+        <div class="geo-change" data-of="${escapeHtml(e.name)}" data-now="${e.stake_pct}"></div>
       </a>`;
     }).join('');
   }
@@ -3291,6 +3305,20 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
     const v = d?.metrics?.validators || {};
     const cc = Object.keys(v.country_distribution || {}).filter(c => c !== '??').length;
     geoDesc.textContent = `${fmt(cc)} countries and ${fmt(agg.length)} network providers represented.`;
+  }
+}
+
+// Change of every share in 30 days, from the history of the cluster; the column is there only
+// when the history is long enough.
+async function renderGeoChange(cluster: string) {
+  const trends = await fetchTrends(cluster).catch(() => null);
+  if (cluster !== getCluster()) return;
+  for (const [id, dim] of [['geo-countries', 'country'], ['geo-asns', 'provider']]) {
+    const box = document.getElementById(id), then = sharesThen(trends, dim);
+    box?.classList.toggle('has-change', !!then);
+    if (then) box?.querySelectorAll<HTMLElement>('.geo-change').forEach(e => { e.innerHTML = e.dataset.now ? changeHtml(Number(e.dataset.now), then, e.dataset.of) : ''; });
+    const head = document.querySelector<HTMLElement>(`[data-geo-head="${dim}"]`);
+    if (head) head.textContent = `validators, share of stake${then ? `, change in ${CHANGE_DAYS} days` : ''}`;
   }
 }
 
@@ -3608,6 +3636,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
     try { renderRpcSummary(summary); } catch (e) { console.warn('renderRpcSummary:', e); }
     try { renderPath(summary); } catch (e) { console.warn('renderPath:', e); }
     revealByVersion(summary.analyzer_version);
+    renderGeoChange(cluster);
     try { renderGeo(summary); } catch (e) { console.warn('renderGeo:', e); }
     try { renderAcademic(summary); } catch (e) { console.warn('renderAcademic:', e); }
     renderSharedRisk(summary, cluster);
@@ -3623,6 +3652,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
     const records = (validatorsData?.records || []).filter((r: any) => r != null);
     try { renderVitals(summary, records, cluster); } catch (e) { console.warn('renderVitals:', e); }
     try { renderGeoAsnFromRecords(summary, records); } catch (e) { console.warn('renderGeoAsnFromRecords:', e); }
+    renderGeoChange(cluster);
     try { renderVotes(summary, records, cluster); } catch (e) { console.warn('renderVotes:', e); }
     try { await renderStories(summary, records, cluster); } catch (e) { console.warn('renderStories:', e); }
   } catch (e) {

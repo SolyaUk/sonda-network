@@ -193,6 +193,10 @@ html:not([data-theme]) {
 .src-group { display: flex; flex-wrap: wrap; gap: 0.3rem; align-content: flex-start; min-width: 0; }
 .src-group-l { flex-basis: 100%; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 0.1rem; }
 .src-group > span:not(.src-group-l) { display: inline-flex; align-items: center; font-size: 0.72rem; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.55rem; background: var(--bg-primary); cursor: help; white-space: nowrap; }
+/* change of a share of stake: growth of a large one is a warning, the opposite is good */
+.chg { font-family: var(--font-mono); color: var(--text-muted); cursor: help; }
+.chg.is-up { color: var(--status-warning); }
+.chg.is-down { color: var(--status-good); }
 /* a source that has sent nothing new for too long (metrics.sources) */
 .src-group > span.is-stale { border-color: color-mix(in srgb, var(--status-warning) 50%, var(--border)); color: var(--status-warning); }
 .src-group > span:not(.src-group-l):hover { border-color: color-mix(in srgb, var(--cluster-accent) 55%, transparent); color: var(--text-primary); }

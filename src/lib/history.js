@@ -130,3 +130,24 @@ export function points(v, digits = 1) {
   const s = Math.abs(v).toFixed(digits);
   return Number(s) === 0 ? '0' : `${v > 0 ? '+' : '-'}${s}`;
 }
+
+export const CHANGE_DAYS = 30;
+/**
+ * Shares of stake CHANGE_DAYS ago in one dimension (provider, country, city): { day, of(key) },
+ * a place that nobody was in counts as 0. null while the history of the cluster is shorter.
+ */
+export function sharesThen(trends, dim) {
+  const by = trends?.by?.[dim];
+  if (!by) return null;
+  const times = timesOf(trends.dates), i = firstOf(times, CHANGE_DAYS);
+  if (times[times.length - 1] - times[i] < (CHANGE_DAYS - 3) * DAY) return null;
+  return { day: dayText(times[i]), of: (key) => by[key]?.stake_pct?.[i] ?? 0, knows: (key) => !!by[key] };
+}
+/** "+4.4" with the share it is counted from; coloured where a share is large enough to matter. */
+export function changeHtml(now, then, key) {
+  if (!then || now == null || !then.knows(key)) return '';
+  const was = then.of(key), diff = Math.round(10 * now) / 10 - Math.round(10 * was) / 10;
+  if (Math.abs(diff) < 0.05) return `<span class="chg" data-tip="As much as on ${then.day}">0</span>`;
+  const tone = now >= 15 || was >= 15 ? (diff >= 0.5 ? ' is-up' : diff <= -0.5 ? ' is-down' : '') : '';
+  return `<span class="chg${tone}" data-tip="Share of stake: ${was.toFixed(1)}% on ${then.day}, ${now.toFixed(1)}% now">${points(diff)}</span>`;
+}

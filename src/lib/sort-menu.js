@@ -71,6 +71,7 @@ function findItem(key, groups = SORT_GROUPS) {
 export const PROVIDER_SORT_GROUPS = [
   { id: 'stake', label: 'Stake', items: [
     { key: 'stake', label: 'Stake', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' } },
+    { key: 'change', label: 'Change in 30 days', dir: 'desc', labels: { desc: 'grew the most first', asc: 'fell the most first' }, needs: 'change' },
   ] },
   { id: 'validator', label: 'Validators', items: [
     { key: 'validators', label: 'Validators', dir: 'desc', labels: { desc: 'most first', asc: 'fewest first' } },
