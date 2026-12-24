@@ -60,29 +60,42 @@ const COLUMNS = [
   ['validators', 'Validators', -1, 'Validators here now and their share of stake', r => r.validators],
 ];
 const PICKS = [
-  ['risk', 'Below the average risk', r => s.average != null && r.shared_fate_pct < s.average],
+  ['risk', 'Below the average risk', r => below(r)],
   ['steady', `Up to ${STEADY} minutes offline`, r => r.offline_90d_min != null && r.offline_90d_min <= STEADY],
   ['calm', 'Never dark together', r => r.events === 0],
 ];
 
+const below = (r) => r.shared_fate_pct != null && s.average != null && r.shared_fate_pct < s.average;
 const placeKey = (p, c, cc) => `${p}|${c}|${cc}`;
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 
-/** Places of the file joined with today's missed votes, IBRL and continents. */
+/**
+ * Places where validators run today, with what the file knows about them. The file is made
+ * once an epoch from the state at its start: a place that everybody has left since then, or
+ * that turned out to be another city, is not listed; one that is new has no past yet.
+ */
 function join(data, records) {
-  const here = new Map(), continent = {};
+  const here = new Map(), continent = {}, known = new Map(), risk = new Map();
+  const total = records.reduce((x, r) => x + (r.activated_stake_lamports || 0), 0) || 1;
+  for (const p of data.places) {
+    known.set(placeKey(p.provider, p.city, p.country_code), p);
+    risk.set(`${p.provider}|${p.country_code}`, p.shared_fate_pct);   // the same for all cities of a country
+  }
   for (const r of records) {
     const g = r.geolocation;
     if (!g?.country_code) continue;
     if (g.continent_code) continent[g.country_code] = g.continent_code;
-    const k = placeKey(g.provider || g.asn_name, g.city, g.country_code);
-    if (!here.has(k)) here.set(k, []);
-    here.get(k).push(r);
+    const provider = g.provider || g.asn_name, k = placeKey(provider, g.city, g.country_code);
+    if (!here.has(k)) here.set(k, { provider, city: g.city, country_code: g.country_code, records: [] });
+    here.get(k).records.push(r);
   }
-  return data.places.map(p => {
-    const rs = here.get(placeKey(p.provider, p.city, p.country_code)) || [];
-    return { ...p, continent: continent[p.country_code] || '', missed: mean(rs.map(missedPct).filter(v => v != null)), ibrl: mean(rs.map(r => r.ibrl?.ibrl_score).filter(v => v != null)) };
-  });
+  return [...here].map(([k, { records: rs, ...place }]) => ({
+    watched: 0, offline_90d_min: null, never_offline_90d: 0, events: null, events_90d: 0,
+    ...known.get(k), ...place,
+    shared_fate_pct: risk.get(`${place.provider}|${place.country_code}`) ?? null,
+    continent: continent[place.country_code] || '', validators: rs.length, stake_pct: (100 * rs.reduce((x, r) => x + (r.activated_stake_lamports || 0), 0)) / total,
+    missed: mean(rs.map(missedPct).filter(v => v != null)), ibrl: mean(rs.map(r => r.ibrl?.ibrl_score).filter(v => v != null)),
+  }));
 }
 
 function shown() {
@@ -92,7 +105,7 @@ function shown() {
     .filter(r => !q || `${r.city} ${countryName(r.country_code)} ${r.provider}`.toLowerCase().includes(q))
     .filter(r => PICKS.every(([key, , f]) => !s.picks.has(key) || f(r)))
     .filter(r => ![...s.picks].some(k => CONTINENTS[k]) || s.picks.has(r.continent))
-    .sort((a, b) => { const x = get(a), y = get(b); return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x < y ? -s.dir : x > y ? s.dir : a.shared_fate_pct - b.shared_fate_pct || b.validators - a.validators; });
+    .sort((a, b) => { const x = get(a), y = get(b); return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x < y ? -s.dir : x > y ? s.dir : (a.shared_fate_pct ?? 100) - (b.shared_fate_pct ?? 100) || b.validators - a.validators; });
 }
 
 function draw() {
@@ -100,14 +113,14 @@ function draw() {
   $('wh-head').innerHTML = `<tr>${COLUMNS.map(([key, title, dir, tip]) => `<th class="c-${key}${key === s.sort ? ' is-active' : ''}" aria-sort="${key === s.sort ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}" data-dir="${dir}" data-tip="${esc(tip)}">${title}<span aria-hidden="true">${key === s.sort ? (s.dir > 0 ? '\u2191' : '\u2193') : '\u2195'}</span></button></th>`).join('')}</tr>`;
   const cell = (key, title, html, cls = '') => `<td class="c-${key}${cls}" data-label="${title}">${html}</td>`;
   $('wh-body').innerHTML = list.map(r => {
-    const low = s.average != null && r.shared_fate_pct < s.average, few = r.watched < ENOUGH;
+    const few = r.watched < ENOUGH;
     const href = `/validators?cluster=mainnet-beta&provider=${encodeURIComponent(r.provider)}&city=${encodeURIComponent(r.city)}`;
     return `<tr data-href="${esc(href)}">
       ${cell('place', 'Place', `<a class="wh-place" href="${esc(href)}">${flagMark(r.country_code)}<span><b>${esc(r.city)}</b>${countryName(r.country_code) === r.city ? '' : `<small>${esc(countryName(r.country_code))}</small>`}</span>${providerMark(r.provider, s.summary)}<span class="wh-prov">${esc(r.provider)}</span></a>`)}
-      ${cell('risk', 'Shared risk', `<span class="wh-risk ${low ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
+      ${cell('risk', 'Shared risk', r.shared_fate_pct == null ? '<span class="wh-dim">too new</span>' : `<span class="wh-risk ${below(r) ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
       ${cell('offline', 'Offline, 90 days', r.offline_90d_min == null ? '<span class="wh-dim">too new</span>' : `<b class="${!few && r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`)}
       ${cell('never', 'Never down', r.watched ? `<b>${r.never_offline_90d}</b> <span class="wh-dim">of ${r.watched}</span>` : '<span class="wh-dim">\u2014</span>')}
-      ${cell('events', 'Went dark together', r.events ? `<b class="is-warn">${plural(r.events, 'time')}</b>${r.events_90d ? ` <span class="wh-dim">${r.events_90d} in 90 days</span>` : ''}` : '<span class="wh-dim">never</span>')}
+      ${cell('events', 'Went dark together', r.events == null ? '<span class="wh-dim">too new</span>' : r.events ? `<b class="is-warn">${plural(r.events, 'time')}</b>${r.events_90d ? ` <span class="wh-dim">${r.events_90d} in 90 days</span>` : ''}` : '<span class="wh-dim">never</span>')}
       ${cell('missed', 'Missed votes', r.missed == null ? '<span class="wh-dim">\u2014</span>' : `<b class="${r.missed >= 1 ? 'is-warn' : ''}">${fmtMissed(r.missed)}</b>`)}
       ${cell('ibrl', 'IBRL', r.ibrl == null ? '<span class="wh-dim">\u2014</span>' : `<b class="${r.ibrl < IBRL_POOR ? 'is-warn' : ''}">${fmtIbrl(r.ibrl)}</b>`)}
       ${cell('validators', 'Validators', `<b>${fmt(r.validators)}</b> <span class="wh-dim">${share(r.stake_pct)}</span>`)}
@@ -162,7 +175,8 @@ async function load() {
   if (cluster !== getCluster()) return;
   if (!data) { visible(false, 'The comparison of places is not available at the moment. <a href="/datacenters">All datacenters</a>'); return; }
   s.summary = summary; s.average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null;
-  s.rows = join(data, vals?.records || []);
+  if (!vals?.records?.length) { visible(false, 'The list of validators is not available at the moment, please try again in a minute.'); return; }
+  s.rows = join(data, vals.records);
   visible(true);
   lead(); draw();
   $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology#shared-risk">methodology</a>, as is <a href="/methodology#outages">how steady a place is</a>. We see that validators went dark together, not why. This is what the validators there went through, not a promise for a new server. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
