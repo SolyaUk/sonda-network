@@ -14,6 +14,7 @@ const { activePage = 'overview' } = Astro.props;
       <a href="/" class:list={['nav-link', activePage === 'overview' && 'active']}>Overview</a>
       <a href="/validators" class:list={['nav-link', activePage === 'validators' && 'active']}>Validators</a>
       <a href="/datacenters" class:list={['nav-link', activePage === 'datacenters' && 'active']}>Datacenters</a>
+      <a href="/history" class:list={['nav-link', activePage === 'history' && 'active']}>History</a>
       <a href="/#about" class="nav-link">About</a>
     </nav>
 
@@ -72,6 +73,7 @@ const { activePage = 'overview' } = Astro.props;
     <a href="/" class:list={['mobile-link', activePage === 'overview' && 'active']}>Overview</a>
     <a href="/validators" class:list={['mobile-link', activePage === 'validators' && 'active']}>Validators</a>
     <a href="/datacenters" class:list={['mobile-link', activePage === 'datacenters' && 'active']}>Datacenters</a>
+    <a href="/history" class:list={['mobile-link', activePage === 'history' && 'active']}>History</a>
     <a href="/#about" class="mobile-link">About</a>
   </div>
 </header>
@@ -132,8 +134,10 @@ const { activePage = 'overview' } = Astro.props;
 .mobile-link { font-size: 0.92rem; font-weight: 500; color: var(--text-secondary); text-decoration: none; padding: 0.7rem 0.5rem; border-radius: 6px; }
 .mobile-link.active { color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 10%, transparent); }
 
-/* Breakpoints follow what the header needs on one line: about 1062px with the nav,
-   about 750px without it. Below that the cluster switcher takes a second row. */
+/* Breakpoints follow what the header needs on one line: about 1145px with the nav, about
+   1060px when the age of the data is left to the strip below, about 750px without the nav.
+   Below that the cluster switcher takes a second row. */
+@media (min-width: 1081px) and (max-width: 1180px) { .updated-pill { display: none; } }
 @media (max-width: 1080px) {
   .site-nav { display: none; }
   .mobile-menu-toggle { display: flex; }

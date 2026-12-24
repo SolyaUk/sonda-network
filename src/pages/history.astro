@@ -1,0 +1,314 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import BetaBanner from '../components/BetaBanner.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/page.css';
+import '../styles/history.css';
+---
+
+<BaseLayout title="History · SONDA" description="How the stake of Solana validators moves between hosting providers, countries, cities and clients, epoch by epoch since April 2026, with every move of a validator.">
+  <Header activePage="history" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <BetaBanner />
+
+  <main class="page-main">
+    <a href="/" class="back-link" id="back-link">&larr; Back to overview</a>
+    <section class="page-hero"><h1 class="page-title">History</h1></section>
+    <div class="vsummary-line" id="h-summary">Loading history…</div>
+
+    <div class="h-bar" id="h-bar" hidden>
+      <div class="seg" id="h-dim" role="group" aria-label="What to look at">
+        <button type="button" data-v="provider">Providers</button>
+        <button type="button" data-v="country">Countries</button>
+        <button type="button" data-v="city">Cities</button>
+        <button type="button" data-v="client">Clients</button>
+      </div>
+      <div class="seg" id="h-days" role="group" aria-label="Period">
+        <button type="button" data-v="30">30 days</button>
+        <button type="button" data-v="90">90 days</button>
+        <button type="button" data-v="0">All</button>
+      </div>
+      <button type="button" class="h-focus" id="h-focus" hidden></button>
+    </div>
+
+    <div class="story h-empty" id="h-empty" hidden></div>
+
+    <div class="h-body" id="h-body" hidden>
+      <section class="story h-card" id="h-trend-card">
+        <div class="story-header"><span class="story-tag cluster-tag">Stake</span></div>
+        <div class="story-title" id="h-trend-title"></div>
+        <p class="h-lead" id="h-trend-lead"></p>
+        <div class="h-trend">
+          <div id="h-chart"></div>
+          <div class="h-list">
+            <div class="h-list-head"><span></span><span id="h-list-what"></span><span>stake</span><span data-tip="Change of the share over the period, in points of a percent">change</span></div>
+            <div id="h-list"></div>
+            <button type="button" class="h-more" id="h-list-more" hidden></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="story h-card" id="h-moves-card">
+        <div class="story-header"><span class="story-tag cluster-tag">Moves</span></div>
+        <div class="story-title" id="h-moves-title"></div>
+        <p class="h-lead" id="h-moves-lead"></p>
+        <div class="h-flow" id="h-flow"></div>
+        <div class="mv-bar">
+          <span id="mv-count"></span>
+          <label class="mv-check"><input type="checkbox" id="mv-back" /><span id="mv-back-text"></span></label>
+        </div>
+        <div class="mv-list" id="mv-list"></div>
+        <button type="button" class="h-more" id="mv-more" hidden></button>
+      </section>
+
+      <section class="h-conc" id="h-conc"></section>
+
+      <p class="h-note" id="h-how"></p>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { clusterInText } from '../lib/clusters.js';
+import { fmt, plural, hhiRating } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { placeMark } from '../lib/places.js';
+import { dayText, endToEnd, fetchMoves, fetchTrends, firstOf, flows, forgetHistory, movesSince, partners, placeKey, points, timesOf } from '../lib/history.js';
+import { lineChart, sparkline } from '../lib/line-chart.js';
+import { movesHtml } from '../lib/moves-list.js';
+
+const $ = (id) => document.getElementById(id);
+const DIMS = { provider: ['provider', 'Stake by provider'], country: ['country', 'Stake by country'], city: ['city', 'Stake by city'], client: ['client', 'Stake by client'] };
+const LINES = 8;       // lines in the chart, one colour each
+const ROWS = 12;       // rows of the list before "Show all"
+const FLOW = 6;        // places that gained and places that lost
+const PAGE = window.innerWidth < 640 ? 8 : 15;   // moves shown at first
+const MORE = 50;       // and with every click after that
+const s = { cluster: '', trends: null, moves: null, summary: null, people: new Map(), dim: 'provider', days: 90, focus: null, back: false, all: false, shown: PAGE, chart: null };
+
+// ---- address bar ----
+function readUrl() {
+  const q = new URLSearchParams(location.search);
+  s.dim = DIMS[q.get('by')] ? q.get('by') : 'provider';
+  s.days = ['0', '30', '90'].includes(q.get('days')) ? Number(q.get('days')) : 0;
+  s.focus = q.get('of') || null;
+}
+function writeUrl() {
+  const u = new URL(location.href);
+  const put = (k, v, usual) => (v == null || String(v) === usual ? u.searchParams.delete(k) : u.searchParams.set(k, v));
+  put('by', s.dim, 'provider'); put('days', s.days, '0'); put('of', s.focus);
+  history.replaceState(null, '', u);
+}
+
+const mark = (key, dim = s.dim) => placeMark(dim, key, { summary: s.summary, cluster: s.cluster });
+const placeHtml = (p) => `<span class="h-place">${p.marker}<span>${esc(p.label)}</span></span>`;
+const pct = (v) => (v == null ? '\u2014' : v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`);
+/** Moves know places, not clients: with clients chosen they are shown by provider. */
+const moveDim = () => (s.dim === 'client' ? 'provider' : s.dim);
+
+// ---- trends ----
+/** Clients of testnet were not recorded before June: skip the epochs that know only "Unknown". */
+function knownFrom(by, dim) {
+  const u = dim === 'client' ? by.Unknown?.stake_pct : null;
+  if (!u) return 0;
+  const i = u.findIndex(v => v < 50);
+  return i < 0 ? 0 : i;
+}
+
+function trendView() {
+  const t = s.trends, by = t.by[s.dim] || {}, times = timesOf(t.dates);
+  const from = Math.max(firstOf(times, s.days), knownFrom(by, s.dim)), last = times.length - 1;
+  const rows = Object.entries(by).map(([key, x], i) => {
+    const v = x.stake_pct.slice(from);
+    return { key, color: i < LINES ? `var(--line-${i + 1})` : null, values: v, n: x.validators.slice(from), now: v[v.length - 1], was: v[0], change: v[v.length - 1] - v[0] };
+  });
+  return { rows, times: times.slice(from), epochs: t.epochs.slice(from), from, last };
+}
+
+function drawTrend() {
+  const v = trendView();
+  $('h-trend-title').textContent = DIMS[s.dim][1];
+  $('h-list-what').textContent = DIMS[s.dim][0];
+  const since = dayText(v.times[0]);
+  const moved = [...v.rows].sort((a, b) => b.change - a.change), up = moved[0], down = moved[moved.length - 1];
+  const f = s.focus && v.rows.find(r => r.key === s.focus);
+  $('h-trend-lead').innerHTML = f
+    ? `${esc(mark(f.key).label)} holds <b>${pct(f.now)}</b> of stake with ${plural(f.n[f.n.length - 1], 'validator')}, ${Math.abs(f.change) < 0.05 ? `the same as on ${since}` : `${f.change > 0 ? 'up' : 'down'} from ${pct(f.was)} on ${since}`}`
+    : up && up.change >= 0.05 && down.change <= -0.05
+      ? `Since ${since} <b>${esc(mark(up.key).label)}</b> gained the most, ${points(up.change)} points of stake, and <b>${esc(mark(down.key).label)}</b> lost the most, ${points(down.change)}`
+      : `Little has changed since ${since}`;
+
+  // the list: the largest now, and everything that has a line
+  const sorted = [...v.rows].sort((a, b) => b.now - a.now || b.was - a.was);
+  const main = sorted.filter((r, i) => i < ROWS || r.color || r.key === s.focus);
+  const list = s.all ? sorted : main;
+  $('h-list').innerHTML = list.map(r => {
+    const p = mark(r.key);
+    const tip = `${p.label}: ${plural(r.n[r.n.length - 1], 'validator')} now, ${fmt(r.n[0])} on ${since}\nStake: ${r.was.toFixed(2)}% then, ${r.now.toFixed(2)}% now`;
+    return `<button type="button" class="h-row${r.key === s.focus ? ' is-on' : ''}" data-key="${esc(r.key)}" aria-pressed="${r.key === s.focus}" data-tip="${esc(tip)}"><i${r.color || r.key === s.focus ? ` style="--c:${r.color || 'var(--text-primary)'}"` : ''}></i>${placeHtml(p)}<span class="h-num">${pct(r.now)}</span><span class="h-num${Math.abs(r.change) < 0.05 ? ' is-dim' : ''}">${points(r.change)}</span></button>`;
+  }).join('');
+  $('h-list-more').hidden = sorted.length <= main.length;
+  $('h-list-more').textContent = s.all ? 'Show the largest' : `Show all ${sorted.length}`;
+
+  s.chart?.destroy();
+  const drawn = v.rows.filter(r => r.color || r.key === s.focus);
+  s.chart = lineChart($('h-chart'), {
+    times: v.times, height: window.innerWidth < 640 ? 260 : 380, fmt: (x) => `${Number(x.toFixed(1))}%`,
+    title: `${DIMS[s.dim][1]} from ${since} to ${dayText(v.times[v.times.length - 1])}`,
+    when: (i) => `${dayText(v.times[i])}, epoch ${v.epochs[i]}`,
+    series: drawn.map(r => ({ key: r.key, name: mark(r.key).label, color: r.color || 'var(--text-primary)', values: r.values, strong: r.key === s.focus, muted: !!s.focus && !!f && r.key !== s.focus })),
+  });
+}
+
+// ---- moves ----
+function drawMoves() {
+  const card = $('h-moves-card');
+  card.hidden = !s.moves;
+  if (!s.moves) return;
+  const dim = moveDim(), known = s.focus && s.dim !== 'client' ? s.focus : null;
+  const period = movesSince(s.moves, s.days);
+  const since = dayText(timesOf(s.moves.dates)[firstOf(timesOf(s.moves.dates), s.days)]);
+  const near = known ? period.filter(m => placeKey(m.a, dim) === known || placeKey(m.b, dim) === known) : period;
+  const fresh = near.filter(m => !m.back), backs = near.length - fresh.length;
+  const people = (list) => new Set(list.map(m => m.vote)).size;
+  const name = known ? mark(known, dim).label : '';
+  $('h-moves-title').textContent = known ? `${name}: who came and who left` : 'Where validators move';
+
+  if (known) {
+    const net = endToEnd(period);
+    const came = net.filter(m => placeKey(m.b, dim) === known && placeKey(m.a, dim) !== known), left = net.filter(m => placeKey(m.a, dim) === known && placeKey(m.b, dim) !== known);
+    const sum = (l) => pct(l.reduce((a, m) => a + m.stake, 0));
+    $('h-moves-lead').innerHTML = came.length || left.length
+      ? `Since ${since} <b>${plural(came.length, 'validator')}</b> came with ${sum(came)} of stake, <b>${fmt(left.length)}</b> left with ${sum(left)}`
+      : `Nobody came to ${esc(name)} for good or left it since ${since}`;
+    const rows = [...partners(net, dim, known)].map(([key, x]) => ({ key, ...x })).sort((a, b) => (b.stakeIn + b.stakeOut) - (a.stakeIn + a.stakeOut)).slice(0, FLOW * 2);
+    const max = Math.max(1e-9, ...rows.map(r => Math.max(r.stakeIn, r.stakeOut)));
+    $('h-flow').innerHTML = rows.length ? flowHead('went there', 'came from there', 'validators') + rows.map(r => flowRow(r, dim, max, r.stakeOut, r.stakeIn, inOut(r),
+      `${mark(r.key, dim).label}\n${plural(r.in, 'validator')} came from there to ${name}, ${r.stakeIn.toFixed(2)}% of stake\n${plural(r.out, 'validator')} went there from ${name}, ${r.stakeOut.toFixed(2)}% of stake`)).join('') : '';
+  } else {
+    const country = people(fresh.filter(m => m.a.country_code !== m.b.country_code)), provider = people(fresh.filter(m => m.a.provider !== m.b.provider));
+    $('h-moves-lead').innerHTML = fresh.length
+      ? `Since ${since} <b>${plural(people(fresh), 'validator')}</b> moved to a new place: ${fmt(provider)} changed the provider, ${fmt(country)} the country`
+      : `Nobody moved to a new place since ${since}`;
+    const net = [...flows(endToEnd(near), dim)].map(([key, x]) => ({ key, ...x, net: x.stakeIn - x.stakeOut })).sort((a, b) => b.net - a.net);
+    const rows = [...net.filter(r => r.net >= 0.005).slice(0, FLOW), ...net.filter(r => r.net <= -0.005).slice(-FLOW)];
+    const max = Math.max(1e-9, ...rows.map(r => Math.abs(r.net)));
+    $('h-flow').innerHTML = rows.length ? flowHead('lost', 'gained', 'validators') + rows.map(r => flowRow(r, dim, max, r.net < 0 ? -r.net : 0, r.net > 0 ? r.net : 0, inOut(r),
+      `${mark(r.key, dim).label}\n${plural(r.in, 'validator')} came with ${r.stakeIn.toFixed(2)}% of stake\n${plural(r.out, 'validator')} left with ${r.stakeOut.toFixed(2)}%\nClick to see where from and where to`)).join('') : '';
+  }
+
+  const list = s.back ? near : fresh;
+  $('mv-count').innerHTML = `<b>${fmt(list.length)}</b> ${list.length === 1 ? 'move' : 'moves'} since ${since}${known ? `, from or to ${esc(name)}` : ''}`;
+  $('mv-back').checked = s.back;
+  $('mv-back').closest('label').hidden = backs === 0;
+  $('mv-back-text').textContent = `also ${fmt(backs)} ${backs === 1 ? 'return' : 'returns'} to a place used before`;
+  $('mv-list').innerHTML = movesHtml(list.slice(0, s.shown), { summary: s.summary, cluster: s.cluster, people: s.people });
+  $('mv-more').hidden = list.length <= s.shown;
+  $('mv-more').textContent = `Show ${Math.min(MORE, list.length - s.shown)} more`;
+}
+const inOut = (r) => `${r.in ? `+${r.in}` : '0'} / ${r.out ? `-${r.out}` : '0'}`;
+const flowHead = (a, b, c) => `<div class="h-flow-head"><span></span><span>${a}</span><span>${b}</span><span>${c}</span></div>`;
+function flowRow(r, dim, max, left, right, count, tip) {
+  const w = (v) => Math.max(1, (v / max) * 78).toFixed(1);
+  const num = (v) => (v < 0.05 ? v.toFixed(2) : v.toFixed(1)) + '%';
+  return `<button type="button" class="h-fl" data-key="${esc(r.key)}" data-tip="${esc(tip)}">${placeHtml(mark(r.key, dim))}<span class="h-side is-out">${left > 0 ? `<b>${num(left)}</b><i style="width:${w(left)}%"></i>` : ''}</span><span class="h-side is-in">${right > 0 ? `<i style="width:${w(right)}%"></i><b>${num(right)}</b>` : ''}</span><span class="h-count">${count}</span></button>`;
+}
+
+// ---- concentration ----
+function drawConcentration() {
+  const t = s.trends, times = timesOf(t.dates), from = firstOf(times, s.days), since = dayText(times[from]);
+  const cards = [
+    ['superminority_validator_40', 'Validators holding 40% of stake', 'If they all stopped voting, no block would become final. More is better.', 1],
+    ['hhi_provider', 'Concentration by provider', 'HHI: the sum of squared shares, from 0 to 10,000. Below 1,500 is low, above 2,500 is high.', -1],
+    ['hhi_country', 'Concentration by country', 'HHI: the sum of squared shares, from 0 to 10,000. Below 1,500 is low, above 2,500 is high.', -1],
+    ['hhi_city', 'Concentration by city', 'HHI: the sum of squared shares, from 0 to 10,000. Below 1,500 is low, above 2,500 is high.', -1],
+  ];
+  $('h-conc').innerHTML = cards.map(([key, title, tip, good]) => {
+    const v = (t.lines[key] || []).slice(from), now = v[v.length - 1], was = v.find(x => x != null);
+    if (now == null || was == null) return '';
+    const hhi = key.startsWith('hhi'), diff = now - was, small = hhi ? Math.abs(diff) < was * 0.02 : diff === 0;
+    const words = small ? `about the same as on ${since}` : `${fmt(was)} on ${since}: ${diff * good > 0 ? 'more spread out' : 'more concentrated'} now`;
+    return `<div class="story"><div class="story-title" data-tip="${esc(tip)}">${title}</div><div class="story-big mono">${fmt(now)}${hhi ? `<span class="story-big-denom"> ${esc(String(hhiRating(now).label || '').toLowerCase())}</span>` : ''}</div>${sparkline(v)}<div class="story-sub">${words}</div></div>`;
+  }).join('');
+}
+
+// ---- page ----
+function syncBar() {
+  document.querySelectorAll('#h-dim [data-v]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === s.dim)); b.hidden = !Object.keys(s.trends?.by?.[b.dataset.v] || {}).length; });
+  const span = (Date.parse(s.trends.dates[s.trends.dates.length - 1]) - Date.parse(s.trends.dates[0])) / 86400000;
+  document.querySelectorAll('#h-days [data-v]').forEach(b => { b.setAttribute('aria-pressed', String(Number(b.dataset.v) === s.days)); b.hidden = Number(b.dataset.v) >= span; if (b.dataset.v === '0') b.textContent = `Since ${dayText(Date.parse(s.trends.dates[0]))}`; });
+  const f = $('h-focus');
+  f.hidden = !s.focus;
+  if (s.focus) { const p = mark(s.focus); f.innerHTML = `${p.marker || '<span></span>'}<span>${esc(p.label)}</span><i aria-hidden="true">&times;</i>`; f.setAttribute('aria-label', `Show everything, not only ${p.label}`); }
+}
+
+function render() {
+  const t = s.trends, enough = t && t.epochs.length >= 3;
+  $('h-bar').hidden = $('h-body').hidden = !enough;
+  $('h-empty').hidden = !!enough;
+  if (!enough) {
+    $('h-summary').textContent = '';
+    $('h-empty').textContent = t
+      ? `The history of ${clusterInText(s.cluster)} begins with epoch ${t.epochs[0]}, ${dayText(Date.parse(t.dates[0]))}. Lines and moves appear here after a few epochs.`
+      : `There is no history of ${clusterInText(s.cluster)} at the moment. The other clusters are in the switcher above.`;
+    return;
+  }
+  if (s.focus && !t.by[s.dim]?.[s.focus]) s.focus = null;
+  const fresh = s.moves ? s.moves.moves.filter(m => !m.returns).length : null;
+  $('h-summary').innerHTML = `<b>${fmt(t.epochs.length)}</b> epochs of ${esc(clusterInText(s.cluster))} since ${dayText(Date.parse(t.dates[0]))}${fresh != null ? `<span class="sep">\u00b7</span><b>${fmt(fresh)}</b> moves of validators to a new place` : ''}<span class="sep">\u00b7</span>updated at the start of every epoch, last in epoch ${t.meta.to_epoch}`;
+  syncBar(); drawTrend(); drawMoves(); drawConcentration();
+  const base = `https://data.sonda.network/epochs/${s.cluster}`;
+  $('h-how').innerHTML = `One point is the state at the start of an epoch. A place is a provider, a country and a city, a city together with its suburbs. A move counts when the address has changed and the validator stayed at least two epochs in both places; a location that the databases corrected is not a move. Stake outside gossip has no place, so shares may add up to less than 100%. Open data: <a href="${base}/trends.json" target="_blank" rel="noopener">trends.json</a>, <a href="${base}/moves.json" target="_blank" rel="noopener">moves.json</a>.`;
+}
+
+async function load() {
+  const cluster = s.cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  const [trends, moves, summary] = await Promise.all([fetchTrends(cluster), fetchMoves(cluster), fetchSummary(cluster).catch(() => null)]);
+  if (cluster !== s.cluster) return;
+  Object.assign(s, { trends, moves, summary });
+  if (summary) window.sondaUpdateStrip?.(summary);
+  render();
+  // names and logos of validators: a larger file, the page does not wait for it
+  const v = await fetchValidators(cluster).catch(() => null);
+  if (!v || cluster !== s.cluster) return;
+  s.people = new Map(v.records.filter(r => r.vote_account).map(r => [r.vote_account, r]));
+  if (s.moves && !$('h-body').hidden) drawMoves();
+}
+
+function pick(key, dim) {
+  if (s.focus === key && s.dim === dim) s.focus = null;
+  else { s.focus = key; s.dim = dim; }
+  s.shown = PAGE;
+  writeUrl(); syncBar(); drawTrend(); drawMoves();
+}
+
+$('h-dim').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === s.dim) return; Object.assign(s, { dim: b.dataset.v, focus: null, all: false, shown: PAGE }); writeUrl(); render(); });
+$('h-days').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; Object.assign(s, { days: Number(b.dataset.v), shown: PAGE }); writeUrl(); render(); });
+$('h-focus').addEventListener('click', () => { s.focus = null; s.shown = PAGE; writeUrl(); syncBar(); drawTrend(); drawMoves(); });
+$('h-list').addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) pick(b.dataset.key, s.dim); });
+$('h-flow').addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) { pick(b.dataset.key, moveDim()); } });
+$('h-list-more').addEventListener('click', () => { s.all = !s.all; drawTrend(); });
+$('mv-back').addEventListener('change', (e) => { s.back = e.target.checked; s.shown = PAGE; drawMoves(); });
+$('mv-more').addEventListener('click', () => { s.shown += MORE; drawMoves(); });
+window.addEventListener('sonda:cluster-change', () => { Object.assign(s, { focus: null, all: false, shown: PAGE, people: new Map() }); writeUrl(); load(); });
+
+bootstrapCluster();
+readUrl();
+load();
+// the files change once per epoch
+startAutoRefresh(async () => {
+  const before = s.trends?.meta?.updated;
+  forgetHistory();
+  const [trends, moves] = await Promise.all([fetchTrends(s.cluster), fetchMoves(s.cluster)]);
+  if (trends && trends.meta.updated !== before) { Object.assign(s, { trends, moves }); render(); }
+}, { intervalMs: 600000 });
+</script>
