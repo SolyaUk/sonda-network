@@ -33,12 +33,14 @@ import { project, citiesOf } from '/lib/world-map.js';
 import { identiconSvg, PIE_PALETTE } from '/lib/charts.js';
 import { GRID } from '/lib/world-dots.js';
 import { DOTS } from '/lib/world-dots-fine.js';
+import { archive } from '/lib/stops.js';
 
 const PAGES = {
   where: ['Where to run a node', 'Every place with validators today: the risk a newcomer would share, and how steady it has been.', 'sonda.network/where'],
   datacenters: ['Who hosts Solana validators', 'Providers with their stake, cities and outages.', 'sonda.network/datacenters'],
   history: ['How the stake moves', 'Between providers, countries, cities and clients, epoch by epoch.', 'sonda.network/history'],
   validators: ['Every Solana validator', 'First those that make the network harder to stop.', 'sonda.network/validators'],
+  outages: ['Is Solana down?', 'The state of every cluster now, and every stop of mainnet since the launch in 2020.', 'sonda.network/outages'],
   methodology: ['How every figure is made', 'Where the data comes from, how it is checked, and what it cannot tell.', 'sonda.network/methodology'],
   validator: ['One validator, up close', 'What it does for the network, where it has been and how it votes.', 'sonda.network'],
   datacenter: ['One provider, city by city', 'How steady every place is, and how its share of stake has changed.', 'sonda.network'],
@@ -110,6 +112,12 @@ const DRAW = {
     show(`${range(5, i => `<path d="M${X0} ${Y1 - ((Y1 - Y0) * i) / 4}H1200" stroke="rgba(255,255,255,.08)"/>`).join('')}<path d="${path(lines[0])}L${X1} ${Y1}L${X0} ${Y1}Z" fill="url(#area)"/>
       ${lines.map((v, i) => `<path d="${path(v)}" fill="none" stroke="${LINES[i]}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X1}" cy="${y(v.at(-1))}" r="10" fill="${LINES[i]}" stroke="#09090f" stroke-width="4"/>`).join('')}`,
       `<linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${LINES[0]}" stop-opacity=".28"/><stop offset="1" stop-color="${LINES[0]}" stop-opacity="0"/></linearGradient>`);
+  },
+  // how long mainnet ran before every stop; the run of today goes on beyond the edge
+  outages() {
+    const { rows, longest } = archive(), X = 724, k = 460 / longest, bar = (y, w, fill) => `<rect x="${X}" y="${y}" width="${w}" height="30" rx="7" fill="${fill}"/>`;
+    show(`<rect x="${X}" y="76" width="500" height="30" rx="7" fill="url(#run)"/>${rows.map((r, i) => { const w = Math.max(16, r.days * k), y = 142 + i * 62; return `${bar(y, w, 'rgba(196,193,212,.34)')}<circle cx="${X + w + 26}" cy="${y + 15}" r="10" fill="${BAD}"/><circle cx="${X + w + 26}" cy="${y + 15}" r="18" fill="none" stroke="${BAD}" stroke-opacity=".35" stroke-width="4"/>`; }).join('')}`,
+      `<linearGradient id="run" x1="0" x2="1"><stop offset="0" stop-color="${GOOD}" stop-opacity=".75"/><stop offset="1" stop-color="${GOOD}"/></linearGradient>`);
   },
   // the list: faces, stake, five checks. Drawn, no real validator is shown
   validators() {

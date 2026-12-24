@@ -1,0 +1,160 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import { CLUSTERS, CLUSTER_SHORT, clusterClass } from '../lib/clusters.js';
+import { fmt } from '../lib/formatters.js';
+import { spanText } from '../lib/status.js';
+import { CHECKED, CLOSE_CALLS } from '../data/mainnet-outages.js';
+import { archive, dateText, longDate } from '../lib/stops.js';
+import '../styles/page.css';
+import '../styles/history.css';
+import '../styles/outages.css';
+import '../styles/share.css';
+
+const { rows, minutes, share, last, running, longest } = archive();
+const time = (t) => new Date(t).toISOString().slice(11, 16), lastDay = longDate(last);
+const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noopener' });
+---
+
+<BaseLayout ogImage="/og/outages.jpg" first={['current/~/network_summary']} title="Is Solana down? Status now and every outage since 2020 · SONDA" description={`Live state of Solana mainnet, testnet and devnet, and the full list of mainnet outages since the launch in 2020: when, how long, why, with the official reports. The last one ended on ${lastDay}.`}>
+  <Header activePage="history" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main">
+    <a href="/history" class="back-link" id="back-link">&larr; History</a>
+    <section class="page-hero"><h1 class="page-title">Solana outages</h1></section>
+    <p class="h-lead ou-lead" id="ou-lead">Mainnet has run without a stop since <b>{lastDay}</b></p>
+
+    <section class="ou-now" aria-label="The clusters right now">
+      {CLUSTERS.map(c => (
+        <a class:list={['ou-card', clusterClass(c)]} href={`/?cluster=${c}`} data-cluster={c} data-state="unknown">
+          <span class="ou-head"><span class="ou-name">{CLUSTER_SHORT[c]}</span><span class="ou-state">--</span></span>
+          <span class="ou-main">--</span><span class="ou-cap">of stake does not vote</span>
+          <span class="ou-bar"><i></i><u></u></span>
+          <span class="ou-foot">&nbsp;</span>
+        </a>
+      ))}
+    </section>
+
+    <section class="story h-card ou-stops" id="stops">
+      <div class="story-header"><span class="story-tag cluster-tag">Mainnet</span><button type="button" class="share-btn" id="ou-share" hidden></button></div>
+      <h2 class="story-title">Every stop since the launch</h2>
+      <p class="h-lead"><b>{rows.length} stops</b> since March 2020, {Math.round(minutes / 60)} hours altogether: {share.toFixed(2)}% of the time</p>
+      <table class="ou-table" style={`--max:${longest}`}>
+        <thead><tr><th>Date, UTC</th><th>Stopped for</th><th>What happened</th><th>Ran before it</th></tr></thead>
+        <tbody>
+          <tr class="is-now">
+            <td class="ou-when">Now</td><td class="ou-long">running</td>
+            <td class="ou-why">Even the <a href="https://solana.com/upgrades/alpenglow" target="_blank" rel="noopener">change of consensus to Alpenglow</a> on 21 October 2026 went through without a stop.</td>
+            <td class="ou-ran"><span style={`--d:${running}`}><i></i><b>{fmt(running)} days</b></span></td>
+          </tr>
+          {rows.map(r => (
+            <tr>
+              <td class="ou-when">{dateText(r.from)}<small>{time(r.from)}{r.to ? ` - ${time(r.to)}` : ''}</small></td>
+              <td class="ou-long">{spanText(r.minutes)}</td>
+              <td class="ou-why">{r.what} <a href={r.source.url} {...out(r.source.url)}>Report of {r.source.name === 'Anza' ? 'Anza' : 'the Foundation'}</a></td>
+              <td class="ou-ran"><span style={`--d:${r.days}`}><i></i><b>{fmt(r.days)} days</b></span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <div class="ou-two">
+      <section class="story h-card" id="close-calls">
+        <div class="story-header"><span class="story-tag cluster-tag">Close calls</span><a class="story-link" href="/history?cluster=mainnet-beta#outages">All common outages &rarr;</a></div>
+        <h2 class="story-title">A large part of the stake was gone, the chain went on</h2>
+        {CLOSE_CALLS.map(r => (
+          <div class="ou-call">
+            <span class="ou-when">{dateText(r.from)}</span><b class="ou-stake">{r.stake}<small>of stake offline</small></b>
+            <p class="ou-why">{r.what} <a href={r.source.url} {...out(r.source.url)}>{r.source.url.startsWith('/') ? 'See it on SONDA' : 'Report of the Foundation'}</a></p>
+          </div>
+        ))}
+        <p class="h-note">How much stake shares a provider or a country, and how that changes: <a href="/history?cluster=mainnet-beta#risk">shared risk</a>. Places where a new node shares less of it: <a href="/where">where to run a node</a>.</p>
+      </section>
+
+      <section class="story h-card" id="restart">
+        <div class="story-header"><span class="story-tag cluster-tag">Restart</span></div>
+        <h2 class="story-title">How a stopped chain starts again</h2>
+        <ol class="ou-steps">
+          <li><b>Find the last common block.</b> Validators compare how far each of them got and agree on the last block that the network has confirmed.</li>
+          <li><b>Start from it together.</b> Everyone takes a snapshot of that block, installs the fix if there is one, and starts with the same settings.</li>
+          <li><b>Wait for 80% of the stake.</b> New blocks come only when validators with 80% of the stake see each other. In December 2020 most of the outage was this waiting.</li>
+        </ol>
+        <p class="h-note">Since October 2026 mainnet runs on Alpenglow: finality slows down with 20% of the stake offline and stops with 40%. When a cluster stops, the cards above show since when, and how much stake is back.</p>
+      </section>
+    </div>
+
+    <p class="page-footnote">Stops come from the public reports linked above and the incident feed of <a href="https://status.solana.com/history" target="_blank" rel="noopener">status.solana.com</a>, last compared on {dateText(CHECKED)}. Since 24 April 2026 SONDA watches the clusters itself. Weeks of congestion, as in January 2022, are not in the list: blocks went on. Open data: <a href="/outages.json">outages.json</a>. Something is missing or wrong? Tell <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { CLUSTERS } from '../lib/clusters.js';
+import { fmt } from '../lib/formatters.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { haltedFor, liveState, RESTART_STAKE_PCT } from '../lib/status.js';
+import { archive, longDate, stopsPicture } from '../lib/stops.js';
+
+const seen = new Map();
+const w = window;
+
+/** One cluster now: how much of its stake is silent and how far that is from the limit; or how a restart goes. */
+function drawCard(cluster) {
+  const el = document.querySelector(`.ou-card[data-cluster="${cluster}"]`), s = seen.get(cluster);
+  if (!el || !s) return;
+  const { state, tip } = liveState(s), chain = s.metrics?.chain || {}, set = (part, text) => { el.querySelector(`.ou-${part}`).textContent = text; };
+  const limit = s.consensus?.mode === 'alpenglow' ? 40 : 33.3, off = chain.delinquent_stake_pct, back = chain.stake_in_gossip_pct, halted = state === 'halted';
+  el.dataset.state = state;
+  if (tip) el.dataset.tip = tip; else delete el.dataset.tip;
+  set('state', state.toUpperCase());
+  set('main', halted ? haltedFor(chain.halted_since) || 'Stopped' : off == null ? '--' : off > 0 && off < 0.05 ? '<0.1%' : `${off.toFixed(1)}%`);
+  set('cap', halted ? 'without a new block' : 'of stake does not vote');
+  const full = halted ? back : off == null ? null : off / limit * 100;
+  el.querySelector('.ou-bar i').style.width = `${Math.min(100, Math.max(0, full ?? 0)).toFixed(1)}%`;
+  el.querySelector('.ou-bar u').style.left = halted ? `${RESTART_STAKE_PCT}%` : '';
+  set('foot', halted ? (back == null ? `${RESTART_STAKE_PCT}% of stake starts it again` : `${Math.floor(back)}% of stake is back, ${RESTART_STAKE_PCT}% starts it again`) : `${limit}% stops finality`);
+}
+
+/** The first sentence: days without a stop, or that mainnet stands right now. */
+function drawLead() {
+  const el = document.getElementById('ou-lead'), share = document.getElementById('ou-share'), { last, running: days } = archive(), chain = seen.get('mainnet-beta')?.metrics?.chain;
+  const halted = seen.has('mainnet-beta') && liveState(seen.get('mainnet-beta')).state === 'halted', long = halted ? haltedFor(chain?.halted_since) : '';
+  el.innerHTML = halted ? `Mainnet has stopped${long ? `: no new block for <b>${long}</b>` : ''}` : `Mainnet has run without a stop for <b>${fmt(days)} days</b>, since ${longDate(last)}`;
+  el.classList.toggle('is-halted', halted);
+  const row = document.querySelector('.ou-table .is-now');
+  row.hidden = halted;
+  row.querySelector('.ou-ran span').style.setProperty('--d', days);
+  row.querySelector('.ou-ran b').textContent = `${fmt(days)} days`;
+  const table = document.querySelector('.ou-table');
+  if (days > Number(table.style.getPropertyValue('--max'))) table.style.setProperty('--max', days);
+  share.hidden = halted;
+  share.innerHTML ||= `${SHARE_ICON}<span>Share</span>`;
+  share.onclick = () => openShare({ ...stopsPicture(), url: 'https://sonda.network/outages' });
+}
+
+async function look(cluster) {
+  try { seen.set(cluster, await fetchSummary(cluster)); } catch (e) { console.warn('[SONDA]', cluster, e); }
+  drawCard(cluster);
+  if (cluster === 'mainnet-beta') drawLead();
+  if (cluster === getCluster() && seen.has(cluster)) w.sondaUpdateStrip?.(seen.get(cluster));
+}
+const mark = () => document.querySelectorAll('.ou-card').forEach(el => el.classList.toggle('is-chosen', el.dataset.cluster === getCluster()));
+
+bootstrapCluster();
+drawLead();
+document.addEventListener('DOMContentLoaded', () => {
+  w.sondaSetClusterBanner?.(getCluster());
+  mark();
+  CLUSTERS.forEach(look);
+  startAutoRefresh(() => CLUSTERS.forEach(look), { intervalMs: 60000 });
+});
+window.addEventListener('sonda:cluster-change', () => { w.sondaSetClusterBanner?.(getCluster()); mark(); look(getCluster()); });
+</script>

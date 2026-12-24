@@ -10,7 +10,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE)); OUT = os.environ.get('OUT', f'{REPO}/public/og')
-PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter']
+PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter', 'outages']
 
 def data(name):
     """mainnet-beta_validators.json, epochs_mainnet-beta_trends.json"""
@@ -20,9 +20,9 @@ def data(name):
 
 def serve(route):
     p = re.sub(r'^https://previews\.local', '', route.request.url).split('?')[0]; f = None
-    if p.startswith('/data/'): return route.fulfill(status=200, body=data(p[6:]), content_type='application/json')
+    if p.startswith('/data/') and not p.endswith('.js'): return route.fulfill(status=200, body=data(p[6:]), content_type='application/json')
     if p == '/': f = f'{HERE}/card.html'
-    elif p.startswith('/lib/'): f = f'{REPO}/src{p}'
+    elif p.startswith(('/lib/', '/data/')): f = f'{REPO}/src{p}'
     elif p == '/logo': f = f'{REPO}/public/logo-500.png'
     elif p.startswith('/font/'): f = f'{REPO}/node_modules/@fontsource-variable/{p[6:]}/files/{p[6:]}-latin-wght-normal.woff2'
     if not f or not os.path.exists(f): return route.abort()

@@ -22,6 +22,20 @@ function lastedText(ms) {
   return min < 2880 ? `${Math.floor(min / 60)} hours` : `${Math.floor(min / 1440)} days`;
 }
 
+/** "43 min", "5 h 4 min", "2 d 3 h". */
+export function spanText(minutes) {
+  const min = Math.floor(minutes), days = Math.floor(min / 1440), hours = Math.floor((min % 1440) / 60), mins = min % 60;
+  const [a, b] = days ? [`${days} d`, hours && `${hours} h`] : hours ? [`${hours} h`, mins && `${mins} min`] : [`${mins} min`, ''];
+  return b ? `${a} ${b}` : a;
+}
+/** How long a cluster has stood still, from metrics.chain.halted_since; '' when that is not known or less than a minute. */
+export function haltedFor(since) {
+  const min = since ? (Date.now() - Date.parse(since)) / 60000 : NaN;
+  return min >= 1 ? spanText(min) : '';
+}
+/** Restarted validators wait until so much stake is back in gossip (agave --wait-for-supermajority). */
+export const RESTART_STAKE_PCT = 80;
+
 /** Why metrics.chain.status is "degraded" (analyzer 3.14.0: stake that does not vote, or finality far behind). */
 export function degradedReason(summary) {
   const chain = summary?.metrics?.chain || {};

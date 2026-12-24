@@ -7,6 +7,10 @@ https://sonda-network.pages.dev/*
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Open data of the site itself: other sites may read it too.
+/outages.json
+  Access-Control-Allow-Origin: *
+
 # Pool logos keep their names and change rarely.
 /pools/*
   Cache-Control: public, max-age=86400

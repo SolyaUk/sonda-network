@@ -18,6 +18,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [moves.json](https://data.sonda.network/epochs/mainnet-beta/moves.json): where every validator was and when it moved
 - [record.json](https://data.sonda.network/epochs/mainnet-beta/record.json): outages and changes of commission of every validator
 - [outages.json](https://data.sonda.network/epochs/mainnet-beta/outages.json): validators of one provider that went dark together, and how steady every place is (mainnet only)
+- [Stops of mainnet](https://sonda.network/outages.json): every outage of Solana mainnet since 2020 with its length, cause and the public report
 - [index.json](https://data.sonda.network/epochs/mainnet-beta/index.json): the full snapshots that are kept, one per epoch, with checksums; a file named there is at https://data.sonda.network/epochs/mainnet-beta/ and then its name
 
 ## Pages
@@ -27,6 +28,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Datacenters](https://sonda.network/datacenters/): hosting providers with stake, cities, outages and the change in 30 days
 - [Where to run a node](https://sonda.network/where/): places compared by shared risk, time offline and what stake pools make of them
 - [History](https://sonda.network/history/): how the stake moves between providers, countries, cities and clients
+- [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020 (this page has its words and numbers in the HTML)
 - One validator: https://sonda.network/validator/?id=<vote account or identity>
 - One provider: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
 

@@ -15,10 +15,10 @@
     </div>
     <div class="strip-right">
       <span class="strip-cluster mono" id="strip-cluster">mainnet</span>
-      <span class="strip-live" id="strip-live" data-state="live">
+      <a class="strip-live" id="strip-live" data-state="live" href="/outages">
         <span class="strip-live-dot"></span>
-        <span id="strip-live-txt">LIVE</span>
-      </span>
+        <span id="strip-live-txt">LIVE</span><span class="sr-only">, state of the clusters and outages</span>
+      </a>
       <span class="strip-ago mono" id="strip-ago">--</span>
     </div>
   </div>
@@ -69,13 +69,14 @@
 .strip-cluster[data-tip] { cursor: help; }
 .strip-cluster :global(.sig-ico) { color: var(--cluster-accent); }
 
-.strip-live { display: flex; align-items: center; gap: 0.3rem; color: var(--status-good); font-size: 0.65rem; font-weight: 600; letter-spacing: 0.08em; }
+.strip-live { display: flex; align-items: center; gap: 0.3rem; color: var(--status-good); font-size: 0.65rem; font-weight: 600; letter-spacing: 0.08em; text-decoration: none; }
+.strip-live:hover #strip-live-txt { text-decoration: underline; text-underline-offset: 3px; }
 .strip-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--status-good); box-shadow: 0 0 8px var(--status-good); animation: live-pulse 2s infinite; }
 @keyframes live-pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.85); } }
 /* The label follows metrics.chain.status: a halted cluster must not read LIVE in green */
-.strip-live[data-state="halted"] { color: var(--status-critical); cursor: help; }
+.strip-live[data-state="halted"] { color: var(--status-critical); }
 .strip-live[data-state="halted"] .strip-live-dot { background: var(--status-critical); box-shadow: 0 0 8px var(--status-critical); animation: none; }
-.strip-live:is([data-state="degraded"], [data-state="delayed"]) { color: var(--status-warning); cursor: help; }
+.strip-live:is([data-state="degraded"], [data-state="delayed"]) { color: var(--status-warning); }
 .strip-live:is([data-state="degraded"], [data-state="delayed"]) .strip-live-dot { background: var(--status-warning); box-shadow: 0 0 8px var(--status-warning); }
 .strip-live[data-state="delayed"] .strip-live-dot { animation: none; }
 

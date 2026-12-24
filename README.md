@@ -67,7 +67,8 @@ npm run preview    # preview the built site locally
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer
   layouts/      BaseLayout: document shell, theme init, shared UI init
-  pages/        index, validators, validator, datacenters, datacenter, where, history, methodology, 404
+  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, methodology, 404
+  data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
   lib/
     data.js             cluster bootstrap, records, validator filtering and sorting
     load.js             reads data files: the copy of the browser first, then only what is new
@@ -80,6 +81,7 @@ src/
     history.js          trends and moves of a cluster; line-chart.js draws them, moves-list.js lists moves
     provider-history.js, validator-history.js   history of one provider, every place of one validator
     outages.js          common outages and how steady places are
+    stops.js            stops of mainnet in numbers, and their picture (/outages)
     pools.js            performance pool ranks: status, chips, tooltips, filter and sort helpers (mainnet)
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
@@ -146,7 +148,7 @@ The theme follows the system until it is switched in the header; the choice is s
 | 0 | Done | Backend pipeline: multi-source geolocation, R2 distribution, automated snapshots, Telegram bot for network events |
 | 1 | Done | Public dashboard launched on four clusters |
 | 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals, votes and finality under Alpenglow, what a validator does for the network, methodology, a map with regions and ranges. Next: validator profile redesign |
-| 3 | In progress | Historical analytics: location history since 2021, trends of decentralization, common outages, places for a node. Next: per-epoch charts of performance, endpoints monitor, events archive |
+| 3 | In progress | Historical analytics: location history since 2021, trends of decentralization, common outages, every stop of mainnet since 2020, places for a node. Next: per-epoch charts of performance, endpoints monitor, stops of the test clusters |
 | 4 | Planned | Open data and discoverability: public API, JSON exports, attribution program, provider and location pages |
 | 5 | Vision | Validator Score and Datacenter Score, embeddable widgets, alerts, watchlists, internationalization |
 

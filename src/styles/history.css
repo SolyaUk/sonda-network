@@ -193,3 +193,6 @@
 .ot-place > span:first-child { display: flex; align-items: center; gap: 0.5rem; color: var(--text-primary); min-width: 0; }
 .ot-place b { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; color: var(--text-primary); }
 .h-note a { color: var(--cluster-accent); }
+#outages .story-header { flex-wrap: wrap; gap: 0.5rem 1rem; }
+#outages :is(.story-tag, .story-link) { white-space: nowrap; }
+#outages .story-acts { flex-wrap: wrap; gap: 0.3rem 0.9rem; }

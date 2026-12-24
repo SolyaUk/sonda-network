@@ -50,7 +50,7 @@ import '../styles/facts.css';
             <h2 class="section-title">Live infrastructure status</h2>
             <p class="section-desc">Reachability of critical Solana infrastructure endpoints</p>
           </div>
-          <a href="/datacenters?infra=net" class="section-link">Providers hosting this infrastructure →</a>
+          <span class="section-links"><a href="/outages" class="section-link">Outages since 2020 →</a><a href="/datacenters?infra=net" class="section-link">Who hosts all this →</a></span>
         </div>
         <div class="infra-status-grid" id="infra-grid">
           <div class="infra-card sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
@@ -587,7 +587,7 @@ import '../styles/facts.css';
                   </div>
                   <div class="phase-block-bar"><div class="phase-block-bar-fill" style="width:40%; background: var(--accent-blue);"></div></div>
                   <div class="phase-block-desc">
-                    <strong>Historical analytics.</strong> Done: location history since 2021, every move of a validator since April 2026, decentralization trends over time, time online and the record of commission, common outages, places for a node compared. Next: per-epoch performance charts for validators and datacenters, endpoints monitor with availability history, network events archive.
+                    <strong>Historical analytics.</strong> Done: location history since 2021, every move of a validator since April 2026, decentralization trends over time, time online and the record of commission, common outages, every stop of mainnet since 2020, places for a node compared. Next: per-epoch performance charts for validators and datacenters, endpoints monitor with availability history, stops of the test clusters.
                   </div>
                 </div>
 
@@ -1371,7 +1371,7 @@ import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
 import { renderVotes, initVotes } from '../lib/home-votes.js';
 import { postQuantumHtml } from '../lib/post-quantum.js';
 import { clusterLabel, CLUSTER_SHORT, stakeOwner } from '../lib/clusters.js';
-import { agoText, degradedReason } from '../lib/status.js';
+import { agoText, degradedReason, haltedFor, RESTART_STAKE_PCT } from '../lib/status.js';
 import { signaturesTile } from '../lib/signatures.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
 import { revealByVersion } from '../lib/since.js';
@@ -1559,18 +1559,7 @@ function slotBaseline(chain: any, vals: any[]): { ms: number, tip: string } | nu
 // Cluster restart progress. While a cluster is halted, the share of
 // active stake back in gossip is the progress of the restart: restarted validators wait
 // until validators holding 80% of stake see each other in gossip before they produce
-// blocks again (agave --wait-for-supermajority). The threshold is a constant of the
-// validator client, it is not in our data, hence the constant here.
-const RESTART_STAKE_PCT = 80;
-function haltedFor(since: string | null | undefined): string {
-  const ms = since ? Date.now() - new Date(since).getTime() : NaN;
-  if (!(ms >= 60000)) return '';
-  const min = Math.floor(ms / 60000);
-  const days = Math.floor(min / 1440), hours = Math.floor((min % 1440) / 60), mins = min % 60;
-  if (days > 0) return hours > 0 ? `${days} d ${hours} h` : `${days} d`;
-  if (hours > 0) return mins > 0 ? `${hours} h ${mins} min` : `${hours} h`;
-  return `${mins} min`;
-}
+// blocks again: RESTART_STAKE_PCT in lib/status.js.
 function restartBarHtml(stakePct: any): string {
   const p = Number(stakePct);
   if (stakePct == null || !Number.isFinite(p)) return '';
