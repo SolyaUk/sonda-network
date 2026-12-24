@@ -282,6 +282,8 @@ html:not([data-theme]) {
 
 /* consensus badge icon (inline SVG replaces the mountain emoji, which Firefox rendered as tofu) */
 .consensus-ico { display: inline-block; vertical-align: -2px; margin-right: 0.3rem; }
+/* signature marks from src/lib/signatures.js: header, status strip, banner, homepage */
+.sig-ico { display: inline-block; vertical-align: -0.16em; margin-right: 0.3rem; }
 /* native scrollbars follow the theme */
 [data-theme="dark"] { color-scheme: dark; }
 [data-theme="light"] { color-scheme: light; }

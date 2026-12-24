@@ -1,9 +1,11 @@
 ---
+import { pqIcon } from '../lib/signatures.js';
 ---
 
 <div class="cluster-banner" id="cluster-banner" data-state="hidden" style="display:none;">
   <div class="cluster-banner-inner">
     <span class="cluster-banner-dot"></span>
+    <span class="cluster-banner-pq"><Fragment set:html={pqIcon(16)} /></span>
     <div class="cluster-banner-content">
       <strong class="cluster-banner-title" id="cluster-banner-title">CLUSTER</strong>
       <span class="cluster-banner-text" id="cluster-banner-text">description</span>
@@ -40,6 +42,11 @@
   box-shadow: 0 0 8px var(--cluster-accent);
   flex-shrink: 0;
 }
+
+.cluster-banner-pq { display: none; color: var(--cluster-accent); line-height: 0; flex-shrink: 0; }
+.cluster-banner[data-pq] .cluster-banner-dot { display: none; }
+.cluster-banner[data-pq] .cluster-banner-pq { display: block; }
+.cluster-banner-pq :global(.sig-ico) { display: block; margin: 0; }
 
 .cluster-banner-content {
   display: flex; align-items: baseline; gap: 0.55rem;
@@ -124,6 +131,7 @@ if (banner) {
   }
 
   banner.style.display = 'block';
+  banner.toggleAttribute('data-pq', cluster === 'alpenglow-community');
   banner.dataset.state = 'visible';
 
   if (cluster === 'testnet') {

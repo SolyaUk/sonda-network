@@ -64,6 +64,8 @@
   border: 1px solid var(--border); border-radius: 4px; font-size: 0.68rem;
 }
 .status-strip.shrunk .strip-cluster { padding: 0.05rem 0.35rem; font-size: 0.62rem; }
+.strip-cluster[data-tip] { cursor: help; }
+.strip-cluster :global(.sig-ico) { color: var(--cluster-accent); }
 
 .strip-live { display: flex; align-items: center; gap: 0.3rem; color: var(--status-good); font-size: 0.65rem; font-weight: 600; letter-spacing: 0.08em; }
 .strip-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--status-good); box-shadow: 0 0 8px var(--status-good); animation: live-pulse 2s infinite; }
@@ -89,6 +91,7 @@
 import { fetchSummary, getCluster } from '../lib/data.js';
 import { clusterLabel } from '../lib/clusters.js';
 import { agoText, liveState } from '../lib/status.js';
+import { isPostQuantum, pqIcon, PQ_TIP } from '../lib/signatures.js';
 
 const sentinel = document.getElementById('status-strip-sentinel');
 const strip = document.getElementById('status-strip');
@@ -156,7 +159,11 @@ setInterval(renderState, 5000);
   if (epochEl) epochEl.textContent = String(data.epoch);
   if (pctEl) pctEl.textContent = `${(data.epoch_completed_percent || 0).toFixed(1)}%`;
   if (barEl) (barEl as HTMLElement).style.width = `${data.epoch_completed_percent || 0}%`;
-  if (clusterEl) clusterEl.textContent = clusterLabel(data.cluster);
+  if (clusterEl) {
+    const pq = isPostQuantum(data);
+    clusterEl.textContent = clusterLabel(data.cluster);
+    if (pq) { clusterEl.insertAdjacentHTML('afterbegin', pqIcon(12)); clusterEl.setAttribute('data-tip', PQ_TIP); } else clusterEl.removeAttribute('data-tip');
+  }
   shown = data;
   lastCheck = Date.now();
   renderState();
