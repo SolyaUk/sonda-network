@@ -12,7 +12,7 @@ import { fmt, plural } from './formatters.js';
 import { esc } from './ui.js';
 import { providerLogoUrl } from './data.js';
 import { circleFlagSvg, slugOf } from './validator-table.js';
-import { votesOf, votesScope } from './votes.js';
+import { notAdmitted, votesOf, votesScope } from './votes.js';
 import { stakeOwner } from './clusters.js';
 import { flagImage, loadImage, openShare, SHARE_ICON } from './share.js';
 import { countryName } from './places.js';
@@ -148,7 +148,7 @@ function drawMissed() {
   if (!box) return;
   const m = state.summary?.metrics?.votes;
   const seen = state.records.map(votesOf).filter(Boolean);
-  const out = seen.filter(v => !v.admitted).length;
+  const out = state.records.filter(notAdmitted).length;   // of this epoch, like the filter of the list
   const known = seen.filter(v => v.pct != null);
   const n = (fn) => known.filter(fn).length;
   const none = n(v => v.pct === 0), all = n(v => v.pct >= 99.95);
