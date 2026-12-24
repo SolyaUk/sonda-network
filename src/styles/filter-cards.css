@@ -45,7 +45,8 @@
 .vagg-status-head { display: flex; align-items: baseline; gap: 0.45rem; margin-top: 0.1rem; }
 .vagg-view-status .story-big { font-size: 1.7rem; line-height: 1; margin: 0; }
 .vagg-view-status .story-sub { margin: 0; }
-.vagg-view-status .bar-rows-wrap.with-divider { padding-top: 0.45rem; margin-top: 0.5rem; gap: 0.15rem; }
+.vagg-view-status .bar-rows-wrap { gap: 0.15rem; }
+.vagg-view-status .bar-rows-wrap.with-divider { padding-top: 0.45rem; margin-top: 0.5rem; }
 .vagg-view-status .bar-row { grid-template-columns: minmax(0, 1fr) 72px 34px; cursor: pointer; padding: 0.18rem 0.3rem; margin: 0 -0.3rem; border-radius: 6px; }
 .vagg-view-status .bar-row .bar-row-label { color: var(--text-primary); }
 .vagg-view-status .bar-row.is-dim { opacity: 0.38; }
@@ -55,6 +56,17 @@
 .vagg-view-status .bar-row-fill.neutral { background: var(--text-muted); opacity: 0.7; }
 .vagg-view-status .bar-row-num.crit { color: var(--status-critical); }
 .vagg-view-status .bar-row-num.cluster { color: var(--cluster-accent); }
+.vagg-view-status .bar-row-num.warn { color: var(--status-warning); }
+.vagg-view-status .bar-row:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: -1px; }
+/* the pools under the connections: mark and name of the pool instead of a plain label */
+.vagg-subhead { width: fit-content; margin: 0.55rem 0 0.1rem; font-size: 0.72rem; color: var(--text-muted); cursor: help; }
+.vagg-pool .bar-row-label { display: flex; align-items: center; gap: 0.45rem; }
+.vagg-pool .bar-row-label > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.vagg-pool .plogo { width: 16px; height: 16px; flex-shrink: 0; }
+.vagg-pool .plogo-wide { width: auto; height: 12px; }
+.vagg-pool.is-stale .plogo { opacity: 0.55; }
+.vagg-pool.is-excluded .plogo { filter: grayscale(1); opacity: 0.6; }
+.vagg-sub-of { padding-left: 0.6rem; font-size: 0.78rem; color: var(--text-secondary); }
 
 /* Click-to-filter states (F-A.2) */
 .vagg-card [data-fkey] { cursor: pointer; border-radius: 6px; transition: background 0.12s, opacity 0.12s; }

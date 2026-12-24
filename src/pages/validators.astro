@@ -54,8 +54,8 @@ import Footer from '../components/Footer.astro';
       <div class="filter-search-wrap">
         <span class="search-wrap"><input type="search" class="filter-search" id="filter-search" placeholder="Search name, identity or vote account…" /><button type="button" class="search-clear" data-for="filter-search" aria-label="Clear search" hidden><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></span>
       </div>
-      <!-- Performance pool quick filter (mainnet): one pick per pool, rendered by renderPoolStrip() -->
-      <div class="pool-strip" id="pool-strip" hidden></div>
+      <!-- Picks: for the network and for delegators, rendered by renderNetStrip(). The pools are rows of the Connections card -->
+      <div class="pool-strip net-strip" id="net-strip" hidden></div>
       <div class="filter-chips" id="active-filters"></div>
       <button class="filter-clear" id="filter-clear" style="display:none">Clear all filters &times;</button>
     </section>
@@ -64,7 +64,6 @@ import Footer from '../components/Footer.astro';
     <!-- Active filter / sort indicator -->
     <div class="result-line">
       <span id="result-count">Loading…</span>
-      <div class="pool-strip net-strip" id="net-strip" hidden></div>
       <div class="sort-controls">
         <select id="sort-select" class="sort-select" hidden aria-hidden="true">
           <option value="stake-desc" selected>Stake, high to low</option>
@@ -396,18 +395,14 @@ function dropMissingFilters(switched) {
 function renderFilterChips() {
   const wrap = document.getElementById('active-filters');
   const chips = getActiveFilterChips();
-  // A pick (a pool next to the search, a figure for the network above the table) shows its
-  // own state and is removed by a click on it, so on wide screens its chip is hidden: it
-  // only took the room of the search. On phones the pick of a pool is a logo and a number,
-  // and the chip is where the pool is named (the rule is in vtable.css, next to the one that
-  // hides the names in the picks). The picks for the network keep their names everywhere.
-  const ownState = c => c.key === 'pool' || c.key === 'jito' || NET_PICKS.some(k => k.key === c.key);
-  wrap.classList.toggle('only-pool', chips.length > 0 && chips.every(ownState));
-  wrap.classList.toggle('only-net', chips.length > 0 && chips.every(c => ownState(c) && c.key !== 'pool' && c.key !== 'jito'));
+  // A pick next to the search shows its own state and is removed by a click on it, so it has
+  // no chip: the chip only took the room of the search
+  const ownState = c => NET_PICKS.some(k => k.key === c.key);
+  wrap.classList.toggle('only-net', chips.length > 0 && chips.every(ownState));
   wrap.innerHTML = chips.map(c => {
     const not = c.value.startsWith('!');
     const raw = not ? c.value.slice(1) : c.value;
-    return `<span class="filter-chip${not ? ' is-not' : ''}${c.key === 'pool' || c.key === 'jito' ? ' is-pool' : ownState(c) ? ' is-net' : ''}">${not ? '<span class="chip-not">not</span>' : ''}${escapeAttr(chipText(c.key, raw))}<span class="chip-x" data-key="${c.key}" data-value="${escapeAttr(raw)}">&times;</span></span>`;
+    return `<span class="filter-chip${not ? ' is-not' : ''}${ownState(c) ? ' is-net' : ''}">${not ? '<span class="chip-not">not</span>' : ''}${escapeAttr(chipText(c.key, raw))}<span class="chip-x" data-key="${c.key}" data-value="${escapeAttr(raw)}">&times;</span></span>`;
   }).join('');
   ['filter-clear', 'filter-clear-top'].forEach(id => {
     const b = document.getElementById(id);
@@ -460,7 +455,6 @@ function applyAndRender(opts = {}) {
     `${filtered.length} validator${filtered.length === 1 ? '' : 's'}`;
   renderNoMatch();
   renderFilterChips();
-  renderPoolStrip();
   renderNetStrip();
   renderAggCards(allRecords, filtered, getCluster(), latestSummary);
 }
@@ -474,39 +468,25 @@ function renderNoMatch() {
   if (empty) el.innerHTML = noMatchHtml('validator', getCluster(), params.get('q') || '', getActiveFilterChips().length > 0);
 }
 
-// ----- Performance pool quick filter (mainnet) -----
-// One pick per pool the cluster has ranks for: logo, name and the number of validators that
-// hold a place in the pool. Click = include, the "not" button or a long press = exclude.
-// A validator can be in several pools, so several included picks mean a place in every one
-// of them. The number on a pick is faceted like the cards: it is counted among the
-// validators passing every other filter, the other picks included, so it says how many
-// rows the pick leaves in the table.
-const POOL_STRIP_TIP = 'Stake pools that pick validators by performance or by decentralization\nClick a pool to keep the validators with a place in it, click again to remove\nSeveral pools: validators with a place in every one of them';
-function renderPoolStrip() {
-  const el = document.getElementById('pool-strip');
-  if (!el) return;
-  if (!tableAvail?.pools) { el.hidden = true; el.innerHTML = ''; return; }
+// ----- Performance pools as filters: rows of the Connections card (mainnet) -----
+// A validator can be in several pools, so several included rows mean a place in every one of
+// them. The number is faceted like the rest of the cards: it is counted among the validators
+// passing every other filter, the other pools included, so it says how many rows are left.
+const POOL_ROWS_TIP = 'Stake pools that pick validators by performance or by decentralization\nClick a pool to keep the validators with a place in it, click again to remove\nSeveral pools: validators with a place in every one of them';
+function poolRowsHtml() {
+  if (!tableAvail?.pools) return '';
   const selected = listParam('pool');
-  const baseCache = new Map();
-  const baseFor = (pool) => {
-    const others = selected.filter(v => v !== pool.id && v !== `!${pool.id}`);
-    const key = others.join(',');
-    if (!baseCache.has(key)) {
-      const p = new URLSearchParams(params.toString());
-      if (others.length) p.set('pool', key); else p.delete('pool');
-      baseCache.set(key, filterValidators(allRecords, p));
-    }
-    return baseCache.get(key);
-  };
   const everyone = filterValidators(allRecords, new URLSearchParams());
-  const picks = POOLS.filter(pool => tableAvail[`pool_${pool.id}`]).map(pool => {
-    const base = baseFor(pool);
-    const n = base.filter(r => inPool(r, pool.key)).length;
-    // under other filters the pick no longer shows the size of the pool: the tooltip keeps it
+  const baseFor = (pool) => {
+    const others = selected.filter(v => v !== pool.id && v !== `!${pool.id}`), p = new URLSearchParams(params.toString());
+    if (others.length) p.set('pool', others.join(',')); else p.delete('pool');
+    return filterValidators(allRecords, p);
+  };
+  const rows = POOLS.filter(pool => tableAvail[`pool_${pool.id}`]).map(pool => {
+    const base = baseFor(pool), n = base.filter(r => inPool(r, pool.key)).length;
+    // under other filters the row no longer shows the size of the pool: the tooltip keeps it
     const whole = base.length !== everyone.length ? everyone.filter(r => inPool(r, pool.key)).length : null;
-    const st = filterState('pool', pool.id);
-    const meta = poolMeta(latestSummary, pool.key) || {};
-    const stale = poolStaleReason(pool.key, latestSummary);
+    const meta = poolMeta(latestSummary, pool.key) || {}, stale = poolStaleReason(pool.key, latestSummary);
     const tip = [
       `{head}${pool.full}`,
       `${fmt(n)} of ${fmt(base.length)} validators ${pool.many}`,
@@ -515,23 +495,27 @@ function renderPoolStrip() {
       meta.pool_stake_sol != null ? `Pool stake: ${fmtCompact(meta.pool_stake_sol)} SOL` : '',
       stale ? `{warn}${stale}` : '',
     ].filter(Boolean).join('\n');
-    const cls = `${st === 'include' ? ' is-selected' : st === 'exclude' ? ' is-excluded' : (n === 0 ? ' is-dim' : '')}${stale ? ' is-stale' : ''}`;
-    return `<span class="pool-pick${cls}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="pool" data-fval="${pool.id}" data-tip="${escapeAttr(tip)}" data-tip-rich>${poolLogoHtml(pool)}<span class="pool-pick-name">${escapeAttr(pool.name)}</span><b>${fmt(n)}</b>${NOT_BUTTON}</span>`;
+    return { key: 'pool', val: pool.id, n, tip, label: `${poolLogoHtml(pool)}${pool.wide ? '' : `<span>${escapeAttr(pool.name)}</span>`}`, stale: !!stale };
   });
   // who would lose the place at the next scoring of the Jito pool, while there is an outlook
   const outlook = poolMeta(latestSummary, 'jito')?.next;
   if (outlook) {
     const others = new URLSearchParams(params.toString());
     others.delete('jito');
-    const n = filterValidators(filterValidators(allRecords, others), new URLSearchParams('jito=loses')).length, st = filterState('jito', 'loses');
+    const n = filterValidators(filterValidators(allRecords, others), new URLSearchParams('jito=loses')).length;
     const tip = `{head}Next scoring of the Jito pool\n${plural(n, 'validator')} would lose the place if the scores were counted today\nIt comes in ${scoringText(latestSummary)}, with ${fmt(outlook.places)} places\nThe page of a validator says why`;
-    if (n || st) picks.push(`<span class="pool-pick is-warn${st === 'include' ? ' is-selected' : st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="jito" data-fval="loses" data-tip="${escapeAttr(tip)}" data-tip-rich>${poolLogoHtml(POOLS[0])}<span class="pool-pick-word">at risk</span><b>${fmt(n)}</b>${NOT_BUTTON}</span>`);
+    if (n || filterState('jito', 'loses')) rows.splice(1, 0, { key: 'jito', val: 'loses', n, tip, label: '<span class="vagg-sub-of">place at risk</span>', warn: true });
   }
-  // a keyboard user stays on the pick they just toggled (the re-render replaces the nodes)
-  const focused = el.contains(document.activeElement) ? document.activeElement.closest('.pool-pick')?.dataset.fval : null;
-  el.innerHTML = `<span class="pool-strip-label" data-tip="${escapeAttr(POOL_STRIP_TIP)}"><span class="is-long">Performance </span>Pools</span>${picks.join('')}`;
-  el.hidden = false;
-  if (focused) el.querySelector(`.pool-pick[data-fval="${focused}"]`)?.focus();
+  if (!rows.length) return '';
+  const max = Math.max(1, ...rows.map(r => r.n));
+  return `<div class="vagg-subhead" data-tip="${escapeAttr(POOL_ROWS_TIP)}">Performance pools</div>${rows.map(r => {
+    const st = filterState(r.key, r.val), cls = st === 'include' ? ' is-selected' : st === 'exclude' ? ' is-excluded' : (r.n === 0 ? ' is-dim' : '');
+    return `<div class="bar-row vagg-pool${cls}${r.stale ? ' is-stale' : ''}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="${r.key}" data-fval="${r.val}" data-tip="${escapeAttr(r.tip)}" data-tip-rich>
+      <div class="bar-row-label">${r.label}</div>
+      <div class="bar-row-track"><div class="bar-row-fill ${r.warn ? 'warn' : 'cluster'}" style="width:${r.n > 0 ? Math.max(3, (r.n / max) * 100) : 0}%"></div></div>
+      <div class="bar-row-num${r.warn ? ' warn' : ' cluster'}">${NOT_BUTTON}${fmt(r.n)}</div>
+    </div>`;
+  }).join('')}`;
 }
 // Picks above the table. For the network: who passes all the checks, who makes it harder to
 // stop; the label says in what order the list stands and why. For delegators: who takes
@@ -543,7 +527,7 @@ const PICK_GROUPS = [
   { label: 'For delegators', tip: 'Three facts about what you get and how safe it is\nPick all three to see who keeps nothing for itself, was never down and never changed the terms', picks: ['fees', 'outages', 'raised'] },
 ];
 const NET_PICKS = [
-  { key: 'checks', val: 'passed', needs: 'network', name: 'Passes all checks', ico: '<path d="M4 10.5l4 4 8-9"/>', tip: () => 'No failed check: votes, time online, leader slots, fees, a name' },
+  { key: 'checks', val: 'passed', needs: 'network', name: 'All checks', full: 'Passes all checks', ico: '<path d="M4 10.5l4 4 8-9"/>', tip: () => 'No failed check: votes, time online, leader slots, fees, a name' },
   { key: 'risk', val: 'low', needs: 'network', name: 'Lowers shared risk', ico: '<path d="M10 4v11M5.5 10.5L10 15l4.5-4.5"/>',
     tip: () => { const average = riskAverage(allRecords.find(r => riskAverage(r) != null)); return `Share of stake at the same provider or in the same country is below the average of the network${average != null ? `, ${riskText(average)}` : ''}\nStake given to them lowers that average`; } },
   { key: 'fees', val: 'none', needs: 'fees', name: 'No fees', ico: '<path d="M10 3.5a4.6 6.5 0 1 0 0 13a4.6 6.5 0 1 0 0-13"/>', tip: () => 'Takes 0% of rewards and 0% of MEV' },
@@ -561,7 +545,7 @@ function renderNetStrip() {
     const base = filterValidators(allRecords, others);
     const n = filterValidators(base, new URLSearchParams([[k.key, k.val]])).length;
     const st = filterState(k.key, k.val);
-    const tip = `{head}${k.name}\n${fmt(n)} of ${fmt(base.length)} validators\n${k.tip()}`;
+    const tip = `{head}${k.full || k.name}\n${fmt(n)} of ${fmt(base.length)} validators\n${k.tip()}`;
     const cls = st === 'include' ? ' is-selected' : st === 'exclude' ? ' is-excluded' : (n === 0 ? ' is-dim' : '');
     return `<span class="pool-pick net-pick${cls}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="${k.key}" data-fval="${k.val}" data-tip="${escapeAttr(tip)}" data-tip-rich><svg class="net-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k.ico}</svg><span class="pool-pick-name">${k.name}</span><b>${fmt(n)}</b>${NOT_BUTTON}</span>`;
   };
@@ -755,8 +739,8 @@ const VALIDATOR_CARDS = [
   },
   {
     // Connections: what the validators plug into. Only where the cluster has such data.
-    id: 'connections', group: 'software', tag: 'Connections', title: 'Validator connections', clusters: '*',
-    fkey: null, view: 'status',
+    id: 'connections', group: 'software', tag: 'Connections', title: 'Validator connections', titleExtra: 'Connections and pools', clusters: '*',
+    fkey: null, view: 'status', extra: poolRowsHtml,
     build(records) {
       const has = (fn) => records.some(fn);
       const rows = [];
@@ -1000,13 +984,14 @@ function renderStatusCard(card, rowsAll, rowsFiltered, totals, facetCount, facet
   // rows compare with each other, the share of all validators is in the tooltip.
   const countOf = (row) => (facetCount ? facetCount(card, row) : (f.get(row.key)?.count ?? 0));
   const maxRow = Math.max(1, ...rowsAll.map(r => countOf(r)));
+  const extra = card.extra?.() || '';   // rows of its own under the rest: the pools
   const rows = rowsAll.map(row => {
     const cur = countOf(row);
     const active = isFilterActive(row.filter.key, row.filter.val);
     const st = row.filter ? filterState(row.filter.key, row.filter.val) : null;
     const cls = st === 'include' ? 'is-selected' : st === 'exclude' ? 'is-excluded' : (cur === 0 ? 'is-dim' : '');
     const numCls = (row.fill === 'crit' || row.fill === 'cluster') ? row.fill : '';
-    return `<div class="bar-row ${cls}" data-fkey="${row.filter.key}" data-fval="${escapeAttr(row.filter.val)}" data-tip="${row.label}: ${cur} of ${fmt(denomOf(row))} validators matching the other filters (${((cur / denomOf(row)) * 100).toFixed(1)}%)">
+    return `<div class="bar-row ${cls}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="${row.filter.key}" data-fval="${escapeAttr(row.filter.val)}" data-tip="${row.label}: ${cur} of ${fmt(denomOf(row))} validators matching the other filters (${((cur / denomOf(row)) * 100).toFixed(1)}%)">
       <div class="bar-row-label">${row.label}</div>
       <div class="bar-row-track"><div class="bar-row-fill ${row.fill}" style="width:${cur > 0 ? Math.max(3, (cur / maxRow) * 100) : 0}%"></div></div>
       <div class="bar-row-num ${numCls}">${NOT_BUTTON}${fmt(cur)}</div>
@@ -1016,9 +1001,9 @@ function renderStatusCard(card, rowsAll, rowsFiltered, totals, facetCount, facet
     <div class="story-header">
       <span class="story-tag cluster-tag">${card.tag}</span>
     </div>
-    <div class="story-title">${card.title}</div>
-    <div class="vagg-status-head"><span class="story-big mono">${fmt(totals.total)}</span><span class="story-sub">validators in view</span></div>
-    <div class="bar-rows-wrap with-divider${rowsAll.length > 8 ? ' is-two-col' : ''}">${rows}</div>
+    <div class="story-title">${extra ? card.titleExtra : card.title}</div>
+    ${extra ? '' : `<div class="vagg-status-head"><span class="story-big mono">${fmt(totals.total)}</span><span class="story-sub">validators in view</span></div>`}
+    <div class="bar-rows-wrap${extra ? '' : ' with-divider'}${rowsAll.length > 8 ? ' is-two-col' : ''}">${rows}${extra}</div>
   </div>`;
 }
 
@@ -1097,6 +1082,13 @@ function initAggFilterClicks() {
     const not = e.target instanceof Element && e.target.closest('.vagg-not');
     toggleFilterValue(t.dataset.fkey, t.dataset.fval, not ? 'exclude' : 'include');
   });
+  section.addEventListener('keydown', (e) => {
+    const t = (e.key === 'Enter' || e.key === ' ') && e.target instanceof Element ? e.target.closest('[data-fkey][tabindex]') : null;
+    if (!t) return;
+    e.preventDefault();
+    toggleFilterValue(t.dataset.fkey, t.dataset.fval, 'include');
+    [...section.querySelectorAll('[data-fkey][tabindex]')].find(x => x.dataset.fkey === t.dataset.fkey && x.dataset.fval === t.dataset.fval)?.focus();
+  });
   // touch: a long press on a row excludes it
   initLongPress(section, '[data-fkey]', (t) => toggleFilterValue(t.dataset.fkey, t.dataset.fval, 'exclude'));
 }
@@ -1152,7 +1144,8 @@ async function loadAndRender(switched = false) {
   const aggSection = document.getElementById('vagg');
   if (aggSection) { aggSection.hidden = true; aggSection.querySelectorAll('.vagg-grid').forEach(g => { g.innerHTML = ''; }); }
   latestSummary = null;
-  ['pool-strip', 'net-strip'].forEach(id => { const el = document.getElementById(id); if (el) { el.hidden = true; el.innerHTML = ''; } });
+  const strip = document.getElementById('net-strip');
+  if (strip) { strip.hidden = true; strip.innerHTML = ''; }
   const sumLine = document.getElementById('vsummary-line');
   if (sumLine) sumLine.textContent = 'Loading cluster summary…';
 
@@ -1256,7 +1249,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initAggToggle();
   initAggBlockToggles();
   initAggFilterClicks();
-  initPicks('pool-strip');
   initPicks('net-strip');
   bootstrapCluster();
   startAutoRefresh(refreshValidators, { intervalMs: 60000 });

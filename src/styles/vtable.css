@@ -272,7 +272,7 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 /* the pool the list is sorted by: first in the row, outlined in the cluster colour */
 .vpool.is-sorted { border-color: color-mix(in srgb, var(--cluster-accent) 55%, var(--border)); }
 
-/* performance pool quick filter next to the search on /validators */
+/* picks: one click filters next to the search on /validators, and on /where */
 .pool-strip { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .pool-strip[hidden] { display: none; }
 .pool-strip-label { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); cursor: help; margin-right: 0.1rem; }
@@ -305,20 +305,15 @@ svg.vpin.is-big { width: 34px; height: 42px; }
   .pool-pick { padding: 0.35rem 0.55rem 0.35rem 0.45rem; gap: 0.3rem; }
   .pool-pick-name { display: none; }
 }
-/* wider screens: a pick names its pool and shows its state itself, so the filter chip of a
-   pool is not drawn (next to the picks it only squeezed the search) */
-@media (min-width: 601px) {
-  .filter-chip.is-pool, .filter-chips.only-pool { display: none; }
-}
 @media (max-width: 345px) { .pool-strip-label { display: none; } }
-/* the picks for the network: between the count and the sort; their names stay on phones too */
-.net-strip { flex: 1 1 0; min-width: 0; margin-left: 0.6rem; gap: 0.45rem 1rem; }
+/* the picks for the network and for delegators, right of the search; their names stay on phones too */
+.net-strip { flex: 0 1 auto; min-width: 0; gap: 0.45rem 1rem; }
 .net-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .net-pick { padding: 0.35rem 0.7rem 0.35rem 0.5rem; }
 .net-pick .net-ico { color: var(--status-good); flex-shrink: 0; }
 .net-pick.is-excluded .net-ico { color: var(--text-muted); }
 @media (max-width: 600px) {
-  .net-strip { order: 3; flex: 1 0 100%; margin-left: 0; gap: 0.35rem; }
+  .net-strip { flex: 1 0 100%; gap: 0.35rem; }
   .net-group { display: contents; }
   .net-strip .pool-strip-label { display: none; }
   .net-pick .pool-pick-name { display: inline; }
