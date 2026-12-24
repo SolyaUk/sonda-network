@@ -435,6 +435,7 @@ import '../styles/home-votes.css';
             </div>
           </div>
         </div>
+        <p class="geo-check" id="geo-check" hidden></p>
       </section>
 
       <!-- ABOUT + ROADMAP -->
@@ -1085,6 +1086,8 @@ import '../styles/home-votes.css';
 .geo-block { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
 .card-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.3rem; }
 .geo-chart { display: flex; flex-direction: column; gap: 0.5rem; }
+.geo-check { margin: 0.8rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); }
+.geo-check b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
 .geo-row { display: grid; grid-template-columns: 75px 1fr 50px 70px; align-items: center; gap: 0.6rem; }
 /* provider rows: room for the name plus a round logo slot (dc-logo from cards.css) */
 #geo-asns .geo-row { grid-template-columns: minmax(150px, 190px) 1fr 50px 70px; }
@@ -1343,11 +1346,11 @@ import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
 import { savePreviousFetch } from '../lib/compare.js';
 import { renderVotes, initVotes } from '../lib/home-votes.js';
 import { postQuantumHtml } from '../lib/post-quantum.js';
+import { clusterLabel, CLUSTER_SHORT } from '../lib/clusters.js';
+import { agoText, degradedReason } from '../lib/status.js';
 
 // ───────── Constants ─────────
 
-import { clusterLabel, CLUSTER_SHORT } from '../lib/clusters.js';
-import { agoText, degradedReason } from '../lib/status.js';
 // Client palette lives in src/lib/formatters.js (CLIENT_COLORS, clientColor). The copy
 // that used to sit here drifted (dead Harmonic_Major key) and painted HarmonicMajor grey.
 
@@ -3218,6 +3221,18 @@ function renderGeo(d: any) {
     const an = Object.keys(v.asn_distribution || {}).length;
     geoDesc.textContent = `${fmt(cc)} countries and ${fmt(an)} network providers represented.`;
   }
+  renderLocationCheck(v.location_check);
+}
+
+// How many of these locations are proven, not only looked up (analyzer 3.14.0). The first
+// round over all validators takes about two days, so the numbers grow by themselves.
+function renderLocationCheck(c: any) {
+  const el = document.getElementById('geo-check');
+  if (!el) return;
+  el.hidden = !(c?.proven > 0);
+  if (el.hidden) return;
+  const tip = 'A city is proven when probes in at least two networks there reach the node within 2 ms and no other answer contradicts it';
+  el.innerHTML = `Four databases say where a node stands, then ping checks it: <b data-tip="${tip}">${fmt(c.proven)} of ${fmt(c.online)}</b> locations proven so far${c.corrected > 0 ? `, <b>${fmt(c.corrected)}</b> of them corrected because the databases were wrong` : ''}.`;
 }
 
 // Provider list and count grouped by ASN NUMBER from validators.json records.

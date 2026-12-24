@@ -1,12 +1,23 @@
 /**
  * Homepage card of the community cluster: transactions with post-quantum signatures, their
- * share by hour and what they cost in size (summary.metrics.post_quantum, analyzer 3.13.7).
- * The backend reads three final blocks a minute, so these are figures of a sample.
+ * share by hour, who sends them and what they cost in size (summary.metrics.post_quantum,
+ * analyzer 3.14.0). The backend reads three final blocks a minute, so these are figures of
+ * a sample.
  */
 import { fmt, plural } from './formatters.js';
 import { esc } from './ui.js';
 
 const pct1 = (v) => (!v ? '0%' : v >= 99.95 ? '100%' : v < 0.05 ? '<0.1%' : `${Number(v).toFixed(1)}%`);
+
+// Who makes the traffic. On a test cluster a few scripts can send all of it, and then the
+// share says what the scripts send, not how many people use the new signatures.
+function sendersHtml(q) {
+  if (!q.senders) return '';
+  const few = q.top10_senders_pct >= 90;
+  const all = q.senders <= 10;
+  const text = `<b>${plural(q.senders, 'wallet')}</b> sent ${all ? 'all of them' : 'them'}, ${fmt(q.pq_senders)} with post-quantum signatures.${all || q.top10_senders_pct == null ? '' : ` The ten busiest sent ${pct1(q.top10_senders_pct)}.`}`;
+  return `<div class="pq-who">${text}${few ? ' So this is test traffic: the share shows what the test sends, not how many people use the new signatures.' : ''}</div>`;
+}
 
 /** The card, or '' when the snapshot has no such data. infoIcon: SVG of the (i) mark. */
 export function postQuantumHtml(summary, infoIcon) {
@@ -37,7 +48,7 @@ export function postQuantumHtml(summary, infoIcon) {
         <span class="story-tag cluster-tag">Post-quantum</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" aria-label="info">${infoIcon}</span>
-          <span class="tooltip-box">ML-DSA-44 (FIPS 204) is a signature that a quantum computer cannot forge, unlike the Ed25519 signatures Solana uses today. This cluster tests it in real transactions. SONDA reads three final blocks a minute, so these are figures of a sample, not of every block.</span>
+          <span class="tooltip-box">ML-DSA-44 (FIPS 204) is a signature scheme made to hold against quantum computers, which could forge the Ed25519 signatures Solana uses today. This cluster tests it in real transactions. SONDA reads three final blocks a minute, so these are figures of a sample, not of every block.</span>
         </span>
       </div>
       <div class="pq-grid">
@@ -45,6 +56,7 @@ export function postQuantumHtml(summary, infoIcon) {
           <div class="story-title">Transactions with post-quantum signatures</div>
           <div class="story-big mono pq-big">${pct1(q.pq_share_pct)}</div>
           <div class="story-sub">${fmt(q.pq_txs)} of ${fmt(q.txs)} transactions in ${plural(q.blocks, 'sampled block')} ${period}</div>
+          ${sendersHtml(q)}
         </div>
         <div class="pq-part">
           <div class="pq-label">Share by hour, UTC</div>
@@ -55,7 +67,7 @@ export function postQuantumHtml(summary, infoIcon) {
           <div class="pq-label">Average transaction size</div>
           ${size('ML-DSA-44', q.avg_bytes_pq, 'cluster')}
           ${size('Ed25519', q.avg_bytes_classic, 'neutral')}
-          ${ratio ? `<div class="story-sub pq-ratio">A post-quantum transaction takes <b>${ratio >= 10 ? ratio.toFixed(0) : ratio.toFixed(1)}</b> times the space</div>` : ''}
+          ${ratio ? `<div class="story-sub pq-ratio">A post-quantum transaction takes <b>${ratio >= 10 ? ratio.toFixed(0) : ratio.toFixed(1)}</b> times the space: an ML-DSA-44 signature with its public key is 3,732 bytes, an Ed25519 signature 64</div>` : ''}
           <ul class="pq-gates">${gate(f.tx_v2, 'SIMD-0759', 'ML-DSA-44 signatures')}${gate(f.tx_8192_bytes, 'SIMD-0742', 'transactions up to 8,192 bytes')}</ul>
         </div>
       </div>

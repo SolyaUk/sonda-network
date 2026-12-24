@@ -71,6 +71,8 @@ a.fin-row { cursor: pointer; }
 .pq-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.25fr); gap: 1rem 2rem; align-items: start; }
 .pq-part { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
 .pq-big { color: var(--cluster-accent); }
+.pq-who { font-size: 0.78rem; line-height: 1.5; color: var(--text-secondary); padding-top: 0.5rem; border-top: 1px solid var(--border); margin-top: 0.2rem; }
+.pq-who b { color: var(--text-primary); font-weight: 600; }
 .pq-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .pq-chart { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; height: 76px; margin-top: 0.5rem; align-items: end; border-bottom: 1px solid var(--border); border-top: 1px dashed var(--border); }
 .pq-top { position: absolute; right: 0; top: -0.95rem; font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-muted); }

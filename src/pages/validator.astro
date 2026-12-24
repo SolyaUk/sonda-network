@@ -733,8 +733,8 @@ function geoSourceHtml(geo) {
   if (m?.rtt_ms == null) return `<span class="v-loc-meta-val">${esc(geo.primary_source)}</span>`;
   const from = `${m.rtt_ms} ms from ${geo.city || 'here'}`;
   const text = geo.primary_source === 'ping' ? `Measured by ping, ${from}` : `${geo.primary_source}, confirmed by ping, ${from}`;
-  // light in fiber covers about 100 km there and back in a millisecond
-  const tip = [`The node answers a probe in this city in ${m.rtt_ms} ms, so it is within ${Math.max(1, Math.ceil(m.rtt_ms * 100))} km`,
+  // light in fiber goes 102 km there and back in a millisecond
+  const tip = [`The node answers a probe in this city in ${m.rtt_ms} ms, so it is within ${Math.max(1, Math.ceil(m.rtt_ms * 102))} km of it`,
     m.networks ? `${plural(m.networks, 'network')} reached it within 2 ms` : '', m.checked ? `Checked on ${m.checked}` : ''].filter(Boolean).join('\n');
   return `<span class="v-loc-meta-val" data-tip="${esc(tip)}">${esc(text)}</span>`;
 }
