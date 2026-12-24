@@ -40,6 +40,12 @@
 /* the label column may shrink below its text: a long label is cut with an ellipsis instead
    of running over the bar ("ibrl only (not publishing)" on the DoubleZero card) */
 .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px 38px; gap: 0.6rem; align-items: center; font-size: 0.78rem; padding: 0.15rem 0; }
+/* a row that opens the list */
+a.bar-row { color: inherit; text-decoration: none; cursor: pointer; padding: 0.15rem 0.4rem; margin: 0 -0.4rem; border-radius: 6px; }
+a.bar-row .bar-row-label { cursor: inherit; }
+a.bar-row:hover { background: var(--bg-card-hover); }
+a.bar-row:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: -1px; }
+@media (hover: none) { a.bar-row { padding-block: 0.42rem; } }
 .bar-row-label { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; cursor: default; position: relative; }
 .bar-row-label[data-tip] { cursor: help; }
 /* Labels with tooltip can't have overflow:hidden because it clips the tooltip popup.

@@ -62,9 +62,6 @@ a.fin-row { cursor: pointer; }
 /* ---- missed votes ---- */
 #missed-card .bar-row { grid-template-columns: 92px minmax(0, 1fr) 38px; cursor: help; padding: 0.22rem 0.4rem; margin: 0 -0.4rem; border-radius: 7px; color: inherit; text-decoration: none; }
 #missed-card .bar-row-label { cursor: inherit; }
-#missed-card a.bar-row { cursor: pointer; }
-#missed-card a.bar-row:hover { background: var(--bg-card-hover); }
-#missed-card a.bar-row:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: -1px; }
 @media (hover: none) { #missed-card a.bar-row { padding-block: 0.42rem; } }
 #missed-card .story-big { color: var(--status-good); }
 #missed-card .story-link { margin-top: 0; padding-top: 0.2rem; }

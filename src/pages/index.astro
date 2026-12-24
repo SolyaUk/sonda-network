@@ -819,6 +819,8 @@ import '../styles/facts.css';
 .matrix-num { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
 .matrix-cell[data-cell="bam"] .matrix-num { color: var(--accent-cyan); }
 .matrix-cell[data-cell="dz"] .matrix-num { color: var(--accent-violet); }
+a.matrix-cell { color: inherit; text-decoration: none; }
+a.matrix-cell:hover, a.matrix-cell:focus-visible { box-shadow: inset 0 0 0 1px var(--cluster-accent); outline: 0; }
 .matrix-cell-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 
 /* stacked card-kit CSS moved to src/styles/cards.css (2026-09-10) */
@@ -826,6 +828,14 @@ import '../styles/facts.css';
 /* SFDP card content */
 .sfdp-grid { display: flex; flex-direction: column; gap: 0.6rem; }
 .sfdp-item { display: flex; align-items: baseline; gap: 0.6rem; }
+a.sfdp-item, a.sfdp-overlap-row { color: inherit; text-decoration: none; border-radius: 6px; }
+a.sfdp-overlap-row { padding: 0.12rem 0.35rem; margin: -0.12rem -0.35rem; }
+a.sfdp-overlap-row:hover { background: var(--bg-card-hover); }
+a.sfdp-item:hover .sfdp-sub { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+a.sfdp-item:focus-visible, a.sfdp-overlap-row:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+@media (hover: none) { a.sfdp-overlap-row { padding-block: 0.28rem; } }
+.sfdp-other a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }
+.sfdp-other a:hover { color: var(--text-primary); }
 .sfdp-num { font-size: 2rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
 .sfdp-sub { font-size: 0.82rem; color: var(--text-secondary); }
 .sfdp-geo { font-size: 0.85rem; color: var(--text-secondary); padding: 0.5rem 0.7rem; background: rgba(59,130,246,0.08); border-left: 2px solid var(--accent-blue); border-radius: 4px; }
@@ -1366,7 +1376,7 @@ import { signaturesTile } from '../lib/signatures.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
 import { revealByVersion } from '../lib/since.js';
 import { startAutoRefresh } from '../lib/refresh.js';
-import { citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
+import { CONTINENTS, citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { drawFacts, factsOf, initFacts } from '../lib/home-facts.js';
 import { cityParts, countryName, flagMark, providerMark } from '../lib/places.js';
@@ -1818,24 +1828,14 @@ function renderMainnetStories(records: any[], d: any): string {
   }
 
   // Jito BAM card data (mainnet-only — bam metrics live in network_summary).
-  // Bar-rows aggregate BAM-connected validators by global region (continent),
-  // not by individual country — gives a 3-row picture that fits the bar layout
-  // and reads more meaningfully (e.g. Europe vs Americas vs APAC) than top-3 nations.
+  // The rows are the continents with the most of them, the same as in the filters of the list.
   const bamMetrics = m.bam || {};
   const bamConnectedTotal = bamMetrics.total_connected_validators ?? 0;
   const bamStakePct = bamMetrics.stake_percentage ?? 0;
   const bamNodes = bamMetrics.node_count ?? 0;
-  const bamCountryDist: Record<string, number> = bamMetrics.validator_geo?.country_distribution || {};
-  // Aggregate by region
-  const regionCounts: Record<string, number> = {};
-  for (const [cc, count] of Object.entries(bamCountryDist)) {
-    if (cc === '??' || cc === 'OFFLINE') continue;
-    const region = getRegion(cc);
-    regionCounts[region] = (regionCounts[region] || 0) + (count as number);
-  }
-  const bamRegionEntries = Object.entries(regionCounts)
-    .sort((a, b) => (b[1] as number) - (a[1] as number))
-    .slice(0, 3);
+  const onBam: Record<string, number> = {};
+  for (const r of records) { const c = r.geolocation?.continent_code; if (r.bam_node && CONTINENTS[c]) onBam[c] = (onBam[c] || 0) + 1; }
+  const bamRegionEntries = Object.entries(onBam).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const bamConnectedSafe = Math.max(1, bamConnectedTotal);
   // BAM adoption color: ≥30% good (green) — strong adoption; 15–30% caution (amber);
   // <15% crit (red) — low adoption signal. Higher BAM adoption is good for the network.
@@ -1858,6 +1858,7 @@ function renderMainnetStories(records: any[], d: any): string {
   const onboarded = records.filter(r => r?.sfdp_state === 'TestnetOnboarded').length;
   const rejected = records.filter(r => r?.sfdp_state === 'Rejected').length;
 
+  const list = (query: string) => `/validators?cluster=mainnet-beta&amp;${query}`;
   const clients = stackedParts(groupsOf(records, r => clientLabel(r) || 'Unknown', 'client', getClientColor), 'mainnet-beta');
 
   return `
@@ -1885,7 +1886,7 @@ function renderMainnetStories(records: any[], d: any): string {
           <span class="bar-row-num">${fmt(mcOnly)}</span>
         </div>
         <div class="bar-row">
-          <span class="bar-row-label" data-tip="ibrl only (not publishing)">ibrl only (not publishing)</span>
+          <span class="bar-row-label" data-tip="ibrl only (not publishing)">ibrl only</span>
           <div class="bar-row-track"><div class="bar-row-fill violet-dim" style="width:${(ibrlOnly/dzTotal*100)}%"></div></div>
           <span class="bar-row-num">${fmt(ibrlOnly)}</span>
         </div>
@@ -1906,16 +1907,15 @@ function renderMainnetStories(records: any[], d: any): string {
       <div class="story-big mono cyan">${fmt(bamConnectedTotal)}</div>
       <div class="story-sub"><span class="bam-stake ${bamStakeCls}">${pct(bamStakePct, 2)}</span> of network stake · ${fmt(bamNodes)} BAM nodes</div>
       <div class="bar-rows-wrap with-divider">
-        ${bamRegionEntries.length > 0 ? bamRegionEntries.map(([region, count], i) => {
-          const c = count as number;
-          const widthPct = (c / bamConnectedSafe) * 100;
+        ${bamRegionEntries.length > 0 ? bamRegionEntries.map(([code, c], i) => {
+          const widthPct = Math.min(100, (c / bamConnectedSafe) * 100);
           const fillCls = i === 0 ? 'cyan' : (i === 1 ? 'cyan' : 'cyan-dim');
           return `
-        <div class="bar-row">
-          <span class="bar-row-label" data-tip="BAM-validator region">${escapeHtml(region)}</span>
+        <a class="bar-row" href="${list(`bam=true&amp;continent=${code}`)}">
+          <span class="bar-row-label">${CONTINENTS[code]}</span>
           <div class="bar-row-track"><div class="bar-row-fill ${fillCls}" style="width:${widthPct}%"></div></div>
           <span class="bar-row-num">${fmt(c)}</span>
-        </div>`;
+        </a>`;
         }).join('') : '<div style="font-size:0.78rem; color:var(--text-muted);">No BAM data</div>'}
       </div>
       <a href="/validators?bam=true" class="story-link">See these validators →</a>
@@ -1932,10 +1932,10 @@ function renderMainnetStories(records: any[], d: any): string {
       </div>
       <div class="story-title">BAM × DoubleZero adoption</div>
       <div class="matrix-grid">
-        <div class="matrix-cell" data-cell="both"><div class="matrix-num mono">${fmt(both)}</div><div class="matrix-cell-label">Both</div></div>
-        <div class="matrix-cell" data-cell="bam"><div class="matrix-num mono">${fmt(bam)}</div><div class="matrix-cell-label">BAM only</div></div>
-        <div class="matrix-cell" data-cell="dz"><div class="matrix-num mono">${fmt(dz_only)}</div><div class="matrix-cell-label">DZ only</div></div>
-        <div class="matrix-cell" data-cell="neither"><div class="matrix-num mono">${fmt(neither)}</div><div class="matrix-cell-label">Neither</div></div>
+        <a class="matrix-cell" data-cell="both" href="${list('bam=true&amp;dz=connected&amp;delinquent=false')}"><span class="matrix-num mono">${fmt(both)}</span><span class="matrix-cell-label">Both</span></a>
+        <a class="matrix-cell" data-cell="bam" href="${list('bam=true&amp;dz=no&amp;delinquent=false')}"><span class="matrix-num mono">${fmt(bam)}</span><span class="matrix-cell-label">BAM only</span></a>
+        <a class="matrix-cell" data-cell="dz" href="${list('bam=false&amp;dz=connected&amp;delinquent=false')}"><span class="matrix-num mono">${fmt(dz_only)}</span><span class="matrix-cell-label">DZ only</span></a>
+        <a class="matrix-cell" data-cell="neither" href="${list('bam=false&amp;dz=no&amp;delinquent=false')}"><span class="matrix-num mono">${fmt(neither)}</span><span class="matrix-cell-label">Neither</span></a>
       </div>
       <a href="/validators" class="story-link">View all validators →</a>
     </div>
@@ -1965,17 +1965,17 @@ function renderMainnetStories(records: any[], d: any): string {
       </div>
       <div class="story-title">Foundation delegation state</div>
       <div class="sfdp-grid">
-        <div class="sfdp-item">
-          <div class="sfdp-num mono">${fmt(approved)}</div>
-          <div class="sfdp-sub">approved validators</div>
-        </div>
+        <a class="sfdp-item" href="${list('sfdp=Approved')}">
+          <span class="sfdp-num mono">${fmt(approved)}</span>
+          <span class="sfdp-sub">approved validators</span>
+        </a>
         <div class="sfdp-geo">across <span class="sfdp-geo-num">${fmt(sfdpCountries.size)}</span> countries and <span class="sfdp-geo-num">${fmt(sfdpProviders.size)}</span> network providers</div>
         <div class="sfdp-overlap">
-          <div class="sfdp-overlap-row"><span class="sfdp-overlap-label">DoubleZero connected</span><span class="sfdp-overlap-val violet">${fmt(dzCount)} / ${fmt(approved)}</span></div>
-          <div class="sfdp-overlap-row"><span class="sfdp-overlap-label">Multicast publishers</span><span class="sfdp-overlap-val violet">${fmt(sfdpMc)} / ${fmt(approved)}</span></div>
-          <div class="sfdp-overlap-row"><span class="sfdp-overlap-label">Jito BAM</span><span class="sfdp-overlap-val cyan">${fmt(bamCount)} / ${fmt(approved)}</span></div>
+          <a class="sfdp-overlap-row" href="${list('sfdp=Approved&amp;dz=connected')}"><span class="sfdp-overlap-label">DoubleZero connected</span><span class="sfdp-overlap-val violet">${fmt(dzCount)} / ${fmt(approved)}</span></a>
+          <a class="sfdp-overlap-row" href="${list('sfdp=Approved&amp;dz=multicast')}"><span class="sfdp-overlap-label">Multicast publishers</span><span class="sfdp-overlap-val violet">${fmt(sfdpMc)} / ${fmt(approved)}</span></a>
+          <a class="sfdp-overlap-row" href="${list('sfdp=Approved&amp;bam=true')}"><span class="sfdp-overlap-label">Jito BAM</span><span class="sfdp-overlap-val cyan">${fmt(bamCount)} / ${fmt(approved)}</span></a>
         </div>
-        <div class="sfdp-other">Other: ${retired} retired · ${onboarded} from former testnet queue · ${rejected} rejected</div>
+        <div class="sfdp-other">Other: <a href="${list('sfdp=Retired')}">${retired} retired</a> · <a href="${list('sfdp=TestnetOnboarded')}">${onboarded} from former testnet queue</a> · <a href="${list('sfdp=Rejected')}">${rejected} rejected</a></div>
       </div>
     </div>
   `;
@@ -2897,19 +2897,6 @@ function shortenLabel(name: string, max = 17): string {
   if (LABEL_SHORT[name]) return LABEL_SHORT[name];
   if (name.length > max) return name.slice(0, max - 1) + '…';
   return name;
-}
-
-// Map ISO 3166-1 alpha-2 country code → high-level region. Used in Insights BAM card
-// to aggregate validators by continent/region (Europe / Americas / Asia-Pacific / etc.)
-// instead of by individual country.
-const REGION_MAP: Record<string, string> = {};
-const _addRegion = (region: string, codes: string[]) => { for (const c of codes) REGION_MAP[c] = region; };
-_addRegion('Europe', ['AD','AL','AM','AT','AZ','BA','BE','BG','BY','CH','CY','CZ','DE','DK','EE','ES','FI','FO','FR','GB','GE','GI','GR','HR','HU','IE','IM','IS','IT','JE','LI','LT','LU','LV','MC','MD','ME','MK','MT','NL','NO','PL','PT','RO','RS','RU','SE','SI','SK','SM','UA','VA','XK']);
-_addRegion('Asia-Pacific', ['AF','AU','BD','BN','BT','CN','FJ','HK','ID','IN','JP','KH','KP','KR','KZ','LA','LK','MM','MN','MO','MV','MY','NC','NP','NZ','PG','PH','PK','SG','TH','TL','TW','UZ','VN','TJ','TM','KG']);
-_addRegion('Americas', ['AG','AR','BB','BO','BR','BS','BZ','CA','CL','CO','CR','CU','DM','DO','EC','GT','GY','HN','HT','JM','KN','LC','MX','NI','PA','PE','PR','PY','SR','SV','TT','UY','US','VC','VE']);
-_addRegion('Middle East / Africa', ['AE','AO','BH','BJ','BW','CD','CG','CI','CM','DJ','DZ','EG','ER','ET','GA','GH','GN','GQ','IL','IQ','IR','JO','KE','KW','LB','LR','LY','MA','MG','ML','MR','MU','MW','MZ','NE','NG','OM','PS','QA','RW','SA','SC','SD','SL','SN','SO','SY','TG','TN','TR','TZ','UG','YE','ZA','ZM','ZW']);
-function getRegion(cc: string): string {
-  return REGION_MAP[cc] || 'Other';
 }
 
 // kind says what the keys are, so that the legend can show a flag or a logo and the full name.
