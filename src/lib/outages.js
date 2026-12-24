@@ -33,21 +33,25 @@ export function duration(min) {
   return min < 2880 ? `${(min / 60).toFixed(1).replace(/\.0$/, '')} h` : `${(min / 1440).toFixed(1).replace(/\.0$/, '')} days`;
 }
 
+/** What others measured where SONDA had no data itself: a day and a provider, the words, the source. */
+const ELSEWHERE = [{ day: '2026-08-12', provider: 'TeraSwitch', text: 'Marinade counted 28.8% of stake offline for 33 minutes', url: 'https://decrypt.co/375404' }];
+
 /** Rows of events. people: Map vote account -> record, to name the validators on the provider page. */
 export function eventsHtml(events, { summary = null, cluster = '', people = null, limit = 0 } = {}) {
   return (limit ? events.slice(0, limit) : events).map(e => {
     const t = e.start * 1000, many = e.cities.length > 3 ? e.cities.length - 3 : 0;
     const cities = e.cities.slice(0, 3).map(c => `<span class="ot-city" data-tip="${esc(`${c.city}, ${countryName(c.country_code)}\n${fmt(c.validators)} of ${plural(c.of, 'validator')} here`)}">${flagMark(c.country_code)}${esc(c.city)} <b>${fmt(c.validators)}/${fmt(c.of)}</b></span>`).join('') + (many ? `<span class="ot-city" data-tip="${esc(e.cities.slice(3).map(c => `${c.city}: ${c.validators} of ${c.of}`).join('\n'))}">and ${many} more</span>` : '');
+    const seen = e.blind_before_min ? ELSEWHERE.find(x => x.provider === e.provider && x.day === new Date(t).toISOString().slice(0, 10)) : null;
     const who = people ? e.votes.map(v => people.get(v)?.name || `${v.slice(0, 6)}...`) : [];
     return `<div class="ot-row">
       <span class="ot-when" data-tip="UTC">${dayText(t)}, ${time(t)}</span>
       ${people ? '' : `<a class="ot-prov" href="/datacenter?provider=${slugOf(e.provider)}&cluster=${encodeURIComponent(cluster)}">${providerMark(e.provider, summary)}<span>${esc(e.provider)}</span></a>`}
-      <span class="ot-what"><b>${fmt(e.validators)}</b> of ${fmt(e.of)} validators went dark together for <b>${duration(e.minutes)}</b>
+      <span class="ot-what"><b>${fmt(e.validators)}</b> of ${fmt(e.of)} validators went dark together for <b>${e.blind_before_min ? 'at least ' : ''}${duration(e.minutes)}</b>
         <span class="ot-cities">${cities}</span>
         ${who.length ? `<span class="ot-who" data-tip="${esc(who.slice(0, 30).join('\n'))}">${esc(who.slice(0, 4).join(', '))}${who.length > 4 ? ` and ${who.length - 4} more` : ''}</span>` : ''}
-        ${e.blind_before_min ? `<span class="ot-blind">SONDA had no data for the ${plural(e.blind_before_min, 'minute')} before: more validators may have been offline, and for longer.</span>` : ''}
+        ${e.blind_before_min ? `<span class="ot-blind">SONDA had no data for the ${plural(e.blind_before_min, 'minute')} before: more validators may have been offline, and for longer.${seen ? ` ${esc(seen.text)} (<a href="${seen.url}" target="_blank" rel="noopener">Decrypt</a>).` : ''}</span>` : ''}
       </span>
-      <span class="ot-stake" data-tip="Stake of these validators at the time">${share(e.stake_pct)}</span>
+      <span class="ot-stake" data-tip="${e.blind_before_min ? 'Stake that was still offline when SONDA had data again' : 'Stake of these validators at the time'}">${share(e.stake_pct)}${e.blind_before_min ? '+' : ''}</span>
     </div>`;
   }).join('');
 }
@@ -56,7 +60,7 @@ export function eventsHtml(events, { summary = null, cluster = '', people = null
 export function eventsLead(data) {
   const n = data.events.length, big = [...data.events].sort((a, b) => b.stake_pct - a.stake_pct)[0];
   if (!n) return `Since ${dayText(Date.parse(`${data.since}T00:00:00Z`))} no group of validators of one provider went dark together`;
-  return `Since ${dayText(Date.parse(`${data.since}T00:00:00Z`))} it happened <b>${plural(n, 'time')}</b> that several validators of one provider went dark in the same minutes${big.stake_pct >= 1 ? `. The largest took <b>${share(big.stake_pct)}</b> of stake offline on ${dayText(big.start * 1000)}` : ''}`;
+  return `Since ${dayText(Date.parse(`${data.since}T00:00:00Z`))} it happened <b>${plural(n, 'time')}</b> that several validators of one provider went dark in the same minutes${big.stake_pct >= 1 ? `. The largest took <b>${big.blind_before_min ? 'at least ' : ''}${share(big.stake_pct)}</b> of stake offline on ${dayText(big.start * 1000)}` : ''}`;
 }
 export const EVENTS_NOTE = 'Counted when at least three validators and a third of a provider in one city, or seven in all its cities, went dark within three minutes. We see that they went dark together, not why: it can be the provider, a network in between, or one operator with several servers.';
 
