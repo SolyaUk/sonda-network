@@ -405,6 +405,7 @@ import '../styles/chart.css';
           <div class="sk-line" style="width:80%; height:48px"></div>
           <div class="sk-line" style="width:80%; height:48px"></div>
         </div>
+        <a href="/where" class="section-link path-where" data-since="3.18" hidden>Where to run a node: places where a newcomer shares the least risk &rarr;</a>
       </section>
 
       <!-- GEOGRAPHIC -->
@@ -717,6 +718,8 @@ import '../styles/chart.css';
 .section-desc { font-size: 0.9rem; color: var(--text-secondary); margin: 0; }
 .section-link { font-size: 0.82rem; color: var(--cluster-accent); text-decoration: none; align-self: flex-end; padding-bottom: 0.2rem; }
 .section-link:hover { text-decoration: underline; }
+.path-where { display: inline-block; margin-top: 0.9rem; }
+.path-where[hidden] { display: none; }
 .watermark { font-size: 0.62rem; color: var(--text-muted); opacity: 0.7; text-align: right; font-weight: 400; align-self: flex-end; padding-bottom: 0.2rem; letter-spacing: 0.04em; max-width: 100%; word-wrap: break-word; }
 @media (max-width: 600px) { .watermark { font-size: 0.58rem; text-align: left; align-self: flex-start; } }
 
@@ -1348,6 +1351,7 @@ import { clusterLabel, CLUSTER_SHORT } from '../lib/clusters.js';
 import { agoText, degradedReason } from '../lib/status.js';
 import { signaturesTile } from '../lib/signatures.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
+import { revealByVersion } from '../lib/since.js';
 import { forgetHistory } from '../lib/history.js';
 
 // ───────── Constants ─────────
@@ -3603,6 +3607,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
     try { renderInfra(summary); } catch (e) { console.warn('renderInfra:', e); }
     try { renderRpcSummary(summary); } catch (e) { console.warn('renderRpcSummary:', e); }
     try { renderPath(summary); } catch (e) { console.warn('renderPath:', e); }
+    revealByVersion(summary.analyzer_version);
     try { renderGeo(summary); } catch (e) { console.warn('renderGeo:', e); }
     try { renderAcademic(summary); } catch (e) { console.warn('renderAcademic:', e); }
     renderSharedRisk(summary, cluster);

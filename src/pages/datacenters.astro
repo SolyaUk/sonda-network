@@ -24,6 +24,7 @@ import '../styles/page.css';
 
     <!-- one-line summary of the cluster's hosting picture -->
     <div class="vsummary-line" id="dcs-summary">Loading providers…</div>
+    <p class="dcs-where" data-since="3.18" hidden>Choosing a place for a node? <a href="/where">Where to run a node &rarr;</a></p>
 
     <!-- filter cards, same kit as the validators Breakdown -->
     <section class="vagg" id="dcs-agg" hidden>
@@ -181,6 +182,7 @@ import { initSortMenu, PROVIDER_SORT_GROUPS, isKnownSort } from '../lib/sort-men
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
+import { revealByVersion } from '../lib/since.js';
 const params = new URLSearchParams(window.location.search);
 let allRecords = [];
 let providers = [];
@@ -788,6 +790,7 @@ async function loadAndRender(switched = false) {
   try {
     const [data, summary, infra] = await Promise.all([fetchValidators(cluster), fetchSummary(cluster).catch(() => null), fetchInfrastructure(cluster).catch(() => null)]);
     if (summary && window.sondaUpdateStrip) window.sondaUpdateStrip(summary);
+    revealByVersion(summary?.analyzer_version);
     lastSnapshotTs = data?.meta?.timestamp || null;
     infraRecords = Array.isArray(infra?.records) ? infra.records : null;
     ingest(data, summary);

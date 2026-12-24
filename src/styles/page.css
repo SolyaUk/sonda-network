@@ -6,6 +6,9 @@
 .page-hero { margin-bottom: 1.2rem; }
 .page-title { font-family: var(--font-display); font-size: 2rem; font-weight: 700; margin: 0; }
 .vsummary-line { font-size: 0.86rem; color: var(--text-secondary); margin: 0 0 1.4rem; line-height: 1.7; }
+.dcs-where { font-size: 0.86rem; color: var(--text-secondary); margin: -0.8rem 0 1.4rem; }
+.dcs-where a { color: var(--cluster-accent); }
+.dcs-where[hidden] { display: none; }
 .vsummary-line b { color: var(--text-primary); font-family: var(--font-mono); font-weight: 600; }
 .vsummary-line .sep { color: var(--text-muted); margin: 0 0.45rem; }
 .vsummary-line .warn { color: var(--status-critical); }

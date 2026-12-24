@@ -222,14 +222,9 @@ const REPO = 'https://github.com/SolyaUk/sonda';
 import { bootstrapCluster, fetchSummary, getCluster, R2_BASE } from '../lib/data.js';
 import { clusterInText } from '../lib/clusters.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
+import { revealByVersion } from '../lib/since.js';
 
-// Parts about figures that the data does not carry yet wait for them: data-since and
-// data-until name the version of the analyzer, data-file a file of epochs/<cluster>/.
-const older = (a, b) => { const [x, y] = [a, b].map(v => String(v || '0').split('.').map(Number)); return (x[0] - y[0] || (x[1] || 0) - (y[1] || 0)) < 0; };
-function revealByVersion(version) {
-  document.querySelectorAll('[data-since]').forEach(e => { e.hidden = older(version, e.dataset.since); });
-  document.querySelectorAll('[data-until]').forEach(e => { e.hidden = !older(version, e.dataset.until); });
-}
+// parts about a file of epochs/<cluster>/ wait for that file
 for (const name of new Set([...document.querySelectorAll('[data-file]')].map(e => e.dataset.file))) {
   fetch(`${R2_BASE}/epochs/mainnet-beta/${name}.json`, { method: 'HEAD' })
     .then(r => { if (r.ok) document.querySelectorAll(`[data-file="${name}"]`).forEach(e => { e.hidden = false; }); }).catch(() => {});
