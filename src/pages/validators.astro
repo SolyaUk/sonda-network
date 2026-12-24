@@ -64,6 +64,7 @@ import Footer from '../components/Footer.astro';
     <!-- Active filter / sort indicator -->
     <div class="result-line">
       <span id="result-count">Loading…</span>
+      <div class="pool-strip net-strip" id="net-strip" hidden></div>
       <div class="sort-controls">
         <select id="sort-select" class="sort-select" hidden aria-hidden="true">
           <option value="stake-desc" selected>Stake, high to low</option>
@@ -257,6 +258,7 @@ import {
 import { fmt, pct, shortenIdentity, fmtSol, clientColor, versionColor, displayClient, fmtCompact, bamRegionCode, plural } from '../lib/formatters.js';
 import { renderDonut } from '../lib/charts.js';
 import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
+import { riskAverage, riskText } from '../lib/network-value.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
 import { initSortMenu, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, signatureMap, changedIdentities, preserveScroll } from '../lib/refresh.js';
@@ -285,7 +287,7 @@ const FILTER_LABELS = {
   country: 'Country', city: 'City', provider: 'Provider', asn: 'ASN', client: 'Client', version: 'Version',
   dz: 'DZ', bam: 'BAM', rakurai: 'Rakurai',
   sfdp: 'SFDP', delinquent: 'Delinquent', superminority: 'Superminority', gossip: 'Gossip',
-  pool: 'Pool',
+  pool: 'Pool', checks: 'Checks', risk: 'Shared risk',
 };
 const LIST_FILTERS = ['country', 'city', 'provider', 'asn', 'client', 'version', 'sfdp', 'pool'];
 
@@ -344,6 +346,8 @@ function chipText(key, value) {
   if (key === 'gossip') return value === 'no' ? 'Not in gossip' : 'In gossip';
   if (key === 'delinquent') return value === 'true' ? 'Delinquent' : 'Not delinquent';
   if (key === 'superminority') return 'Superminority';
+  if (key === 'checks') return 'Passes all checks';
+  if (key === 'risk') return 'Lowers shared risk';
   if (key === 'sfdp') return `SFDP ${value.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}`;
   if (key === 'bam') return value === 'false' ? 'Not on BAM' : 'Jito BAM';
   if (key === 'rakurai') return 'Rakurai';
@@ -377,11 +381,11 @@ function setNote(text) {
 // dropped on any load, filters by a value (a country, a version) only after a cluster
 // switch: a shared link to a version that nobody runs any more should say so. Delinquent,
 // superminority and gossip always stay, for them "nobody" is an answer.
-const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp'];
+const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp', 'checks', 'risk'];
 const VALUE_FILTERS = ['country', 'city', 'provider', 'asn', 'client', 'version'];
 function dropMissingFilters(switched) {
   // places in pools come with the summary, which may still be on its way here
-  const has = (key, value) => (key === 'pool' ? !!tableAvail.pools : filterValidators(allRecords, new URLSearchParams({ [key]: value })).length > 0);
+  const has = (key, value) => (key === 'pool' ? !!tableAvail.pools : key === 'checks' || key === 'risk' ? !!tableAvail.network : filterValidators(allRecords, new URLSearchParams({ [key]: value })).length > 0);
   const gone = dropMissing(params, switched ? [...DATA_FILTERS, ...VALUE_FILTERS] : DATA_FILTERS, k => LIST_FILTERS.includes(k), has);
   gone.forEach(g => setUrlParam(g.key, params.get(g.key)));
   setNote(droppedText(gone, getCluster(), chipText));
@@ -390,15 +394,18 @@ function dropMissingFilters(switched) {
 function renderFilterChips() {
   const wrap = document.getElementById('active-filters');
   const chips = getActiveFilterChips();
-  // A pool pick next to the search shows its own state (selected, excluded) and is removed
-  // by a click on it, so on wide screens its chip is hidden: it only took the room of the
-  // search. On phones a pick is a logo and a number, and the chip is where the pool is named
-  // (the rule is in vtable.css, next to the one that hides the names in the picks).
-  wrap.classList.toggle('only-pool', chips.length > 0 && chips.every(c => c.key === 'pool'));
+  // A pick (a pool next to the search, a figure for the network above the table) shows its
+  // own state and is removed by a click on it, so on wide screens its chip is hidden: it
+  // only took the room of the search. On phones the pick of a pool is a logo and a number,
+  // and the chip is where the pool is named (the rule is in vtable.css, next to the one that
+  // hides the names in the picks). The picks for the network keep their names everywhere.
+  const ownState = c => c.key === 'pool' || c.key === 'checks' || c.key === 'risk';
+  wrap.classList.toggle('only-pool', chips.length > 0 && chips.every(ownState));
+  wrap.classList.toggle('only-net', chips.length > 0 && chips.every(c => ownState(c) && c.key !== 'pool'));
   wrap.innerHTML = chips.map(c => {
     const not = c.value.startsWith('!');
     const raw = not ? c.value.slice(1) : c.value;
-    return `<span class="filter-chip${not ? ' is-not' : ''}${c.key === 'pool' ? ' is-pool' : ''}">${not ? '<span class="chip-not">not</span>' : ''}${escapeAttr(chipText(c.key, raw))}<span class="chip-x" data-key="${c.key}" data-value="${escapeAttr(raw)}">&times;</span></span>`;
+    return `<span class="filter-chip${not ? ' is-not' : ''}${c.key === 'pool' ? ' is-pool' : ownState(c) ? ' is-net' : ''}">${not ? '<span class="chip-not">not</span>' : ''}${escapeAttr(chipText(c.key, raw))}<span class="chip-x" data-key="${c.key}" data-value="${escapeAttr(raw)}">&times;</span></span>`;
   }).join('');
   ['filter-clear', 'filter-clear-top'].forEach(id => {
     const b = document.getElementById(id);
@@ -452,6 +459,7 @@ function applyAndRender(opts = {}) {
   renderNoMatch();
   renderFilterChips();
   renderPoolStrip();
+  renderNetStrip();
   renderAggCards(allRecords, filtered, getCluster(), latestSummary);
 }
 
@@ -514,24 +522,53 @@ function renderPoolStrip() {
   el.hidden = false;
   if (focused) el.querySelector(`.pool-pick[data-fval="${focused}"]`)?.focus();
 }
-function initPoolStrip() {
-  const el = document.getElementById('pool-strip');
+// Two picks for the network, above the table: who passes all the checks, who makes the
+// network harder to stop. The label says in what order the list stands and why.
+const NET_STRIP_TIP = 'By default the list starts with validators that make the network harder to stop:\nthe fewest failed checks, then the least shared risk, then the least time offline, then the smaller stake\nNo weights and no points: every figure is a fact you can check';
+const NET_PICKS = [
+  { key: 'checks', val: 'passed', name: 'Passes all checks', tip: 'No failed check: votes, time online, leader slots, fees, a name', ico: '<path d="M4 10.5l4 4 8-9"/>' },
+  { key: 'risk', val: 'low', name: 'Lowers shared risk', tip: '', ico: '<path d="M10 4v11M5.5 10.5L10 15l4.5-4.5"/>' },
+];
+function renderNetStrip() {
+  const el = document.getElementById('net-strip');
+  if (!el) return;
+  if (!tableAvail?.network) { el.hidden = true; el.innerHTML = ''; return; }
+  const average = riskAverage(allRecords.find(r => riskAverage(r) != null));
+  const picks = NET_PICKS.map(k => {
+    const others = new URLSearchParams(params.toString());
+    others.delete(k.key);
+    const base = filterValidators(allRecords, others);
+    const p = new URLSearchParams([[k.key, k.val]]);
+    const n = filterValidators(base, p).length;
+    const st = filterState(k.key, k.val);
+    const own = k.key === 'risk' ? `Share of stake at the same provider or in the same country is below the average of the network${average != null ? `, ${riskText(average)}` : ''}\nStake given to them lowers that average` : k.tip;
+    const tip = `{head}${k.name}\n${fmt(n)} of ${fmt(base.length)} validators\n${own}`;
+    const cls = st === 'include' ? ' is-selected' : st === 'exclude' ? ' is-excluded' : (n === 0 ? ' is-dim' : '');
+    return `<span class="pool-pick net-pick${cls}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="${k.key}" data-fval="${k.val}" data-tip="${escapeAttr(tip)}" data-tip-rich><svg class="net-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k.ico}</svg><span class="pool-pick-name">${k.name}</span><b>${fmt(n)}</b>${NOT_BUTTON}</span>`;
+  }).join('');
+  const focused = el.contains(document.activeElement) ? document.activeElement.closest('.pool-pick')?.dataset.fkey : null;
+  el.innerHTML = `<span class="pool-strip-label" data-tip="${escapeAttr(NET_STRIP_TIP)}">For the network</span>${picks}`;
+  el.hidden = false;
+  if (focused) el.querySelector(`.pool-pick[data-fkey="${focused}"]`)?.focus();
+}
+function initPicks(id) {
+  const el = document.getElementById(id);
   if (!el) return;
   const pick = (e) => (e.target instanceof Element ? e.target.closest('.pool-pick') : null);
   el.addEventListener('click', (e) => {
     const t = pick(e);
     if (!t) return;
     const not = e.target instanceof Element && e.target.closest('.vagg-not');
-    toggleFilterValue('pool', t.dataset.fval, not ? 'exclude' : 'include');
+    toggleFilterValue(t.dataset.fkey, t.dataset.fval, not ? 'exclude' : 'include');
   });
   el.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const t = pick(e);
     if (!t) return;
     e.preventDefault();
-    toggleFilterValue('pool', t.dataset.fval, 'include');
+    toggleFilterValue(t.dataset.fkey, t.dataset.fval, 'include');
   });
-  initLongPress(el, '.pool-pick', (t) => toggleFilterValue('pool', t.dataset.fval, 'exclude'));
+  initLongPress(el, '.pool-pick', (t) => toggleFilterValue(t.dataset.fkey, t.dataset.fval, 'exclude'));
 }
 
 function renderNext(count = PAGE_SIZE) {
@@ -1093,8 +1130,7 @@ async function loadAndRender(switched = false) {
   const aggSection = document.getElementById('vagg');
   if (aggSection) { aggSection.hidden = true; aggSection.querySelectorAll('.vagg-grid').forEach(g => { g.innerHTML = ''; }); }
   latestSummary = null;
-  const poolStrip = document.getElementById('pool-strip');
-  if (poolStrip) { poolStrip.hidden = true; poolStrip.innerHTML = ''; }
+  ['pool-strip', 'net-strip'].forEach(id => { const el = document.getElementById(id); if (el) { el.hidden = true; el.innerHTML = ''; } });
   const sumLine = document.getElementById('vsummary-line');
   if (sumLine) sumLine.textContent = 'Loading cluster summary…';
 
@@ -1198,7 +1234,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initAggToggle();
   initAggBlockToggles();
   initAggFilterClicks();
-  initPoolStrip();
+  initPicks('pool-strip');
+  initPicks('net-strip');
   bootstrapCluster();
   startAutoRefresh(refreshValidators, { intervalMs: 60000 });
 

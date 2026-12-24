@@ -17,6 +17,7 @@ import { identiconSvg } from './charts.js';
 import { poolAvailability, poolChips, locationPenaltyOf } from './pools.js';
 import { missedPct, fmtMissed, missedTip, notAdmitted, NOT_ADMITTED_TIP } from './votes.js';
 import { fmtIbrl, ibrlTip, IBRL_POOR } from './ibrl.js';
+import { checksHtml, hasNetworkValue, lowersRisk, NETWORK_FIRST, onlineOf, onlineText, onlineTip, riskOf, riskText, riskTip } from './network-value.js';
 
 export const SITE_ORIGIN = 'https://sonda.network';
 
@@ -288,7 +289,28 @@ export function perfBadges(r, opts = {}) {
   const skip = cls => pb(cls, r.skip_rate != null ? `${r.skip_rate.toFixed(2)}%` : '\u2014', 'skip', 'Skip rate: leader slots skipped this epoch', 'skip', r.skip_rate);
   const missed = cls => pb(cls, fmtMissed(missedPct(r)), 'missed', missedTip(r), 'missed', missedPct(r));
   const out = [];
-  if (avail.ibrl) out.push(pb('vperf-lead vperf-ibrl', fmtIbrl(r.ibrl?.ibrl_score), 'ibrl', ibrlTip(r), 'ibrl', r.ibrl?.ibrl_score));
+  const slot = cls => pb(cls, r.slot_duration_median != null ? r.slot_duration_median.toFixed(0) : '\u2014', 'ms', 'Median slot time', 'slot', r.slot_duration_median);
+  // vote performance (v3.13): credits vs the best validator, last full epoch; latencies in the tooltip
+  const votes = cls => {
+    const vcr = r.vote_credits_ratio_prev, lat = r.mean_vote_latency != null ? `Average vote latency ${r.mean_vote_latency.toFixed(2)} slots` : '';
+    return pb(cls, vcr != null ? `${(vcr * 100).toFixed(2)}%` : '\u2014', 'votes', `Vote credits vs the best validator, last full epoch${lat ? `\n${lat}` : ''}`, 'votes', vcr);
+  };
+  const vlat = cls => pb(cls, r.mean_vote_latency != null ? r.mean_vote_latency.toFixed(2) : (r.median_vote_latency != null ? r.median_vote_latency.toFixed(1) : '\u2014'), 'vlat', 'Vote latency, slots', 'vlat', r.mean_vote_latency ?? r.median_vote_latency);
+  const ibrl = cls => pb(`${cls} vperf-ibrl`, fmtIbrl(r.ibrl?.ibrl_score), 'ibrl', ibrlTip(r), 'ibrl', r.ibrl?.ibrl_score);
+
+  // What the validator does for the network leads (analyzer 3.16.0): five checks, shared risk,
+  // time online; then its votes and IBRL. Skip rate shows when a slot was skipped, nine in ten
+  // have none. The figure the list is sorted by always shows, next to the first two.
+  if (avail.network) {
+    const online = cls => `<span class="vperf ${cls}" data-tip="${esc(onlineTip(r))}" data-tip-rich><b>${onlineText(onlineOf(r))}</b><i>online</i></span>`;
+    const rest = [['online', avail.online, online], ['missed', avail.missed, missed], ['ibrl', avail.ibrl, ibrl], ['skip', avail.skip && r.skip_rate > 0, skip], ['slot', false, slot], ['votes', false, votes], ['vlat', false, vlat], ['credits', false, credits]];
+    const sorted = rest.find(([key]) => key === opts.sortKey);
+    out.push(checksHtml(r), `<span class="vperf vperf-lead${lowersRisk(r) ? ' is-good' : ''}" data-tip="${esc(riskTip(r))}" data-tip-rich><b>${riskText(riskOf(r))}</b><i>${opts.short ? 'risk' : 'shared risk'}</i></span>`);
+    if (sorted) out.push(sorted[2]('vperf-main'));
+    for (const x of rest) if (x !== sorted && x[1] && (!opts.short || (x[0] === 'missed' && !sorted))) out.push(x[2](x[0] === 'missed' && !sorted ? 'vperf-main' : 'vperf-sec'));
+    return out.join('');
+  }
+  if (avail.ibrl) out.push(ibrl('vperf-lead'));
   if (avail.missed) out.push(missed('vperf-main'));
   else if (skipFirst) out.push(skip('vperf-main'));
   else if (!(opts.short && byStake)) out.push(credits('vperf-main'));
@@ -296,16 +318,9 @@ export function perfBadges(r, opts = {}) {
     if (avail.missed) { if (avail.skip) out.push(skip('vperf-sec')); if (!byStake) out.push(credits('vperf-sec')); }
     else if (skipFirst) out.push(credits('vperf-sec'));
     else if (avail.skip) out.push(skip('vperf-sec'));
-    if (avail.slot) out.push(pb('vperf-sec', r.slot_duration_median != null ? r.slot_duration_median.toFixed(0) : '\u2014', 'ms', 'Median slot time', 'slot', r.slot_duration_median));
-    // vote performance (v3.13): credits vs the best validator, last full epoch; latencies in the tooltip
-    if (avail.votes) {
-      const vcr = r.vote_credits_ratio_prev;
-      const lat = r.mean_vote_latency != null ? `Average vote latency ${r.mean_vote_latency.toFixed(2)} slots` : '';
-      out.push(pb('vperf-sec', vcr != null ? `${(vcr * 100).toFixed(2)}%` : '\u2014', 'votes', `Vote credits vs the best validator, last full epoch${lat ? `\n${lat}` : ''}`, 'votes', vcr));
-    } else if (avail.vlat) {
-      const v = r.mean_vote_latency ?? r.median_vote_latency;
-      out.push(pb('vperf-sec', r.mean_vote_latency != null ? r.mean_vote_latency.toFixed(2) : (r.median_vote_latency != null ? r.median_vote_latency.toFixed(1) : '\u2014'), 'vlat', 'Vote latency, slots', 'vlat', v));
-    }
+    if (avail.slot) out.push(slot('vperf-sec'));
+    if (avail.votes) out.push(votes('vperf-sec'));
+    else if (avail.vlat) out.push(vlat('vperf-sec'));
   }
   return out.join('');
 }
@@ -376,6 +391,8 @@ export function tableAvailability(records) {
   // then measures stake, not voting, so that badge and its sort are not offered.
   const creditsByStake = creditsFollowStake(rs);
   return {
+    network: hasNetworkValue(rs),
+    online: rs.some(r => onlineOf(r) != null),
     missed: rs.some(r => missedPct(r) != null),
     credits: !creditsByStake,
     skip: rs.some(r => r.skip_rate != null),
@@ -392,16 +409,18 @@ export function tableAvailability(records) {
   };
 }
 
-/** What a click on the Performance header sorts by: IBRL where the cluster has it, else missed votes, else skip rate. */
+/** What a click on the Performance header sorts by: good for the network, else IBRL, missed votes or skip rate, the first that the cluster has. */
 export function perfSortFor(avail) {
+  if (avail?.network && NETWORK_FIRST) return { key: 'network', dir: 'asc', hint: 'for the network', label: 'what is good for the network' };
   if (avail?.ibrl) return { key: 'ibrl', dir: 'desc', hint: 'IBRL', label: 'IBRL score' };
   if (avail?.missed) return { key: 'missed', dir: 'asc', hint: 'missed votes', label: 'missed votes' };
   if (avail?.skip) return { key: 'skip', dir: 'asc', hint: 'skip rate', label: 'skip rate' };
   return null;
 }
 
-/** Default sort of a validator list: IBRL, best first, where the cluster has it; otherwise stake. */
+/** Default sort of a validator list: good for the network first; on snapshots without these figures IBRL, else stake. */
 export function defaultSortFor(avail) {
+  if (avail?.network && NETWORK_FIRST) return 'network-asc';
   return avail?.ibrl ? 'ibrl-desc' : 'stake-desc';
 }
 
@@ -433,7 +452,7 @@ export function renderRow(r, ctx) {
     <td class="c-stake">${stakeMeterHtml(r, ctx.tiers)}<div class="vstake">${fmtStakeSol(r.activated_stake_lamports)} <small>SOL</small></div><div class="vbadges">${commissionBadges(r)}</div></td>
     <td class="c-loc">${locationHtml(r, ctx)}</td>
     <td class="c-conn"><div class="vbadges">${conn || '<span class="vdash">—</span>'}</div></td>
-    <td class="c-perf"><div class="vbadges">${perfBadges(r, { avail: ctx.avail, bands: ctx.bands })}${poolChips(r, ctx)}</div></td>
+    <td class="c-perf"><div class="vbadges">${perfBadges(r, { avail: ctx.avail, bands: ctx.bands, sortKey: ctx.sortKey })}${poolChips(r, ctx)}</div></td>
     <td class="c-flags"><div class="vbadges">${flagBadges(r)}</div></td>
   </tr>`;
 }
@@ -454,12 +473,12 @@ export function renderCard(r, ctx) {
       <div class="vname-row">${nameHtml(r, { size: 'is-card' })}${linksHtml(r).replace('class="vlinks"', 'class="vlinks is-inline"')}</div>
       <div class="vcard-line"><span class="vstake">${fmtStakeSol(r.activated_stake_lamports)} <small>SOL</small></span>${stakeMeterHtml(r, ctx.tiers, 'is-small')}<span class="vcard-sep"></span><span class="vver${versionStatusCls(r)}">${esc(inG ? (r.version || '—') : '—')}</span>${cl.label ? `<span class="vcli" style="color:${clientColor(r.client_type)}">${esc(cl.label)}</span>` : ''}</div>
       <div class="vcard-line">${pinHtml(r)}<span class="vcity-name">${esc(inG ? (g.city || 'Unknown') : 'Not in gossip')}</span>${prov ? `<span class="vcard-sep"></span><span class="dc-logo" data-initial="${esc(prov.charAt(0).toUpperCase())}">${provLogo ? `<img src="${provLogo}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><span class="vprov-name">${esc(prov)}</span>` : ''}</div>
-      <div class="vbadges vcard-badges"><span class="vcard-perf-inline">${perfBadges(r, { short: true, avail: ctx.avail, bands: ctx.bands })}</span>${connectionBadges(r)}${flagBadges(r)}${commissionBadges(r)}${poolChips(r, ctx)}</div>
+      <div class="vbadges vcard-badges"><span class="vcard-perf-inline">${perfBadges(r, { short: true, avail: ctx.avail, bands: ctx.bands, sortKey: ctx.sortKey })}</span>${connectionBadges(r)}${flagBadges(r)}${commissionBadges(r)}${poolChips(r, ctx)}</div>
       ${keysHtml(r, 'row', { age: ctx.avail?.age })}
     </div>
     <div class="vcard-side">
       <a class="vcard-go" href="${href}" data-tip="Open validator page" aria-label="Open validator page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>
-      <div class="vbadges vcard-perf">${perfBadges(r, { short: true, avail: ctx.avail, bands: ctx.bands })}</div>
+      <div class="vbadges vcard-perf">${perfBadges(r, { short: true, avail: ctx.avail, bands: ctx.bands, sortKey: ctx.sortKey })}</div>
     </div>
   </div>`;
 }

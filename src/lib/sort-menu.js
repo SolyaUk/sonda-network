@@ -9,6 +9,7 @@
  */
 
 const ICONS = {
+  network: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2L6.4 15.7M13.2 7.2l4.4 8.5M7.5 18h9"/></svg>',
   performance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>',
   stake: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19V13"/><path d="M10 19V9"/><path d="M15 19V5"/><path d="M20 19v-3"/></svg>',
   validator: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
@@ -19,6 +20,11 @@ const ICONS = {
 
 // dirs: [defaultDir, label(default), label(flipped)]
 export const SORT_GROUPS = [
+  { id: 'network', label: 'For the network', items: [
+    { key: 'network', label: 'Good for the network', dir: 'asc', labels: { asc: 'best first', desc: 'worst first' }, needs: 'network' },
+    { key: 'risk', label: 'Shared risk', dir: 'asc', labels: { asc: 'low to high', desc: 'high to low' }, needs: 'network' },
+    { key: 'online', label: 'Time online', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' }, needs: 'online' },
+  ] },
   { id: 'performance', label: 'Performance', items: [
     { key: 'ibrl', label: 'IBRL', dir: 'desc', labels: { desc: 'high to low', asc: 'low to high' }, needs: 'ibrl' },
     { key: 'missed', label: 'Missed votes', dir: 'asc', labels: { asc: 'fewest first', desc: 'most first' }, needs: 'missed' },

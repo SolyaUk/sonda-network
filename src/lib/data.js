@@ -3,6 +3,7 @@ import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
 import { missedPct } from './votes.js';
 import { CLUSTERS } from './clusters.js';
 import { dropOldIbrl } from './ibrl.js';
+import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, onlineOf, riskOf, setNetworkLimits } from './network-value.js';
 export const R2_BASE = 'https://data.sonda.network';
 export const DEFAULT_CLUSTER = 'mainnet-beta';
 
@@ -98,6 +99,7 @@ async function fetchJson(url) {
 export async function fetchSummary(cluster = getCluster()) {
   const summary = await fetchJson(`${R2_BASE}/current/${cluster}/network_summary.json`);
   setPoolPlaces(summary);   // who has a place in a pool depends on how many places it pays for
+  setNetworkLimits(summary);
   return summary;
 }
 
@@ -130,6 +132,7 @@ function useMetro(data) {
 export async function fetchValidators(cluster = getCluster()) {
   const data = await fetchJson(`${R2_BASE}/current/${cluster}/validators.json`);
   dropOldIbrl(data?.records);
+  markAverage(data?.records);
   return useMetro(data);
 }
 
@@ -228,6 +231,9 @@ export function filterValidators(records, params) {
   apply('sfdp', r => r.sfdp_state);
   single('delinquent', { true: r => !!r.delinquent, false: r => !r.delinquent });
   single('superminority', { true: r => !!r.is_superminority });
+  // for the network: no failed check; less shared risk than the average
+  single('checks', { passed: r => r.checks?.failed === 0 });
+  single('risk', { low: r => lowersRisk(r) });
   // pool is a list over the performance pools a validator holds a place in (pool=jito,!xshin).
   // A validator can be in several pools at once, so several included pools narrow the list
   // to those with a place in every one of them (the other list keys hold one value per record).
@@ -246,16 +252,19 @@ export function filterValidators(records, params) {
 }
 
 /**
- * Apply sort to validators. Null metrics sink to the bottom in both directions. Ties: IBRL
- * (best first) where the records have it, then the shorter average slot (more than half of
- * the validators have an IBRL of 100), then larger stake, then identity, so grouping
- * sorts (client, version, SFDP, delinquent) read as the default table, grouped, and the
- * order is stable between renders. There is no rank by vote credits: under Alpenglow
- * credits are stake-weighted rewards.
+ * Apply sort to validators. Null metrics sink to the bottom in both directions. Equal ones
+ * stand as in the default table, best for the network first (compareForNetwork), so grouping
+ * sorts (client, version, SFDP, delinquent) read as that table, grouped. Snapshots without
+ * these figures fall back to IBRL, then the shorter average slot, then larger stake. The
+ * identity comes last, so the order is stable between renders. There is no rank by vote
+ * credits: under Alpenglow credits are stake-weighted rewards.
  */
 export function sortValidators(records, sort = 'stake', dir = 'desc') {
   const out = [...records];
   const m = dir === 'asc' ? 1 : -1;
+  const byId = (a, b) => ((a.identity_pubkey || '') < (b.identity_pubkey || '') ? -1 : 1);
+  const valued = hasNetworkValue(out);
+  if (sort === 'network') return out.sort((a, b) => (m * compareForNetwork(a, b)) || byId(a, b));
   const NULL_LO = -Infinity;
   const NULL_HI = Infinity;
   const nullSink = () => (dir === 'asc' ? NULL_HI : NULL_LO);
@@ -271,6 +280,8 @@ export function sortValidators(records, sort = 'stake', dir = 'desc') {
     vlat: r => r.mean_vote_latency ?? r.median_vote_latency ?? nullSink(),
     votes: r => r.vote_credits_ratio_prev ?? nullSink(),
     ibrl: r => r.ibrl?.ibrl_score ?? nullSink(),
+    risk: r => riskOf(r) ?? nullSink(),
+    online: r => onlineOf(r) ?? nullSink(),
     // validator age in epochs; records without an age method sink like other nulls
     age: r => (r.age_method != null && r.age_epochs != null ? r.age_epochs : nullSink()),
     commission: r => r.commission ?? -1,
@@ -291,6 +302,7 @@ export function sortValidators(records, sort = 'stake', dir = 'desc') {
     const va = accessor(a), vb = accessor(b);
     if (va < vb) return -1 * m;
     if (va > vb) return 1 * m;
+    if (valued) return compareForNetwork(a, b) || byId(a, b);
     if (sort !== 'ibrl') {
       const ia = ibrlOf(a), ib = ibrlOf(b);
       if (ia !== ib) { if (ia == null) return 1; if (ib == null) return -1; return ib - ia; }
@@ -298,7 +310,7 @@ export function sortValidators(records, sort = 'stake', dir = 'desc') {
     if (slotOf(a) !== slotOf(b)) return slotOf(a) - slotOf(b);
     const sa = stakeOf(a), sb = stakeOf(b);
     if (sa !== sb) return sb - sa;
-    return (a.identity_pubkey || '') < (b.identity_pubkey || '') ? -1 : 1;
+    return byId(a, b);
   });
   return out;
 }
