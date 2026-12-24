@@ -2,7 +2,7 @@
 import { pqIcon } from '../lib/signatures.js';
 ---
 
-<div class="cluster-banner" id="cluster-banner" data-state="hidden" style="display:none;">
+<div class="cluster-banner" id="cluster-banner" role="region" aria-label="About this cluster" data-state="hidden" style="display:none;">
   <div class="cluster-banner-inner">
     <span class="cluster-banner-dot"></span>
     <span class="cluster-banner-pq"><Fragment set:html={pqIcon(16)} /></span>
@@ -56,7 +56,7 @@ import { pqIcon } from '../lib/signatures.js';
 .cluster-banner-title {
   font-family: var(--font-mono);
   font-size: 0.72rem; font-weight: 700;
-  color: var(--cluster-accent);
+  color: var(--accent-ink);
   text-transform: uppercase; letter-spacing: 0.08em;
   flex-shrink: 0;
 }
@@ -79,6 +79,8 @@ import { pqIcon } from '../lib/signatures.js';
   .cluster-banner-text { font-size: 0.72rem; }
   .cluster-banner-inner { padding: 0 1rem; }
 }
+/* no room for a single word next to the name */
+@media (max-width: 350px) { .cluster-banner-text { display: none; } }
 </style>
 
 <script>

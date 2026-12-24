@@ -5,8 +5,8 @@ const { activePage = 'overview' } = Astro.props;
 
 <header class="site-header">
   <div class="header-inner">
-    <a href="/" class="logo-link">
-      <img src="/logo-500.png" alt="SONDA" class="logo-img" />
+    <a href="/" class="logo-link" aria-label="SONDA, overview">
+      <img src="/logo-500.png" alt="" class="logo-img" />
       <span class="logo-text">SONDA</span>
     </a>
 
@@ -97,7 +97,7 @@ const { activePage = 'overview' } = Astro.props;
 .site-nav { display: flex; align-items: center; gap: 0.25rem; flex: 1; }
 .nav-link { font-size: 0.82rem; font-weight: 500; color: var(--text-muted); text-decoration: none; padding: 0.3rem 0.65rem; border-radius: 6px; transition: color 0.15s, background 0.15s; }
 .nav-link:hover { color: var(--text-primary); background: var(--bg-card); }
-.nav-link.active { color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 10%, transparent); }
+.nav-link.active { color: var(--accent-ink); background: color-mix(in srgb, var(--cluster-accent) 10%, transparent); }
 
 .header-controls { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 
@@ -108,7 +108,7 @@ const { activePage = 'overview' } = Astro.props;
 
 .cluster-switcher { display: flex; align-items: center; gap: 2px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
 .cluster-btn { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500; padding: 0.22rem 0.55rem; border-radius: 5px; border: none; cursor: pointer; transition: all 0.15s; background: transparent; color: var(--text-muted); white-space: nowrap; }
-.cluster-btn.active { background: var(--cluster-accent); color: #fff; cursor: default; }
+.cluster-btn.active { background: var(--cluster-accent); color: var(--on-accent); font-weight: 600; cursor: default; }
 .cluster-btn:not(.active):hover { background: var(--bg-card-hover); color: var(--text-primary); }
 
 .theme-toggle { background: none; border: none; cursor: pointer; padding: 2px; display: flex; align-items: center; }

@@ -173,7 +173,7 @@ import Footer from '../components/Footer.astro';
   .nf-linked-name { color: var(--text-primary); font-weight: 600; text-align: left; }
   .nf-linked-arrow { font-size: 1.1rem; }
   .nf-actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
-  .nf-btn { background: var(--cluster-accent); color: white; border: 1px solid var(--cluster-accent); padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.88rem; text-decoration: none; }
+  .nf-btn { background: var(--cluster-accent); color: var(--on-accent); border: 1px solid var(--cluster-accent); padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.88rem; text-decoration: none; }
   .nf-btn:hover { opacity: 0.9; }
   .nf-btn-ghost { background: transparent; color: var(--text-primary); border-color: var(--border); }
   .nf-btn-ghost:hover { border-color: var(--cluster-accent); }
@@ -207,7 +207,7 @@ import Footer from '../components/Footer.astro';
   /* SFDP state pills inside infrastructure cell. Approved is green; others are distinct
      colors but not red-flag colors — they describe state, not problems. */
   .vsfdp { display: inline-block; font-size: 0.85rem; padding: 0.18rem 0.55rem; border-radius: 5px; font-weight: 600; }
-  .vsfdp-approved { background: rgba(34, 197, 94, 0.15); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.35); }
+  .vsfdp-approved { background: rgba(34, 197, 94, 0.12); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.35); }
   .vsfdp-review { background: rgba(59, 130, 246, 0.12); color: var(--accent-blue); border: 1px solid rgba(59, 130, 246, 0.3); }
   .vsfdp-reject { background: rgba(249, 115, 22, 0.12); color: var(--accent-orange, #f97316); border: 1px solid rgba(249, 115, 22, 0.3); }
   .vsfdp-retired { background: rgba(107, 114, 128, 0.15); color: var(--text-muted); border: 1px solid rgba(107, 114, 128, 0.3); }
@@ -365,7 +365,7 @@ import Footer from '../components/Footer.astro';
   .v-pool-rank b { font-size: 1.35rem; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
   .v-pool-rank span { font-size: 0.75rem; color: var(--text-muted); }
   .v-pool-pill { align-self: flex-start; font-size: 0.64rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.12rem 0.45rem; border-radius: 4px; border: 1px dashed var(--border); color: var(--text-muted); }
-  .v-pool.is-in .v-pool-pill { border-style: solid; color: var(--status-good); border-color: color-mix(in srgb, var(--status-good) 40%, transparent); background: color-mix(in srgb, var(--status-good) 10%, transparent); }
+  .v-pool.is-in .v-pool-pill { border-style: solid; color: var(--status-good); border-color: color-mix(in srgb, var(--status-good) 40%, transparent); background: color-mix(in srgb, var(--status-good) 6%, transparent); }
   .v-pool.is-leaving .v-pool-pill { color: var(--status-warning); border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); }
   .v-pool-stake { font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-primary); }
   .v-pool-stake small { font-family: var(--font-body); font-size: 0.72rem; color: var(--text-muted); }
@@ -378,7 +378,7 @@ import Footer from '../components/Footer.astro';
   .v-pool-kv.is-sub b { font-weight: 500; color: var(--text-secondary); }
   .v-pool-note { font-size: 0.72rem; color: var(--text-muted); line-height: 1.45; }
   .v-pool-note.is-right { text-align: right; margin-top: -0.2rem; }
-  .v-pool-note.is-bad { color: var(--status-critical); }
+  .v-pool-note.is-bad { color: var(--critical-ink); }
   .v-pool-note.is-good { color: var(--status-good); }
   .v-pool-note.is-warn { color: var(--status-warning); }
   .v-pool.is-out .plogo { filter: grayscale(1); opacity: 0.6; }
@@ -787,7 +787,7 @@ function renderValidator(r, cluster, opts = {}) {
   }
   const cColor = clientColor(r.client_type);
   const clientInfo = inGossip ? displayClient(r.client_type, r.client_id_raw) : { label: '', tip: null };
-  cells.push(`<div class="v-infra-cell"><div class="v-infra-cell-label">Version</div><div class="v-infra-cell-val">${esc(inGossip ? (r.version || '—') : '—')}</div>${clientInfo.label ? `<div class="v-infra-cell-sub" style="color:${cColor};font-weight:600"${clientInfo.tip ? ` data-tip="${esc(clientInfo.tip)}"` : ''}>${esc(clientInfo.label)}</div>` : ''}</div>`);
+  cells.push(`<div class="v-infra-cell"><div class="v-infra-cell-label">Version</div><div class="v-infra-cell-val">${esc(inGossip ? (r.version || '—') : '—')}</div>${clientInfo.label ? `<div class="v-infra-cell-sub ink" style="--c:${cColor};font-weight:600"${clientInfo.tip ? ` data-tip="${esc(clientInfo.tip)}"` : ''}>${esc(clientInfo.label)}</div>` : ''}</div>`);
   if (r.bls_pubkey) {
     cells.push('<div class="v-infra-cell"><div class="v-infra-cell-label" data-tip="BLS pubkey: required for Alpenglow consensus participation">BLS Pubkey</div><div class="v-infra-cell-val"><span class="yes">Registered</span></div></div>');
   }
@@ -872,7 +872,7 @@ function headLine(r, cluster) {
   const g = r.geolocation || {}, seen = isInGossip(r), c = seen ? displayClient(r.client_type, r.client_id_raw) : null, provider = g.provider || g.asn_name;
   const place = seen && g.city ? `<a href="/validators?cluster=${cluster}&city=${encodeURIComponent(g.city)}" data-tip="${esc(`Open the validators in ${g.city}`)}">${/^[A-Z]{2}$/.test(g.country_code || '') ? pinFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span>${esc(g.city)}${g.country && g.country !== g.city ? `, ${esc(g.country)}` : ''}</span></a>` : '';
   const host = seen && provider ? `<a href="/datacenter?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page"><span id="v-line-mark">${providerMark(provider, latestSummary)}</span><span>${esc(provider)}</span></a>` : '';
-  const client = c?.label ? `<span class="v-line-client"><span style="color:${clientColor(r.client_type)}">${esc(c.label)}</span>${r.version && r.version !== 'unknown' ? ` ${esc(r.version)}` : ''}</span>` : '';
+  const client = c?.label ? `<span class="v-line-client"><span class="ink" style="--c:${clientColor(r.client_type)}">${esc(c.label)}</span>${r.version && r.version !== 'unknown' ? ` ${esc(r.version)}` : ''}</span>` : '';
   document.getElementById('v-line').innerHTML = place + host + client;
 }
 

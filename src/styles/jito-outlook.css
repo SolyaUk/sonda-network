@@ -16,6 +16,5 @@
 .jo-table td + td { font-family: var(--font-mono); font-size: 0.76rem; text-align: right; padding-left: 0.8rem; white-space: nowrap; }
 .jo-table td b { font-weight: 600; color: var(--text-primary); }
 .jo p.jo-note { grid-column: 1 / -1; margin-top: 0.35rem; font-size: 0.72rem; color: var(--text-muted); }
-.jo-note a { color: var(--cluster-accent); text-decoration: none; }
-.jo-note a:hover { text-decoration: underline; }
+.jo-note a { color: var(--cluster-accent); }
 @media (max-width: 760px) { .jo { grid-template-columns: minmax(0, 1fr); } }

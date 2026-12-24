@@ -100,15 +100,16 @@ import '../styles/page.css';
   .p-face .vlogo-wrap { border-color: var(--bg-card); }
   .p-face:hover { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
   .p-faces .p-more { margin-left: 0.2rem; }
+  @media (max-width: 1060px) { .p-face + .p-face { margin-left: -6px; } }
 
   /* providers table: own column set on top of the shared vtable kit */
   .ptable col.c-pos { width: 52px; }
   .ptable col.p-provider { width: 22%; }
   .ptable col.p-networks { width: 11%; }
-  .ptable col.p-validators { width: 11%; }
+  .ptable col.p-validators { width: 11.7%; }
   .ptable col.p-stake { width: 12%; }
   .ptable col.p-locations { width: 12%; }
-  .ptable col.p-infra { width: 19%; }
+  .ptable col.p-infra { width: 18.3%; }
   .ptable col.p-perf { width: 13%; }
   .ptable th { white-space: normal; }
   .p-provider-cell { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
@@ -150,7 +151,7 @@ import '../styles/page.css';
   .p-sub-inner .asn { color: var(--text-primary); }
   .p-sub-inner .muted { color: var(--text-muted); }
   .p-sub-inner a { color: var(--cluster-accent); text-decoration: none; }
-  .vbadge-level-critical { color: var(--status-critical); border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.1); }
+  .vbadge-level-critical { color: var(--critical-ink); border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.1); }
   .vbadge-level-warning { color: var(--accent-amber); border-color: rgba(251,191,36,0.45); background: rgba(251,191,36,0.08); }
   /* tags are provider classes, not warnings: neutral, except banned; so transit no longer
      reads like the amber Elevated badge */
@@ -163,7 +164,7 @@ import '../styles/page.css';
   .vtable-wrap.hide-infra col.p-locations { width: 20%; }
   .vtable-wrap.hide-infra col.p-perf { width: 20%; }
   .p-infra .vbadges-group + .vbadges-group { margin-top: 0.3rem; }
-  @media (max-width: 1200px) { .ptable col.p-perf, .ptable .p-perf { display: none; } .ptable col.p-provider { width: 26%; } .ptable col.p-infra { width: 19%; } .ptable col.p-locations { width: 17%; } }
+  @media (max-width: 1200px) { .ptable col.p-perf, .ptable .p-perf { display: none; } .ptable th.p-infra { border-top-right-radius: 12px; } .ptable col.p-provider { width: 26%; } .ptable col.p-infra { width: 19%; } .ptable col.p-locations { width: 17%; } }
   /* provider cards (mobile) */
   .pcard { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); padding: 0.75rem 0.85rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.45rem 0.8rem; align-items: start; }
   .pcard .p-logo { width: 48px; height: 48px; }
@@ -177,7 +178,7 @@ import { aggregateProviders, sortProviders, filterProviders, networkInfraFromRec
 import { penaltyBadgeHtml, poolCountChips, POOLS } from '../lib/pools.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
 import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
-import { renderDonut } from '../lib/charts.js';
+import { renderDonut, trackHtml } from '../lib/charts.js';
 import { circleFlagSvg, pinFlagSvg, fmtStakeSol, slugOf, logoHtml as vLogoHtml, validatorHref, creditsFollowStake, computePerfBands, perfBandClass } from '../lib/validator-table.js';
 import { initSortMenu, PROVIDER_SORT_GROUPS, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
@@ -355,7 +356,7 @@ function facesHtml(e) {
   const shown = top.slice(0, 4);
   const rest = e.count - shown.length;
   const label = (v) => v.name || `${v.identity.slice(0, 6)}...${v.identity.slice(-6)}`;
-  return `<div class="p-faces">${shown.map(v => `<a class="p-face" href="${esc(validatorHref({ vote_account: v.vote, identity_pubkey: v.identity }, getCluster(), `provider:${e.slug}`))}" data-tip="${esc(label(v))}\n${fmtStakeSol(v.stake)} SOL">${vLogoHtml({ identity_pubkey: v.identity, logo: v.logo, icon_url: v.icon_url, name: v.name }, 18)}</a>`).join('')}${rest > 0 ? `<span class="p-more">+${fmt(rest)}</span>` : ''}</div>`;
+  return `<div class="p-faces">${shown.map(v => `<a class="p-face" href="${esc(validatorHref({ vote_account: v.vote, identity_pubkey: v.identity }, getCluster(), `provider:${e.slug}`))}" aria-label="${esc(label(v))}" data-tip="${esc(label(v))}\n${fmtStakeSol(v.stake)} SOL">${vLogoHtml({ identity_pubkey: v.identity, logo: v.logo, icon_url: v.icon_url, name: v.name }, 18)}</a>`).join('')}${rest > 0 ? `<span class="p-more">+${fmt(rest)}</span>` : ''}</div>`;
 }
 // bands across providers (best and worst fifth), pale tints like the validator table
 let providerBands = null;
@@ -422,7 +423,7 @@ function providerHref(e) { return `/datacenter?provider=${e.slug || slugOf(e.pro
 // provider filtered by that country.
 function flagsRow(e, max = 12) {
   const shown = e.countries.slice(0, max);
-  return `<div class="p-flags-row">${shown.map(c => `<a class="p-flag-link" href="${esc(providerHref(e))}&country=${esc(c.cc)}">${circleFlagSvg(c.cc.toLowerCase(), { tip: e.net_only ? `${c.country}: ${c.nodes} network node${c.nodes === 1 ? '' : 's'}` : `${c.country}: ${c.count} validators here` })}</a>`).join('')}${e.countries.length > max ? `<span class="p-more">+${e.countries.length - max}</span>` : ''}</div>`;
+  return `<div class="p-flags-row">${shown.map(c => `<a class="p-flag-link" href="${esc(providerHref(e))}&country=${esc(c.cc)}" aria-label="${esc(`${e.provider} in ${c.country}`)}">${circleFlagSvg(c.cc.toLowerCase(), { tip: e.net_only ? `${c.country}: ${c.nodes} network node${c.nodes === 1 ? '' : 's'}` : `${c.country}: ${c.count} validators here` })}</a>`).join('')}${e.countries.length > max ? `<span class="p-more">+${e.countries.length - max}</span>` : ''}</div>`;
 }
 
 function renderRowP(e, pos, maxCount) {
@@ -490,8 +491,9 @@ function renderCards(all, filtered) {
   const stCls = (key, val, count) => { const st = filterState(key, val); return st === 'include' ? 'is-selected' : st === 'exclude' ? 'is-excluded' : (count === 0 ? 'is-dim' : ''); };
   const countryRows = rows.map((x, i) => `<div class="vagg-row ${stCls('country', x.cc, x.count)}${i >= 6 ? ' is-extra' : ''}" data-fkey="country" data-fval="${x.cc}">
       ${circleFlagSvg(x.cc.toLowerCase(), { tip: x.country })}<span class="vagg-name"><span data-tip-ellipsis>${esc(x.country)}</span><span class="legend-leader"></span></span>
-      <span class="vagg-count">${NOT_BUTTON}${fmt(x.providers)}<span class="p-more">prov</span></span>
-      <span class="vagg-stake"${colorOf.has(x.cc) ? ` style="color:${colorOf.get(x.cc)}"` : ''}>${totalStake ? ((x.stake / totalStake) * 100).toFixed(1) : '0.0'}%</span>
+      ${trackHtml(x.stake, Math.max(...top.map(y => y.stake)))}
+      <span class="vagg-count" data-tip="${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}">${NOT_BUTTON}${fmt(x.providers)}<span class="p-more vagg-unit">prov</span></span>
+      <span class="vagg-stake${colorOf.has(x.cc) ? ' ink' : ''}"${colorOf.has(x.cc) ? ` style="--c:${colorOf.get(x.cc)}"` : ''}>${totalStake ? ((x.stake / totalStake) * 100).toFixed(1) : '0.0'}%</span>
     </div>`).join('');
   const countriesCard = `<div class="story vagg-card vagg-view-donut${expandedCards.has('countries') ? ' is-expanded' : ''}" data-card="countries">
     <div class="story-header"><span class="story-tag cluster-tag">Countries</span><span class="vagg-meta">${rows.length} entries</span></div>
@@ -519,8 +521,9 @@ function renderCards(all, filtered) {
   const cityColorOf = new Map(cityTop.map((x, i) => [x.key, SEQ[i % SEQ.length]]));
   const cityRowsHtml = cityRowsAll.map((x, i) => `<div class="vagg-row ${stCls('city', x.key, x.count)}${i >= 6 ? ' is-extra' : ''}" data-fkey="city" data-fval="${esc(x.key)}">
       ${x.cc && x.cc !== '??' ? pinFlagSvg(x.cc.toLowerCase(), { extraClass: 'is-marker', tip: `${x.city}, ${x.cc}` }) : '<span class="vpin-none">?</span>'}<span class="vagg-name"><span data-tip-ellipsis>${esc(x.city)}</span><span class="legend-leader"></span></span>
-      <span class="vagg-count">${NOT_BUTTON}${fmt(x.providers)}<span class="p-more">prov</span></span>
-      <span class="vagg-stake"${cityColorOf.has(x.key) ? ` style="color:${cityColorOf.get(x.key)}"` : ''}>${cityStake ? ((x.stake / cityStake) * 100).toFixed(1) : '0.0'}%</span>
+      ${trackHtml(x.stake, Math.max(...cityTop.map(y => y.stake)))}
+      <span class="vagg-count" data-tip="${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}">${NOT_BUTTON}${fmt(x.providers)}<span class="p-more vagg-unit">prov</span></span>
+      <span class="vagg-stake${cityColorOf.has(x.key) ? ' ink' : ''}"${cityColorOf.has(x.key) ? ` style="--c:${cityColorOf.get(x.key)}"` : ''}>${cityStake ? ((x.stake / cityStake) * 100).toFixed(1) : '0.0'}%</span>
     </div>`).join('');
   const citiesCard = `<div class="story vagg-card vagg-view-donut${expandedCards.has('cities') ? ' is-expanded' : ''}" data-card="cities">
     <div class="story-header"><span class="story-tag cluster-tag">Cities</span><span class="vagg-meta">${cityRowsAll.length} entries</span></div>
@@ -696,7 +699,7 @@ function applyAndRender() {
 }
 
 const HEAD = [
-  { cls: 'c-pos', label: '' },
+  { cls: 'c-pos', label: '<span class="sr-only">Place in the list</span>' },
   { cls: 'p-provider', label: 'Provider', sort: 'name', dir: 'asc' },
   { cls: 'p-networks', label: 'Networks', sort: 'asns', dir: 'desc' },
   { cls: 'p-validators', label: 'Validators', sort: 'validators', dir: 'desc' },

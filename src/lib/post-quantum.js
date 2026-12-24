@@ -47,7 +47,7 @@ export function postQuantumHtml(summary, infoIcon) {
       <div class="story-header">
         <span class="story-tag cluster-tag">Post-quantum</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon}</span>
           <span class="tooltip-box">ML-DSA-44 (FIPS 204) is a signature scheme made to hold against quantum computers, which could forge the Ed25519 signatures Solana uses today. This cluster tests it in real transactions. SONDA reads three final blocks a minute, so these are figures of a sample, not of every block.</span>
         </span>
       </div>

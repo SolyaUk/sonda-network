@@ -20,7 +20,7 @@
 .share-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
 .share-act { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font: inherit; font-size: 0.85rem; line-height: 1; padding: 0.65rem 1rem; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card-hover); color: var(--text-primary); cursor: pointer; }
 .share-act:hover { border-color: var(--border-accent); }
-.share-act.is-main { background: var(--cluster-accent); border-color: transparent; color: #fff; }
+.share-act.is-main { background: var(--cluster-accent); border-color: transparent; color: var(--on-accent); }
 .share-act:disabled { opacity: 0.5; cursor: default; }
 .share-act[hidden] { display: none; }
 .share-note { margin: 0.7rem 0 0; font-size: 0.78rem; color: var(--text-muted); }

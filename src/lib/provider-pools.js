@@ -49,7 +49,7 @@ function tile(pool, records, summary) {
     stale ? `<div class="pp-note is-warn">${esc(stale)}</div>` : '',
   ].join('');
   return `<div class="pp-tile${n ? '' : ' is-out'}">
-    <a class="v-pool-name" href="${pool.url}" target="_blank" rel="noopener" data-tip="Pool website, opens in a new tab">${poolLogoHtml(pool)}${pool.wide ? '' : esc(pool.name)}${EXT_ICON}</a>
+    <a class="v-pool-name" href="${pool.url}" target="_blank" rel="noopener" data-tip="Pool website, opens in a new tab">${poolLogoHtml(pool, '', true)}${pool.wide ? '' : esc(pool.name)}${EXT_ICON}</a>
     <div class="pp-n"><b>${fmt(n)}</b> of ${fmt(records.length)} ${esc(pool.many)}</div>
     <div class="pp-sol">${sol >= 1 ? `<b>${fmtCompact(sol)}</b> SOL of pool stake here` : 'no pool stake here'}</div>${notes}
   </div>`;

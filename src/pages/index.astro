@@ -96,7 +96,7 @@ import '../styles/facts.css';
             <h2 class="section-title">Insights</h2>
             <p class="section-desc">Network signals at a glance</p>
           </div>
-          <div class="watermark mono" id="watermark-insights"></div>
+          <div class="watermark mono" id="watermark-insights" aria-hidden="true"></div>
         </div>
         <div class="stories-grid" id="stories-grid">
           <div class="story sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
@@ -113,14 +113,14 @@ import '../styles/facts.css';
             <h2 class="section-title">Votes and finality</h2>
             <p class="section-desc">Whose votes make blocks final, and whose never arrive</p>
           </div>
-          <div class="watermark mono" id="watermark-votes"></div>
+          <div class="watermark mono" id="watermark-votes" aria-hidden="true"></div>
         </div>
         <div class="votes-grid">
           <div class="story" id="fin-card">
             <div class="story-header">
               <span class="story-tag cluster-tag">Finality</span>
               <span class="story-acts"><button type="button" class="share-btn" id="fin-share" hidden></button><span class="tooltip-wrap">
-                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
                 <span class="tooltip-box">Under Alpenglow a block is final once a certificate with enough votes exists. Every 20 seconds SONDA reads whose signatures the newest certificate has. Shares are weighted by stake.</span>
               </span></span>
             </div>
@@ -148,7 +148,7 @@ import '../styles/facts.css';
             <div class="story-header">
               <span class="story-tag neutral-tag">Voting</span>
               <span class="tooltip-wrap">
-                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
                 <span class="tooltip-box">Exact counts from on-chain vote rewards: a vote that brought no reward was missed. Votes that many validators lost together are left out, those are the leader's doing.</span>
               </span>
             </div>
@@ -186,7 +186,7 @@ import '../styles/facts.css';
             <div class="academic-label">
               HHI
               <span class="tooltip-wrap">
-                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
                 <span class="tooltip-box">Herfindahl-Hirschman Index measures concentration on a 0–10000 scale. Below 1500 is competitive (green), 1500–2500 moderate (orange), above 2500 highly concentrated (red).</span>
               </span>
             </div>
@@ -235,7 +235,7 @@ import '../styles/facts.css';
             <div class="academic-label">
               Gini
               <span class="tooltip-wrap">
-                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
                 <span class="tooltip-box">Gini coefficient measures stake inequality across validators on a 0–1 scale. 0 means all validators equal, 1 means one holds everything.</span>
               </span>
             </div>
@@ -260,7 +260,7 @@ import '../styles/facts.css';
             <div class="academic-label">
               Shannon
               <span class="tooltip-wrap">
-                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
                 <span class="tooltip-box">Shannon entropy measures information-theoretic diversity. Normalized to 0–1: above 0.8 high diversity (green), 0.5–0.8 moderate, below 0.5 low diversity (red).</span>
               </span>
             </div>
@@ -329,7 +329,7 @@ import '../styles/facts.css';
             <div class="academic-label">
               Nakamoto
               <span class="tooltip-wrap">
-                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
                 <span class="tooltip-box">Minimum number of independent entities that together hold 33% of stake. That was the halting threshold of Tower BFT; the figure stays so it can be compared over time, and the thresholds of Alpenglow are in the next card. Each ring shows the value as equal segments, more rings appear above 10. Higher is more decentralized.</span>
               </span>
             </div>
@@ -378,7 +378,7 @@ import '../styles/facts.css';
             <div class="academic-label">
               <span id="sm-title">Finality thresholds</span>
               <span class="tooltip-wrap">
-                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
                 <span class="tooltip-box" id="sm-tip">How few validators, countries or providers together hold enough stake to slow finality down or to stop it by going offline. Higher is more decentralized.</span>
               </span>
             </div>
@@ -404,7 +404,7 @@ import '../styles/facts.css';
             <h2 class="section-title">Path to better decentralization</h2>
             <p class="section-desc">How much stake would need to migrate to reach healthier thresholds</p>
           </div>
-          <div class="watermark mono" id="watermark-path"></div>
+          <div class="watermark mono" id="watermark-path" aria-hidden="true"></div>
         </div>
         <div class="path-list" id="path-list">
           <div class="sk-line" style="width:80%; height:48px"></div>
@@ -441,7 +441,7 @@ import '../styles/facts.css';
             <div class="card-label">
               By network provider
               <span class="tooltip-wrap">
-                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
                 <span class="tooltip-box">Provider = the company validators rent from, counted across all of its networks (ASNs). SFDP requires validators to avoid providers holding more than 25% of stake; providers above this threshold are highlighted.</span>
               </span>
               <span class="geo-cols" data-geo-head="provider">validators, share of stake</span>
@@ -640,8 +640,8 @@ import '../styles/facts.css';
 /* HERO */
 .hero-compact { padding: 1.5rem 0 1rem; }
 /* Eyebrow-style mono publication label. Slightly larger than the original 0.65rem
-   eyebrow but still subordinate to the page content — opacity softens its presence
-   so it reads as "publication identifier" rather than "main heading". */
+   eyebrow but still subordinate to the page content: a publication identifier rather
+   than a main heading. */
 .hero-title {
   display: block;
   font-family: var(--font-mono);
@@ -650,7 +650,6 @@ import '../styles/facts.css';
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cluster-accent);
-  opacity: 0.85;
   margin: 0;
   line-height: 1.4;
 }
@@ -693,8 +692,7 @@ import '../styles/facts.css';
 .restart.is-reached .restart-pct { color: var(--status-good); }
 .restart.is-reached .restart-fill { background: linear-gradient(90deg, color-mix(in srgb, var(--status-good) 55%, var(--bg-primary)), var(--status-good)); box-shadow: 0 0 16px color-mix(in srgb, var(--status-good) 40%, transparent); }
 .restart.is-reached .restart-fill::after { display: none; }
-.restart-note a { color: var(--cluster-accent); text-decoration: none; white-space: nowrap; }
-.restart-note a:hover { text-decoration: underline; }
+.restart-note a { color: var(--cluster-accent); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .restart-fill::after { display: none; } }
 @media (max-width: 600px) { .restart-pct { font-size: 2.4rem; } .restart-cap { font-size: 0.92rem; } }
 .vital { padding: 1rem 1.15rem 0.95rem; min-width: 0; border-right: 1px solid color-mix(in srgb, var(--cluster-accent) 22%, var(--border)); }
@@ -734,7 +732,7 @@ import '../styles/facts.css';
 .section-links { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; align-self: flex-end; }
 .path-where { display: inline-block; margin-top: 0.9rem; }
 .path-where[hidden] { display: none; }
-.watermark { font-size: 0.62rem; color: var(--text-muted); opacity: 0.7; text-align: right; font-weight: 400; align-self: flex-end; padding-bottom: 0.2rem; letter-spacing: 0.04em; max-width: 100%; word-wrap: break-word; }
+.watermark { font-size: 0.62rem; color: var(--text-muted); text-align: right; font-weight: 400; align-self: flex-end; padding-bottom: 0.2rem; letter-spacing: 0.04em; max-width: 100%; word-wrap: break-word; }
 @media (max-width: 600px) { .watermark { font-size: 0.58rem; text-align: left; align-self: flex-start; } }
 
 /* STORIES */
@@ -755,6 +753,14 @@ import '../styles/facts.css';
   .stories-grid.mainnet-layout .story.span-2,
   .stories-grid.alpenglow-layout .story.span-2 { grid-column: span 1; }
 }
+/* tablets: quarters are too narrow for a label and its bar, so halves; the matrix and the
+   first card of the community cluster keep a row of their own */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .stories-grid.mainnet-layout,
+  .stories-grid.alpenglow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stories-grid.mainnet-layout .story.span-2:not(.is-wide),
+  .stories-grid.alpenglow-layout .story.span-2:not(:first-child) { grid-column: span 1; }
+}
 
 /* Consensus badge — shown on Software card on every cluster (currently only alpenglow,
    can be added to mainnet/testnet/devnet Software cards later). Special highlight when
@@ -772,7 +778,7 @@ import '../styles/facts.css';
   margin-left: auto;
 }
 .consensus-badge.is-alpenglow {
-  color: var(--cluster-accent);
+  color: var(--accent-ink);
   border-color: color-mix(in srgb, var(--cluster-accent) 35%, transparent);
   background: color-mix(in srgb, var(--cluster-accent) 8%, var(--bg-card));
 }
@@ -868,8 +874,17 @@ import '../styles/facts.css';
 .infra-status-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 0.75rem; }
 .infra-status-grid.is-5 { grid-template-columns: repeat(5, 1fr); }
 .infra-status-grid.is-3 { grid-template-columns: repeat(3, 1fr); }
-@media (max-width: 1100px) { .infra-status-grid.is-5 { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 768px) { .infra-status-grid, .infra-status-grid.is-5, .infra-status-grid.is-3 { grid-template-columns: repeat(2, 1fr); } }
+/* five cards: three and two in a row on tablets, the last one alone on phones, no holes */
+@media (max-width: 1100px) {
+  .infra-status-grid.is-5 { grid-template-columns: repeat(6, 1fr); }
+  .infra-status-grid.is-5 > * { grid-column: span 2; }
+  .infra-status-grid.is-5 > :nth-child(n + 4) { grid-column: span 3; }
+}
+@media (max-width: 768px) {
+  .infra-status-grid, .infra-status-grid.is-5, .infra-status-grid.is-3 { grid-template-columns: repeat(2, 1fr); }
+  .infra-status-grid.is-5 > *, .infra-status-grid.is-5 > :nth-child(n + 4) { grid-column: auto; }
+  .infra-status-grid.is-5 > :last-child { grid-column: 1 / -1; }
+}
 @media (max-width: 480px) { .infra-status-grid { grid-template-columns: 1fr; } }
 .infra-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.4rem; transition: border-color 0.15s; }
 .infra-card.healthy { border-color: rgba(34,197,94,0.25); }
@@ -921,7 +936,7 @@ import '../styles/facts.css';
 .dz-issues-summary .dz-summ-tag.ok   { color: var(--status-good); }
 .dz-issues { margin-top: 0.45rem; display: flex; flex-wrap: wrap; gap: 0.35rem 0.45rem; font-size: 0.7rem; font-family: var(--font-mono); }
 .dz-issue { color: var(--status-warning); padding: 0.18rem 0.45rem; background: rgba(249,115,22,0.1); border-radius: 4px; }
-.dz-issue.bad { color: var(--status-critical); background: rgba(239,68,68,0.1); }
+.dz-issue.bad { color: var(--critical-ink); background: rgba(239,68,68,0.1); }
 .dz-issue.muted { color: var(--text-muted); background: rgba(140,137,163,0.1); }
 .dz-issue.more { color: var(--text-muted); background: transparent; padding: 0.18rem 0.2rem; }
 
@@ -931,10 +946,7 @@ import '../styles/facts.css';
    - DZ device-ASN (mainnet) on DZ summary card
    - Solana / Jito endpoints (testnet/devnet) on Endpoints distribution card
    - Devnet validators-by-stake story
-   The .donut-legend uses display:grid with auto max-content auto so the legend
-   width naturally fits the longest label, all numbers right-align in their own column,
-   and short labels do NOT create stretched empty space. On narrow viewports the
-   middle column collapses to minmax(0,1fr) with ellipsis. */
+   Dots, names and numbers of a .donut-legend stand in three columns of one grid. */
 .rpc-summary-text { display: flex; flex-direction: column; }
 .rpc-stats-row { display: flex; gap: 0.4rem 1.4rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.5rem; }
 .rpc-stat-item { display: flex; align-items: baseline; gap: 0.35rem; }
@@ -979,6 +991,7 @@ import '../styles/facts.css';
 .dz-issues-col .dz-issues { margin: 0; }
 
 .donut-block {
+  container-type: inline-size;
   display: flex; flex-direction: column; gap: 0.5rem; min-width: 0;
   padding: 0.7rem 0.85rem 0.8rem;
   background: var(--bg-card-hover);
@@ -1007,19 +1020,9 @@ import '../styles/facts.css';
 .donut-legend {
   flex: 1 1 auto; min-width: 0;
   display: grid;
-  /* minmax(0, max-content) on the middle column: labels take natural width when room allows,
-     and gracefully shrink with ellipsis when the legend's natural width exceeds its container
-     (e.g. narrow cards with long ASN names like "LIMESTONENETWORKS"). Without the min:0 floor,
-     max-content stays rigid and the right-aligned percentages overflow the card edge. */
-  grid-template-columns: auto minmax(0, max-content) auto;
+  /* the name takes what is left and is cut with an ellipsis; the numbers stand at the edge */
+  grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: 0.45rem; row-gap: 0.32rem;
-  /* width: fit-content prevents the grid from stretching across the entire flex parent.
-     With auto+max-content+auto, the columns are sized by their content, so any extra space
-     in the flex parent would otherwise sit BETWEEN columns as visible gaps. fit-content
-     pins the grid to its natural content width (= dot + longest label + widest number). */
-  width: fit-content;
-  max-width: 100%;
-  min-width: 0;
   font-size: 0.74rem;
   align-items: center;
 }
@@ -1048,14 +1051,8 @@ import '../styles/facts.css';
   text-align: right;
   white-space: nowrap;
 }
-/* On narrow viewports (mobile, narrow card columns), where the legend's natural width
-   would overflow its parent, switch to a flex-fill middle column with ellipsis truncation. */
-@media (max-width: 520px) {
-  .donut-legend {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    width: 100%;
-  }
-}
+/* a block too narrow for both keeps the names and drops the donut */
+@container (max-width: 215px) { .donut-block-body .donut-mini { display: none; } }
 .donut-mini-compact { width: 72px; height: 72px; }
 
 @media (max-width: 600px) {
@@ -1240,23 +1237,13 @@ import '../styles/facts.css';
   padding: 0.2rem 0.55rem; border-radius: 4px;
   text-align: center; align-self: center;
   white-space: nowrap;
+  color: color-mix(in srgb, var(--c) 86%, var(--ink-to));
+  background: color-mix(in srgb, var(--c) 15%, transparent);
 }
-.about-cluster-row[data-cluster-color="mainnet-beta"] .about-cluster-tag {
-  color: var(--accent-blue);
-  background: color-mix(in srgb, var(--accent-blue) 15%, transparent);
-}
-.about-cluster-row[data-cluster-color="testnet"] .about-cluster-tag {
-  color: var(--accent-magenta, #e879f9);
-  background: color-mix(in srgb, var(--accent-magenta, #e879f9) 15%, transparent);
-}
-.about-cluster-row[data-cluster-color="devnet"] .about-cluster-tag {
-  color: var(--accent-amber, #fbbf24);
-  background: color-mix(in srgb, var(--accent-amber, #fbbf24) 15%, transparent);
-}
-.about-cluster-row[data-cluster-color="alpenglow-community"] .about-cluster-tag {
-  color: var(--accent-rose, #fb7185);
-  background: color-mix(in srgb, var(--accent-rose, #fb7185) 15%, transparent);
-}
+.about-cluster-row[data-cluster-color="mainnet-beta"] { --c: var(--accent-blue); }
+.about-cluster-row[data-cluster-color="testnet"] { --c: var(--accent-magenta); }
+.about-cluster-row[data-cluster-color="devnet"] { --c: var(--accent-amber); }
+.about-cluster-row[data-cluster-color="alpenglow-community"] { --c: var(--accent-rose); }
 
 .about-cluster-stat {
   display: inline-flex; align-items: baseline; gap: 0.4rem;
@@ -1318,7 +1305,7 @@ import '../styles/facts.css';
 .roadmap-block { border-left: 1px solid var(--border); padding-left: 2rem; }
 @media (max-width: 900px) { .roadmap-block { border-left: none; padding-left: 0; padding-top: 1.5rem; border-top: 1px solid var(--border); } }
 
-.tg-cta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--cluster-accent); text-decoration: none; padding: 0.35rem 0.7rem; border-radius: 6px; background: color-mix(in srgb, var(--cluster-accent) 12%, transparent); transition: background 0.15s; }
+.tg-cta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--accent-ink); text-decoration: none; padding: 0.35rem 0.7rem; border-radius: 6px; background: color-mix(in srgb, var(--cluster-accent) 12%, transparent); transition: background 0.15s; }
 .tg-cta:hover { background: color-mix(in srgb, var(--cluster-accent) 20%, transparent); }
 
 /* Roadmap phase blocks (Variant C) */
@@ -1329,7 +1316,6 @@ import '../styles/facts.css';
   display: flex; flex-direction: column; gap: 0.5rem;
 }
 .phase-block:hover { border-color: var(--border-accent); }
-.phase-block.done { opacity: 0.85; }
 .phase-block.active { border-color: rgba(59,130,246,0.35); background: linear-gradient(135deg, rgba(59,130,246,0.04), var(--bg-secondary)); }
 
 .phase-block-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
@@ -1341,7 +1327,7 @@ import '../styles/facts.css';
   text-transform: uppercase; letter-spacing: 0.07em;
 }
 .phase-status-tag.good { background: rgba(34,197,94,0.15); color: var(--status-good); }
-.phase-status-tag.info { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+.phase-status-tag.info { background: rgba(59,130,246,0.15); color: var(--blue-ink); }
 .phase-status-tag.muted { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); }
 .phase-date { font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.03em; }
 
@@ -1351,9 +1337,7 @@ import '../styles/facts.css';
 .phase-block-desc strong { color: var(--text-primary); font-weight: 600; }
 
 /* Helpers */
-.link { color: var(--cluster-accent); text-decoration: none; }
-.link:hover { text-decoration: underline; }
-.mono { font-family: var(--font-mono); }
+.link { color: var(--cluster-accent); }
 .violet { color: var(--accent-violet); }
 .cyan { color: var(--accent-cyan); }
 .good { color: var(--status-good); }
@@ -1372,7 +1356,7 @@ import '../styles/facts.css';
 <script>
 import { fetchSummary, fetchValidators, fetchValidatorsCached, fetchMainnetSummaryCached, bootstrapCluster, aggregateByAsn, aggregateByProvider, isValidatorRecord, isInGossip, providerLogoUrl, providerTagsText, getCluster } from '../lib/data.js';
 import { circleFlagSvg, slugOf, creditsFollowStake } from '../lib/validator-table.js';
-import { fmt, pct, flag, fmtTimestamp, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor, plural } from '../lib/formatters.js';
+import { fmt, pct, flag, fmtTimestamp, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor, inkOn, plural } from '../lib/formatters.js';
 import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
 import { savePreviousFetch } from '../lib/compare.js';
 import { renderVotes, initVotes } from '../lib/home-votes.js';
@@ -1897,7 +1881,7 @@ function renderMainnetStories(records: any[], d: any): string {
     const share = (count / totalClient) * 100;
     const color = getClientColor(name);
     const showLabel = w >= 8;
-    return `<div class="stacked-segment" data-tip="${escapeHtml(name)}: ${plural(count, 'validator')} (${share.toFixed(1)}%), ${w.toFixed(1)}% of stake" style="width:${w}%; background:${color};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
+    return `<div class="stacked-segment" data-tip="${escapeHtml(name)}: ${plural(count, 'validator')} (${share.toFixed(1)}%), ${w.toFixed(1)}% of stake" style="width:${w}%; background:${color}; color:${inkOn(color)};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
   }).join('');
   const clientLegend = sortedClients.map(([name, count]) => {
     const w = totalClientStake ? (clientStake[name] / totalClientStake) * 100 : (count / totalClient) * 100;
@@ -1916,7 +1900,7 @@ function renderMainnetStories(records: any[], d: any): string {
       <div class="story-header">
         <span class="story-tag dz-tag">DoubleZero</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Multicast lets a validator broadcast new block fragments (shreds) to many peers at once over DoubleZero's private fiber. Faster propagation, less wasted bandwidth.</span>
         </span>
       </div>
@@ -1948,7 +1932,7 @@ function renderMainnetStories(records: any[], d: any): string {
       <div class="story-header">
         <span class="story-tag bam-tag">Jito BAM</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Jito BAM (Block Assembly Marketplace) is Jito's auction-based block-building system. Connected validators delegate block construction to BAM nodes for higher MEV capture and reduced inclusion latency.</span>
         </span>
       </div>
@@ -1972,11 +1956,11 @@ function renderMainnetStories(records: any[], d: any): string {
     </div>
 
     <!-- Coverage matrix (span-2, 50%) -->
-    <div class="story span-2 tint-both">
+    <div class="story span-2 is-wide tint-both">
       <div class="story-header">
         <span class="story-tag both-tag">Coverage Matrix</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Active validators grouped by Jito BAM and DoubleZero adoption. Both together is the cutting-edge configuration. Counts active validators only.</span>
         </span>
       </div>
@@ -1995,7 +1979,7 @@ function renderMainnetStories(records: any[], d: any): string {
       <div class="story-header">
         <span class="story-tag neutral-tag">Software</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Most validator clients are based on Agave (originally Solana Labs, now maintained by Anza). Jito, BAM, Frankendancer, Rakurai, and Harmonic are forks adding specific features. Firedancer is the only fully independent implementation, by Jump Crypto.</span>
         </span>
         ${consensusBadgeHtml(d)}
@@ -2010,7 +1994,7 @@ function renderMainnetStories(records: any[], d: any): string {
       <div class="story-header">
         <span class="story-tag sfdp-tag">SFDP</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Solana Foundation Delegation Program. Validators in Approved status receive delegation from the Foundation. The TestnetOnboarded queue is now closed but some who completed it are still active on mainnet.</span>
         </span>
       </div>
@@ -2118,7 +2102,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
     const w = totalActiveStake ? stakePct : share;
     const color = versionColor(r.version);
     const showLabel = w >= 10;
-    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${plural(r.current, 'validator')} (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
+    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${plural(r.current, 'validator')} (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color}; color:${inkOn(color)};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
   }).join('');
   const versionLegend = versionsForRender.slice(0, 8).map(r => {
     const w = (r.current / totalVer) * 100;
@@ -2149,7 +2133,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
            <div class="story-header">
              <span class="story-tag sfdp-tag">SFDP linked</span>
              <span class="tooltip-wrap">
-               <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+               <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
                <span class="tooltip-box">Cross-cluster lookup. Maps testnet validators to mainnet SFDP identities through the testnet_pubkey field.</span>
              </span>
            </div>
@@ -2183,7 +2167,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
       <div class="story-header">
         <span class="story-tag cluster-tag">Stake distribution</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Stake share by validator. Top ${TOP_N} are shown individually, the rest aggregated as Other.</span>
         </span>
       </div>
@@ -2215,7 +2199,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
       <div class="story-header">
         <span class="story-tag cluster-tag">Performance</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">${perf.mode === 'skip' ? `Under Alpenglow credits follow stake, so validators are bracketed by block production instead: the skip rate of their own leader slots. Top: under 1% skipped. Mid: 1 to 5%. Lagging: over 5%.${perf.noSlots ? ` ${fmt(perf.noSlots)} validators had no leader slot yet this epoch and are not bracketed.` : ''}` : 'Validators bracketed by epoch credits earned, relative to the cluster maximum. Top: at least 97%. Mid: 65 to 97%. Lagging: under 65%.'} Delinquent: not voting.</span>
         </span>
       </div>
@@ -2243,7 +2227,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
       <div class="story-header">
         <span class="story-tag neutral-tag">Software</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">${cluster === 'testnet' ? 'Validator versions on testnet. Variety here is expected: testnet is where new releases get tested.' : 'Validator versions on devnet. Often runs the most recent betas, release candidates, or experimental builds.'}</span>
         </span>
         ${consensusBadgeHtml(d)}
@@ -2314,7 +2298,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
     const w = totalActiveStake ? stakePct : share;
     const color = versionColor(r.version);
     const showLabel = w >= 10;
-    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${plural(r.current, 'validator')} (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
+    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${plural(r.current, 'validator')} (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color}; color:${inkOn(color)};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
   }).join('');
   const versionLegend = versionsForRender.slice(0, 8).map(r => {
     const w = (r.current / totalVer) * 100;
@@ -2373,7 +2357,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
       <div class="story-header">
         <span class="story-tag neutral-tag">Features</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Activated features control protocol behavior. Pending features have an on-chain account but are not yet activated.</span>
         </span>
       </div>
@@ -2404,7 +2388,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
       <div class="story-header">
         <span class="story-tag bam-tag">Cryptography</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Alpenglow packs validator votes into BLS aggregate signatures, so a validator registers a BLS pubkey in its vote account (SIMD-0387). Without one it is not admitted to vote.</span>
         </span>
       </div>
@@ -2430,7 +2414,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
       <div class="story-header">
         <span class="story-tag neutral-tag">Software</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Validators here run pre-release builds with the features under test. Versions diverge as new builds land.</span>
         </span>
         ${consensusBadge}
@@ -2445,7 +2429,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
       <div class="story-header">
         <span class="story-tag cluster-tag">Stake distribution</span>
         <span class="tooltip-wrap">
-          <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
           <span class="tooltip-box">Stake share by validator. Top ${TOP_N} are shown individually, the rest aggregated as Other.</span>
         </span>
       </div>
@@ -2537,7 +2521,7 @@ async function renderTestnetSfdpLinkedCard(testnetRecords: any[]) {
     <div class="story-header">
       <span class="story-tag sfdp-tag">SFDP linked</span>
       <span class="tooltip-wrap">
-        <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
+        <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
         <span class="tooltip-box">Cross-cluster lookup: testnet validators whose identity_pubkey matches the testnet_pubkey field on a mainnet SFDP record. The mainnet sfdp_state shows where each one currently stands.</span>
       </span>
     </div>

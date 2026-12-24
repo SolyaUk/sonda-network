@@ -257,8 +257,7 @@ import '../styles/ranges.css';
     text-align: center;
     margin-top: 2rem;
   }
-  .page-footnote a { color: var(--cluster-accent); text-decoration: none; }
-  .page-footnote a:hover { text-decoration: underline; }
+  .page-footnote a { color: var(--cluster-accent); }
 
   /* Mobile cards */
 </style>
@@ -271,8 +270,8 @@ import {
   isValidatorRecord, isInGossip, clientLabel,
   fmtStakeShort, concentrationLevel,
 } from '../lib/data.js';
-import { fmt, pct, shortenIdentity, fmtSol, clientColor, versionColor, displayClient, fmtCompact, bamRegionCode, plural } from '../lib/formatters.js';
-import { renderDonut } from '../lib/charts.js';
+import { fmt, pct, shortenIdentity, fmtSol, clientColor, inkOn, versionColor, displayClient, fmtCompact, bamRegionCode, plural } from '../lib/formatters.js';
+import { renderDonut, trackHtml } from '../lib/charts.js';
 import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { riskAverage, riskText } from '../lib/network-value.js';
 import { scoringText } from '../lib/jito-outlook.js';
@@ -519,7 +518,7 @@ function poolRowsHtml() {
       meta.pool_stake_sol != null ? `Pool stake: ${fmtCompact(meta.pool_stake_sol)} SOL` : '',
       stale ? `{warn}${stale}` : '',
     ].filter(Boolean).join('\n');
-    return { key: 'pool', val: pool.id, n, tip, label: `${poolLogoHtml(pool)}${pool.wide ? '' : `<span>${escapeAttr(pool.name)}</span>`}`, stale: !!stale };
+    return { key: 'pool', val: pool.id, n, tip, label: `${poolLogoHtml(pool, '', true)}${pool.wide ? '' : `<span>${escapeAttr(pool.name)}</span>`}`, stale: !!stale };
   });
   // who would lose the place at the next scoring of the Jito pool, while there is an outlook
   const outlook = poolMeta(latestSummary, 'jito')?.next;
@@ -928,7 +927,7 @@ function renderSoftwareCard(card, segs, totals) {
   const segTip = (seg) => `${seg.label}: ${plural(seg.count, 'validator')} (${sharePct(seg).toFixed(1)}%), ${stakePct(seg).toFixed(1)}% of stake`;
   const segHtml = (seg, color) => {
     const w = stakePct(seg);
-    return w > 0 ? `<div class="stacked-segment" data-tip="${escapeAttr(segTip(seg))}" style="width:${w}%; background:${color};">${w >= 8 ? `${w.toFixed(0)}%` : ''}</div>` : '';
+    return w > 0 ? `<div class="stacked-segment" data-tip="${escapeAttr(segTip(seg))}" style="width:${w}%; background:${color}; color:${inkOn(color)};">${w >= 8 ? `${w.toFixed(0)}%` : ''}</div>` : '';
   };
   const barHtml = top.map((seg, i) => segHtml(seg, segmentColor(seg, i))).join('')
     + (rest.length ? segHtml(restAgg, '#4b4f63') : '')
@@ -979,14 +978,16 @@ function renderDonutCard(card, segs, totals) {
   const donut = items.length > 0 ? renderDonut(items, { size: 150, ringR: 70, innerR: 44 }).svg : '<div class="vagg-empty">no match</div>';
   const colorOf = new Map(top.map((seg, i) => [seg.key, segmentColor(seg, i)]));
   const dq = delinqDigits(segs);
+  const most = Math.max(...live.map(x => x.stake), 0);
 
   const rowsHtml = segs.map((seg, i) => {
     const name = `<span class="vagg-name"><span${seg.tip ? ` data-tip="${escapeAttr(seg.tip)}"` : ' data-tip-ellipsis'}>${escapeAttr(seg.label)}</span><span class="legend-leader"></span></span>`;
     return `<div class="vagg-row ${rowClasses(card, seg)}${i >= AGG_ROWS_VISIBLE ? ' is-extra' : ''}"${fattr(card, seg)}>
       ${markerHtml(seg.marker, seg.label)}
       ${name}
+      ${trackHtml(seg.stake, most)}
       <span class="vagg-count">${notButtonFor(card, seg)}${fmt(seg.count)}${delinqHtml(seg, true, dq)}</span>
-      <span class="vagg-stake"${colorOf.has(seg.key) ? ` style="color:${colorOf.get(seg.key)}"` : ''}>${stakePct(seg).toFixed(1)}%</span>
+      <span class="vagg-stake${colorOf.has(seg.key) ? ' ink' : ''}"${colorOf.has(seg.key) ? ` style="--c:${colorOf.get(seg.key)}"` : ''}>${stakePct(seg).toFixed(1)}%</span>
     </div>`;
   }).join('');
   const more = segs.length > AGG_ROWS_VISIBLE ? `<button class="vagg-more" type="button" data-more="${segs.length}">Show all ${segs.length}</button>` : '';
@@ -996,7 +997,7 @@ function renderDonutCard(card, segs, totals) {
       <span class="vagg-meta">${fmt(segs.length)} ${segs.length === 1 ? 'entry' : 'entries'}</span>
     </div>
     <div class="story-title">${card.title}</div>
-    <div class="vagg-donut is-fluid"><div class="donut-svg">${donut}</div><div class="vagg-rows"${dq ? ` style="--dq:${dq}"` : ''}>${rowsHtml}</div></div>
+    <div class="vagg-donut"><div class="donut-svg">${donut}</div><div class="vagg-rows"${dq ? ` style="--dq:${dq}"` : ''}>${rowsHtml}</div></div>
     <div class="vagg-foot">${more}</div>
   </div>`;
 }

@@ -156,7 +156,7 @@ const ringBox = (g, px, size = 11) => { const w = g.text.length * 0.6 * size * p
 export function worldMap(el, options) {
   let o = { cities: [], view: 'world', names: 8, ...options }, box = null, frame = 0, size = 0;
   el.classList.add('wm');
-  el.innerHTML = '<svg class="wm-svg" role="img" preserveAspectRatio="xMidYMid meet"><g class="wm-land"></g><g class="wm-ring" aria-hidden="true"></g><g class="wm-cities"></g><g class="wm-names" aria-hidden="true"></g></svg>';
+  el.innerHTML = '<svg class="wm-svg" role="group" preserveAspectRatio="xMidYMid meet"><g class="wm-land"></g><g class="wm-ring" aria-hidden="true"></g><g class="wm-cities"></g><g class="wm-names" aria-hidden="true"></g></svg>';
   const svg = el.firstElementChild, land = svg.querySelector('.wm-land'), ring = svg.querySelector('.wm-ring'), spots = svg.querySelector('.wm-cities'), names = svg.querySelector('.wm-names');
   const ratio = () => (el.clientWidth || 1000) / (el.clientHeight || 421);
 

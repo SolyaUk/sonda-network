@@ -77,7 +77,7 @@ export function outlookHtml(r, summary) {
     text = `If the pool counted the scores today, it would rank <b>${fmt(n.rank)}</b> for <b>${fmt(m.places)}</b> places.`;
     if (last) {
       const row = (name, own, line) => `<tr><td>${name}</td><td><b>${own}</b></td><td>${line}</td></tr>`;
-      table = `<table class="jo-table"><thead><tr><th></th><th>here</th><th>last place</th></tr></thead><tbody>
+      table = `<table class="jo-table"><thead><tr><th><span class="sr-only">Measure</span></th><th>here</th><th>last place</th></tr></thead><tbody>
         ${row(`Commission, highest in ${k.window_epochs} epochs`, pct(n.commission_max), pct(last.commission_max))}
         ${row(`Commission on MEV, average of ${k.window_epochs} epochs`, pct(n.mev_commission_avg), pct(last.mev_commission_avg))}
         ${row('Age, epochs', fmt(n.age), fmt(last.age))}</tbody></table>`;

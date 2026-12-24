@@ -34,6 +34,9 @@
   --status-neutral:  #9ca3af;
   --status-info:     #38bdf8;
   --cluster-accent:  var(--accent-blue);
+  --accent-lilac:    #d8b4fe;
+  /* text on a fill of the accent; a colour of a chart as text goes this far to --ink-to */
+  --on-accent: #0b0b12; --ink-to: #ffffff; --ink-keep: 88%;
   /* lines of charts, in this order: neighbours stay apart for colour-blind readers */
   --line-1: #338ced; --line-2: #e76624; --line-3: #00a888; --line-4: #d28e05;
   --line-5: #e24d8b; --line-6: #0aac23; --line-7: #9887ef; --line-8: #eb6263;
@@ -46,22 +49,25 @@
   --bg-card-hover:   #f0ede8;
   --text-primary:    #1a1a2e;
   --text-secondary:  #4a4860;
-  --text-muted:      #706b85;
+  --text-muted:      #676279;
   --border:          rgba(0, 0, 0, 0.09);
   --border-accent:   rgba(59, 130, 246, 0.30);
-  --accent-blue:     #2563eb;
+  /* every one of these reads as small text on white, on the page and on its own light tint */
+  --accent-blue:     #2259e2;
   --accent-blue-dim: #1d4ed8;
-  --accent-violet:   #7c3aed;
-  --accent-cyan:     #0891b2;
-  --accent-magenta:  #c026d3;
-  --accent-amber:    #d97706;
-  --accent-rose:     #e11d48;
-  --status-critical: #dc2626;
-  --status-warning:  #ea580c;
-  --status-good:     #16a34a;
+  --accent-violet:   #7534e4;
+  --accent-cyan:     #0c6b85;
+  --accent-magenta:  #a81eb8;
+  --accent-amber:    #a64c08;
+  --accent-rose:     #be123c;
+  --status-critical: #bf1d1d;
+  --status-warning:  #b73c0a;
+  --status-good:     #13743a;
   --status-neutral:  #6b7280;
-  --status-info:     #0284c7;
+  --status-info:     #0369a1;
   --cluster-accent:  var(--accent-blue);
+  --accent-lilac:    #a81eb8;
+  --on-accent: #ffffff; --ink-to: #14142a; --ink-keep: 52%;
   --line-1: #257de0; --line-2: #f47230; --line-3: #00b894; --line-4: #f2a600;
   --line-5: #ee7fac; --line-6: #008a17; --line-7: #6a4ce2; --line-8: #ec4647;
 }
@@ -92,6 +98,24 @@
   --cluster-accent: var(--accent-rose);
 }
 
+/* accents as small text on their own tint; .ink is a colour of a chart (--c) as text */
+[data-theme] {
+  --accent-ink:   color-mix(in srgb, var(--cluster-accent) 86%, var(--ink-to));
+  --blue-ink:     color-mix(in srgb, var(--accent-blue) 86%, var(--ink-to));
+  --critical-ink: color-mix(in srgb, var(--status-critical) 86%, var(--ink-to));
+}
+.ink.ink { color: color-mix(in srgb, var(--c) var(--ink-keep), var(--ink-to)); }
+
+/* links inside a sentence: a thin line, so that not only the colour tells them from the text */
+:where(p) > a {
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+:where(p) > a:hover { text-decoration-color: currentColor; }
+
+/* for screen readers only */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
 html {
   background-color: var(--bg-primary);
   color: var(--text-primary);
@@ -112,6 +136,7 @@ body {
 
 .font-display { font-family: var(--font-display); }
 .font-mono    { font-family: var(--font-mono); }
+:where(.mono) { font-family: var(--font-mono); }
 
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }

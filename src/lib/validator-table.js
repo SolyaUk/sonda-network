@@ -174,7 +174,7 @@ function versionHtml(r) {
   const cl = inG ? displayClient(r.client_type, r.client_id_raw) : { label: '', tip: null };
   const tip = versionStatusTip(r);
   return `<div class="vver${versionStatusCls(r)}"${tip ? ` data-tip="${tip}"` : ''}>${esc(ver)}</div>` +
-    (cl.label ? `<div class="vcli" style="color:${clientColor(r.client_type)}"${cl.tip ? ` data-tip="${esc(cl.tip)}"` : ''}>${clientNameHtml(cl.label)}</div>` : '');
+    (cl.label ? `<div class="vcli ink" style="--c:${clientColor(r.client_type)}"${cl.tip ? ` data-tip="${esc(cl.tip)}"` : ''}>${clientNameHtml(cl.label)}</div>` : '');
 }
 // Two-part client names (HarmonicFiredancer, MithrilHarmonic) are wider than the column on
 // most screens: they may break between the parts, and only there.
@@ -473,7 +473,7 @@ export function renderCard(r, ctx) {
     <div class="vcard-logo">${logoHtml(r, 56, 'vcard-face')}${ctx.pos != null ? `<div class="vpos">#${ctx.pos}</div>` : ''}</div>
     <div class="vcard-main">
       <div class="vname-row">${nameHtml(r, { size: 'is-card' })}${linksHtml(r).replace('class="vlinks"', 'class="vlinks is-inline"')}</div>
-      <div class="vcard-line"><span class="vstake">${fmtStakeSol(r.activated_stake_lamports)} <small>SOL</small></span>${stakeMeterHtml(r, ctx.tiers, 'is-small')}<span class="vcard-sep"></span><span class="vver${versionStatusCls(r)}">${esc(inG ? (r.version || '—') : '—')}</span>${cl.label ? `<span class="vcli" style="color:${clientColor(r.client_type)}">${esc(cl.label)}</span>` : ''}</div>
+      <div class="vcard-line"><span class="vstake">${fmtStakeSol(r.activated_stake_lamports)} <small>SOL</small></span>${stakeMeterHtml(r, ctx.tiers, 'is-small')}<span class="vcard-sep"></span><span class="vver${versionStatusCls(r)}">${esc(inG ? (r.version || '—') : '—')}</span>${cl.label ? `<span class="vcli ink" style="--c:${clientColor(r.client_type)}">${esc(cl.label)}</span>` : ''}</div>
       <div class="vcard-line">${pinHtml(r)}<span class="vcity-name">${esc(inG ? (g.city || 'Unknown') : 'Not in gossip')}</span>${prov ? `<span class="vcard-sep"></span><span class="dc-logo" data-initial="${esc(prov.charAt(0).toUpperCase())}">${provLogo ? `<img src="${provLogo}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><span class="vprov-name">${esc(prov)}</span>` : ''}</div>
       <div class="vbadges vcard-badges"><span class="vcard-perf-inline">${perfBadges(r, { short: true, avail: ctx.avail, bands: ctx.bands, sortKey: ctx.sortKey })}</span>${connectionBadges(r)}${flagBadges(r)}${commissionBadges(r)}${poolChips(r, ctx)}</div>
       ${keysHtml(r, 'row', { age: ctx.avail?.age })}
@@ -489,7 +489,7 @@ export function renderCard(r, ctx) {
 // Sortable columns map to sort keys of sortValidators(); dir is the default direction.
 // The Performance column sorts by whatever the cluster offers (perfSortFor).
 export const HEADER_COLUMNS = [
-  { cls: 'c-pos', label: '' },
+  { cls: 'c-pos', label: '<span class="sr-only">Place in the list</span>' },
   { cls: 'c-id', label: 'Validator', sort: 'name', dir: 'asc' },
   { cls: 'c-ver', label: 'Version', sort: 'version', dir: 'desc' },
   { cls: 'c-stake', label: 'Stake', sort: 'stake', dir: 'desc' },

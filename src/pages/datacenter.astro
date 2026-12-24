@@ -126,7 +126,7 @@ import '../styles/share.css';
   .nf-linked-name { color: var(--text-primary); font-weight: 600; text-align: left; }
   .nf-linked-arrow { font-size: 1.1rem; }
   .nf-actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
-  .nf-btn { background: var(--cluster-accent); color: white; border: 1px solid var(--cluster-accent); padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.88rem; text-decoration: none; }
+  .nf-btn { background: var(--cluster-accent); color: var(--on-accent); border: 1px solid var(--cluster-accent); padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.88rem; text-decoration: none; }
   .nf-btn:hover { opacity: 0.9; }
   .nf-btn-ghost { background: transparent; color: var(--text-primary); border-color: var(--border); }
   .nf-btn-ghost:hover { border-color: var(--cluster-accent); }
@@ -134,11 +134,11 @@ import '../styles/share.css';
   .dc-presence { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; margin-top: 0.4rem; }
   .dc-presence-l { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-right: 0.2rem; }
   .dc-presence-wait { color: var(--text-muted); font-size: 0.8rem; }
-  .dc-cluster-chip { display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--font-mono); font-size: 0.7rem; text-decoration: none; border: 1px solid; border-radius: 999px; padding: 0.2rem 0.6rem; color: var(--c-accent); border-color: color-mix(in srgb, var(--c-accent) 45%, transparent); background: color-mix(in srgb, var(--c-accent) 8%, transparent); }
+  .dc-cluster-chip { display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--font-mono); font-size: 0.7rem; text-decoration: none; border: 1px solid; border-radius: 999px; padding: 0.2rem 0.6rem; color: color-mix(in srgb, var(--c-accent) var(--ink-keep), var(--ink-to)); border-color: color-mix(in srgb, var(--c-accent) 45%, transparent); background: color-mix(in srgb, var(--c-accent) 8%, transparent); }
   .dc-cluster-chip .n { color: var(--text-secondary); }
   .dc-cluster-chip:hover { background: color-mix(in srgb, var(--c-accent) 20%, transparent); }
-  .dc-cluster-chip.is-current { background: var(--c-accent); color: #fff; }
-  .dc-cluster-chip.is-current .n { color: rgba(255,255,255,0.85); }
+  .dc-cluster-chip.is-current { background: var(--c-accent); color: #0b0b12; }
+  .dc-cluster-chip.is-current .n { color: rgba(11,11,18,0.9); }
   .dc-cluster-chip.cluster-mainnet { --c-accent: #3b82f6; }
   .dc-cluster-chip.cluster-testnet { --c-accent: #e879f9; }
   .dc-cluster-chip.cluster-devnet { --c-accent: #fbbf24; }
@@ -165,7 +165,7 @@ import '../styles/share.css';
   .dc-act.is-share { color: var(--cluster-accent); border-color: color-mix(in srgb, var(--cluster-accent) 45%, transparent); }
   .dc-act.copy-btn { opacity: 1; }
   .dc-tags { gap: 0.3rem; align-items: center; }
-  .dc-site { display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--font-body); font-size: 0.8rem; font-weight: 500; color: var(--cluster-accent); text-decoration: none; border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, transparent); background: color-mix(in srgb, var(--cluster-accent) 8%, transparent); border-radius: 6px; padding: 0.18rem 0.55rem; cursor: pointer; }
+  .dc-site { display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--font-body); font-size: 0.8rem; font-weight: 500; color: var(--accent-ink); text-decoration: none; border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, transparent); background: color-mix(in srgb, var(--cluster-accent) 8%, transparent); border-radius: 6px; padding: 0.18rem 0.55rem; cursor: pointer; }
   .dc-site:hover { text-decoration: underline; background: color-mix(in srgb, var(--cluster-accent) 16%, transparent); }
   .dc-site svg { width: 12px; height: 12px; }
   .dc-tags .copy-btn { width: 22px; height: 22px; }
@@ -173,8 +173,9 @@ import '../styles/share.css';
   .dc-asn { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 0.3rem 0.55rem; background: var(--bg-primary); cursor: pointer; transition: border-color 0.12s, background 0.12s; }
   .dc-asn:hover { border-color: color-mix(in srgb, var(--cluster-accent) 60%, transparent); }
   .dc-asn.is-active { border-color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 12%, var(--bg-primary)); }
-  .dc-asn.is-dim { opacity: 0.45; }
-  .dc-asn:focus-visible, .dc-country:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
+  .dc-asn.is-dim { opacity: 0.6; }
+  .dc-asn:has(.dc-asn-main:focus-visible), .dc-country:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
+  .dc-asn-main { display: inline-flex; align-items: center; gap: inherit; outline: none; }
   .dc-asn, .dc-country, .dc-city-head { position: relative; }
   .dc-asn .vagg-not, .dc-country .vagg-not { position: static; transform: none; margin-left: 0.2rem; }
   .dc-city-head .vagg-not { right: 0; }
@@ -231,7 +232,7 @@ import '../styles/share.css';
   .dc-city { display: block; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 10px; padding: 0.65rem 0.8rem; cursor: pointer; transition: border-color 0.15s, background 0.15s; min-width: 0; }
   .dc-city:hover { border-color: var(--border-accent); }
   .dc-city.is-active { border-color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 10%, var(--bg-primary)); }
-  .dc-city.is-dim { opacity: 0.45; }
+  .dc-city.is-dim { opacity: 0.6; }
   .dc-city.is-extra { display: none; }
   .dc-city.is-net-only { border-style: dashed; }
   .dc-cities-card.is-expanded .dc-city.is-extra { display: block; }
@@ -451,14 +452,14 @@ function renderHeader(e) {
     const cs = [...(asnCountries.get(a.asn) || new Map()).entries()].sort((x, y) => y[1] - x[1]).slice(0, 4);
     const flags = cs.map(([cc, n]) => circleFlagSvg(cc.toLowerCase(), { size: 14, tip: `${cc}: ${n}` })).join('');
     const st = fState('asn', a.asn);
-    return `<span class="dc-asn${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" data-asn="${esc(a.asn)}" data-tip="${esc(`${a.asn}${a.name && a.name !== e.provider ? ` (${a.name})` : ''}\n${plural(a.count, 'validator')}, ${fmtStakeSol(a.stake_lamports)} SOL\nclick to filter the validators below`)}"><span class="dc-asn-flags">${flags}</span><b>${esc(a.asn)}</b><span class="muted">${fmt(a.count)}</span>${copyButtonHtml(a.asn, 'Copy ASN')}${NOT_BUTTON}</span>`;
+    return `<span class="dc-asn${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" data-asn="${esc(a.asn)}" data-tip="${esc(`${a.asn}${a.name && a.name !== e.provider ? ` (${a.name})` : ''}\n${plural(a.count, 'validator')}, ${fmtStakeSol(a.stake_lamports)} SOL\nclick to filter the validators below`)}"><span class="dc-asn-main" role="button" tabindex="0" aria-pressed="${st === 'include'}"><span class="dc-asn-flags">${flags}</span><b>${esc(a.asn)}</b><span class="muted">${fmt(a.count)}</span></span>${copyButtonHtml(a.asn, 'Copy ASN')}${NOT_BUTTON}</span>`;
   }).join('');
   document.querySelectorAll('.dc-asn').forEach(el => {
     el.addEventListener('click', (ev) => {
       if (ev.target instanceof Element && ev.target.closest('[data-copy]')) return;
       toggleFilter('asn', el.dataset.asn, ev.target instanceof Element && ev.target.closest('.vagg-not') ? 'exclude' : 'include');
     });
-    el.addEventListener('keydown', (ev) => { if (ev.target === el && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggleFilter('asn', el.dataset.asn); } });
+    el.addEventListener('keydown', (ev) => { if (ev.target.closest('.dc-asn-main') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggleFilter('asn', el.dataset.asn); } });
   });
   const asnHost = document.getElementById('dc-asns');
   if (asnHost && !asnHost.dataset.lp) { asnHost.dataset.lp = '1'; initLongPress(asnHost, '.dc-asn', (t) => toggleFilter('asn', t.dataset.asn, 'exclude')); }
@@ -645,6 +646,7 @@ function renderAll() {
   document.querySelectorAll('.dc-asn').forEach(el => {
     const st = fState('asn', el.dataset.asn);
     el.classList.toggle('is-active', st === 'include');
+    el.querySelector('.dc-asn-main').setAttribute('aria-pressed', String(st === 'include'));
     el.classList.toggle('is-excluded', st === 'exclude');
     el.classList.toggle('is-dim', !asnAlive.has(el.dataset.asn) && !st);
   });

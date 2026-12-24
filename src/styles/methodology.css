@@ -17,8 +17,9 @@
 .md ul { margin: 0 0 0.9rem; padding-left: 1.1rem; list-style: disc; }
 .md li { margin-bottom: 0.35rem; }
 .md b { color: var(--text-primary); font-weight: 600; }
-.md p a, .md td a, .md-lead a { color: var(--cluster-accent); text-decoration: none; }
-.md p a:hover, .md td a:hover, .md-lead a:hover { text-decoration: underline; }
+.md p a, .md td a, .md-lead a { color: var(--cluster-accent); }
+.md td a { text-decoration: none; }
+.md td a:hover { text-decoration: underline; }
 .md code { font-family: var(--font-mono); font-size: 0.84em; background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 0.08em 0.35em; }
 .md-table { overflow-x: auto; margin: 0.4rem 0 1rem; }
 .md table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }

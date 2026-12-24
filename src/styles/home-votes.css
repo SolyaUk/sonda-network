@@ -31,7 +31,7 @@
 @media (hover: none) { .fin-tabs button { padding: 0.62rem 0.7rem; } }
 @media (max-width: 480px) {
   .fin-tabs { display: flex; flex-wrap: nowrap; width: 100%; }
-  .fin-tabs button { flex: 1 1 auto; padding: 0.62rem 0.3rem; font-size: 0.74rem; }
+  .fin-tabs button { flex: 1 1 auto; min-width: 0; padding: 0.62rem 0.3rem; font-size: clamp(0.62rem, 3.1vw, 0.74rem); }
 }
 .fin-legend { display: flex; gap: 0.9rem; font-size: 0.74rem; color: var(--text-secondary); }
 .fin-legend i { display: inline-block; width: 14px; height: 6px; border-radius: 2px; vertical-align: middle; margin-right: 0.4rem; }

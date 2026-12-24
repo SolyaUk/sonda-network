@@ -89,11 +89,12 @@ export function shannonRating(val) {
 }
 
 // Hash-based color for software versions. Stable per version string.
-// Different palette than client colors so the two cards are visually distinct.
+// Different palette than client colors so the two cards are visually distinct. No reds:
+// they mean trouble everywhere else on the site, and a version is not one.
 const VERSION_PALETTE = [
   '#3b82f6', '#a78bfa', '#22d3ee', '#f97316', '#22c55e',
-  '#eab308', '#ef4444', '#e879f9', '#06b6d4', '#fbbf24',
-  '#8b5cf6', '#10b981', '#f43f5e', '#0ea5e9', '#84cc16',
+  '#eab308', '#60a5fa', '#e879f9', '#06b6d4', '#fbbf24',
+  '#8b5cf6', '#10b981', '#14b8a6', '#0ea5e9', '#84cc16',
 ];
 
 export function versionColor(version) {
@@ -136,6 +137,13 @@ const CLIENT_COLORS = {
   'Sig':                      '#60a5fa',  // Syndica client (client id 7), not on any cluster yet
   'Unknown':                  '#6b7280',
 };
+
+/** Text on a fill of this colour (#rrggbb): near black or white, whichever reads better. */
+export function inkOn(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return 'inherit';
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.187 ? '#0b0b12' : '#ffffff';
+}
 
 /** Color for a client/software name. Returns muted grey if unknown. */
 export function clientColor(client) {

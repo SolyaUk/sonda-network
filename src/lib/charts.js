@@ -58,6 +58,12 @@ export function renderDonut(items, opts = {}) {
   };
 }
 
+/** Thin bar of a list row, as long as its value next to the largest one of the list. */
+export function trackHtml(value, max) {
+  const w = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+  return `<div class="vagg-track"><div class="vagg-track-fill" style="width:${w.toFixed(1)}%"></div></div>`;
+}
+
 /**
  * Identicon for validators without an icon (F-8): a "constellation" seeded by the identity
  * pubkey, drawn inside a ring in the cluster colour so it reads as generated, not as a

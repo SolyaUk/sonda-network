@@ -284,7 +284,7 @@ export function poolTileHtml(info) {
   // pot, a Jito position being unstaked); 1 SOL is the minimum a pool leaves on a stake account
   const state = info.member ? 'is-in' : (info.stakeSol > 1.5 ? 'is-staked' : 'is-out');
   return `<div class="v-pool ${state}${info.leaving ? ' is-leaving' : ''}${info.stale ? ' is-stale' : ''}">
-    <div class="v-pool-head"><a class="v-pool-name" href="${pool.url}" target="_blank" rel="noopener" data-tip="Pool website, opens in a new tab">${poolLogoHtml(pool)}${pool.wide ? '' : esc(pool.name)}${EXT_ICON}</a><span class="v-pool-kind" data-tip-ellipsis>${esc(pool.kind)}</span></div>
+    <div class="v-pool-head"><a class="v-pool-name" href="${pool.url}" target="_blank" rel="noopener" data-tip="Pool website, opens in a new tab">${poolLogoHtml(pool, '', true)}${pool.wide ? '' : esc(pool.name)}${EXT_ICON}</a><span class="v-pool-kind" data-tip-ellipsis>${esc(pool.kind)}</span></div>
     <div class="v-pool-rank">${rank}</div>
     <span class="v-pool-pill">${esc(info.status)}</span>
     <div class="v-pool-stake">${stake}</div>
@@ -315,11 +315,12 @@ export function poolTip(info) {
 }
 
 /** Pool logo: a round mark, or the Jito wordmark in its dark-theme and light-theme versions. */
-export function poolLogoHtml(pool, cls = '') {
+// named: the name stands next to the logo, so the picture says nothing new to a screen reader
+export function poolLogoHtml(pool, cls = '', named = false) {
   if (pool.wide) {
     return `<span class="plogo plogo-wide ${cls}"><img class="plogo-dark" src="/pools/jito-dark.png" alt="${esc(pool.name)}" width="182" height="72" loading="lazy"><img class="plogo-light" src="/pools/jito-light.png" alt="${esc(pool.name)}" width="182" height="72" loading="lazy"></span>`;
   }
-  return `<span class="plogo ${cls}"><img src="/pools/${pool.logo}" alt="${esc(pool.name)}" width="96" height="96" loading="lazy"></span>`;
+  return `<span class="plogo ${cls}"><img src="/pools/${pool.logo}" alt="${named ? '' : esc(pool.name)}" width="96" height="96" loading="lazy"></span>`;
 }
 
 function chipHtml(info, extra = '') {
