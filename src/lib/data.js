@@ -1,6 +1,7 @@
 import { splitFilterValues, applyListFilter } from './ui.js';
 import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
 import { missedPct } from './votes.js';
+import { jitoVerdict } from './jito-outlook.js';
 import { CLUSTERS } from './clusters.js';
 import { dropOldIbrl } from './ibrl.js';
 import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverDown, neverRaised, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
@@ -238,6 +239,8 @@ export function filterValidators(records, params) {
   single('fees', { none: takesNothing });
   single('outages', { none: neverDown });
   single('raised', { never: neverRaised });
+  // the next scoring of the Jito pool would take the place away
+  single('jito', { loses: r => jitoVerdict(r) === 'loses' });
   // pool is a list over the performance pools a validator holds a place in (pool=jito,!xshin).
   // A validator can be in several pools at once, so several included pools narrow the list
   // to those with a place in every one of them (the other list keys hold one value per record).

@@ -290,6 +290,8 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 .pool-pick.is-excluded .pool-pick-name { text-decoration: line-through; color: var(--text-muted); }
 .pool-pick.is-excluded .plogo { filter: grayscale(1); opacity: 0.6; }
 .pool-pick.is-dim { opacity: 0.5; }
+.pool-pick.is-warn { border-color: color-mix(in srgb, var(--status-warning) 45%, var(--border)); }
+.pool-pick.is-warn b, .pool-pick-word { color: var(--status-warning); }
 .pool-pick.is-stale .plogo { opacity: 0.55; }
 /* the exclude button sits on the corner of the pick, so showing it never moves the row */
 .pool-pick .vagg-not { right: -6px; top: -7px; transform: none; }

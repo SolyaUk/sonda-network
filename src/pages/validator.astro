@@ -7,6 +7,7 @@ import BetaBanner from '../components/BetaBanner.astro';
 import '../styles/history.css';
 import '../styles/network.css';
 import '../styles/share.css';
+import '../styles/jito-outlook.css';
 import Footer from '../components/Footer.astro';
 ---
 
@@ -138,6 +139,7 @@ import Footer from '../components/Footer.astro';
         <div class="v-card span-4" id="v-pools-card" style="display:none">
           <div class="v-card-tag">PERFORMANCE POOLS</div>
           <h2 class="v-card-title">How performance pools rank this validator</h2>
+          <div id="v-jito-outlook"></div>
           <div class="v-pools-grid" id="v-pools-grid"></div>
         </div>
       </section>
@@ -399,6 +401,7 @@ import { ibrlCells } from '../lib/ibrl.js';
 import { historyPicture, renderValidatorHistory } from '../lib/validator-history.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
+import { outlookHtml } from '../lib/jito-outlook.js';
 import { esc, safeUrl } from '../lib/ui.js';
 
 let lastSnapshotTs = null;
@@ -422,6 +425,7 @@ function renderPoolsCard(r) {
   const tiles = POOLS_ENABLED ? POOLS.map(p => poolInfo(r, p, latestSummary)).filter(Boolean).map(poolTileHtml) : [];
   card.style.display = tiles.length ? 'block' : 'none';
   grid.innerHTML = tiles.join('');
+  document.getElementById('v-jito-outlook').innerHTML = POOLS_ENABLED ? outlookHtml(r, latestSummary) : '';
 }
 
 // Voting card: only for records that carry votes (analyzer 3.13.7 and newer, every cluster).

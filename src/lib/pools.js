@@ -6,14 +6,15 @@
  * pool cache is unavailable. network_summary.json carries metrics.pools with the totals.
  *
  * Rank 1 is the best in every pool. "Has a place" means the pool pays for the validator by
- * its own selection right now: Jito `eligible` and ranked inside the steward's number of
- * places, xSHIN `status` staked or joining, SOL Strategies `has_stake`, JPool
+ * its own selection right now: Jito `in_set` (before analyzer 3.18.0 `eligible` and ranked
+ * inside the steward's number of places), xSHIN `status` staked or joining, SOL Strategies `has_stake`, JPool
  * `has_perf_stake`.
  *
  * Everything here is driven by the data: no pool_ranks on the records means no pool UI.
  */
 import { fmt } from './formatters.js';
 import { esc, EXT_ICON } from './ui.js';
+import { jitoVerdict, outlookLine } from './jito-outlook.js';
 
 /** One switch for every pool element on the site (chips, sort, filter, validator card, penalty). */
 export const POOLS_ENABLED = true;
@@ -61,6 +62,7 @@ export function setPoolPlaces(summary) {
 export function inPool(r, key) {
   const e = poolEntry(r, key);
   if (!e) return false;
+  if (key === 'jito' && typeof e.in_set === 'boolean') return e.in_set;
   if (key === 'jito') return e.eligible === true && (jitoPlaces == null || (typeof e.rank === 'number' && e.rank <= jitoPlaces));
   if (key === 'shinobi') return shinobiStatus(e) ? shinobiStatus(e).place : e.in_pool === true;
   if (key === 'jpool_perf') return e.has_perf_stake === true;
@@ -199,7 +201,8 @@ export function poolInfo(r, pool, summary) {
       status = 'eligible, no place';
       if (meta.places != null) why = `Ranked outside the ${fmt(meta.places)} places`;
     } else if (!e.eligible) reasons.push(...jitoFailedText(e.failed));
-    if (meta.eligible != null) poolFacts.push(`${fmt(meta.eligible)} validators eligible${meta.places != null ? `, ${fmt(meta.places)} places` : ''}`);
+    if (typeof e.in_set === 'boolean' && meta.places != null) poolFacts.push(`${fmt(meta.places)} validators have a place now${meta.steward?.next_places ? `, ${fmt(meta.steward.next_places)} from epoch ${meta.steward.next_cycle_epoch}` : ''}`);
+    else if (meta.eligible != null) poolFacts.push(`${fmt(meta.eligible)} validators eligible${meta.places != null ? `, ${fmt(meta.places)} places` : ''}`);
     if (meta.source_epoch != null) poolFacts.push(`Scored in epoch ${meta.source_epoch}`);
   } else if (pool.key === 'shinobi') {
     const st = shinobiStatus(e);
@@ -228,7 +231,7 @@ export function poolInfo(r, pool, summary) {
   }
   // the StakeWiz location penalty travels on the SOL Strategies entry
   const penalty = pool.key === 'solstrategies' && typeof e.location_penalty === 'number' ? e.location_penalty : null;
-  return { pool, entry: e, rank, total, member, leaving: isLeaving(e, pool.key), stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
+  return { pool, entry: e, rank, total, member, leaving: isLeaving(e, pool.key), losing: pool.key === 'jito' && jitoVerdict(r) === 'loses', outlook: pool.key === 'jito' ? outlookLine(r, summary) : '', stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
 }
 
 const capFirst = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
@@ -299,6 +302,7 @@ export function poolTip(info) {
   lines.push(`${info.member ? '{good}' : info.leaving ? '{warn}' : ''}${rankTxt} \u00b7 ${info.status}`);
   for (const t of info.reasons) lines.push(`{bad}${capFirst(t)}`);
   if (info.why) lines.push(`{dim}${info.why}`);
+  if (info.outlook) lines.push(info.outlook);
   if (info.stakeSol >= 0.5) lines.push(`Pool stake here: ${solText(info.stakeSol)}`);
   for (const f of info.facts) lines.push(`${f.tone ? `{${f.tone}}` : ''}${f.label}: ${f.value}${f.note ? ` \u00b7 ${f.note}` : ''}`);
   if (info.penalty != null) {
@@ -319,7 +323,7 @@ export function poolLogoHtml(pool, cls = '') {
 }
 
 function chipHtml(info, extra = '') {
-  const cls = `vpool${info.member ? '' : info.leaving ? ' is-leaving' : ' is-out'}${info.stale ? ' is-stale' : ''}${extra}`;
+  const cls = `vpool${info.member ? (info.losing ? ' is-leaving' : '') : info.leaving ? ' is-leaving' : ' is-out'}${info.stale ? ' is-stale' : ''}${extra}`;
   return `<span class="${cls}" data-tip="${esc(poolTip(info))}" data-tip-rich>${poolLogoHtml(info.pool)}<b>${info.rank != null ? `#${fmt(info.rank)}` : '\u2013'}</b></span>`;
 }
 

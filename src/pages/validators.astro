@@ -259,6 +259,7 @@ import { fmt, pct, shortenIdentity, fmtSol, clientColor, versionColor, displayCl
 import { renderDonut } from '../lib/charts.js';
 import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { riskAverage, riskText } from '../lib/network-value.js';
+import { scoringText } from '../lib/jito-outlook.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
 import { initSortMenu, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, signatureMap, changedIdentities, preserveScroll } from '../lib/refresh.js';
@@ -287,7 +288,7 @@ const FILTER_LABELS = {
   country: 'Country', city: 'City', provider: 'Provider', asn: 'ASN', client: 'Client', version: 'Version',
   dz: 'DZ', bam: 'BAM', rakurai: 'Rakurai',
   sfdp: 'SFDP', delinquent: 'Delinquent', superminority: 'Superminority', gossip: 'Gossip',
-  pool: 'Pool', checks: 'Checks', risk: 'Shared risk', fees: 'Fees', outages: 'Outages', raised: 'Commission',
+  pool: 'Pool', checks: 'Checks', risk: 'Shared risk', fees: 'Fees', outages: 'Outages', raised: 'Commission', jito: 'Jito',
 };
 const LIST_FILTERS = ['country', 'city', 'provider', 'asn', 'client', 'version', 'sfdp', 'pool'];
 
@@ -346,6 +347,7 @@ function chipText(key, value) {
   if (key === 'gossip') return value === 'no' ? 'Not in gossip' : 'In gossip';
   if (key === 'delinquent') return value === 'true' ? 'Delinquent' : 'Not delinquent';
   if (key === 'superminority') return 'Superminority';
+  if (key === 'jito') return 'Would lose its Jito place';
   const pick = NET_PICKS.find(k => k.key === key && k.val === value);
   if (pick) return pick.name;
   if (key === 'sfdp') return `SFDP ${value.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}`;
@@ -381,7 +383,7 @@ function setNote(text) {
 // dropped on any load, filters by a value (a country, a version) only after a cluster
 // switch: a shared link to a version that nobody runs any more should say so. Delinquent,
 // superminority and gossip always stay, for them "nobody" is an answer.
-const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp', 'checks', 'risk', 'fees', 'outages', 'raised'];
+const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp', 'checks', 'risk', 'fees', 'outages', 'raised', 'jito'];
 const VALUE_FILTERS = ['country', 'city', 'provider', 'asn', 'client', 'version'];
 function dropMissingFilters(switched) {
   // places in pools come with the summary, which may still be on its way here
@@ -399,13 +401,13 @@ function renderFilterChips() {
   // only took the room of the search. On phones the pick of a pool is a logo and a number,
   // and the chip is where the pool is named (the rule is in vtable.css, next to the one that
   // hides the names in the picks). The picks for the network keep their names everywhere.
-  const ownState = c => c.key === 'pool' || NET_PICKS.some(k => k.key === c.key);
+  const ownState = c => c.key === 'pool' || c.key === 'jito' || NET_PICKS.some(k => k.key === c.key);
   wrap.classList.toggle('only-pool', chips.length > 0 && chips.every(ownState));
-  wrap.classList.toggle('only-net', chips.length > 0 && chips.every(c => ownState(c) && c.key !== 'pool'));
+  wrap.classList.toggle('only-net', chips.length > 0 && chips.every(c => ownState(c) && c.key !== 'pool' && c.key !== 'jito'));
   wrap.innerHTML = chips.map(c => {
     const not = c.value.startsWith('!');
     const raw = not ? c.value.slice(1) : c.value;
-    return `<span class="filter-chip${not ? ' is-not' : ''}${c.key === 'pool' ? ' is-pool' : ownState(c) ? ' is-net' : ''}">${not ? '<span class="chip-not">not</span>' : ''}${escapeAttr(chipText(c.key, raw))}<span class="chip-x" data-key="${c.key}" data-value="${escapeAttr(raw)}">&times;</span></span>`;
+    return `<span class="filter-chip${not ? ' is-not' : ''}${c.key === 'pool' || c.key === 'jito' ? ' is-pool' : ownState(c) ? ' is-net' : ''}">${not ? '<span class="chip-not">not</span>' : ''}${escapeAttr(chipText(c.key, raw))}<span class="chip-x" data-key="${c.key}" data-value="${escapeAttr(raw)}">&times;</span></span>`;
   }).join('');
   ['filter-clear', 'filter-clear-top'].forEach(id => {
     const b = document.getElementById(id);
@@ -515,10 +517,19 @@ function renderPoolStrip() {
     ].filter(Boolean).join('\n');
     const cls = `${st === 'include' ? ' is-selected' : st === 'exclude' ? ' is-excluded' : (n === 0 ? ' is-dim' : '')}${stale ? ' is-stale' : ''}`;
     return `<span class="pool-pick${cls}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="pool" data-fval="${pool.id}" data-tip="${escapeAttr(tip)}" data-tip-rich>${poolLogoHtml(pool)}<span class="pool-pick-name">${escapeAttr(pool.name)}</span><b>${fmt(n)}</b>${NOT_BUTTON}</span>`;
-  }).join('');
+  });
+  // who would lose the place at the next scoring of the Jito pool, while there is an outlook
+  const outlook = poolMeta(latestSummary, 'jito')?.next;
+  if (outlook) {
+    const others = new URLSearchParams(params.toString());
+    others.delete('jito');
+    const n = filterValidators(filterValidators(allRecords, others), new URLSearchParams('jito=loses')).length, st = filterState('jito', 'loses');
+    const tip = `{head}Next scoring of the Jito pool\n${plural(n, 'validator')} would lose the place if the scores were counted today\nIt comes in ${scoringText(latestSummary)}, with ${fmt(outlook.places)} places\nThe page of a validator says why`;
+    if (n || st) picks.push(`<span class="pool-pick is-warn${st === 'include' ? ' is-selected' : st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="jito" data-fval="loses" data-tip="${escapeAttr(tip)}" data-tip-rich>${poolLogoHtml(POOLS[0])}<span class="pool-pick-word">at risk</span><b>${fmt(n)}</b>${NOT_BUTTON}</span>`);
+  }
   // a keyboard user stays on the pick they just toggled (the re-render replaces the nodes)
   const focused = el.contains(document.activeElement) ? document.activeElement.closest('.pool-pick')?.dataset.fval : null;
-  el.innerHTML = `<span class="pool-strip-label" data-tip="${escapeAttr(POOL_STRIP_TIP)}"><span class="is-long">Performance </span>Pools</span>${picks}`;
+  el.innerHTML = `<span class="pool-strip-label" data-tip="${escapeAttr(POOL_STRIP_TIP)}"><span class="is-long">Performance </span>Pools</span>${picks.join('')}`;
   el.hidden = false;
   if (focused) el.querySelector(`.pool-pick[data-fval="${focused}"]`)?.focus();
 }
