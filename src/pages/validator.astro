@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
+import BetaBanner from '../components/BetaBanner.astro';
 import Footer from '../components/Footer.astro';
 ---
 
@@ -11,13 +12,7 @@ import Footer from '../components/Footer.astro';
   <StatusStrip />
   <ClusterBanner />
 
-  <div class="dev-banner">
-    <div class="dev-banner-inner">
-      <span class="dev-badge">BETA</span>
-      SONDA is under active development. Some sections are incomplete.
-      <a href="https://github.com/SolyaUk/sonda-network" target="_blank" rel="noopener" class="dev-link">View on GitHub</a>
-    </div>
-  </div>
+  <BetaBanner />
 
   <main class="page-main">
     <a href="/validators" class="back-link" id="back-link">← Back to validators</a>
@@ -141,10 +136,6 @@ import Footer from '../components/Footer.astro';
   .page-main { max-width: 1180px; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
   .back-link { color: var(--text-muted); font-size: 0.85rem; text-decoration: none; display: inline-block; margin-bottom: 1.2rem; }
   .back-link:hover { color: var(--cluster-accent); }
-  .dev-banner { background: rgba(59,130,246,0.08); border-bottom: 1px solid rgba(59,130,246,0.2); font-size: 0.78rem; color: var(--text-secondary); }
-  .dev-banner-inner { max-width: 1280px; margin: 0 auto; padding: 0.5rem 1.5rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-  .dev-badge { font-family: var(--font-mono); font-size: 0.65rem; font-weight: 600; background: var(--accent-blue); color: #fff; padding: 0.15rem 0.45rem; border-radius: 4px; letter-spacing: 0.08em; flex-shrink: 0; }
-  .dev-link { color: var(--accent-blue); text-decoration: none; margin-left: auto; }
   .page-loading, .page-error { text-align: center; color: var(--text-muted); padding: 4rem 1rem; }
   .page-error { color: inherit; }
 

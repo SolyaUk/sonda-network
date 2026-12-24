@@ -3,7 +3,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
+import BetaBanner from '../components/BetaBanner.astro';
 import Footer from '../components/Footer.astro';
+import '../styles/page.css';
 ---
 
 <BaseLayout title="Datacenters · SONDA" description="Hosting providers behind Solana validators: stake concentration, locations, DoubleZero and Jito BAM participation, SFDP delegation and performance per provider.">
@@ -11,13 +13,7 @@ import Footer from '../components/Footer.astro';
   <StatusStrip />
   <ClusterBanner />
 
-  <div class="dev-banner">
-    <div class="dev-banner-inner">
-      <span class="dev-badge">BETA</span>
-      <span class="dev-text">SONDA is under active development. Some sections are incomplete.</span>
-      <a href="https://github.com/SolyaUk/sonda-network" target="_blank" rel="noopener" class="dev-link">View on GitHub</a>
-    </div>
-  </div>
+  <BetaBanner />
 
   <main class="page-main">
     <a href="/" class="back-link" id="back-link">&larr; Back to overview</a>
@@ -72,20 +68,6 @@ import Footer from '../components/Footer.astro';
 
 <style is:global>
   /* BETA banner (same as the other pages) */
-  .dev-banner { background: rgba(59,130,246,0.08); border-bottom: 1px solid rgba(59,130,246,0.2); font-size: 0.78rem; color: var(--text-secondary); }
-  .dev-banner-inner { max-width: 1280px; margin: 0 auto; padding: 0.5rem 1.5rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-  .dev-badge { font-family: var(--font-mono); font-size: 0.65rem; font-weight: 600; background: var(--accent-blue); color: #fff; padding: 0.15rem 0.45rem; border-radius: 4px; letter-spacing: 0.08em; flex-shrink: 0; }
-  .dev-link { color: var(--accent-blue); text-decoration: none; margin-left: auto; }
-  .page-main { max-width: 1400px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
-  .back-link { display: inline-block; color: var(--text-muted); font-size: 0.85rem; text-decoration: none; margin-bottom: 1.2rem; }
-  .back-link:hover { color: var(--cluster-accent); }
-  .page-hero { margin-bottom: 1.2rem; }
-  .page-title { font-family: var(--font-display); font-size: 2rem; font-weight: 700; margin: 0; }
-  .vsummary-line { font-size: 0.86rem; color: var(--text-secondary); margin: 0 0 1.4rem; line-height: 1.7; }
-  .vsummary-line b { color: var(--text-primary); font-family: var(--font-mono); font-weight: 600; }
-  .vsummary-line .sep { color: var(--text-muted); margin: 0 0.45rem; }
-  .vsummary-line .warn { color: var(--status-critical); }
-  .vsummary-line .muted { color: var(--text-muted); font-weight: 400; }
   .filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.8rem; }
   .filter-search { flex: 1 1 320px; min-width: 200px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.8rem; color: var(--text-primary); font-size: 0.9rem; font-family: inherit; }
   .filter-search:focus { outline: none; border-color: var(--border-accent); }
@@ -98,7 +80,6 @@ import Footer from '../components/Footer.astro';
   .results-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; gap: 1rem; }
   .result-count { font-size: 0.85rem; color: var(--text-muted); }
   .sort-controls { display: flex; align-items: center; gap: 0.5rem; }
-  .page-footnote { margin-top: 1.4rem; font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
   /* cards flow four per row from 1200px; an incomplete last row stretches to fill it, so
      seven cards never leave a hole (4 + 3), six go 3 + 3, eight 4 + 4 */
   #dcs-cards.vagg-grid-3 { display: flex; flex-wrap: wrap; gap: 0.9rem; }
@@ -186,7 +167,6 @@ import Footer from '../components/Footer.astro';
   .pcard .p-logo { width: 48px; height: 48px; }
   .pcard-main { min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
   .pcard-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; font-size: 0.8rem; color: var(--text-secondary); }
-  @media (max-width: 900px) { .page-main { padding: 0.85rem 1rem 3rem; } }
 </style>
 
 <script>
