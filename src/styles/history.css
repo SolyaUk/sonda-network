@@ -78,7 +78,7 @@
 .mv-check { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
 .mv-check input { accent-color: var(--cluster-accent); width: 15px; height: 15px; margin: 0; }
 .mv-list { display: flex; flex-direction: column; }
-.mv { display: grid; grid-template-columns: 4.6rem minmax(150px, 1.1fr) minmax(0, 1.25fr) 22px minmax(0, 1.25fr) 4rem; gap: 0.8rem; align-items: center; padding: 0.5rem 0.45rem; border-bottom: 1px solid var(--border); }
+.mv { display: grid; grid-template-columns: 4.6rem minmax(150px, 1.25fr) minmax(0, 1fr) clamp(64px, 9vw, 120px) minmax(0, 1fr) 4rem; gap: 0.8rem; align-items: center; padding: 0.5rem 0.45rem; border-bottom: 1px solid var(--border); }
 .mv:last-child { border-bottom: 0; }
 .mv:hover { background: var(--bg-card-hover); }
 .mv-when, .mv-stake { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; }
@@ -92,10 +92,17 @@
 .mv-place .mv-prov { font-size: 0.76rem; color: var(--text-secondary); }
 .mv-place .mv-prov.is-same { color: var(--text-muted); }
 .mv-place .dc-logo, .mv-place svg { justify-self: center; }
-.mv-arrow { color: var(--text-muted); display: flex; justify-content: center; }
+.mv-arrow { color: var(--cluster-accent); display: flex; align-items: center; min-width: 0; }
+.mv-arrow i { flex: 1 1 0; height: 2.6px; border-radius: 2px; margin-right: -11px; background: linear-gradient(90deg, transparent, currentColor 85%); }
+.mv-arrow svg { flex-shrink: 0; }
+/* wide rows: the old place is mirrored, so both flags stand next to the arrow and it is right in the middle */
+@media (min-width: 861px) {
+  .mv-list:not(.is-narrow) .mv-place.is-from { direction: rtl; }
+  .mv-list:not(.is-narrow) .mv-place.is-from > * { direction: ltr; text-align: right; }
+}
 .mv-back { font-family: var(--font-mono); font-size: 0.62rem; color: var(--text-muted); }
 @media (max-width: 860px) {
-  .mv { grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); gap: 0.35rem 0.5rem; padding: 0.7rem 0.2rem; }
+  .mv { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); gap: 0.35rem 0.6rem; padding: 0.7rem 0.2rem; }
   .mv-who { grid-column: 1 / 3; grid-row: 1; }
   .mv-when { grid-column: 3; grid-row: 1; text-align: right; }
   .mv-stake { grid-column: 1 / -1; grid-row: 3; text-align: left; color: var(--text-muted); }
@@ -146,7 +153,7 @@
 .ph-now b { font-family: var(--font-mono); color: var(--text-primary); font-weight: 600; }
 .ph-moves a.h-more { display: inline-block; text-decoration: none; }
 /* two lines per move, as on a phone: half of the page is too narrow for one */
-.mv-list.is-narrow .mv { grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); gap: 0.3rem 0.5rem; padding: 0.6rem 0.2rem; }
+.mv-list.is-narrow .mv { grid-template-columns: minmax(0, 1fr) clamp(34px, 5vw, 64px) minmax(0, 1fr); gap: 0.3rem 0.6rem; padding: 0.6rem 0.2rem; }
 .mv-list.is-narrow .mv-who { grid-column: 1 / 3; grid-row: 1; }
 .mv-list.is-narrow .mv-when { grid-column: 3; grid-row: 1; text-align: right; }
 .mv-list.is-narrow .mv-stake { display: none; }
