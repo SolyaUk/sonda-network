@@ -112,12 +112,14 @@ function circlesOf(cities, k) {
   const top = Math.max(30, cities[0]?.pct || 0);
   return cities.map(c => { const [x, y] = project(c.lon, c.lat); return { c, x, y, r: (SMALL + (BIG - SMALL) * Math.sqrt(c.pct / top)) * k }; });
 }
-/** The circle around the largest city, where a view is close enough for it to be seen around the city. */
-function ringIn(ring, shown, px) {
+/** The circle around the largest city, where a view has it and is close enough for it to be seen. */
+function ringIn(ring, shown, b, px) {
   if (!ring) return null;
+  const [cx, cy] = project(ring.lon, ring.lat);
+  if (cx < b[0] || cx > b[0] + b[2] || cy < b[1] || cy > b[1] + b[3]) return null;
   const pts = ringAround(ring, ring.km), ys = pts.map(p => p[1]), half = (Math.max(...ys) - Math.min(...ys)) / 2 / px;
   if (half < 1.7 * Math.max(...shown.map(s => s.r))) return null;
-  return { pts, x: project(ring.lon, ring.lat)[0], y: Math.max(...ys), text: `half of all stake: ${kmText(ring.km)}` };
+  return { pts, x: cx, y: Math.max(...ys), text: `half of all stake: ${kmText(ring.km)}` };
 }
 /**
  * Names of cities, the largest first: right, left, below or above the circle, only where there
@@ -168,7 +170,7 @@ export function worldMap(el, options) {
   }
   function drawCities(b) {
     const wide = el.clientWidth || 1000, px = b[2] / wide, shown = circlesOf(o.cities, Math.min(1, Math.max(0.5, wide / 1000)) * (b[2] < 700 ? 1.15 : 1));
-    const g = ringIn(o.ring, shown, px), say = g && wide >= 560;
+    const g = ringIn(o.ring, shown, b, px), say = g && wide >= 560;
     ring.innerHTML = g ? `<path d="M${g.pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}Z"/>` : '';
     spots.innerHTML = shown.map(({ c, x, y, r }) => {
       const tip = `${c.city}, ${countryName(c.cc)}\n${plural(c.count, 'validator')} at ${plural(c.providers, 'provider')}, ${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}% of stake`;
@@ -221,7 +223,7 @@ export async function mapPicture(p, { cities, view, ring }, room, { w, h }) {
   ctx.save(); ctx.fillStyle = p.color('text-muted'); ctx.globalAlpha = 0.38;
   for (const pts of Object.values(landIn(all, every))) for (const [x, y] of pts) { ctx.beginPath(); ctx.arc(X(x), Y(y), (0.25 * GRID.step * every) / px, 0, 2 * Math.PI); ctx.fill(); }
   ctx.restore();
-  const shown = circlesOf(cities, 1.45), g = ringIn(ring, shown, px);
+  const shown = circlesOf(cities, 1.45), g = ringIn(ring, shown, b, px);
   if (g) {
     ctx.save(); ctx.beginPath(); g.pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.closePath();
     ctx.globalAlpha = 0.1; ctx.fillStyle = p.color('cluster-accent'); ctx.fill();

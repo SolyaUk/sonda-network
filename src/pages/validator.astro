@@ -31,6 +31,7 @@ import Footer from '../components/Footer.astro';
           <div class="v-head-main">
             <h1 class="v-name" id="v-name">—</h1>
             <div class="v-name-badges" id="v-name-badges"></div>
+            <div class="v-line" id="v-line"></div>
             <div id="v-logo-note"></div>
             <div class="v-keys-block">
               <div class="v-key-row">
@@ -53,7 +54,7 @@ import Footer from '../components/Footer.astro';
               </div>
             </div>
           </div>
-          <div class="v-head-side" id="v-head-side"></div>
+          <div class="v-head-side"><div class="v-head-state" id="v-head-side"></div><div class="v-also" id="v-also" hidden></div></div>
         </div>
       </section>
 
@@ -102,6 +103,12 @@ import Footer from '../components/Footer.astro';
           <h2 class="v-card-title is-who" id="v-network-title"></h2>
           <div id="v-network"></div>
         </div>
+        <!-- Location history: our record of every epoch, before April 2026 the archives of Jito and SFDP -->
+        <div class="v-card span-4" id="v-history-card" style="display:none">
+          <div class="v-card-head"><span class="v-card-tag">HISTORY</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
+          <h2 class="v-card-title is-who" id="v-history-title"></h2>
+          <div id="v-history"></div>
+        </div>
         <div class="v-card span-2">
           <div class="v-card-tag">LOCATION</div>
           <h2 class="v-card-title">Where this validator runs</h2>
@@ -114,24 +121,13 @@ import Footer from '../components/Footer.astro';
           <h2 class="v-card-title">Network layers and software</h2>
           <div class="v-infra-grid" id="v-infra-grid"></div>
         </div>
-        <div class="v-card span-2">
+        <div class="v-card span-2" id="v-perf-card">
           <div class="v-card-tag">PERFORMANCE</div>
           <h2 class="v-card-title">How this validator is running</h2>
           <div class="v-perf-grid" id="v-perf-grid"></div>
         </div>
-        <div class="v-card span-2" id="v-related-card" style="display:none">
-          <div class="v-card-tag">CROSS-CLUSTER</div>
-          <h2 class="v-card-title">Linked nodes on other clusters</h2>
-          <div id="v-related-body"></div>
-        </div>
-        <!-- Location history: our record of every epoch, before April 2026 the archives of Jito and SFDP -->
-        <div class="v-card span-4" id="v-history-card" style="display:none">
-          <div class="v-card-head"><span class="v-card-tag">HISTORY</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
-          <h2 class="v-card-title is-who" id="v-history-title"></h2>
-          <div id="v-history"></div>
-        </div>
         <!-- Votes (analyzer 3.13.7): hidden on snapshots without them -->
-        <div class="v-card span-4" id="v-votes-card" style="display:none">
+        <div class="v-card span-2" id="v-votes-card" style="display:none">
           <div class="v-card-head"><span class="v-card-tag">VOTING</span><span class="v-card-scope mono" id="v-votes-scope"></span></div>
           <h2 class="v-card-title">How this validator votes</h2>
           <div class="v-votes-grid" id="v-votes-grid"></div>
@@ -220,7 +216,14 @@ import Footer from '../components/Footer.astro';
 
   /* Custom fast tooltip — shows on hover with 80ms delay. Native title="" is ~1.5s. */
   /* Tooltips: shared engine in src/lib/tooltip.js + .sonda-tip in global.css */
-  .v-keys-block { display: flex; flex-direction: column; gap: 0.35rem; }
+  /* where it stands and what it runs: the row of the list, opened */
+  .v-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.1rem; margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--text-primary); }
+  .v-line:empty { display: none; }
+  .v-line > * { display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; color: inherit; text-decoration: none; }
+  .v-line a:hover { color: var(--cluster-accent); }
+  .v-line .v-line-client { font-family: var(--font-mono); font-size: 0.8rem; }
+  .v-keys-block { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; }
+  .v-keys-block .v-key-label { min-width: 0; }
   .v-logo-note { display: block; width: fit-content; margin: -0.2rem 0 0.6rem; font-size: 0.76rem; color: var(--text-muted); cursor: help; }
   .v-logo-note i { font-style: normal; opacity: 0.75; }
   #v-logo-note:empty { display: none; }
@@ -230,7 +233,14 @@ import Footer from '../components/Footer.astro';
   .v-copy-key { opacity: 0.7; }
   .v-name .copy-btn { width: 22px; height: 22px; opacity: 0.6; }
 
-  .v-head-side { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end; }
+  .v-head-side, .v-head-state { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end; }
+  .v-also { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.35rem; margin-top: 0.35rem; }
+  .v-also[hidden] { display: none; }
+  .v-also span { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-right: 0.15rem; }
+  .v-also a { --c-accent: #3b82f6; font-family: var(--font-mono); font-size: 0.72rem; line-height: 1; text-decoration: none; color: var(--text-primary); padding: 0.4rem 0.7rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c-accent) 55%, transparent); background: color-mix(in srgb, var(--c-accent) 14%, transparent); }
+  .v-also a:hover { background: color-mix(in srgb, var(--c-accent) 30%, transparent); }
+  .v-also a:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+  .v-also .cluster-testnet { --c-accent: #e879f9; } .v-also .cluster-devnet { --c-accent: #fbbf24; } .v-also .cluster-alpenglow { --c-accent: #fb7185; }
   .v-status-pill { display: inline-block; padding: 0.3rem 0.8rem; border-radius: 14px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
   .v-status-active { background: rgba(34, 197, 94, 0.15); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.3); }
   .v-status-delinquent { background: rgba(239, 68, 68, 0.15); color: var(--status-critical); border: 1px solid rgba(239, 68, 68, 0.3); }
@@ -258,7 +268,7 @@ import Footer from '../components/Footer.astro';
   .v-loc-country { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.15rem; }
   .v-loc-country:empty { display: none; }
   .v-loc-prov, .v-loc-asn { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; color: var(--cluster-accent); text-decoration: none; }
-  #v-prov-mark { display: inline-flex; flex-shrink: 0; }
+  #v-prov-mark, #v-line-mark { display: inline-flex; flex-shrink: 0; }
   .v-loc-prov > span:last-child { overflow-wrap: anywhere; }
   .v-loc-prov:hover, .v-loc-asn:hover { text-decoration: underline; }
   .v-loc-asn .ext-ico { width: 11px; height: 11px; flex-shrink: 0; }
@@ -304,7 +314,11 @@ import Footer from '../components/Footer.astro';
   .v-infra-cell-val .no { color: var(--text-muted); }
   .v-infra-cell-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
 
-  .v-perf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.8rem; }
+  /* its own slots in the first row, the three figures of IBRL in the second */
+  .v-perf-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.8rem; }
+  .v-perf-cell { grid-column: span 3; }
+  .v-perf-cell.is-ibrl { grid-column: span 2; }
+  .v-perf-cell:not(.is-ibrl):nth-child(odd):not(:has(+ .v-perf-cell:not(.is-ibrl))) { grid-column: 1 / -1; }
   .v-perf-cell { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.85rem 0.8rem; }
   .v-perf-cell-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.35rem; }
   .v-perf-cell-val { font-family: var(--font-mono); font-size: 1.1rem; color: var(--text-primary); font-weight: 600; }
@@ -313,7 +327,9 @@ import Footer from '../components/Footer.astro';
   /* Voting card: missed votes | share in certificates | breaks in voting */
   .v-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
   .v-card-scope { font-size: 0.65rem; color: var(--text-muted); padding-top: 0.2rem; }
-  .v-votes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 0.8rem; }
+  .v-votes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+  .v-votes-grid > :only-child, .v-votes-grid > :nth-child(2):not(:last-child) { grid-column: 1 / -1; }
+  .v-votes-grid > :nth-child(2):not(:last-child) { order: 1; }
   .v-vote-cell { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.85rem 0.8rem; min-width: 0; }
   .v-vote-cell .v-perf-cell-label { cursor: help; display: inline-block; }
   .v-vote-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.5rem; }
@@ -366,15 +382,13 @@ import Footer from '../components/Footer.astro';
   .v-pool.is-out .v-pool-rank b, .v-pool.is-staked .v-pool-rank b { color: var(--text-secondary); }
   .v-pool.is-stale { opacity: 0.6; }
 
-  .v-related-link { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--cluster-accent); text-decoration: none; padding: 0.55rem 0.85rem; background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; margin-right: 0.5rem; margin-bottom: 0.5rem; }
-  .v-related-link:hover { border-color: var(--cluster-accent); }
-
-
   @media (max-width: 900px) {
     .v-quick-stats { grid-template-columns: repeat(2, 1fr); }
     .v-cards-grid { grid-template-columns: 1fr; }
     .v-card.span-2 { grid-column: span 1; }
   }
+  /* the two cards side by side are as good as one: performance has nothing to show next to it */
+  .v-cards-grid.no-votes #v-perf-card { grid-column: 1 / -1; }
   @media (max-width: 600px) {
     .page-main { padding: 0.85rem 1rem 3rem; }
     .v-header-card { padding: 1rem; }
@@ -385,14 +399,21 @@ import Footer from '../components/Footer.astro';
     .v-icon-wrap { grid-column: 1; grid-row: 1; }
     .v-icon-wrap .v-icon-large { width: 52px !important; height: 52px !important; }
     .v-name { grid-column: 2; grid-row: 1; margin: 0; font-size: 1.25rem; line-height: 1.2; }
-    .v-head-side { grid-column: 3; grid-row: 1; align-items: flex-end; gap: 0.35rem; }
+    .v-head-side { display: contents; }
+    .v-head-state { grid-column: 3; grid-row: 1; gap: 0.35rem; }
     .v-name-badges { grid-column: 1 / -1; grid-row: 2; margin: 0; }
     .v-name-badges:empty { display: none; }
-    #v-logo-note { grid-column: 1 / -1; grid-row: 3; }
+    #v-logo-note { grid-column: 1 / -1; grid-row: 4; }
     .v-logo-note { margin: 0; }
-    .v-keys-block { grid-column: 1 / -1; grid-row: 4; gap: 0.4rem; }
+    .v-line { grid-column: 1 / -1; grid-row: 3; margin: 0; }
+    .v-keys-block { grid-column: 1 / -1; grid-row: 5; flex-direction: column; gap: 0.4rem; }
+    .v-keys-block .v-key-label { min-width: 58px; }
+    .v-also { grid-column: 1 / -1; grid-row: 6; justify-content: flex-start; margin: 0; }
+    .v-loc-meta, .v-infra-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .v-perf-cell.is-ibrl { grid-column: span 3; }
+    .v-perf-cell:not(.is-ibrl) + .v-perf-cell.is-ibrl, .v-perf-cell.is-ibrl:first-child { grid-column: 1 / -1; }
+    .v-loc-meta-val { overflow-wrap: anywhere; }
     .v-key-row { flex-wrap: nowrap; }
-    .v-key-label { min-width: 58px; }
     /* Unnamed validator: the identity stays on one line and is cut at the end to whatever
        the name column allows (a wide status pill leaves less room than a narrow one). Its
        copy button is dropped here, the identity row right below has one for the same key. */
@@ -449,6 +470,7 @@ function renderVotesCard(r) {
   if (!card) return;
   const cells = votingCellsHtml(r, latestSummary);
   card.style.display = cells ? 'block' : 'none';
+  document.querySelector('.v-cards-grid')?.classList.toggle('no-votes', !cells);
   document.getElementById('v-votes-grid').innerHTML = cells;
   document.getElementById('v-votes-scope').textContent = votesScope(latestSummary, r.votes?.epoch != null ? 'now' : 'previous');
 }
@@ -487,6 +509,8 @@ const recordSig = r => [rowSignature(r), r.epoch_credits ?? '', r.votes?.possibl
 function renderProviderMark(r) {
   const el = document.getElementById('v-prov-mark'), g = r.geolocation;
   if (el && g) el.innerHTML = providerMark(g.provider || g.asn_name, latestSummary);
+  const line = document.getElementById('v-line-mark');
+  if (line && g) line.innerHTML = providerMark(g.provider || g.asn_name, latestSummary);
 }
 
 async function loadValidator() {
@@ -653,6 +677,7 @@ function renderValidator(r, cluster, opts = {}) {
   const siteUrl = safeUrl(r.website);
   const website = siteUrl ? `<a class="v-website" href="${esc(siteUrl)}" target="_blank" rel="noopener noreferrer" data-tip="Website of the validator, opens in a new tab">Website${EXT_ICON}</a>` : '';
   document.getElementById('v-head-side').innerHTML = statusPill + website;
+  headLine(r, cluster);
 
   document.getElementById('qs-stake').textContent = `${fmtStakeShort(r.activated_stake_lamports)} SOL`;
   document.getElementById('qs-stake-pct').textContent = r.stake_percentage != null ? `${r.stake_percentage.toFixed(3)}% of network` : '— of network';
@@ -769,7 +794,7 @@ function renderValidator(r, cluster, opts = {}) {
   if (!creditsByStake) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Vote credits earned in the current epoch. Higher is better">Epoch Credits</div><div class="v-perf-cell-val">${creditsText}</div></div>`);
   if (hasSlot) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median slot duration in milliseconds">Slot Duration</div><div class="v-perf-cell-val">${r.slot_duration_median != null ? r.slot_duration_median.toFixed(0) + 'ms' : '—'}</div><div class="v-perf-cell-sub">median</div></div>`);
   if (hasVlat) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median vote latency in slots. Lower is better">Vote Latency</div><div class="v-perf-cell-val">${r.median_vote_latency != null ? r.median_vote_latency.toFixed(2) : '—'}</div><div class="v-perf-cell-sub">median (slots)</div></div>`);
-  perfCells.push(...ibrlCells(r, (label, val, sub, tip) => `<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="${esc(tip)}">${label}</div><div class="v-perf-cell-val">${val}</div><div class="v-perf-cell-sub">${sub}</div></div>`));
+  perfCells.push(...ibrlCells(r, (label, val, sub, tip) => `<div class="v-perf-cell is-ibrl"><div class="v-perf-cell-label" data-tip="${esc(tip)}">${label}</div><div class="v-perf-cell-val">${val}</div><div class="v-perf-cell-sub">${sub}</div></div>`));
   document.getElementById('v-perf-grid').innerHTML = perfCells.join('');
 
   currentRecord = r;
@@ -834,6 +859,15 @@ function renderGeoAlternatives(geo) {
   `;
 }
 
+// The line under the name: city, provider, client and version, as in the list.
+function headLine(r, cluster) {
+  const g = r.geolocation || {}, seen = isInGossip(r), c = seen ? displayClient(r.client_type, r.client_id_raw) : null, provider = g.provider || g.asn_name;
+  const place = seen && g.city ? `<a href="/validators?cluster=${cluster}&city=${encodeURIComponent(g.city)}" data-tip="${esc(`Open the validators in ${g.city}`)}">${/^[A-Z]{2}$/.test(g.country_code || '') ? pinFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span>${esc(g.city)}${g.country && g.country !== g.city ? `, ${esc(g.country)}` : ''}</span></a>` : '';
+  const host = seen && provider ? `<a href="/datacenter?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page"><span id="v-line-mark">${providerMark(provider, latestSummary)}</span><span>${esc(provider)}</span></a>` : '';
+  const client = c?.label ? `<span class="v-line-client"><span style="color:${clientColor(r.client_type)}">${esc(c.label)}</span>${r.version && r.version !== 'unknown' ? ` ${esc(r.version)}` : ''}</span>` : '';
+  document.getElementById('v-line').innerHTML = place + host + client;
+}
+
 async function populateCrossCluster(r, currentCluster) {
   const otherClusters = CLUSTERS.filter(c => c !== currentCluster);
   const matches = [];
@@ -847,14 +881,14 @@ async function populateCrossCluster(r, currentCluster) {
       if (found) matches.push({ cluster: oc, record: found });
     } catch {}
   }));
-  if (matches.length === 0) return;
-  document.getElementById('v-related-card').style.display = 'block';
-  document.getElementById('v-related-body').innerHTML = matches.map(({ cluster: oc, record }) => {
+  const box = document.getElementById('v-also');
+  box.hidden = !matches.length;
+  // in the order of the switch, whichever file came first
+  matches.sort((a, b) => CLUSTERS.indexOf(a.cluster) - CLUSTERS.indexOf(b.cluster));
+  box.innerHTML = `<span>Also on</span>${matches.map(({ cluster: oc, record }) => {
     const id = record.vote_account || record.identity_pubkey;
-    return `<a class="v-related-link" href="/validator?id=${encodeURIComponent(id)}&cluster=${oc}">
-      <span class="v-related-cluster">${CLUSTER_SHORT[oc]}</span> node: ${shortenIdentity(id, 6, 6)} \u2192
-    </a>`;
-  }).join('');
+    return `<a class="${clusterClass(oc)}" href="/validator?id=${encodeURIComponent(id)}&cluster=${oc}" data-tip="${esc(`Open the node on ${clusterInText(oc)}\n${shortenIdentity(id, 6, 6)}`)}">${CLUSTER_SHORT[oc]}</a>`;
+  }).join('')}`;
 }
 
 // In-place refresh (F-6): re-render the profile when the snapshot changed; cross-cluster
