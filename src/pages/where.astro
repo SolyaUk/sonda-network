@@ -7,6 +7,7 @@ import Footer from '../components/Footer.astro';
 import '../styles/page.css';
 import '../styles/vtable.css';
 import '../styles/where.css';
+import '../styles/provider-pools.css';
 ---
 
 <BaseLayout title="Where to run a node · SONDA" description="Places where Solana validators run today: how much stake shares the risk of a newcomer, how long its validators were offline in 90 days, and which places went dark together.">
@@ -40,13 +41,15 @@ import { countryName, flagMark, providerMark } from '../lib/places.js';
 import { riskText } from '../lib/network-value.js';
 import { missedPct, fmtMissed } from '../lib/votes.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
+import { placeInPools, xshinScoreHtml, penaltyHtml } from '../lib/provider-pools.js';
+import { dayText } from '../lib/history.js';
 import { duration, fetchOutages, forgetOutages, share } from '../lib/outages.js';
 
 const $ = (id) => document.getElementById(id);
 const ENOUGH = 3;      // validators watched for a month, fewer say little about a place
 const STEADY = 10;     // minutes offline in 90 days
 const CONTINENTS = { EU: 'Europe', AS: 'Asia', NA: 'North America', SA: 'South America', OC: 'Oceania', AF: 'Africa' };
-const s = { data: null, rows: [], average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false };
+const s = { data: null, rows: [], since: '', average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false };
 
 // column: key, title, direction of the first click, tooltip, value
 const COLUMNS = [
@@ -56,6 +59,8 @@ const COLUMNS = [
   ['never', 'Never down', -1, 'Validators here without one outage in 90 days, of those that we have watched for at least a month', r => (r.watched ? r.never_offline_90d / r.watched : null)],
   ['events', 'Went dark together', 1, 'How many times since May 2026 several validators of the provider went dark here in the same minutes', r => r.events],
   ['missed', 'Missed votes', 1, 'Average of the validators here, last full epoch', r => r.missed],
+  ['xshin', 'xSHIN score', -1, 'How far the place is from the rest of the stake, by the count of the xSHIN pool: median of the validators here\nGreen = enough for the pool by location alone', r => r.pools.xshin],
+  ['penalty', 'StakeWiz penalty', -1, 'Points that the StakeWiz score takes off for a crowded network and city: median of the validators here\nSOL Strategies delegates by that score', r => r.pools.penalty],
   ['ibrl', 'IBRL', -1, 'Average of the validators here: 100 means that they pass their leader slots on in time', r => r.ibrl],
   ['validators', 'Validators', -1, 'Validators here now and their share of stake', r => r.validators],
 ];
@@ -74,7 +79,7 @@ const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
  * once an epoch from the state at its start: a place that everybody has left since then, or
  * that turned out to be another city, is not listed; one that is new has no past yet.
  */
-function join(data, records) {
+function join(data, records, summary) {
   const here = new Map(), continent = {}, known = new Map(), risk = new Map();
   const total = records.reduce((x, r) => x + (r.activated_stake_lamports || 0), 0) || 1;
   for (const p of data.places) {
@@ -94,6 +99,7 @@ function join(data, records) {
     ...known.get(k), ...place,
     shared_fate_pct: risk.get(`${place.provider}|${place.country_code}`) ?? null,
     continent: continent[place.country_code] || '', validators: rs.length, stake_pct: (100 * rs.reduce((x, r) => x + (r.activated_stake_lamports || 0), 0)) / total,
+    pools: placeInPools(rs, summary),
     missed: mean(rs.map(missedPct).filter(v => v != null)), ibrl: mean(rs.map(r => r.ibrl?.ibrl_score).filter(v => v != null)),
   }));
 }
@@ -120,8 +126,10 @@ function draw() {
       ${cell('risk', 'Shared risk', r.shared_fate_pct == null ? '<span class="wh-dim">too new</span>' : `<span class="wh-risk ${below(r) ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
       ${cell('offline', 'Offline, 90 days', r.offline_90d_min == null ? '<span class="wh-dim">too new</span>' : `<b class="${!few && r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`)}
       ${cell('never', 'Never down', r.watched ? `<b>${r.never_offline_90d}</b> <span class="wh-dim">of ${r.watched}</span>` : '<span class="wh-dim">\u2014</span>')}
-      ${cell('events', 'Went dark together', r.events == null ? '<span class="wh-dim">too new</span>' : r.events ? `<b class="is-warn">${plural(r.events, 'time')}</b>${r.events_90d ? ` <span class="wh-dim">${r.events_90d} in 90 days</span>` : ''}` : '<span class="wh-dim">never</span>')}
+      ${cell('events', 'Went dark together', r.events == null ? '<span class="wh-dim">too new</span>' : r.events ? `<b class="is-warn" data-tip="${esc(`Since ${s.since}, ${r.events_90d ? (r.events_90d === r.events ? 'all in the last 90 days' : `${fmt(r.events_90d)} in the last 90 days`) : 'none in the last 90 days'}`)}">${plural(r.events, 'time')}</b>` : '<span class="wh-dim">never</span>')}
       ${cell('missed', 'Missed votes', r.missed == null ? '<span class="wh-dim">\u2014</span>' : `<b class="${r.missed >= 1 ? 'is-warn' : ''}">${fmtMissed(r.missed)}</b>`)}
+      ${cell('xshin', 'xSHIN score', xshinScoreHtml(r.pools))}
+      ${cell('penalty', 'StakeWiz penalty', penaltyHtml(r.pools))}
       ${cell('ibrl', 'IBRL', r.ibrl == null ? '<span class="wh-dim">\u2014</span>' : `<b class="${r.ibrl < IBRL_POOR ? 'is-warn' : ''}">${fmtIbrl(r.ibrl)}</b>`)}
       ${cell('validators', 'Validators', `<b>${fmt(r.validators)}</b> <span class="wh-dim">${share(r.stake_pct)}</span>`)}
     </tr>`;
@@ -176,7 +184,8 @@ async function load() {
   if (!data) { visible(false, 'The comparison of places is not available at the moment. <a href="/datacenters">All datacenters</a>'); return; }
   s.summary = summary; s.average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null;
   if (!vals?.records?.length) { visible(false, 'The list of validators is not available at the moment, please try again in a minute.'); return; }
-  s.rows = join(data, vals.records);
+  s.since = dayText(Date.parse(`${data.since}T00:00:00Z`));
+  s.rows = join(data, vals.records, summary);
   visible(true);
   lead(); draw();
   $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology#shared-risk">methodology</a>, as is <a href="/methodology#outages">how steady a place is</a>. We see that validators went dark together, not why. This is what the validators there went through, not a promise for a new server. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;

@@ -181,7 +181,13 @@
   .ot-when { grid-column: 1; grid-row: 1; } .ot-stake { grid-column: 2; grid-row: 1; }
   .ot-prov, .ot-what { grid-column: 1 / -1; }
 }
-.ot-places { margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px solid var(--border); }
+.ot-cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 2.2rem; align-items: start; }
+.ot-cols.is-one { grid-template-columns: minmax(0, 1fr); }
+.ot-places { padding-top: 0.5rem; }
+@media (max-width: 1000px) {
+  .ot-cols { grid-template-columns: minmax(0, 1fr); }
+  .ot-places { margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px solid var(--border); }
+}
 .ot-places-h { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.3rem; cursor: help; width: fit-content; }
 .ot-place { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0.3rem 1rem; padding: 0.3rem 0; font-size: 0.84rem; color: var(--text-secondary); }
 .ot-place > span:first-child { display: flex; align-items: center; gap: 0.5rem; color: var(--text-primary); min-width: 0; }

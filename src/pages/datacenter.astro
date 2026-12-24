@@ -7,6 +7,7 @@ import BetaBanner from '../components/BetaBanner.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/page.css';
 import '../styles/history.css';
+import '../styles/provider-pools.css';
 ---
 
 <BaseLayout title="Datacenter · SONDA" description="Validators hosted by one provider: stake, locations, infrastructure participation and performance.">
@@ -53,6 +54,13 @@ import '../styles/history.css';
         <div class="story-tag cluster-tag">Common outages</div>
         <h2 class="dc-card-title">How steady it is</h2>
         <div id="dc-outages"></div>
+      </section>
+
+      <!-- places in the performance pools and what they think of the location (mainnet) -->
+      <section class="dc-card" id="dc-pools-card" hidden>
+        <div class="story-tag cluster-tag">Performance pools</div>
+        <h2 class="dc-card-title">How the pools see it</h2>
+        <div id="dc-pools"></div>
       </section>
 
       <section class="dc-card dc-cities-card" id="dc-cities-card">
@@ -202,7 +210,7 @@ import '../styles/history.css';
   /* cards */
   .dc-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.35rem 1.3rem; margin-bottom: 1.2rem; }
   .dc-card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
-  .dc-card > .story-tag { display: block; width: 100%; box-sizing: border-box; }
+  .dc-card > .story-tag { display: block; width: fit-content; }
   /* context strip: how the reader got here (a flag on the list) and how to leave */
   .dc-scope { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: -0.4rem 0 1rem; padding: 0.6rem 0.9rem; border-radius: 10px; background: color-mix(in srgb, var(--cluster-accent) 10%, var(--bg-card)); border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, transparent); font-size: 0.86rem; color: var(--text-primary); }
   .dc-scope .vflag-circle { flex-shrink: 0; }
@@ -210,6 +218,7 @@ import '../styles/history.css';
   .dc-scope .muted { color: var(--text-secondary); }
   .dc-scope .filter-clear { margin-left: auto; }
   .dc-card-title { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; margin: 0.5rem 0 0; }
+  .dc-card .h-lead { font-size: 0.95rem; font-weight: 500; line-height: 1.5; color: var(--text-secondary); margin: 0.25rem 0 0.9rem; }
   .dc-card-hint { font-size: 0.74rem; color: var(--text-muted); margin: -0.5rem 0 0.8rem; }
   /* country chips: every country of the provider, multi-select, in sync with the scope strip */
   .dc-countries { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: flex-end; }
@@ -274,6 +283,7 @@ import { fmt, pct, plural } from '../lib/formatters.js';
 import { copyButtonHtml, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON } from '../lib/ui.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, perfBandClass, defaultSortFor } from '../lib/validator-table.js';
 import { locationPenaltyOf, medianPenalty, penaltyBadgeHtml } from '../lib/pools.js';
+import { renderProviderPools } from '../lib/provider-pools.js';
 import { initSortMenu } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
@@ -729,7 +739,8 @@ async function loadAndRender() {
       const people = new Map(records.filter(r => r.vote_account).map(r => [r.vote_account, r])), card = document.getElementById('dc-history-card');
       card.hidden = false;
       renderProviderHistory(document.getElementById('dc-history'), { provider: entry.provider, cluster, summary, people }).catch(() => false).then(shown => { card.hidden = !shown; });
-      renderProviderOutages(document.getElementById('dc-outages'), { provider: entry.provider, cluster, summary, people }).catch(() => false).then(shown => { document.getElementById('dc-outages-card').hidden = !shown; });
+      renderProviderOutages(document.getElementById('dc-outages'), { provider: entry.provider, cluster, summary, people, records: allProviderRecords }).catch(() => false).then(shown => { document.getElementById('dc-outages-card').hidden = !shown; });
+      document.getElementById('dc-pools-card').hidden = !renderProviderPools(document.getElementById('dc-pools'), { records: allProviderRecords, summary, provider: entry.provider });
     }
   } catch (e) {
     console.error('datacenter:', e);

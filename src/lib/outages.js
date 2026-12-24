@@ -63,18 +63,19 @@ export const EVENTS_NOTE = 'Counted when at least three validators and a third o
 const FEW = 3;   // validators watched for a month, fewer say little about a place
 
 /** Provider page: how steady its places are and when its validators went dark together. */
-export async function renderProviderOutages(el, { provider, cluster, summary, people }) {
-  const data = await fetchOutages(cluster);
-  const places = (data?.places || []).filter(p => p.provider === provider), events = (data?.events || []).filter(e => e.provider === provider);
+export async function renderProviderOutages(el, { provider, cluster, summary, people, records = null }) {
+  const data = await fetchOutages(cluster), today = records && new Set(records.map(r => `${r.geolocation?.city}|${r.geolocation?.country_code}`));
+  // the file is made at the start of an epoch: a city that everybody has left since then is not shown
+  const places = (data?.places || []).filter(p => p.provider === provider && (!today || today.has(`${p.city}|${p.country_code}`))), events = (data?.events || []).filter(e => e.provider === provider);
   if (!places.length && !events.length) return false;
   const known = places.filter(p => p.watched >= FEW), since = dayText(Date.parse(`${data.since}T00:00:00Z`)), SHOWN = 4;
   const rows = known.map(p => `<div class="ot-place"><span>${flagMark(p.country_code)}${esc(p.city)}</span><span><b>${duration(p.offline_90d_min)}</b> offline</span><span><b>${p.never_offline_90d}</b> of ${p.watched} never down</span></div>`).join('');
   const lead = events.length ? `Since ${since} several validators here went dark in the same minutes <b>${plural(events.length, 'time')}</b>` : `Since ${since} its validators never went dark together`;
   const draw = (all) => {
     el.innerHTML = `<p class="h-lead">${lead}</p>
-      ${events.length ? `<div class="ot-list is-one">${eventsHtml(events, { summary, cluster, people, limit: all ? 0 : SHOWN })}</div>` : ''}
-      ${events.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${events.length}`}</button>` : ''}
-      ${rows ? `<div class="ot-places"><div class="ot-places-h" data-tip="Offline time of the validator in the middle, over the last 90 days\nOnly validators that have been here for a month are asked">The validator in the middle, last 90 days</div>${rows}</div>` : ''}
+      <div class="ot-cols${events.length && rows ? '' : ' is-one'}">${events.length ? `<div><div class="ot-list is-one">${eventsHtml(events, { summary, cluster, people, limit: all ? 0 : SHOWN })}</div>
+      ${events.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${events.length}`}</button>` : ''}</div>` : ''}
+      ${rows ? `<div class="ot-places"><div class="ot-places-h" data-tip="Offline time of the validator in the middle, over the last 90 days\nOnly validators that have been here for a month are asked">The validator in the middle, last 90 days</div>${rows}</div>` : ''}</div>
       <p class="h-note">${EVENTS_NOTE} <a href="/where">Compare places for a node</a></p>`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
   };
