@@ -35,12 +35,13 @@ During the hackathon: 22 commits with about 7,900 added lines across the two rep
 | Alpenglow | Exact missed votes of every validator, whose stake signs the certificates that make blocks final, the thresholds of 20% and 40% |
 | Community cluster | Share, size and price of post-quantum transactions (ML-DSA), the same sign on every cluster once it switches |
 | Locations | A city is proven by ping, not only looked up; a city and its suburbs count as one place |
-| History | Shares of providers, countries, cities and clients since April 2026, every move of a validator, the path of every mainnet validator since 2021 |
+| History | Shares of providers, countries, cities and clients since April 2026, every move of a validator, and its path before that from archives that go back to 2021 |
 | Value for the network | Shared risk, 90 days online, record of commission and five checks; the list of validators starts with those who make the network harder to stop |
 | Places | "Where to run a node": every place with the risk a newcomer would share, how steady it is and what the pools make of it; common outages of providers |
 | Pools | Outlook for the Jito pool: who would keep a place at the next scoring and why |
 | Map and ranges | The stake on a map of the world, with a closer view of every continent; continents, cities and ranges of stake, shared risk, commissions, age and missed votes as filters of the list |
 | Method | [Methodology](https://sonda.network/methodology): how every figure is made and what it cannot tell |
+| Reading | Both themes keep the contrast of WCAG AA, controls and pictures have names for screen readers, and nothing is cut off on screens from 320 to 1920 pixels wide |
 
 ## Roadmap
 

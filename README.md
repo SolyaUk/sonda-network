@@ -132,7 +132,7 @@ The selected cluster is stored in `localStorage` under `sonda-cluster` (default 
 
 ## Theming
 
-Dark theme by default, toggle in the header, stored in `localStorage` under `sonda-theme`. An inline init script in the document head prevents a flash on load.
+The theme follows the system until it is switched in the header; the choice is stored in `localStorage` under `sonda-theme`. An inline init script in the document head prevents a flash on load. Texts keep a contrast of at least 4.5 in both themes: use the tokens of `global.css` (`--accent-ink`, `--on-accent` and the class `.ink` for a colour of a chart as text) instead of new colours.
 
 ## Roadmap
 
