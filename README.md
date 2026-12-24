@@ -120,6 +120,7 @@ and the files that change once per epoch from `data.sonda.network/epochs/{cluste
 - `moves.json`: where every validator was and when it moved
 - `record.json`: outages and changes of commission of every validator
 - `outages.json`: validators of one provider that went dark together, and how steady every place is
+- `index.json`: the full snapshots that are kept, one per epoch, with checksums
 
 `rpc.json` (RPC nodes) is published next to them and is not used by the dashboard yet. The files are produced by the backend in [SolyaUk/sonda](https://github.com/SolyaUk/sonda).
 

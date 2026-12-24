@@ -14,6 +14,7 @@ const { activePage = 'overview' } = Astro.props;
       <a href="/" class:list={['nav-link', activePage === 'overview' && 'active']}>Overview</a>
       <a href="/validators" class:list={['nav-link', activePage === 'validators' && 'active']}>Validators</a>
       <a href="/datacenters" class:list={['nav-link', activePage === 'datacenters' && 'active']}>Datacenters</a>
+      <a href="/where" class:list={['nav-link', activePage === 'where' && 'active']}>Where to run</a>
       <a href="/history" class:list={['nav-link', activePage === 'history' && 'active']}>History</a>
       <a href="/#about" class="nav-link">About</a>
     </nav>
@@ -73,6 +74,7 @@ const { activePage = 'overview' } = Astro.props;
     <a href="/" class:list={['mobile-link', activePage === 'overview' && 'active']}>Overview</a>
     <a href="/validators" class:list={['mobile-link', activePage === 'validators' && 'active']}>Validators</a>
     <a href="/datacenters" class:list={['mobile-link', activePage === 'datacenters' && 'active']}>Datacenters</a>
+    <a href="/where" class:list={['mobile-link', activePage === 'where' && 'active']}>Where to run a node</a>
     <a href="/history" class:list={['mobile-link', activePage === 'history' && 'active']}>History</a>
     <a href="/#about" class="mobile-link">About</a>
   </div>
@@ -95,11 +97,11 @@ const { activePage = 'overview' } = Astro.props;
 .logo-text { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.06em; color: var(--text-primary); }
 
 .site-nav { display: flex; align-items: center; gap: 0.25rem; flex: 1; }
-.nav-link { font-size: 0.82rem; font-weight: 500; color: var(--text-muted); text-decoration: none; padding: 0.3rem 0.65rem; border-radius: 6px; transition: color 0.15s, background 0.15s; }
+.nav-link { font-size: 0.82rem; font-weight: 500; color: var(--text-muted); text-decoration: none; padding: 0.3rem 0.65rem; border-radius: 6px; transition: color 0.15s, background 0.15s; white-space: nowrap; }
 .nav-link:hover { color: var(--text-primary); background: var(--bg-card); }
 .nav-link.active { color: var(--accent-ink); background: color-mix(in srgb, var(--cluster-accent) 10%, transparent); }
 
-.header-controls { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.header-controls { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; margin-left: auto; }
 
 .updated-pill { display: flex; align-items: center; gap: 0.3rem; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); padding: 0.2rem 0.5rem; border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border); white-space: nowrap; }
 .updated-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--status-good); animation: pulse-dot 3s infinite; flex-shrink: 0; }
@@ -134,11 +136,16 @@ const { activePage = 'overview' } = Astro.props;
 .mobile-link { font-size: 0.92rem; font-weight: 500; color: var(--text-secondary); text-decoration: none; padding: 0.7rem 0.5rem; border-radius: 6px; }
 .mobile-link.active { color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 10%, transparent); }
 
-/* Breakpoints follow what the header needs on one line: about 1145px with the nav, about
-   1060px when the age of the data is left to the strip below, about 750px without the nav.
-   Below that the cluster switcher takes a second row. */
-@media (min-width: 1081px) and (max-width: 1180px) { .updated-pill { display: none; } }
-@media (max-width: 1080px) {
+/* Breakpoints follow what the header needs on one line, with room for a wide scrollbar: all of
+   it from 1300px, from 1220px without the age of the data (the strip below has it), from
+   1151px with tighter gaps, about 750px without the nav. Below that the cluster switcher
+   takes a second row. */
+@media (min-width: 1151px) and (max-width: 1299px) { .updated-pill { display: none; } }
+@media (min-width: 1151px) and (max-width: 1219px) {
+  .header-inner { padding: 0 1rem; gap: 1rem; }
+  .nav-link { padding-inline: 0.5rem; }
+}
+@media (max-width: 1150px) {
   .site-nav { display: none; }
   .mobile-menu-toggle { display: flex; }
 }
