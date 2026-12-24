@@ -153,11 +153,11 @@ function drawMissed() {
   const n = (fn) => known.filter(fn).length;
   const none = n(v => v.pct === 0), all = n(v => v.pct >= 99.95);
   const groups = [
-    ['none', none, 'good', 'Not one vote lost'],
-    ['up to 1%', n(v => v.pct > 0 && v.pct < 1), 'info', 'Some votes lost, fewer than one in a hundred'],
-    ['1% and more', n(v => v.pct >= 1 && v.pct < 99.95), 'warn', 'At least one vote in a hundred lost: worth a look'],
-    ['all', all, 'crit', 'In the voting set of the epoch, but no vote arrived'],
-    ['not admitted', out, 'muted', 'Outside the voting set of this epoch: no 0.8 SOL for the epoch ticket or no BLS key'],
+    ['none', none, 'good', 'Not one vote lost', 'missed=..0'],
+    ['up to 1%', n(v => v.pct > 0 && v.pct < 1), 'info', 'Some votes lost, fewer than one in a hundred', 'missed=0.0001..0.9999'],
+    ['1% and more', n(v => v.pct >= 1 && v.pct < 99.95), 'warn', 'At least one vote in a hundred lost: worth a look', 'missed=1..99.9499&sort=missed-desc'],
+    ['all', all, 'crit', 'In the voting set of the epoch, but no vote arrived', 'missed=99.95..100'],
+    ['not admitted', out, 'muted', 'Outside the voting set of this epoch: no 0.8 SOL for the epoch ticket or no BLS key', 'admitted=no'],
   ];
   const max = Math.max(1, ...groups.map(g => g[1]));
   const full = known.some(v => v.full);
@@ -165,11 +165,11 @@ function drawMissed() {
   box.hidden = known.length === 0;
   if (box.hidden) return;
   box.querySelector('[data-part="big"]').innerHTML = `${fmt(none)} <span class="story-big-denom">/ ${fmt(known.length)}</span>`;
-  box.querySelector('[data-part="rows"]').innerHTML = groups.map(([label, count, tone, tip]) => `<div class="bar-row" data-tip="${esc(`${tip}\n${plural(count, 'validator')}`)}">
+  box.querySelector('[data-part="rows"]').innerHTML = groups.map(([label, count, tone, tip, query]) => `<${count ? `a href="/validators?cluster=${encodeURIComponent(state.cluster)}&amp;${query.replace('&', '&amp;')}"` : 'div'} class="bar-row" data-tip="${esc(`${tip}\n${plural(count, 'validator')}`)}">
       <span class="bar-row-label">${label}</span>
       <div class="bar-row-track"><div class="bar-row-fill ${tone}" style="width:${count ? Math.max(1.5, 100 * count / max).toFixed(1) : 0}%"></div></div>
       <span class="bar-row-num">${fmt(count)}</span>
-    </div>`).join('');
+    </${count ? 'a' : 'div'}>`).join('');
   box.querySelector('[data-part="lost"]').textContent = lost != null ? `${lost < 0.005 ? 'Under 0.01' : lost.toFixed(2)}% of all votes lost, weighted by stake` : '';
   box.querySelector('[data-part="scope"]').textContent = votesScope(state.summary, full ? 'previous' : 'now');
   box.querySelector('[data-part="link"]').href = `/validators?cluster=${encodeURIComponent(state.cluster)}&sort=missed-desc`;

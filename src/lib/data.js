@@ -1,6 +1,6 @@
 import { splitFilterValues, applyListFilter } from './ui.js';
 import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
-import { missedPct } from './votes.js';
+import { missedPct, notAdmitted } from './votes.js';
 import { jitoVerdict } from './jito-outlook.js';
 import { CLUSTERS } from './clusters.js';
 import { dropOldIbrl } from './ibrl.js';
@@ -229,6 +229,7 @@ export function filterValidators(records, params) {
   // sfdp is a list: Approved,Retired,... (any of the selected states)
   apply('sfdp', r => r.sfdp_state);
   single('delinquent', { true: r => !!r.delinquent, false: r => !r.delinquent });
+  single('admitted', { no: notAdmitted });
   single('superminority', { true: r => !!r.is_superminority });
   // for the network: no failed check; less shared risk than the average
   single('checks', { passed: r => r.checks?.failed === 0 });

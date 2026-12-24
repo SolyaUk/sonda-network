@@ -270,6 +270,7 @@ import {
   isValidatorRecord, isInGossip, clientLabel,
   fmtStakeShort, concentrationLevel,
 } from '../lib/data.js';
+import { NOT_ADMITTED_TIP, notAdmitted } from '../lib/votes.js';
 import { fmt, pct, shortenIdentity, fmtSol, clientColor, inkOn, versionColor, displayClient, fmtCompact, bamRegionCode, plural } from '../lib/formatters.js';
 import { renderDonut, trackHtml } from '../lib/charts.js';
 import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
@@ -304,7 +305,7 @@ function setUrlParam(key, value) {
 const FILTER_LABELS = {
   continent: 'Continent', country: 'Country', city: 'City', provider: 'Provider', asn: 'ASN', client: 'Client', version: 'Version',
   dz: 'DZ', bam: 'BAM', rakurai: 'Rakurai',
-  sfdp: 'SFDP', delinquent: 'Delinquent', superminority: 'Superminority', gossip: 'Gossip',
+  sfdp: 'SFDP', delinquent: 'Delinquent', admitted: 'Voting set', superminority: 'Superminority', gossip: 'Gossip',
   pool: 'Pool', checks: 'Checks', risk: 'Shared risk', fees: 'Fees', outages: 'Outages', raised: 'Commission', jito: 'Jito',
   ...Object.fromEntries(RANGES.map(x => [x.key, x.label])),
 };
@@ -364,6 +365,7 @@ function removeFilterValue(key, value) {
 function chipText(key, value) {
   if (key === 'gossip') return value === 'no' ? 'Not in gossip' : 'In gossip';
   if (key === 'delinquent') return value === 'true' ? 'Delinquent' : 'Not delinquent';
+  if (key === 'admitted') return 'Not admitted';
   if (key === 'superminority') return 'Superminority';
   if (key === 'jito') return 'Would lose its Jito place';
   if (key === 'continent') return CONTINENTS[value] || value;
@@ -401,8 +403,8 @@ function setNote(text) {
 
 // Filters by something a cluster may not have at all (pools, BAM, DoubleZero, SFDP) are
 // dropped on any load, filters by a value (a country, a version) only after a cluster
-// switch: a shared link to a version that nobody runs any more should say so. Delinquent,
-// superminority and gossip always stay, for them "nobody" is an answer.
+// switch: a shared link to a version that nobody runs any more should say so. Delinquent, not
+// admitted, superminority and gossip always stay, for them "nobody" is an answer.
 const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp', 'checks', 'risk', 'fees', 'outages', 'raised', 'jito'];
 const VALUE_FILTERS = ['continent', 'country', 'city', 'provider', 'asn', 'client', 'version'];
 function dropMissingFilters(switched) {
@@ -749,6 +751,7 @@ const VALIDATOR_CARDS = [
         { key: 'delinquent', label: 'Delinquent', filter: { key: 'delinquent', val: 'true' }, fill: 'crit', count: records.filter(r => r.delinquent).length },
         { key: 'gossip', label: 'Not in gossip', filter: { key: 'gossip', val: 'no' }, fill: 'neutral', count: records.filter(r => !isInGossip(r)).length },
       ];
+      if (has(r => r.votes)) rows.splice(2, 0, { key: 'admitted', label: 'Not admitted', tip: NOT_ADMITTED_TIP, filter: { key: 'admitted', val: 'no' }, fill: 'neutral', count: records.filter(notAdmitted).length });
       // Every SFDP state that exists in the cluster is a filter (Approved first); only
       // Approved gets a badge in the table, the other states are too subjective to mark.
       if (has(r => r.sfdp_state)) {
@@ -1016,7 +1019,7 @@ function renderStatusCard(card, rowsAll, rowsFiltered, totals, facetCount, facet
     const st = row.filter ? filterState(row.filter.key, row.filter.val) : null;
     const cls = st === 'include' ? 'is-selected' : st === 'exclude' ? 'is-excluded' : (cur === 0 ? 'is-dim' : '');
     const numCls = (row.fill === 'crit' || row.fill === 'cluster') ? row.fill : '';
-    return `<div class="bar-row ${cls}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="${row.filter.key}" data-fval="${escapeAttr(row.filter.val)}" data-tip="${row.label}: ${cur} of ${fmt(denomOf(row))} validators matching the other filters (${((cur / denomOf(row)) * 100).toFixed(1)}%)">
+    return `<div class="bar-row ${cls}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="${row.filter.key}" data-fval="${escapeAttr(row.filter.val)}" data-tip="${row.label}: ${cur} of ${fmt(denomOf(row))} validators matching the other filters (${((cur / denomOf(row)) * 100).toFixed(1)}%)${row.tip ? `\n${row.tip}` : ''}">
       <div class="bar-row-label">${row.label}</div>
       <div class="bar-row-track"><div class="bar-row-fill ${row.fill}" style="width:${cur > 0 ? Math.max(3, (cur / maxRow) * 100) : 0}%"></div></div>
       <div class="bar-row-num ${numCls}">${NOT_BUTTON}${fmt(cur)}</div>
