@@ -39,6 +39,7 @@ During the hackathon: 22 commits with about 7,900 added lines across the two rep
 | Value for the network | Shared risk, 90 days online, record of commission and five checks; the list of validators starts with those who make the network harder to stop |
 | Places | "Where to run a node": every place with the risk a newcomer would share, how steady it is and what the pools make of it; common outages of providers |
 | Pools | Outlook for the Jito pool: who would keep a place at the next scoring and why |
+| Map and ranges | The stake on a map of the world, with a closer view of every continent; continents, cities and ranges of stake, shared risk, commissions, age and missed votes as filters of the list |
 | Method | [Methodology](https://sonda.network/methodology): how every figure is made and what it cannot tell |
 
 ## Roadmap
@@ -47,7 +48,7 @@ From the roadmap on [sonda.network](https://sonda.network/#about):
 
 - **Phase 0, done (2023 - March 2026).** Backend pipeline: validator analyzer with multi-source geolocation cross-checks, data distribution on Cloudflare R2, automated snapshots, Telegram bot for live network events.
 - **Phase 1, done (April - May 2026).** sonda.network launched on four clusters.
-- **Phase 2, in progress (since May 2026).** Per-page deep dives. Done: validators table with include and exclude filters, validator profiles, validator age, performance pool ranks, datacenters by provider, cluster status and chain vitals, votes and finality, value for the network, methodology. Next: range and region filters, validator profile redesign.
+- **Phase 2, in progress (since May 2026).** Per-page deep dives. Done: validators table with include and exclude filters, validator profiles, validator age, performance pool ranks, datacenters by provider, cluster status and chain vitals, votes and finality, value for the network, methodology, a map with regions and ranges. Next: validator profile redesign.
 - **Phase 3, in progress (since December 2026).** Historical analytics. Done: location history since 2021, trends of decentralization, common outages and steady places. Next: per-epoch performance charts for validators and datacenters, endpoint availability history, network events archive.
 - **Phase 4, planned.** Open data and discoverability: public API, JSON exports, attribution program for downstream tools, provider and location pages built for search engines and AI assistants.
 - **Phase 5, vision.** Validator Score and Datacenter Score, ratings built on them, embeddable widgets, custom alerts, watchlists, internationalization.

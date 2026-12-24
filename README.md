@@ -24,8 +24,8 @@ Built by [Solya validator](https://solya.studio).
 
 ## Pages
 
-- `/` overview: chain vitals, live infrastructure, insights, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with the change in 30 days, roadmap. On the community cluster also the share and size of post-quantum transactions
-- `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, sorting, live refresh, missed votes; on mainnet also ranks in four performance pools (Jito, xSHIN, SOL Strategies, JPool) and who would lose a place at the next scoring of the Jito pool
+- `/` overview: chain vitals, live infrastructure, insights, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. On the community cluster also the share and size of post-quantum transactions
+- `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, a map to pick continents and cities, ranges of stake, shared risk, commissions, age and missed votes, sorting, live refresh; on mainnet also ranks in four performance pools (Jito, xSHIN, SOL Strategies, JPool) and who would lose a place at the next scoring of the Jito pool
 - `/validator?id=<vote account>` validator profile: what it does for the network, every place it has been (since 2021 on mainnet), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool; two cards can be shared as pictures
 - `/datacenters` network providers with locations, hosted validators, infrastructure, performance, places in the pools and the change of their share of stake in 30 days
 - `/datacenter?provider=<slug>` one provider: how it has changed, common outages, how the pools see it city by city, cities, networks, validators
@@ -87,6 +87,8 @@ src/
     clusters.js         cluster keys and the names people see
     status.js           LIVE, DELAYED, DEGRADED or HALTED, and why
     filters.js          filters without data on the selected cluster, empty results
+    ranges.js           ranges of the validators list: sliders with bars, the address, the words
+    world-map.js        map of the world with a circle per city; world-dots.js is the land (Natural Earth, public domain)
     ui.js               copy buttons, toasts, sticky offset, filter helpers, HTML escaping
     charts.js           donut chart, identicons
     tooltip.js          tooltip engine
@@ -134,7 +136,7 @@ Dark theme by default, toggle in the header, stored in `localStorage` under `son
 |---|---|---|
 | 0 | Done | Backend pipeline: multi-source geolocation, R2 distribution, automated snapshots, Telegram bot for network events |
 | 1 | Done | Public dashboard launched on four clusters |
-| 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals, votes and finality under Alpenglow, what a validator does for the network, methodology. Next: range and region filters, validator profile redesign |
+| 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals, votes and finality under Alpenglow, what a validator does for the network, methodology, a map with regions and ranges. Next: validator profile redesign |
 | 3 | In progress | Historical analytics: location history since 2021, trends of decentralization, common outages, places for a node. Next: per-epoch charts of performance, endpoints monitor, events archive |
 | 4 | Planned | Open data and discoverability: public API, JSON exports, attribution program, provider and location pages |
 | 5 | Vision | Validator Score and Datacenter Score, embeddable widgets, alerts, watchlists, internationalization |
