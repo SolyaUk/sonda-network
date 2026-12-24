@@ -8,5 +8,6 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()]
   },
-  integrations: [sitemap()]
+  // /validator and /datacenter show the one named in the address, without it there is nothing
+  integrations: [sitemap({ filter: (page) => !/\/(validator|datacenter)\/$/.test(page) })]
 });

@@ -13,6 +13,16 @@ const TOC = [
   ['post-quantum', 'Post-quantum signatures'], ['data', 'Open data'],
 ];
 const REPO = 'https://github.com/SolyaUk/sonda';
+// the open data in the words of schema.org, for search engines of datasets
+const FILES = [['current/mainnet-beta/network_summary', 'State of the network'], ['current/mainnet-beta/validators', 'One record per validator'], ['current/mainnet-beta/infrastructure', 'Endpoints and DoubleZero devices'], ['epochs/mainnet-beta/trends', 'Shares and concentration by epoch'], ['epochs/mainnet-beta/moves', 'Places and moves of validators'], ['epochs/mainnet-beta/record', 'Outages and changes of commission'], ['epochs/mainnet-beta/outages', 'Common outages and steadiness of places']];
+const DATASET = {
+  '@context': 'https://schema.org', '@type': 'Dataset', name: 'SONDA: state and history of the Solana validator network',
+  description: 'Where every Solana validator runs (country, city, provider, network), what it runs, how it votes and performs, how much stake shares its risk, its outages, moves and commissions, for mainnet, testnet, devnet and the Alpenglow community cluster. Updated every one to two minutes, with history by epoch since April 2026.',
+  url: 'https://sonda.network/methodology/#data', isAccessibleForFree: true, temporalCoverage: '2026-04-24/..',
+  keywords: ['Solana', 'validators', 'decentralization', 'data centers', 'hosting providers', 'stake', 'network outages'],
+  creator: { '@type': 'Organization', name: 'Solya', url: 'https://solya.studio' },
+  distribution: FILES.map(([path, name]) => ({ '@type': 'DataDownload', name, encodingFormat: 'application/json', contentUrl: `https://data.sonda.network/${path}.json` })),
+};
 ---
 
 <BaseLayout title="Methodology · SONDA" description="How SONDA finds out where Solana validators run, how it measures decentralization, missed votes, finality and performance, and what these numbers cannot tell.">
@@ -211,6 +221,7 @@ const REPO = 'https://github.com/SolyaUk/sonda';
             </tbody>
           </table></div>
           <p>The fields are described in the <a href={`${REPO}#output-format`} target="_blank" rel="noopener">readme of the collector</a>. When you use the data, please name SONDA as the source.</p>
+          <script is:inline type="application/ld+json" set:html={JSON.stringify(DATASET)} />
           <p>Found a mistake, a node in a wrong city, a provider with a wrong name? Tell us in <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener">Telegram</a>, on <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">X</a> or open an <a href={`${REPO}/issues`} target="_blank" rel="noopener">issue</a>.</p>
         </section>
       </div>
