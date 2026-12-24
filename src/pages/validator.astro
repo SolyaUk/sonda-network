@@ -234,7 +234,8 @@ import Footer from '../components/Footer.astro';
   .v-status-pill { display: inline-block; padding: 0.3rem 0.8rem; border-radius: 14px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
   .v-status-active { background: rgba(34, 197, 94, 0.15); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.3); }
   .v-status-delinquent { background: rgba(239, 68, 68, 0.15); color: var(--status-critical); border: 1px solid rgba(239, 68, 68, 0.3); }
-  .v-website { color: var(--cluster-accent); text-decoration: none; font-size: 0.82rem; }
+  .v-website { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--cluster-accent); text-decoration: none; font-size: 0.82rem; }
+  .v-website .ext-ico { width: 12px; height: 12px; flex-shrink: 0; }
   .v-website:hover { text-decoration: underline; }
 
   .v-quick-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin-bottom: 1.3rem; }
@@ -255,6 +256,12 @@ import Footer from '../components/Footer.astro';
   .v-loc-text { flex: 1; min-width: 0; }
   .v-loc-city { font-size: 1.2rem; font-weight: 600; color: var(--text-primary); }
   .v-loc-country { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.15rem; }
+  .v-loc-country:empty { display: none; }
+  .v-loc-prov, .v-loc-asn { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; color: var(--cluster-accent); text-decoration: none; }
+  #v-prov-mark { display: inline-flex; flex-shrink: 0; }
+  .v-loc-prov > span:last-child { overflow-wrap: anywhere; }
+  .v-loc-prov:hover, .v-loc-asn:hover { text-decoration: underline; }
+  .v-loc-asn .ext-ico { width: 11px; height: 11px; flex-shrink: 0; }
   .v-loc-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.6rem 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border); font-size: 0.85rem; }
   .v-loc-meta-item { display: flex; flex-direction: column; gap: 0.15rem; }
   .v-loc-meta-label { font-size: 0.65rem; letter-spacing: 0.05em; color: var(--text-muted); text-transform: uppercase; }
@@ -401,7 +408,8 @@ import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fmtStakeSh
 import { logoNote } from '../lib/sources.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.js';
-import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake, logoHtml } from '../lib/validator-table.js';
+import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake, logoHtml, slugOf } from '../lib/validator-table.js';
+import { providerMark } from '../lib/places.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { votesOf, fmtMissed, missedTip, votingCellsHtml, votesScope } from '../lib/votes.js';
 import { ibrlCells } from '../lib/ibrl.js';
@@ -409,7 +417,7 @@ import { historyPicture, renderValidatorHistory } from '../lib/validator-history
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
 import { outlookHtml } from '../lib/jito-outlook.js';
-import { esc, safeUrl } from '../lib/ui.js';
+import { esc, EXT_ICON, safeUrl } from '../lib/ui.js';
 
 let lastSnapshotTs = null;
 let lastRecordSig = null;
@@ -475,6 +483,12 @@ function nameCard(id, r, cluster, title, picture) {
 // What makes the profile redraw on refresh: the row itself plus the figures that move.
 const recordSig = r => [rowSignature(r), r.epoch_credits ?? '', r.votes?.possible ?? '', r.votes?.missed_own ?? ''].join('|');
 
+/** The logo of the provider is named in the summary, which may come after the record. */
+function renderProviderMark(r) {
+  const el = document.getElementById('v-prov-mark'), g = r.geolocation;
+  if (el && g) el.innerHTML = providerMark(g.provider || g.asn_name, latestSummary);
+}
+
 async function loadValidator() {
   const cluster = getCluster();
   // Context-aware back link: rows on a provider page link here with from=provider:<slug>
@@ -494,7 +508,7 @@ async function loadValidator() {
     if (!s) return;
     latestSummary = s;
     if (window.sondaUpdateStrip) window.sondaUpdateStrip(s);
-    if (currentRecord && getCluster() === cluster) { renderVotesCard(currentRecord); renderPoolsCard(currentRecord); }
+    if (currentRecord && getCluster() === cluster) { renderVotesCard(currentRecord); renderPoolsCard(currentRecord); renderProviderMark(currentRecord); }
   }).catch(() => {});
 
   if (!validatorId) {
@@ -637,7 +651,7 @@ function renderValidator(r, cluster, opts = {}) {
     ? '<span class="v-status-pill v-status-delinquent" data-tip="Delinquent right now: the last vote is more than 128 slots (about a minute) behind the tip in this snapshot">Delinquent</span>'
     : '<span class="v-status-pill v-status-active">Active</span>';
   const siteUrl = safeUrl(r.website);
-  const website = siteUrl ? `<a class="v-website" href="${esc(siteUrl)}" target="_blank" rel="noopener noreferrer">Website \u2197</a>` : '';
+  const website = siteUrl ? `<a class="v-website" href="${esc(siteUrl)}" target="_blank" rel="noopener noreferrer" data-tip="Website of the validator, opens in a new tab">Website${EXT_ICON}</a>` : '';
   document.getElementById('v-head-side').innerHTML = statusPill + website;
 
   document.getElementById('qs-stake').textContent = `${fmtStakeShort(r.activated_stake_lamports)} SOL`;
@@ -696,7 +710,7 @@ function renderValidator(r, cluster, opts = {}) {
     </span>
     <div class="v-loc-text">
       <div class="v-loc-city">${esc(inGossip ? (geo.city_exact || geo.city || 'Unknown city') : 'Not in gossip')}</div>
-      <div class="v-loc-country">${esc(inGossip ? [geo.city_exact ? `${geo.city} area` : '', geo.region, geo.country || geo.country_code || 'Unknown'].filter(Boolean).join(', ') : 'No IP is visible for this node this cycle')}</div>
+      <div class="v-loc-country">${esc(inGossip ? [geo.city_exact ? `${geo.city} area` : '', geo.region, geo.country || geo.country_code || 'Unknown'].filter((x, i, a) => x && a.indexOf(x) === i && (x !== geo.city || i === 0)).join(', ') || geo.country || '' : 'No IP is visible for this node this cycle')}</div>
     </div>`;
 
   // Geo Confidence is a string ("high"/"medium"/"low"), not a number. Render as-is with color.
@@ -709,8 +723,8 @@ function renderValidator(r, cluster, opts = {}) {
 
   document.getElementById('v-loc-meta').innerHTML = `
     <div class="v-loc-meta-item"><span class="v-loc-meta-label">IP Address</span><span class="v-loc-meta-val" style="font-family:var(--font-mono)">${esc(r.ip_address || '—')}</span></div>
-    <div class="v-loc-meta-item"><span class="v-loc-meta-label">Network Provider</span><span class="v-loc-meta-val">${esc(geo.asn_name || '—')}</span></div>
-    <div class="v-loc-meta-item"><span class="v-loc-meta-label">ASN</span><span class="v-loc-meta-val" style="font-family:var(--font-mono)">${geo.asn ? `<a href="/datacenter?provider=${encodeURIComponent(geo.provider || geo.asn_name || geo.asn)}&cluster=${getCluster()}" style="color:var(--cluster-accent);text-decoration:none" data-tip="Open this provider on SONDA">${esc(geo.asn)}</a>` : '—'}</span></div>
+    <div class="v-loc-meta-item"><span class="v-loc-meta-label">Network Provider</span><span class="v-loc-meta-val">${geo.asn_name ? `<a class="v-loc-prov" href="/datacenter?provider=${slugOf(geo.provider || geo.asn_name)}&cluster=${getCluster()}" data-tip="Open this provider on SONDA"><span id="v-prov-mark">${providerMark(geo.provider || geo.asn_name, latestSummary)}</span><span>${esc(geo.provider || geo.asn_name)}</span></a>` : '—'}</span></div>
+    <div class="v-loc-meta-item"><span class="v-loc-meta-label">ASN</span><span class="v-loc-meta-val" style="font-family:var(--font-mono)">${/^AS\d+$/.test(geo.asn || '') ? `<a class="v-loc-asn" href="https://bgp.tools/as/${geo.asn.slice(2)}" target="_blank" rel="noopener" data-tip="${esc(geo.asn_name || geo.asn)}: the network on bgp.tools, opens in a new tab">${esc(geo.asn)}${EXT_ICON}</a>` : esc(geo.asn || '—')}</span></div>
     <div class="v-loc-meta-item"><span class="v-loc-meta-label">Coordinates</span><span class="v-loc-meta-val" style="font-family:var(--font-mono);font-size:0.78rem">${(geo.latitude != null && geo.longitude != null) ? geo.latitude.toFixed(2) + ', ' + geo.longitude.toFixed(2) : '—'}</span></div>
     ${confidenceHtml}
     ${geo.primary_source ? `<div class="v-loc-meta-item"><span class="v-loc-meta-label">Primary Source</span>${geoSourceHtml(geo)}</div>` : ''}`;
@@ -751,7 +765,8 @@ function renderValidator(r, cluster, opts = {}) {
   const hasVlat = allRecordsForRank.some(x => x.median_vote_latency != null);
   const perfCells = [];
   perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Percentage of leader slots skipped in the current epoch. Lower is better">Skip Rate</div><div class="v-perf-cell-val">${r.skip_rate != null ? r.skip_rate.toFixed(2) + '%' : '—'}</div></div>`);
-  perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Vote credits earned in the current epoch. ${creditsByStake ? CREDITS_BY_STAKE_TIP : 'Higher is better'}">Epoch Credits</div><div class="v-perf-cell-val"${creditsByStake && creditsFull ? ` data-tip="${creditsFull}"` : ''}>${creditsText}</div></div>`);
+  // where credits scale with stake they say how large a validator is, not how well it works
+  if (!creditsByStake) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Vote credits earned in the current epoch. Higher is better">Epoch Credits</div><div class="v-perf-cell-val">${creditsText}</div></div>`);
   if (hasSlot) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median slot duration in milliseconds">Slot Duration</div><div class="v-perf-cell-val">${r.slot_duration_median != null ? r.slot_duration_median.toFixed(0) + 'ms' : '—'}</div><div class="v-perf-cell-sub">median</div></div>`);
   if (hasVlat) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median vote latency in slots. Lower is better">Vote Latency</div><div class="v-perf-cell-val">${r.median_vote_latency != null ? r.median_vote_latency.toFixed(2) : '—'}</div><div class="v-perf-cell-sub">median (slots)</div></div>`);
   perfCells.push(...ibrlCells(r, (label, val, sub, tip) => `<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="${esc(tip)}">${label}</div><div class="v-perf-cell-val">${val}</div><div class="v-perf-cell-sub">${sub}</div></div>`));
