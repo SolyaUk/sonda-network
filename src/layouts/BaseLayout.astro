@@ -5,7 +5,10 @@ const {
   title = 'SONDA - Solana Network Decentralization Analysis',
   description = 'Solana validator network analytics: snapshots of mainnet, testnet, devnet and the community cluster, verified, mapped and turned into tactical insight for validators.',
   ogImage = '/og-image.png',
+  // pages that show one thing named in the address (?id=, ?provider=) have no single address
+  canonical = true,
 } = Astro.props;
+const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
 ---
 
 <!DOCTYPE html>
@@ -21,7 +24,8 @@ const {
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:image" content={`https://sonda.network${ogImage}`} />
-  <meta property="og:url" content="https://sonda.network" />
+  {canonical && <link rel="canonical" href={address} />}
+  {canonical && <meta property="og:url" content={address} />}
   <meta property="og:type" content="website" />
 
   <meta name="twitter:card" content="summary_large_image" />

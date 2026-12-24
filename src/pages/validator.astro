@@ -11,7 +11,7 @@ import '../styles/jito-outlook.css';
 import Footer from '../components/Footer.astro';
 ---
 
-<BaseLayout title="Validator · SONDA">
+<BaseLayout title="Validator · SONDA" canonical={false} description="One Solana validator: how much stake shares its risk, time online, record of commission, every place it has been since 2021, votes, performance and ranks in stake pools.">
   <Header activePage="validators" />
   <StatusStrip />
   <ClusterBanner />
@@ -60,7 +60,7 @@ import Footer from '../components/Footer.astro';
 
       <section class="v-quick-stats">
         <div class="qs-card">
-          <div class="qs-label">STAKE</div>
+          <div class="qs-label">STAKE<span id="qs-stake-meter"></span></div>
           <div class="qs-val mono" id="qs-stake">—</div>
           <div class="qs-sub" id="qs-stake-pct">— of network</div>
         </div>
@@ -254,6 +254,9 @@ import Footer from '../components/Footer.astro';
   .qs-val { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
   .qs-val[data-tip], .qs-sub[data-tip], .v-perf-cell-val[data-tip] { cursor: help; }
   .qs-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem; }
+  .qs-val.is-good, .v-perf-cell-val.is-good { color: var(--status-good); }
+  .qs-val.is-poor, .v-perf-cell-val.is-poor { color: var(--status-critical); }
+  .qs-label .stake-meter { margin: -0.5rem 0 -0.1rem 0.6rem; }
 
   .v-cards-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin-bottom: 1.3rem; }
   .v-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.35rem 1.3rem; }
@@ -429,7 +432,7 @@ import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fmtStakeSh
 import { logoNote } from '../lib/sources.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.js';
-import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake, logoHtml, slugOf } from '../lib/validator-table.js';
+import { pinFlagSvg, circleFlagSvg, ageInfo, computePerfBands, computeStakeTiers, creditsFollowStake, logoHtml, perfBandClass, slugOf, stakeMeterHtml, stakeTier } from '../lib/validator-table.js';
 import { providerMark } from '../lib/places.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { votesOf, fmtMissed, missedTip, votingCellsHtml, votesScope } from '../lib/votes.js';
@@ -679,11 +682,15 @@ function renderValidator(r, cluster, opts = {}) {
   document.getElementById('v-head-side').innerHTML = statusPill + website;
   headLine(r, cluster);
 
+  // the same marks as in the list: how large among all of the cluster, best and weakest fifth
+  const tiers = computeStakeTiers(allRecordsForRank), bands = computePerfBands(allRecordsForRank);
   document.getElementById('qs-stake').textContent = `${fmtStakeShort(r.activated_stake_lamports)} SOL`;
-  document.getElementById('qs-stake-pct').textContent = r.stake_percentage != null ? `${r.stake_percentage.toFixed(3)}% of network` : '— of network';
+  document.getElementById('qs-stake-meter').innerHTML = stakeMeterHtml(r, tiers, 'is-small');
+  document.getElementById('qs-stake-pct').textContent = r.stake_percentage != null ? `${r.stake_percentage.toFixed(3)}% of all, ${stakeTier(r, tiers).hint}` : '— of network';
   document.getElementById('qs-commission').textContent = r.commission != null ? `${r.commission}%` : '—';
-  document.getElementById('qs-mev').textContent = r.mev_commission != null ? `${(r.mev_commission / 100).toFixed(2)}%` : '—';
+  document.getElementById('qs-mev').textContent = r.mev_commission != null ? `${+(r.mev_commission / 100).toFixed(2)}%` : '—';
   document.getElementById('qs-skip').textContent = r.skip_rate != null ? `${r.skip_rate.toFixed(2)}%` : '—';
+  document.getElementById('qs-skip').className = `qs-val mono${perfBandClass(bands, 'skip', r.skip_rate)}`;
   // Under Alpenglow epoch credits scale with stake (creditsFollowStake) and run into the
   // trillions: the page then shows the compact figure (full number in the tooltip) and says
   // that credits do not compare validators, instead of ranking the validator by them.
@@ -704,6 +711,7 @@ function renderValidator(r, cluster, opts = {}) {
   if (voted) {
     const missedEl = document.getElementById('qs-missed');
     missedEl.textContent = fmtMissed(voted.pct);
+    missedEl.className = `qs-val mono${perfBandClass(bands, 'missed', voted.pct)}`;
     missedEl.setAttribute('data-tip', missedTip(r));
     document.getElementById('qs-missed-sub').textContent = !voted.admitted ? 'not admitted this epoch' : !voted.possible ? 'not measured' : voted.full ? `last full epoch, ${voted.epoch}` : 'current epoch';
   }
@@ -789,12 +797,12 @@ function renderValidator(r, cluster, opts = {}) {
   const hasSlot = allRecordsForRank.some(x => x.slot_duration_median != null);
   const hasVlat = allRecordsForRank.some(x => x.median_vote_latency != null);
   const perfCells = [];
-  perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Percentage of leader slots skipped in the current epoch. Lower is better">Skip Rate</div><div class="v-perf-cell-val">${r.skip_rate != null ? r.skip_rate.toFixed(2) + '%' : '—'}</div></div>`);
+  perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Percentage of leader slots skipped in the current epoch. Lower is better">Skip Rate</div><div class="v-perf-cell-val${perfBandClass(bands, 'skip', r.skip_rate)}">${r.skip_rate != null ? r.skip_rate.toFixed(2) + '%' : '—'}</div></div>`);
   // where credits scale with stake they say how large a validator is, not how well it works
   if (!creditsByStake) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Vote credits earned in the current epoch. Higher is better">Epoch Credits</div><div class="v-perf-cell-val">${creditsText}</div></div>`);
-  if (hasSlot) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median slot duration in milliseconds">Slot Duration</div><div class="v-perf-cell-val">${r.slot_duration_median != null ? r.slot_duration_median.toFixed(0) + 'ms' : '—'}</div><div class="v-perf-cell-sub">median</div></div>`);
+  if (hasSlot) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median slot duration in milliseconds">Slot Duration</div><div class="v-perf-cell-val${perfBandClass(bands, 'slot', r.slot_duration_median)}">${r.slot_duration_median != null ? r.slot_duration_median.toFixed(0) + 'ms' : '—'}</div><div class="v-perf-cell-sub">median</div></div>`);
   if (hasVlat) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median vote latency in slots. Lower is better">Vote Latency</div><div class="v-perf-cell-val">${r.median_vote_latency != null ? r.median_vote_latency.toFixed(2) : '—'}</div><div class="v-perf-cell-sub">median (slots)</div></div>`);
-  perfCells.push(...ibrlCells(r, (label, val, sub, tip) => `<div class="v-perf-cell is-ibrl"><div class="v-perf-cell-label" data-tip="${esc(tip)}">${label}</div><div class="v-perf-cell-val">${val}</div><div class="v-perf-cell-sub">${sub}</div></div>`));
+  perfCells.push(...ibrlCells(r, (label, val, sub, tip) => `<div class="v-perf-cell is-ibrl"><div class="v-perf-cell-label" data-tip="${esc(tip)}">${label}</div><div class="v-perf-cell-val${label === 'IBRL Score' ? perfBandClass(bands, 'ibrl', r.ibrl?.ibrl_score) : ''}">${val}</div><div class="v-perf-cell-sub">${sub}</div></div>`));
   document.getElementById('v-perf-grid').innerHTML = perfCells.join('');
 
   currentRecord = r;

@@ -68,22 +68,6 @@
 .vcli { font-size: 0.8rem; font-weight: 600; margin-top: 0.2rem; }
 
 /* stake tiers: 1-4 bars, tier by percentile within the cluster; colour = cluster accent */
-.stake-meter { display: inline-flex; gap: 3px; align-items: flex-end; height: 14px; margin-bottom: 0.35rem; cursor: help; }
-.stake-meter i { width: 6px; background: color-mix(in srgb, var(--text-muted) 25%, transparent); border-radius: 1.5px; }
-.stake-meter i:nth-child(1) { height: 5px; }
-.stake-meter i:nth-child(2) { height: 8px; }
-.stake-meter i:nth-child(3) { height: 11px; }
-.stake-meter i:nth-child(4) { height: 14px; }
-.stake-meter.t1 i.on { background: var(--text-muted); }
-.stake-meter.t2 i.on { background: color-mix(in srgb, var(--cluster-accent) 55%, var(--text-muted)); }
-.stake-meter.t3 i.on { background: color-mix(in srgb, var(--cluster-accent) 85%, white); }
-.stake-meter.t4 i.on { background: var(--cluster-accent); box-shadow: 0 0 7px color-mix(in srgb, var(--cluster-accent) 75%, transparent); }
-.stake-meter.is-small { height: 12px; margin: 0 0 0 0.1rem; }
-.stake-meter.is-small i { width: 5px; }
-.stake-meter.is-small i:nth-child(1) { height: 4px; }
-.stake-meter.is-small i:nth-child(2) { height: 7px; }
-.stake-meter.is-small i:nth-child(3) { height: 9px; }
-.stake-meter.is-small i:nth-child(4) { height: 12px; }
 .c-stake .stake-meter, .c-stake .vstake { margin-left: calc(0.4rem + 1px); }
 .vstake { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 600; color: var(--text-primary); }
 .vstake small { font-size: 0.66rem; color: var(--text-muted); font-weight: 500; }
