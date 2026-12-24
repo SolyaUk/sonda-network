@@ -41,7 +41,7 @@ const LOGO_SKIP = [
   /^https?:\/\/tinyurl\.com\/3473y36v$/i,
 ];
 export function logoUrl(r) {
-  if (/^assets\/[\w./-]+$/.test(r?.logo || '')) return `https://data.sonda.network/${r.logo}`;
+  if (/^assets\/[\w./-]+(\?v=[\w-]+)?$/.test(r?.logo || '')) return `https://data.sonda.network/${r.logo}`;
   const s = safeUrl(r?.icon_url);
   return s && !LOGO_SKIP.some(re => re.test(s)) ? s : null;
 }
