@@ -631,15 +631,13 @@ function renderSummary(all) {
   const cities = new Set(all.flatMap(e => e.cities.map(c => `${c.city}|${c.cc}`))).size;
   const hostingList = all.filter(e => !e.net_only);
   const top = hostingList[0];
-  // Nakamoto by provider: fewest providers whose stake reaches a third of the cluster
-  let acc = 0, nak = 0;
-  const clusterStake = allRecords.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0);
-  for (const e of hostingList) { acc += e.stake_lamports; nak++; if (acc > clusterStake / 3) break; }
+  // fewest providers that together hold enough stake to stop finality by going offline
+  const few = latestSummary?.metrics?.validators?.decentralization?.current?.superminority_provider_40?.value;
   const hosting = hostingList;
   const netOnly = all.length - hosting.length;
   const parts = [`<b>${fmt(hosting.length)}</b> providers${netOnly ? ` <span class="muted">(+${fmt(netOnly)} with network nodes only)</span>` : ''}`, `<b>${fmt(asns)}</b> networks`, `<b>${fmt(countries)}</b> countries`, `<b>${fmt(cities)}</b> cities`];
   if (top) parts.push(`top share <b class="${top.level === 'critical' ? 'warn' : ''}">${pct(top.stake_pct, 1)}</b> (${esc(top.provider)})`);
-  parts.push(`<b>${fmt(nak)}</b> providers hold a third of stake`);
+  if (few != null && latestSummary?.consensus?.mode === 'alpenglow') parts.push(`<span data-tip="The fewest providers whose validators together hold 40% of stake: without that much stake blocks stop becoming final"><b>${fmt(few)}</b> ${few === 1 ? 'provider holds' : 'providers hold'} 40% of stake</span>`);
   document.getElementById('dcs-summary').innerHTML = parts.join('<span class="sep">·</span>');
 }
 

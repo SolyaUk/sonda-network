@@ -26,7 +26,7 @@ const { activePage = 'overview' } = Astro.props;
         <button class="cluster-btn" data-cluster="mainnet-beta">mainnet</button>
         <button class="cluster-btn" data-cluster="testnet">testnet</button>
         <button class="cluster-btn" data-cluster="devnet">devnet</button>
-        <button class="cluster-btn" data-cluster="alpenglow-community" title="Alpenglow community cluster">alpenglow</button>
+        <button class="cluster-btn" data-cluster="alpenglow-community" title="Community cluster (post-quantum)">community</button>
       </div>
 
       <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
@@ -101,6 +101,7 @@ const { activePage = 'overview' } = Astro.props;
 .updated-pill { display: flex; align-items: center; gap: 0.3rem; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); padding: 0.2rem 0.5rem; border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border); white-space: nowrap; }
 .updated-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--status-good); animation: pulse-dot 3s infinite; flex-shrink: 0; }
 @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+:global([data-delayed]) .updated-dot { background: var(--status-warning); animation: none; }
 
 .cluster-switcher { display: flex; align-items: center; gap: 2px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
 .cluster-btn { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500; padding: 0.22rem 0.55rem; border-radius: 5px; border: none; cursor: pointer; transition: all 0.15s; background: transparent; color: var(--text-muted); white-space: nowrap; }
@@ -183,7 +184,7 @@ const { activePage = 'overview' } = Astro.props;
 
 /* Very narrow viewports (≤360px — small Android phones).
    updated-pill drops out (same info shown one scroll down on StatusStrip).
-   Padding tightens further so "alpenglow" button doesn't get clipped. */
+   Padding tightens further so the "community" button doesn't get clipped. */
 @media (max-width: 360px) {
   .updated-pill { display: none; }
   .header-inner { padding: 0.5rem 0.6rem; gap: 0.35rem; }
@@ -196,7 +197,8 @@ const { activePage = 'overview' } = Astro.props;
 </style>
 
 <script>
-import { CLUSTERS, bootstrapCluster, setCluster as setClusterShared, getCluster } from '../lib/data.js';
+import { bootstrapCluster, setCluster as setClusterShared, getCluster } from '../lib/data.js';
+import { agoText } from '../lib/status.js';
 
 const initialCluster = bootstrapCluster();
 
@@ -252,11 +254,7 @@ document.querySelectorAll('.mobile-link').forEach(link => {
 let lastUpdateTime: number | null = null;
 function updateAgoText() {
   const el = document.getElementById('updated-ago');
-  if (!el || !lastUpdateTime) return;
-  const sec = Math.floor((Date.now() - lastUpdateTime) / 1000);
-  if (sec < 60) el.textContent = `${sec}s ago`;
-  else if (sec < 3600) el.textContent = `${Math.floor(sec/60)}m ago`;
-  else el.textContent = `${Math.floor(sec/3600)}h ago`;
+  if (el && lastUpdateTime) el.textContent = agoText(lastUpdateTime);
 }
 setInterval(updateAgoText, 5000);
 (window as any).sondaSetUpdateTime = (ts: string) => {

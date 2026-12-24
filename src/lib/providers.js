@@ -7,10 +7,8 @@
  */
 import { isValidatorRecord, isInGossip, providerOf, providerMeta, providerLogoUrl, providerTagsText, fetchValidators } from './data.js';
 import { applyListFilter } from './ui.js';
+import { CLUSTERS } from './clusters.js';
 import { locationPenaltyOf, medianPenalty } from './pools.js';
-
-export const CLUSTER_ORDER = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-community'];
-export const CLUSTER_SHORT = { 'mainnet-beta': 'mainnet', 'testnet': 'testnet', 'devnet': 'devnet', 'alpenglow-community': 'alpenglow' };
 
 /**
  * Where else this provider (by slug) has validators: [{cluster, count, stake_pct, slug}] in the
@@ -18,7 +16,7 @@ export const CLUSTER_SHORT = { 'mainnet-beta': 'mainnet', 'testnet': 'testnet', 
  */
 export async function providerPresence(slug, exceptCluster = null) {
   const out = [];
-  await Promise.all(CLUSTER_ORDER.filter(c => c !== exceptCluster).map(async (c) => {
+  await Promise.all(CLUSTERS.filter(c => c !== exceptCluster).map(async (c) => {
     try {
       const d = await fetchValidators(c);
       const list = aggregateProviders((d?.records || []).filter(isValidatorRecord), null);
@@ -26,7 +24,7 @@ export async function providerPresence(slug, exceptCluster = null) {
       if (hit) out.push({ cluster: c, count: hit.count, stake_pct: hit.stake_pct, slug: hit.slug });
     } catch (e) { /* cluster unavailable */ }
   }));
-  return out.sort((a, b) => CLUSTER_ORDER.indexOf(a.cluster) - CLUSTER_ORDER.indexOf(b.cluster));
+  return out.sort((a, b) => CLUSTERS.indexOf(a.cluster) - CLUSTERS.indexOf(b.cluster));
 }
 
 /** URL slug for a provider name: "Cherry Servers" -> "cherry-servers". */

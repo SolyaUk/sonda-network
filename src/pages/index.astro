@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
 import '../styles/home-votes.css';
 ---
 
@@ -447,13 +448,13 @@ import '../styles/home-votes.css';
                 <h2 class="about-roadmap-title">About SONDA</h2>
               </div>
               <p class="about-text">
-                SONDA is an open-source observatory for the Solana network. It tracks where validators run, which infrastructure layers they use, and what decentralization looks like in practice. Live on four clusters: mainnet, testnet, devnet and the Alpenglow community cluster.
+                SONDA is an open-source observatory for the Solana network. It tracks where validators run, which infrastructure layers they use, and what decentralization looks like in practice. Live on four clusters: mainnet, testnet, devnet and the community cluster, where protocol changes are tried first.
               </p>
               <p class="about-text">
-                Validators here are not just IPs. Each record cross-references geolocation across four independent providers (with discrepancies flagged), pulls staking and performance from Solana RPC, infrastructure participation from DoubleZero and Jito BAM, delegation status from the Solana Foundation, and historical movements from Jito Kobe and SFDP archives. Validator location history reaches back to 2021, across <span class="mono" id="about-epoch-count">700+</span> epochs.
+                Validators here are not just IPs. Each record cross-references geolocation across four independent providers, flags the discrepancies and proves the location by ping where it can. It pulls staking and performance from Solana RPC, infrastructure participation from DoubleZero and Jito BAM, delegation status from the Solana Foundation, and historical movements from Jito Kobe and SFDP archives. Validator location history reaches back to 2021, across <span class="mono" id="about-epoch-count">700+</span> epochs.
               </p>
               <p class="about-text">
-                Built for assessing network effects and problems: the health of critical infrastructure layers, monitoring and research of datacenters, and a fresh look at decentralization. Data refreshes every <span class="mono">~60 seconds</span> across all four clusters and is free to use under attribution.
+                Built for assessing network effects and problems: the health of critical infrastructure layers, monitoring and research of datacenters, and a fresh look at decentralization. A new snapshot comes about once a minute for mainnet and the community cluster and every five minutes for testnet and devnet. The data is free to use under attribution.
               </p>
               <div class="about-clusters" id="about-clusters">
                 <div class="about-cluster-row" data-cluster-color="mainnet-beta">
@@ -481,7 +482,7 @@ import '../styles/home-votes.css';
                   <span class="about-cluster-stat"><span class="num mono" id="ac-dn-asns">—</span><span class="lbl">providers</span></span>
                 </div>
                 <div class="about-cluster-row" data-cluster-color="alpenglow-community" id="about-row-alpenglow" style="display:none;">
-                  <span class="about-cluster-tag">ALPENGLOW</span>
+                  <span class="about-cluster-tag">COMMUNITY</span>
                   <span class="about-cluster-stat"><span class="num mono" id="ac-ag-validators">—</span><span class="lbl">validators</span></span>
                   <span class="about-sep">·</span>
                   <span class="about-cluster-stat"><span class="num mono" id="ac-ag-countries">—</span><span class="lbl">countries</span></span>
@@ -495,7 +496,7 @@ import '../styles/home-votes.css';
                 <span class="about-tag">Attribution appreciated</span>
               </div>
               <p class="about-built-by">
-                Built by the <a href="https://solya.studio" target="_blank" rel="noopener" class="link">Solya validator</a> team
+                Built by <a href="https://solya.studio" target="_blank" rel="noopener" class="link">Solya</a>, an independent Solana validator since 2021
               </p>
             </div>
 
@@ -610,42 +611,7 @@ import '../styles/home-votes.css';
     </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-top">
-        <div class="footer-brand">
-          <span class="footer-sonda-name">SONDA</span>
-          <span class="footer-by-text">by</span>
-          <a href="https://solya.studio" target="_blank" rel="noopener" class="footer-solya-link">
-            <img src="/solya-logo-circle.png" alt="Solya" class="footer-solya-logo" />
-            <span>Solya validator</span>
-          </a>
-        </div>
-        <div class="footer-links">
-          <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener" class="footer-link">@SondaNetwork</a>
-          <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener" class="footer-link">Telegram</a>
-          <a href="https://github.com/SolyaUk/sonda-network" target="_blank" rel="noopener" class="footer-link">GitHub</a>
-        </div>
-      </div>
-      <div class="footer-sources" id="data-sources">
-        <div class="footer-sources-head"><span class="footer-sources-label">Data sources</span><span class="footer-sources-hint">hover an item to see what it provides</span></div><div class="src-groups">
-        <span class="src-group"><span class="src-group-l">SONDA's own measurements</span>
-          <span data-tip="Snapshots of four clusters every 60 s (mainnet, alpenglow) or 5 min (testnet, devnet), continuously since 2026-04-25, from gossip and validator sets">network snapshots</span><span data-tip="Every node's location cross-checked across four sources with confidence and discrepancy flags (DB-IP primary); where the databases are wrong, corrected by ping">geolocation cross-check</span><span data-tip="Reachability checks of Jito, Harmonic and Solana entrypoints from our own server">endpoint checks</span><span data-tip="Cluster status (live / degraded / halted) derived from all RPC nodes in our chain">cluster status</span><span data-tip="Missed votes of every validator and the signatures in finality certificates, counted from on-chain data every 20 s on four clusters">votes and finality</span><span data-tip="Signature schemes and sizes of transactions in blocks of the community cluster, three blocks a minute">post-quantum transactions</span><span data-tip="Hand-verified registry of the companies behind 147 networks, with tags, websites, status pages and logos">provider registry</span><span data-tip="Own time series since April 2026: IP and node changes, endpoint status, per-epoch snapshots">history</span>
-        </span>
-        <span class="src-group"><span class="src-group-l">Solana network</span>
-          <span data-tip="JSON-RPC and CLI: gossip nodes, vote accounts and credits, epoch info, feature gates, validator-info. RPC chain: Helius, public RPC, Solya's own nodes">on-chain and RPC</span>
-        </span>
-        <span class="src-group"><span class="src-group-l">External</span>
-          <span data-tip="Primary geolocation">DB-IP</span><span data-tip="Geolocation cross-check">IPInfo</span><span data-tip="Geolocation cross-check">GeoJS</span><span data-tip="Geolocation cross-check">ip-api</span><span data-tip="Kobe API: validator history, MEV data, steward events; steward: pool ranks and eligibility; BAM explorer: BAM nodes, connected validators, IBRL scores">Jito</span><span data-tip="Malbec API (devices, users, links), network health, multicast groups">DoubleZero</span><span data-tip="Rakurai validator list">Rakurai</span><span data-tip="api.solana.org: historical datacenter locations for the location history">SFDP</span><span data-tip="Epoch dates for history pages; rank, score and location penalty (the score SOL Strategies delegates by)">StakeWiz</span><span data-tip="xSHIN, the Shinobi Frontier Pool: validator ranks, scores and places">Shinobi</span><span data-tip="JPool performance ranks; vote history of testnet validators for their age">svt.one</span><span data-tip="Slot duration, MEV commission, SFDP status, name and icon fallback">Trillium</span><span data-tip="ASN holder names and network types for the provider registry (manual verification), bgp.tools for ASN research">RIPE Stat, PeeringDB</span><span data-tip="Client id registry (client_ids.rs) and feature gate catalog">Anza agave</span>
-        </span>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>Data updates every ~60 seconds. Last snapshot: <span class="mono" id="footer-ts">--</span></span>
-        <span class="footer-attribution">When using SONDA data, attribution is required.</span>
-      </div>
-    </div>
-  </footer>
+  <Footer />
 </BaseLayout>
 
 <style is:global>
@@ -1363,22 +1329,6 @@ import '../styles/home-votes.css';
 /* Tooltip (info-icon hover) */
 /* tooltip card-kit CSS moved to src/styles/cards.css (2026-09-10) */
 
-/* Footer */
-.site-footer { border-top: 1px solid var(--border); padding: 2rem 0; margin-top: 2rem; }
-.footer-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
-.footer-brand { display: flex; align-items: center; gap: 0.5rem; }
-.footer-sonda-name { font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
-.footer-by-text { font-size: 0.8rem; color: var(--text-muted); }
-.footer-solya-link { display: flex; align-items: center; gap: 0.35rem; text-decoration: none; color: var(--text-secondary); font-size: 0.82rem; }
-.footer-solya-link:hover { color: var(--cluster-accent); }
-.footer-solya-logo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
-.footer-links { display: flex; gap: 1.25rem; }
-.footer-link { font-size: 0.82rem; color: var(--text-secondary); text-decoration: none; }
-.footer-link:hover { color: var(--cluster-accent); }
-/* .footer-sources: shared rules in global.css (data sources panel) */
-.sep { opacity: 0.4; }
-.footer-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
-
 /* Prod overlay */
 /* (Prod overlay removed in v2.4 — sonda.network now shows the site directly,
    with the BETA dev-banner at top providing the "still in development" signal.) */
@@ -1396,6 +1346,8 @@ import { postQuantumHtml } from '../lib/post-quantum.js';
 
 // ───────── Constants ─────────
 
+import { clusterLabel, CLUSTER_SHORT } from '../lib/clusters.js';
+import { agoText, degradedReason } from '../lib/status.js';
 // Client palette lives in src/lib/formatters.js (CLIENT_COLORS, clientColor). The copy
 // that used to sit here drifted (dead Harmonic_Major key) and painted HarmonicMajor grey.
 
@@ -1651,7 +1603,9 @@ function renderVitals(d: any, records: any[], cluster: string) {
   // which will read 2 for years and says nothing new (Viktor 2026-09-12).
   const dec = v.decentralization?.current || {};
   const gini = dec.gini_validators?.value;
-  const sm33 = dec.superminority_validator_33?.value;
+  // 40% of stake offline stops finality under Alpenglow, a third did under Tower BFT
+  const sm40 = consensus === 'Alpenglow' ? dec.superminority_validator_40?.value : null;
+  const smHolders = sm40 ?? dec.superminority_validator_33?.value;
   const giniR = giniRating(gini);
   const giniTone = gini == null ? '' : giniR.cls === 'good' ? 'is-good' : giniR.cls === 'critical' ? 'is-bad' : giniR.cls === 'warning' ? 'is-warn' : '';
   const fifth = {
@@ -1659,7 +1613,7 @@ function renderVitals(d: any, records: any[], cluster: string) {
     tip: 'Gini coefficient of stake across validators: 0% = every validator holds the same stake, 100% = one holds everything',
     main: gini != null ? `${(gini * 100).toFixed(1)}<span class="vital-unit">%</span>` : 'no data',
     tone: giniTone,
-    sub: gini != null ? (sm33 != null ? `${fmt(sm33)} validators hold a third of stake` : 'Gini across validators') : 'this cycle',
+    sub: gini != null ? (smHolders != null ? `${plural(smHolders, 'validator')} ${smHolders === 1 ? 'holds' : 'hold'} ${sm40 != null ? '40%' : 'a third'} of stake` : 'Gini across validators') : 'this cycle',
     status: gini == null ? 'neutral' : giniR.cls === 'good' ? 'ok' : giniR.cls === 'critical' ? 'bad' : giniR.cls === 'warning' ? 'warn' : 'neutral',
   };
 
@@ -1703,7 +1657,7 @@ function renderVitals(d: any, records: any[], cluster: string) {
       alertEl.className = `vitals-alert is-bad${bar ? ' has-restart' : ''}`;
       alertEl.hidden = false;
     } else if (status === 'degraded') {
-      alertEl.innerHTML = `<strong>Cluster degraded</strong>: slots advance but delinquent stake is above a third or finality lag keeps growing.`;
+      alertEl.innerHTML = `<strong>Cluster degraded</strong>: slots advance, but ${escapeHtml(degradedReason(d))}`;
       alertEl.className = 'vitals-alert is-warn';
       alertEl.hidden = false;
     } else {
@@ -2360,9 +2314,9 @@ function renderAlpenglowStories(records: any[], d: any): string {
       <div class="story-header">
         <span class="story-tag cluster-tag">About</span>
       </div>
-      <div class="story-title">Alpenglow community cluster</div>
+      <div class="story-title">Community cluster (post-quantum)</div>
       <p class="whatis-text">
-        Validators run this cluster together to try protocol changes before testnet gets them. It was the proving ground of the Alpenglow consensus (SIMD-0326), which mainnet, testnet and devnet run today. Since the regenesis of December 2026 the test here is post-quantum transaction signatures. Expect restarts, short epochs and pre-release builds.
+        Validators run this cluster together to try protocol changes before testnet gets them. It began as the Alpenglow community cluster and was the proving ground of that consensus (SIMD-0326), which mainnet, testnet and devnet run today. Since the regenesis of December 2026 the test here is post-quantum transaction signatures. Expect restarts, short epochs and pre-release builds.
       </p>
       <div class="whatis-stat-row">
         <div class="whatis-stat"><div class="whatis-stat-num mono">${fmt(activeValidators)}</div><div class="whatis-stat-label">active validators</div></div>
@@ -3540,14 +3494,7 @@ let lastSnapshotMs: number | null = null;
 
 function updateFooterTs() {
   const el = document.getElementById('footer-ts');
-  if (!el || !lastSnapshotMs) return;
-  const sec = Math.floor((Date.now() - lastSnapshotMs) / 1000);
-  let txt: string;
-  if (sec < 5) txt = 'just now';
-  else if (sec < 60) txt = `${sec}s ago`;
-  else if (sec < 3600) txt = `${Math.floor(sec/60)}m ago`;
-  else txt = `${Math.floor(sec/3600)}h ago`;
-  el.textContent = txt;
+  if (el && lastSnapshotMs) el.textContent = agoText(lastSnapshotMs);
 }
 setInterval(updateFooterTs, 5000);
 
@@ -3562,10 +3509,9 @@ function renderHeroAndStrip(d: any) {
 
   const tsShort = new Date(d.timestamp).toISOString().slice(0, 16).replace('T', ' ');
   const isMobile = window.innerWidth <= 600;
-  const clusterShort = d.cluster === 'mainnet-beta' ? 'mainnet' : d.cluster;
   const wmText = isMobile
-    ? `SONDA · epoch ${d.epoch} · ${clusterShort} · ${tsShort.slice(11)} UTC`
-    : `SONDA · sonda.network · epoch ${d.epoch} · ${d.cluster} · ${tsShort} UTC`;
+    ? `SONDA · epoch ${d.epoch} · ${CLUSTER_SHORT[d.cluster] || d.cluster} · ${tsShort.slice(11)} UTC`
+    : `SONDA · sonda.network · epoch ${d.epoch} · ${clusterLabel(d.cluster)} · ${tsShort} UTC`;
   document.querySelectorAll<HTMLElement>('.watermark').forEach(el => {
     el.textContent = wmText;
   });

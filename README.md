@@ -2,7 +2,7 @@
 
 Public dashboard for **SONDA**, the Solana Observatory for Network Decentralization Analysis.
 
-Solana validator network analytics: network snapshots across mainnet, testnet, devnet and the Alpenglow community cluster, verified, mapped and turned into tactical insight for validators.
+Solana validator network analytics: network snapshots across mainnet, testnet, devnet and the community cluster (post-quantum), verified, mapped and turned into tactical insight for validators.
 
 Live at **[sonda.network](https://sonda.network)**.
 
@@ -97,7 +97,7 @@ The selected cluster is stored in `localStorage` under `sonda-cluster` (default 
 | mainnet-beta | blue |
 | testnet | magenta |
 | devnet | amber |
-| alpenglow-community | rose |
+| alpenglow-community (shown as "community") | rose |
 
 ## Theming
 

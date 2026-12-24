@@ -384,6 +384,7 @@ import Footer from '../components/Footer.astro';
 
 <script>
 import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fmtStakeShort, isValidatorRecord, isInGossip } from '../lib/data.js';
+import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.js';
 import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake, logoHtml } from '../lib/validator-table.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
@@ -462,7 +463,7 @@ async function loadValidator() {
     if (r) lastRecordSig = recordSig(r);
     if (!r) {
       // Search across other clusters to suggest where this validator IS present
-      const otherClusters = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-community'].filter(c => c !== cluster);
+      const otherClusters = CLUSTERS.filter(c => c !== cluster);
       const linked = [];
       await Promise.all(otherClusters.map(async oc => {
         try {
@@ -491,16 +492,13 @@ function showNotFoundPage(id, cluster, title, message, linkedClusters) {
   document.getElementById('v-loading').style.display = 'none';
   const errEl = document.getElementById('v-error');
   errEl.style.display = 'block';
-  const clusterName = cluster.replace('-beta', '').replace('-community', '');
   let linksHtml = '';
   if (linkedClusters && linkedClusters.length > 0) {
     linksHtml = '<div class="nf-linked">' + linkedClusters.map(({ cluster: oc, record }) => {
-      const ocName = oc.replace('-beta', '').replace('-community', '');
-      const ocClass = `nf-linked-card cluster-${oc.replace(/-beta|-community/g, '')}`;
       const href = `/validator?id=${encodeURIComponent(record.vote_account || record.identity_pubkey)}&cluster=${oc}`;
       const name = record.name || 'Unnamed validator';
-      return `<a class="${ocClass}" href="${href}">
-          <div class="nf-linked-cluster">${ocName}</div>
+      return `<a class="nf-linked-card ${clusterClass(oc)}" href="${href}">
+          <div class="nf-linked-cluster">${CLUSTER_SHORT[oc]}</div>
           <div class="nf-linked-name">${esc(name)}</div>
           <div class="nf-linked-arrow">\u2192</div>
         </a>`;
@@ -513,7 +511,7 @@ function showNotFoundPage(id, cluster, title, message, linkedClusters) {
       <p class="nf-message">${esc(message)}</p>
       ${linksHtml}
       <div class="nf-actions">
-        <a href="/validators?cluster=${cluster}" class="nf-btn">Back to validators in ${clusterName}</a>
+        <a href="/validators?cluster=${cluster}" class="nf-btn">Back to validators on ${clusterInText(cluster)}</a>
         <a href="/" class="nf-btn nf-btn-ghost">Overview</a>
       </div>
     </div>
@@ -532,7 +530,7 @@ function sfdpStatePill(state) {
 }
 
 /** Whether a given infrastructure field is meaningful in the current cluster — based on whether
- *  ANY validator in the snapshot has data for it. Hides empty noise on devnet/alpenglow. */
+ *  ANY validator in the snapshot has data for it. Hides empty noise on devnet and the community cluster. */
 function clusterHas(field) {
   if (!allRecordsForRank.length) return false;
   if (field === 'dz') return allRecordsForRank.some(x => x.dz_connected);
@@ -774,7 +772,7 @@ function renderGeoAlternatives(geo) {
 }
 
 async function populateCrossCluster(r, currentCluster) {
-  const otherClusters = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-community'].filter(c => c !== currentCluster);
+  const otherClusters = CLUSTERS.filter(c => c !== currentCluster);
   const matches = [];
   // Candidate keys to try when matching across snapshots
   const candidates = [r.identity_pubkey, r.vote_account, r.testnet_pubkey, r.mainnet_pubkey].filter(Boolean);
@@ -789,10 +787,9 @@ async function populateCrossCluster(r, currentCluster) {
   if (matches.length === 0) return;
   document.getElementById('v-related-card').style.display = 'block';
   document.getElementById('v-related-body').innerHTML = matches.map(({ cluster: oc, record }) => {
-    const ocName = oc.replace('-beta', '').replace('-community', '');
     const id = record.vote_account || record.identity_pubkey;
     return `<a class="v-related-link" href="/validator?id=${encodeURIComponent(id)}&cluster=${oc}">
-      <span class="v-related-cluster">${ocName}</span> node: ${shortenIdentity(id, 6, 6)} \u2192
+      <span class="v-related-cluster">${CLUSTER_SHORT[oc]}</span> node: ${shortenIdentity(id, 6, 6)} \u2192
     </a>`;
   }).join('');
 }

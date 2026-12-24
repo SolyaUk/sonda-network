@@ -265,7 +265,8 @@ import Footer from '../components/Footer.astro';
 
 <script>
 import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fetchInfrastructure, sortValidators, isValidatorRecord, providerOf } from '../lib/data.js';
-import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, providerPresence, networkOnlyProviders, netBadgeTip, CLUSTER_ORDER, CLUSTER_SHORT } from '../lib/providers.js';
+import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, providerPresence, networkOnlyProviders, netBadgeTip } from '../lib/providers.js';
+import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
 import { copyButtonHtml, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON } from '../lib/ui.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, perfBandClass, defaultSortFor } from '../lib/validator-table.js';
@@ -449,16 +450,16 @@ function renderHeader(e) {
   renderPresence(e, getCluster());
 }
 
-// "Available on: mainnet / testnet / devnet / alpenglow": the same provider on other
+// "Available on: mainnet / testnet / devnet / community": the same provider on other
 // clusters, each chip in its cluster colour and a link; resolved in the background.
 async function renderPresence(e, cluster) {
   const host = document.getElementById('dc-presence');
   if (!host) return;
-  const chip = (c, count, current) => `<a class="dc-cluster-chip cluster-${c.replace(/-beta|-community/g, '')}${current ? ' is-current' : ''}" href="/datacenter?provider=${esc(e.slug)}&cluster=${c}" data-tip="${esc(e.provider)} on ${CLUSTER_SHORT[c]}: ${fmt(count)} validator${count === 1 ? '' : 's'}${current ? ' (this page)' : ''}">${CLUSTER_SHORT[c]}<span class="n">${fmt(count)}</span></a>`;
+  const chip = (c, count, current) => `<a class="dc-cluster-chip ${clusterClass(c)}${current ? ' is-current' : ''}" href="/datacenter?provider=${esc(e.slug)}&cluster=${c}" data-tip="${esc(e.provider)} on ${CLUSTER_SHORT[c]}: ${fmt(count)} validator${count === 1 ? '' : 's'}${current ? ' (this page)' : ''}">${CLUSTER_SHORT[c]}<span class="n">${fmt(count)}</span></a>`;
   host.innerHTML = `<span class="dc-presence-l">Available on</span>${chip(cluster, e.count, true)}<span class="dc-presence-wait">…</span>`;
   const others = await providerPresence(e.slug, cluster);
   if (getCluster() !== cluster) return;
-  const all = CLUSTER_ORDER.map(c => (c === cluster ? { cluster: c, count: e.count } : others.find(o => o.cluster === c))).filter(Boolean);
+  const all = CLUSTERS.map(c => (c === cluster ? { cluster: c, count: e.count } : others.find(o => o.cluster === c))).filter(Boolean);
   host.innerHTML = `<span class="dc-presence-l">Available on</span>${all.map(o => chip(o.cluster, o.count, o.cluster === cluster)).join('')}`;
 }
 
@@ -681,7 +682,6 @@ async function loadAndRender() {
       // Same state as the validator page: the provider is not in this cluster; list the
       // clusters where it is (canonical order, cluster colours), one click to go there.
       const pretty = providerParam.replace(/-/g, ' ');
-      const clusterName = CLUSTER_SHORT[cluster] || cluster;
       document.getElementById('dc-loading').style.display = 'none';
       const err = document.getElementById('dc-error');
       err.style.display = 'block';
@@ -690,7 +690,7 @@ async function loadAndRender() {
         <div class="nf-id"><code>${esc(pretty)}</code></div>
         <p class="nf-message" id="nf-message">Checking the other clusters…</p>
         <div class="nf-linked" id="nf-linked"></div>
-        <div class="nf-actions"><a href="/datacenters?cluster=${esc(cluster)}" class="nf-btn">Back to datacenters in ${esc(clusterName)}</a><a href="/" class="nf-btn nf-btn-ghost">Overview</a></div>
+        <div class="nf-actions"><a href="/datacenters?cluster=${esc(cluster)}" class="nf-btn">Back to datacenters on ${esc(clusterInText(cluster))}</a><a href="/" class="nf-btn nf-btn-ghost">Overview</a></div>
       </div>`;
       const found = await providerPresence(providerParam, cluster);
       const msg = document.getElementById('nf-message');
@@ -698,7 +698,7 @@ async function loadAndRender() {
       if (!msg || !linked) return;
       if (found.length) {
         msg.textContent = 'It is present on the cluster(s) listed below. Click to view it there.';
-        linked.innerHTML = found.map(f => `<a class="nf-linked-card cluster-${f.cluster.replace(/-beta|-community/g, '')}" href="/datacenter?provider=${esc(f.slug)}&cluster=${f.cluster}"><div class="nf-linked-cluster">${CLUSTER_SHORT[f.cluster]}</div><div class="nf-linked-name">${fmt(f.count)} validator${f.count === 1 ? '' : 's'} · ${pct(f.stake_pct, 1)} of stake</div><div class="nf-linked-arrow">&#8594;</div></a>`).join('');
+        linked.innerHTML = found.map(f => `<a class="nf-linked-card ${clusterClass(f.cluster)}" href="/datacenter?provider=${esc(f.slug)}&cluster=${f.cluster}"><div class="nf-linked-cluster">${CLUSTER_SHORT[f.cluster]}</div><div class="nf-linked-name">${fmt(f.count)} validator${f.count === 1 ? '' : 's'} · ${pct(f.stake_pct, 1)} of stake</div><div class="nf-linked-arrow">&#8594;</div></a>`).join('');
       } else {
         msg.textContent = 'It has no validators on the other clusters either right now.';
       }

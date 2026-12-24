@@ -1,9 +1,8 @@
 import { splitFilterValues, applyListFilter } from './ui.js';
 import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
 import { missedPct } from './votes.js';
-// src/lib/data.js
+import { CLUSTERS } from './clusters.js';
 export const R2_BASE = 'https://data.sonda.network';
-export const CLUSTERS = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-community'];
 export const DEFAULT_CLUSTER = 'mainnet-beta';
 
 // Validator universe shown on /validators and /validator: every vote account with
