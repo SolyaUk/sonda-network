@@ -22,9 +22,9 @@ Built by [Solya validator](https://solya.studio).
 
 ## Pages
 
-- `/` overview: chain vitals, live infrastructure, insights, decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution, roadmap
-- `/validators` every vote account with stake: filters with include and exclude, sorting, live refresh; on mainnet also ranks in four performance pools (Jito, xSHIN, SOL Strategies, JPool)
-- `/validator?id=<vote account>` validator profile
+- `/` overview: chain vitals, live infrastructure, insights, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution, roadmap. On the community cluster also the share and size of post-quantum transactions
+- `/validators` every vote account with stake: filters with include and exclude, sorting, live refresh, missed votes; on mainnet also ranks in four performance pools (Jito, xSHIN, SOL Strategies, JPool)
+- `/validator?id=<vote account>` validator profile: location, infrastructure, performance, missed votes and breaks in voting, pool ranks
 - `/datacenters` network providers with locations, hosted validators, infrastructure and performance
 - `/datacenter?provider=<slug>` one provider: cities, networks, validators
 
@@ -66,20 +66,23 @@ src/
     providers.js        provider aggregation for the datacenter pages
     sort-menu.js        sort menu
     pools.js            performance pool ranks: status, chips, tooltips, filter and sort helpers (mainnet)
+    votes.js            missed votes, share in finality certificates, breaks in voting
+    home-votes.js       homepage section on votes and finality
+    post-quantum.js     homepage card on post-quantum transactions (community cluster)
     ui.js               copy buttons, toasts, sticky offset, filter helpers, HTML escaping
     charts.js           donut chart, identicons
     tooltip.js          tooltip engine
     refresh.js          in-place auto refresh
     formatters.js       number formatting, client palette, rating thresholds
     compare.js          glow on changed values
-  styles/       global.css, cards.css, filter-cards.css, vtable.css
+  styles/       global.css, cards.css, filter-cards.css, vtable.css, home-votes.css
 ```
 
 ## Data
 
 The dashboard reads three files per cluster from `data.sonda.network/current/{cluster}/`:
 
-- `network_summary.json`: aggregated metrics (decentralization, distributions, chain vitals, BAM, DoubleZero)
+- `network_summary.json`: aggregated metrics (decentralization, distributions, chain vitals, votes and finality, BAM, DoubleZero)
 - `validators.json`: one record per validator
 - `infrastructure.json`: DoubleZero devices, Jito, Harmonic and Solana endpoints
 
@@ -106,7 +109,7 @@ Dark theme by default, toggle in the header, stored in `localStorage` under `son
 |---|---|---|
 | 0 | Done | Backend pipeline: multi-source geolocation, R2 distribution, automated snapshots, Telegram bot for network events |
 | 1 | Done | Public dashboard launched on four clusters |
-| 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals. Next: range and region filters, validator profile redesign, methodology page |
+| 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals, votes and finality under Alpenglow. Next: range and region filters, validator profile redesign, methodology page |
 | 3 | Planned | Historical analytics: location history, per-epoch charts, decentralization trends, endpoints monitor, events archive |
 | 4 | Planned | Open data and discoverability: public API, JSON exports, attribution program, provider and location pages |
 | 5 | Vision | Validator Score and Datacenter Score, embeddable widgets, alerts, watchlists, internationalization |
