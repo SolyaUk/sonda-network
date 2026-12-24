@@ -10,6 +10,8 @@ import { esc } from './ui.js';
 import { countryName } from './places.js';
 import { dayText, fetchMoves } from './history.js';
 import { oldEpochTime } from './validator-history.js';
+import { nameOf } from './share.js';
+import { CLUSTER_SHORT } from './clusters.js';
 import { checkLimits, checksOf, minutesText, onlineOf, onlineText, riskAverage, riskText } from './network-value.js';
 
 const DAY = 86400000, DAYS = 90, LONG = 60;   // minutes offline in a day from which the day is marked as a long outage
@@ -56,15 +58,22 @@ function monthOf(cluster, epoch, moves) {
   return t ? new Date(t).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
 }
 
-function commissionHtml(r, cluster, moves) {
+/** What the record of commission says: { raise, main, sub, mev, good }; null without a record. */
+function commissionFacts(r, cluster, moves) {
   const c = r.commission_record;
-  if (!c || r.commission == null) return '';
+  if (!c || r.commission == null) return null;
   const when = (e) => monthOf(cluster, e, moves) || `epoch ${e}`;
   const raise = c.last_raise, mev = c.mev_last_raise;   // [epoch, was, now], percents
-  const main = raise ? `Raised in ${when(raise[0])}` : 'Never raised';
-  const sub = raise ? `from ${raise[1]}% to ${raise[2]}%, ${raise[2] === r.commission ? 'the same now' : `${r.commission}% now`}` : `${r.commission}% now, on record since ${when(c.from_epoch)}`;
-  const tips = mev ? `<p>Commission on MEV raised in ${when(mev[0])}, from ${mev[1]}% to ${mev[2]}%</p>` : '';
-  return `<div class="nv-label nv-second">Commission</div><div class="nv-mid ${!raise && r.commission <= checkLimits().commission_pct ? 'is-good' : ''}">${main}</div><p>${sub}</p>${tips}`;
+  return {
+    raise, good: !raise && r.commission <= checkLimits().commission_pct,
+    main: raise ? `Raised in ${when(raise[0])}` : 'Never raised',
+    sub: raise ? `from ${raise[1]}% to ${raise[2]}%, ${raise[2] === r.commission ? 'the same now' : `${r.commission}% now`}` : `${r.commission}% now, on record since ${when(c.from_epoch)}`,
+    mev: mev ? `Commission on MEV raised in ${when(mev[0])}, from ${mev[1]}% to ${mev[2]}%` : '',
+  };
+}
+function commissionHtml(r, cluster, moves) {
+  const c = commissionFacts(r, cluster, moves);
+  return c ? `<div class="nv-label nv-second">Commission</div><div class="nv-mid ${c.good ? 'is-good' : ''}">${c.main}</div><p>${c.sub}</p>${c.mev ? `<p>${c.mev}</p>` : ''}` : '';
 }
 
 const ICONS = {
@@ -92,15 +101,18 @@ function riskHtml(r) {
   </div>`;
 }
 
+function onlineWords(u) {
+  const before = u.offline_min - u.offline_90d_min, since = dayText(Date.parse(`${u.since}T00:00:00Z`));
+  if (u.offline_90d_min) return `${minutesText(u.offline_90d_min)} offline in ${plural(u.outages_90d, 'outage')} over the last 90 days`;
+  return before > 0 ? `not one outage in the last 90 days, ${minutesText(before)} offline before that, since ${since}` : `not one outage since we began to watch on ${since}`;
+}
 function onlineHtml(r, commission) {
   const u = r.uptime;
   if (!u) return commission ? `<div class="nv-block">${commission.replace(' nv-second', '')}</div>` : '';
-  const before = u.offline_min - u.offline_90d_min, since = dayText(Date.parse(`${u.since}T00:00:00Z`));
-  const text = u.offline_90d_min ? `${minutesText(u.offline_90d_min)} offline in ${plural(u.outages_90d, 'outage')} over the last 90 days` : before > 0 ? `not one outage in the last 90 days, ${minutesText(before)} offline before that, since ${since}` : `not one outage since we began to watch on ${since}`;
   return `<div class="nv-block">
     <div class="nv-label">Time online, last 90 days</div>
     <div class="nv-big ${u.online_90d_pct >= checkLimits().online_90d_pct ? 'is-good' : ''}">${onlineText(onlineOf(r))}</div>
-    <p>${text}</p>
+    <p>${onlineWords(u)}</p>
     <div id="nv-days">${u.outages_90d ? '' : daysHtml(u, [])}</div>
     ${commission}
   </div>`;
@@ -120,11 +132,74 @@ function checksCard(r) {
 /** Draws the card; false when the snapshot has none of these figures. */
 export async function renderNetworkCard(el, r, cluster) {
   if (!r.shared_fate && !r.checks) { el.innerHTML = ''; return false; }
-  const draw = (moves) => { el.innerHTML = `<div class="nv">${riskHtml(r)}${onlineHtml(r, commissionHtml(r, cluster, moves))}${checksCard(r)}</div>`; };
-  draw(await fetchMoves(cluster).catch(() => null));
+  const moves = await fetchMoves(cluster).catch(() => null);
+  el.innerHTML = `<div class="nv">${riskHtml(r)}${onlineHtml(r, commissionHtml(r, cluster, moves))}${checksCard(r)}</div>`;
+  el.shared = { cluster, moves, outages: r.uptime && !r.uptime.outages_90d ? [] : null };
   if (r.uptime?.outages_90d) {
     const own = (await fetchRecord(cluster))?.validators?.[r.vote_account], days = el.querySelector('#nv-days');
-    if (own?.outages && days) days.innerHTML = daysHtml(r.uptime, own.outages);
+    if (own?.outages && days) { days.innerHTML = daysHtml(r.uptime, own.outages); el.shared.outages = own.outages; }
   }
   return true;
+}
+
+/** The same as a picture for openShare(). */
+export function networkPicture(el, r) {
+  const { cluster, moves, outages } = el.shared, s = r.shared_fate, u = r.uptime, net = riskAverage(r), c = commissionFacts(r, cluster, moves), checks = checksOf(r);
+  const good = s && net != null && s.pct < net, name = nameOf(r), parts = [];
+  if (s && net != null) parts.push(`shares its provider or country with ${riskText(s.pct)} of stake (network average ${riskText(net)})`);
+  if (u) parts.push(`online ${onlineText(u.online_90d_pct)} of the last 90 days`);
+  if (c && !c.raise) parts.push('never raised its commission');
+  return {
+    record: r, subtitle: 'What it does for the network', footer: '', text: `${name}${cluster === 'mainnet-beta' ? '' : ` on ${CLUSTER_SHORT[cluster] || cluster}`}: ${parts.join(', ')}`,
+    draw(p, { w, h, pad }) {
+      const gap = 52, cw = (w - 2 * pad - 2 * gap) / 3, top = 200, label = (t, x, y) => p.text(t.toUpperCase(), x, y, { size: 16, weight: 500, face: 'mono', fill: 'text-muted' });
+      let x = pad;
+      if (s) {
+        label('Shared risk', x, top);
+        p.text(riskText(s.pct), x, top + 78, { size: 76, weight: 700, face: 'display', fill: good ? 'status-good' : 'status-warning' });
+        p.lines('of all stake is at the same provider or in the same country', x, top + 114, cw, 28, { size: 21, fill: 'text-secondary' });
+        const y = top + 176, scale = Math.max(60, s.pct, net || 0);
+        p.box(x, y, cw, 12, 6, 'bg-card-hover'); p.box(x, y, Math.max(12, (cw * s.pct) / scale), 12, 6, good ? 'status-good' : 'status-warning');
+        if (net != null) p.box(x + (cw * net) / scale - 1.5, y - 7, 3, 26, 1.5, 'text-primary');
+        [[`At ${providerOf(r)}`, s.provider_pct], [`In ${countryName(r.geolocation?.country_code)}`, s.country_pct], ['Average of the network', net]].forEach(([t, v], i) => {
+          if (v == null) return;
+          p.text(t, x, y + 56 + i * 36, { size: 20, fill: 'text-secondary', max: cw - 76 }); p.text(riskText(v), x + cw, y + 56 + i * 36, { size: 19, weight: 600, face: 'mono', align: 'right' });
+        });
+        if (net != null) p.lines(`Stake given to it ${good ? 'lowers' : 'raises'} the shared risk of the network`, x, y + 178, cw, 28, { size: 21, weight: 500 });
+        x += cw + gap;
+      }
+      if (u || c) {
+        let y = top;
+        if (u) {
+          label('Time online, last 90 days', x, y);
+          p.text(onlineText(u.online_90d_pct), x, y + 78, { size: 76, weight: 700, face: 'display', fill: u.online_90d_pct >= checkLimits().online_90d_pct ? 'status-good' : 'text-primary' });
+          p.lines(onlineWords(u), x, y + 114, cw, 28, { size: 21, fill: 'text-secondary' });
+          if (outages) {
+            const { first, days } = offlineByDay(u, outages), k = cw / DAYS;
+            days.forEach((min, i) => p.box(x + i * k, min ? y + 168 : y + 181, k - 1, min ? 30 : 17, 1, min == null ? 'bg-card-hover' : !min ? 'status-good' : min >= LONG ? 'status-critical' : 'status-warning', min === 0 ? 0.65 : 1));
+            p.text(dayText(first * DAY), x, y + 224, { size: 16, face: 'mono', fill: 'text-muted' }); p.text(dayText((first + DAYS - 1) * DAY), x + cw, y + 224, { size: 16, face: 'mono', fill: 'text-muted', align: 'right' });
+          }
+          y += 288;
+        }
+        if (c) {
+          label('Commission', x, y);
+          p.text(c.main, x, y + 42, { size: 29, weight: 600, face: 'display', fill: c.good ? 'status-good' : 'text-primary', max: cw });
+          p.lines(c.sub, x, y + 74, cw, 27, { size: 20, fill: 'text-secondary' });
+        }
+        x += cw + gap;
+      }
+      if (checks.length) {
+        const failed = checks.filter(k => k.state === false).length, passed = checks.filter(k => k.state === true).length;
+        label('Five checks', x, top);
+        p.text(failed ? `${failed} failed` : passed === 5 ? 'All passed' : 'None failed', x, top + 62, { size: 40, weight: 700, face: 'display', fill: failed ? 'text-primary' : 'status-good' });
+        let y = top + 122;
+        for (const k of checks) {
+          const paint = k.state === true ? 'status-good' : k.state === false ? 'status-critical' : 'text-muted';
+          if (k.state === true) p.line([[x + 2, y - 7], [x + 8, y - 1], [x + 19, y - 14]], 3.4, paint);
+          else if (k.state === false) { p.line([[x + 3, y - 14], [x + 17, y]], 3.4, paint); p.line([[x + 17, y - 14], [x + 3, y]], 3.4, paint); } else p.line([[x + 3, y - 7], [x + 17, y - 7]], 3.4, paint);
+          y = p.lines(k.text, x + 34, y, cw - 34, 27, { size: 20 }) + 21;
+        }
+      }
+    },
+  };
 }

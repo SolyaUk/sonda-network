@@ -6,11 +6,13 @@
  *                     Jito and SFDP. They name cities differently, so there a place is a
  *                     provider in a country.
  */
-import { fetchValidatorHistory } from './data.js';
+import { fetchValidatorHistory, providerLogoUrl } from './data.js';
 import { plural } from './formatters.js';
 import { esc } from './ui.js';
 import { countryName, flagMark, providerMark } from './places.js';
 import { dayText, fetchMoves, timesOf } from './history.js';
+import { flagImage, loadImage, nameOf } from './share.js';
+import { CLUSTER_SHORT } from './clusters.js';
 
 const DAY = 86400000;
 const SHOWN = 6;
@@ -28,9 +30,9 @@ export function oldEpochTime(cluster, epoch) {
   const i = Math.max(1, c.at.findIndex(([e]) => e >= epoch)), [e0, d0] = c.at[i - 1], [e1, d1] = c.at[i] || c.at[c.at.length - 1];
   return c.day0 + DAY * (d0 + (d1 - d0) * (epoch - e0) / (e1 - e0));
 }
+const isRough = (cluster, epoch) => epoch < (CALENDAR[cluster]?.exact ?? 0);
 
 /** Name of the provider behind an ASN: the registry, then the names in the snapshot, then the archive's own. */
-const isRough = (cluster, epoch) => epoch < (CALENDAR[cluster]?.exact ?? 0);
 function providerName(asn, raw, summary) {
   const m = summary?.metrics || {};
   for (const [name, p] of Object.entries(m.providers || {})) if (p?.asns?.includes(asn)) return name;
@@ -85,8 +87,6 @@ export async function staysOf(record, cluster, summary) {
     if (prev?.old && prev.provider === p.provider && prev.country_code === p.country_code) out[out.length - 1] = { ...stay, from: prev.from, t0: prev.t0, rough: prev.rough, joined: true };
     else out.push(stay);
   }
-  return out;
-}
   // Where it is now is best known from the snapshot. A city proven by ping today reaches the
   // records of epochs only with the next one; a new place is a stay there after two epochs.
   const now = out[out.length - 1], g = record.geolocation;
@@ -99,6 +99,8 @@ export async function staysOf(record, cluster, summary) {
       out.push({ provider: g.provider, country_code: g.country_code, city: g.city, from: epoch, to: null, old: false, fresh: true, t0: t, t1: Date.now() });
     }
   }
+  return out;
+}
 
 function stripHtml(stays, color) {
   const first = stays.find(s => s.t0 != null)?.t0, last = stays[stays.length - 1].t1;
@@ -110,9 +112,9 @@ function stripHtml(stays, color) {
 }
 const placeText = (s) => `${s.provider}, ${s.city ? `${s.city}, ` : ''}${countryName(s.country_code)}`;
 function whenText(s) {
+  if (s.fresh) return 'now';
   if (s.t0 == null) return s.to == null ? `since epoch ${s.from}` : s.from === s.to ? `epoch ${s.from}` : `epochs ${s.from} to ${s.to}`;
   const day = (t, old) => (old ? monthYear(t) : dayText(t));
-  if (s.fresh) return 'now';
   const a = day(s.t0, s.old || s.joined), b = s.to == null ? 'now' : day(s.t1, s.old);
   return `${s.rough ? 'about ' : ''}${a === b ? a : `${a} to ${b}`}`;
 }
@@ -140,5 +142,49 @@ export async function renderValidatorHistory(el, record, cluster, summary) {
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
   };
   draw(false);
+  el.shared = { rows, color, long: (s) => (s.fresh ? 'just arrived' : s.t0 != null ? span(s.t1 - s.t0) : ''), countries, summary, strip: stays, cluster };
   return true;
+}
+
+/** The same as a picture for openShare(): the strip with its years and the latest stays. */
+export function historyPicture(el, record) {
+  const { rows, color, long, countries, summary, strip, cluster } = el.shared, shown = rows.slice(0, SHOWN), now = rows[0], name = nameOf(record);
+  const oldest = strip.find(s => s.t0 != null), first = oldest?.t0, last = strip[strip.length - 1].t1, since = !first ? '' : oldest.rough ? String(new Date(first).getUTCFullYear()) : monthYear(first);
+  const where = cluster === 'mainnet-beta' ? '' : ` on ${CLUSTER_SHORT[cluster] || cluster}`;
+  const place = now.city || countryName(now.country_code), all = `${plural(rows.length, 'stay')} in ${plural(countries, 'country', 'countries')}`;
+  return {
+    record, subtitle: `Where it has been${where}${since ? ` since ${since}` : ''}`,
+    footer: rows.length > SHOWN ? `${all}, here are the latest ${SHOWN}` : rows.length > 1 ? all : '',
+    text: rows.length > 1 ? `${name}${where}${since ? ` since ${new Date(first).getUTCFullYear()}` : ''}: ${all}${now.to == null ? `, now in ${place}` : ''}` : `${name} runs in ${place}${where}${since ? ` since ${since}` : ''}`,
+    async draw(p, { w, h, pad }) {
+      const inner = w - 2 * pad;
+      let y = 176;
+      if (first != null && last - first >= 30 * DAY) {
+        const x = (t) => pad + (inner * (t - first)) / (last - first);
+        p.ctx.save(); p.ctx.beginPath(); p.ctx.roundRect(pad, y, inner, 30, 8); p.ctx.clip();
+        p.box(pad, y, inner, 30, 0, 'bg-card-hover');
+        for (const s of strip) if (s.t0 != null) p.box(x(s.t0), y, Math.max(3, x(s.t1) - x(s.t0) - 2.5), 30, 0, color(s));
+        p.ctx.restore();
+        const small = { size: 17, face: 'mono', fill: 'text-muted' };
+        let years = 0;
+        for (let k = new Date(first).getUTCFullYear() + 1; Date.UTC(k, 0, 1) < last; k++) { const at = x(Date.UTC(k, 0, 1)); if (at > pad + 24 && at < w - pad - 24) { p.text(k, at, y + 56, { ...small, align: 'center' }); years++; } }
+        if (!years) { p.text(monthYear(first), pad, y + 56, small); p.text('now', w - pad, y + 56, { ...small, align: 'right' }); }
+        y += 78;
+      }
+      const images = await Promise.all(shown.map(s => Promise.all([flagImage(s.country_code), loadImage(providerLogoUrl(summary, s.provider, ''))])));
+      const room = h - 70 - y, step = Math.min(88, room / shown.length);
+      y += Math.max(0, room - step * shown.length) * 0.3;
+      shown.forEach((s, i) => {
+        const mid = y + step * (i + 0.5), base = mid + 8, [flag, logo] = images[i];
+        if (i) p.line([[pad, mid - step / 2], [w - pad, mid - step / 2]], 1, 'border');
+        p.box(pad, mid - 8, 16, 16, 5, color(s));
+        p.round(flag, pad + 34, mid - 16, 32, s.country_code[0]);
+        p.text(s.city || countryName(s.country_code), pad + 80, base, { size: 25, weight: 500, max: 300 });
+        p.round(logo, pad + 400, mid - 16, 32, s.provider[0]);
+        p.text(s.provider, pad + 446, base, { size: 23, fill: 'text-secondary', max: 268 });
+        p.text(whenText(s), w - pad - 150, base, { size: 18, face: 'mono', fill: s.to == null ? 'text-primary' : 'text-secondary', align: 'right', max: 280 });
+        p.text(long(s), w - pad, base, { size: 18, face: 'mono', fill: 'text-muted', align: 'right', max: 140 });
+      });
+    },
+  };
 }

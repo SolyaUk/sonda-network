@@ -1,0 +1,27 @@
+/* Share button of a card and the dialog with the picture (src/lib/share.js) */
+.share-btn { display: inline-flex; align-items: center; gap: 0.4rem; font: inherit; font-size: 0.76rem; line-height: 1; padding: 0.42rem 0.7rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card-hover); color: var(--text-secondary); cursor: pointer; }
+.share-btn:hover { color: var(--text-primary); border-color: var(--border-accent); }
+.share-btn:focus-visible, .share-act:focus-visible, .share-close:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
+/* the card says whose it is and where it is from, so a screenshot of it needs no caption */
+.v-card-from { display: flex; align-items: center; gap: 0.8rem; margin-left: auto; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.v-card-title.is-who { display: flex; align-items: center; gap: 0.6rem; font-size: 1.2rem; min-width: 0; }
+.v-card-title.is-who .vlogo-wrap { flex-shrink: 0; }
+.v-card-title.is-who > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
+.share { width: min(720px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); margin: auto; padding: 1rem 1.1rem 1.1rem; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card); color: var(--text-primary); }
+.share::backdrop { background: rgba(0, 0, 0, 0.6); }
+.share-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.7rem; font-family: var(--font-display); font-size: 1.05rem; }
+.share-close { width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--text-muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.share-close:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+.share-pic { aspect-ratio: 16 / 9; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-primary); font-size: 0.85rem; color: var(--text-muted); }
+.share-pic img { display: block; width: 100%; height: auto; }
+.share-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.share-act { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font: inherit; font-size: 0.85rem; line-height: 1; padding: 0.65rem 1rem; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card-hover); color: var(--text-primary); cursor: pointer; }
+.share-act:hover { border-color: var(--border-accent); }
+.share-act.is-main { background: var(--cluster-accent); border-color: transparent; color: #fff; }
+.share-act:disabled { opacity: 0.5; cursor: default; }
+.share-act[hidden] { display: none; }
+.share-note { margin: 0.7rem 0 0; font-size: 0.78rem; color: var(--text-muted); }
+.share-note a { color: var(--cluster-accent); }
+.share-note:empty { display: none; }
+@media (max-width: 520px) { .share-act { flex: 1 1 40%; } .v-card-title.is-who { font-size: 1.05rem; } .v-card-from > span { display: none; } }

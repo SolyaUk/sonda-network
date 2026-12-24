@@ -6,6 +6,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
 import BetaBanner from '../components/BetaBanner.astro';
 import '../styles/history.css';
 import '../styles/network.css';
+import '../styles/share.css';
 import Footer from '../components/Footer.astro';
 ---
 
@@ -95,8 +96,8 @@ import Footer from '../components/Footer.astro';
       <section class="v-cards-grid">
         <!-- What it does for the network (analyzer 3.16.0): hidden on snapshots without it -->
         <div class="v-card span-4" id="v-network-card" style="display:none">
-          <div class="v-card-tag">FOR THE NETWORK</div>
-          <h2 class="v-card-title">What it does for the network</h2>
+          <div class="v-card-head"><span class="v-card-tag">FOR THE NETWORK</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-network"></button></div></div>
+          <h2 class="v-card-title is-who" id="v-network-title"></h2>
           <div id="v-network"></div>
         </div>
         <div class="v-card span-2">
@@ -123,8 +124,8 @@ import Footer from '../components/Footer.astro';
         </div>
         <!-- Location history: our record of every epoch, before April 2026 the archives of Jito and SFDP -->
         <div class="v-card span-4" id="v-history-card" style="display:none">
-          <div class="v-card-tag">HISTORY</div>
-          <h2 class="v-card-title">Where it has been</h2>
+          <div class="v-card-head"><span class="v-card-tag">HISTORY</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
+          <h2 class="v-card-title is-who" id="v-history-title"></h2>
           <div id="v-history"></div>
         </div>
         <!-- Votes (analyzer 3.13.7): hidden on snapshots without them -->
@@ -395,8 +396,9 @@ import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake, logoHtml } from
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { votesOf, fmtMissed, missedTip, votingCellsHtml, votesScope } from '../lib/votes.js';
 import { ibrlCells } from '../lib/ibrl.js';
-import { renderValidatorHistory } from '../lib/validator-history.js';
-import { renderNetworkCard } from '../lib/network-card.js';
+import { historyPicture, renderValidatorHistory } from '../lib/validator-history.js';
+import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
+import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
 import { esc, safeUrl } from '../lib/ui.js';
 
 let lastSnapshotTs = null;
@@ -443,10 +445,20 @@ async function renderHistoryCard(r, cluster) {
   await summaryReady;
   const shown = await renderValidatorHistory(document.getElementById('v-history'), r, cluster, latestSummary).catch(() => false);
   document.getElementById('v-history-card').style.display = shown ? 'block' : 'none';
+  if (shown) nameCard('history', r, cluster, (name) => `Where ${name} has been`, historyPicture);
 }
 async function renderNetwork(r, cluster) {
   const shown = await renderNetworkCard(document.getElementById('v-network'), r, cluster).catch(() => false);
   document.getElementById('v-network-card').style.display = shown ? 'block' : 'none';
+  if (shown) nameCard('network', r, cluster, (name) => `What ${name} does for the network`, networkPicture);
+}
+// These two cards get shared: they carry the name and the logo, and a button that makes a
+// picture of them for a post.
+function nameCard(id, r, cluster, title, picture) {
+  const name = nameOf(r), button = document.getElementById(`share-${id}`), body = document.getElementById(`v-${id}`);
+  document.getElementById(`v-${id}-title`).innerHTML = `${logoHtml(r, 30)}<span>${esc(title(name))}</span>`;
+  button.innerHTML = `${SHARE_ICON}Share`;
+  button.onclick = () => openShare({ ...picture(body, r), url: `https://sonda.network/validator?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}`, file: `sonda-${name.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'validator'}-${id}` });
 }
 
 // What makes the profile redraw on refresh: the row itself plus the figures that move.
