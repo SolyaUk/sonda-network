@@ -1,0 +1,28 @@
+/* world map of validators (src/lib/world-map.js) */
+.wm { position: relative; width: 100%; aspect-ratio: 2.37; }
+.wm-svg { display: block; width: 100%; height: 100%; }
+.wm-dots { fill: none; stroke: color-mix(in srgb, var(--text-muted) 42%, transparent); stroke-linecap: round; pointer-events: none; transition: stroke 0.15s; }
+.wm-hit { fill: none; stroke: transparent; stroke-linecap: round; pointer-events: stroke; }
+.wm-land .is-live { cursor: pointer; }
+.wm-land .is-live:hover .wm-dots { stroke: color-mix(in srgb, var(--cluster-accent) 60%, transparent); }
+.wm-land .is-in .wm-dots { stroke: color-mix(in srgb, var(--cluster-accent) 75%, transparent); }
+.wm-land .is-out .wm-dots { stroke: color-mix(in srgb, var(--status-critical) 38%, transparent); }
+.wm-cities circle { fill: color-mix(in srgb, var(--cluster-accent) 38%, transparent); stroke: var(--cluster-accent); stroke-width: 1.2; vector-effect: non-scaling-stroke; transition: fill 0.12s; }
+.wm-cities a { cursor: pointer; }
+.wm-cities circle:hover, .wm-cities a:focus-visible circle { fill: color-mix(in srgb, var(--cluster-accent) 75%, transparent); stroke: var(--text-primary); }
+.wm-cities a:focus-visible { outline: none; }
+.wm-names text { font-family: var(--font-body); font-weight: 500; fill: var(--text-primary); paint-order: stroke; stroke: var(--bg-card); stroke-linejoin: round; pointer-events: none; }
+.wm-names tspan { font-family: var(--font-mono); fill: var(--text-secondary); }
+.wm.is-moving .wm-names { opacity: 0; }
+@media (max-width: 600px) { .wm { aspect-ratio: 2; } }
+/* the line above the map: what it says, and which part of the world is shown */
+.wm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.4rem; margin-bottom: 0.5rem; }
+.wm-lead { margin: 0; font-family: var(--font-display); font-size: 1.12rem; font-weight: 500; line-height: 1.4; color: var(--text-primary); }
+.wm-lead b { font-weight: 600; color: var(--cluster-accent); }
+.wm-views { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.wm-views button { font: inherit; font-size: 0.78rem; line-height: 1.2; padding: 0.38rem 0.7rem; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+.wm-views button b { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 500; color: var(--text-muted); }
+.wm-views button:hover { color: var(--text-primary); background: var(--bg-card-hover); }
+.wm-views button[aria-pressed="true"] { color: var(--text-primary); border-color: color-mix(in srgb, var(--cluster-accent) 60%, transparent); background: color-mix(in srgb, var(--cluster-accent) 14%, transparent); }
+.wm-views button[aria-pressed="true"] b { color: var(--text-secondary); }
+.wm-views button:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }

@@ -7,6 +7,7 @@ import BetaBanner from '../components/BetaBanner.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/home-votes.css';
 import '../styles/chart.css';
+import '../styles/world-map.css';
 ---
 
 <BaseLayout>
@@ -416,6 +417,11 @@ import '../styles/chart.css';
             <p class="section-desc" id="geo-desc">Validator count and stake share.</p>
           </div>
           <span class="section-links"><a href="/history" class="section-link">How it changed →</a><a href="/datacenters" class="section-link">All datacenters →</a></span>
+        </div>
+        <!-- cities on a map, a circle is a share of stake (src/lib/world-map.js) -->
+        <div class="geo-block geo-map-card" id="geo-map-card" hidden>
+          <div class="wm-head"><p class="wm-lead" id="geo-lead"></p><div class="wm-views" id="geo-views" role="group" aria-label="Part of the world"></div></div>
+          <div id="geo-map"></div>
         </div>
         <div class="geo-grid">
           <div class="geo-block">
@@ -1089,6 +1095,8 @@ import '../styles/chart.css';
 .geo-block { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
 .card-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.3rem; }
 .geo-chart { display: flex; flex-direction: column; gap: 0.5rem; }
+.geo-map-card { margin-bottom: 1rem; }
+.geo-map-card[hidden] { display: none; }
 .geo-check { margin: 0.8rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); }
 .geo-check b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
 .geo-row { display: grid; grid-template-columns: 75px 1fr 50px 70px; align-items: center; gap: 0.6rem; }
@@ -1361,6 +1369,7 @@ import { agoText, degradedReason } from '../lib/status.js';
 import { signaturesTile } from '../lib/signatures.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
 import { revealByVersion } from '../lib/since.js';
+import { citiesOf, continentsOf, halfAround, kmText, worldMap } from '../lib/world-map.js';
 import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 
 // ───────── Constants ─────────
@@ -3308,6 +3317,26 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
   }
 }
 
+// Where the stake stands: a circle per city on the map of the world, and how far one has to
+// go from the largest of them to have half of it. The chosen part of the world stays while
+// the numbers refresh and when the cluster changes.
+let geoMap: any = null;
+function renderGeoMap(records: any[], cluster: string) {
+  const card = document.getElementById('geo-map-card'), box = document.getElementById('geo-map'), views = document.getElementById('geo-views'), lead = document.getElementById('geo-lead');
+  if (!card || !box || !views || !lead) return;
+  const cities = citiesOf(records.filter(isValidatorRecord)), parts = continentsOf(cities), half = halfAround(cities);
+  card.hidden = cities.length < 2;
+  if (card.hidden) return;
+  lead.innerHTML = half ? `Half of all stake sits within <b>${kmText(half.km)}</b> of ${escapeHtml(half.city.city)}` : `Validators run in <b>${plural(cities.length, 'city', 'cities')}</b>`;
+  const options = { cities, hrefOf: (c: any) => `/validators?cluster=${cluster}&city=${encodeURIComponent(c.city)}`, land: (code: string) => { const p = parts.find((x: any) => x.code === code); return p ? { tip: `${p.name}: ${plural(p.count, 'validator')}, ${p.pct < 0.05 ? '<0.1' : p.pct.toFixed(1)}% of stake\nClick to come closer` } : null; } };
+  if (geoMap && !parts.some((p: any) => p.code === geoMap.view)) geoMap.go('world');
+  if (!geoMap) geoMap = worldMap(box, { ...options, onLand: (code: string) => { geoMap.go(geoMap.view === code ? 'world' : code); mark(); } }); else geoMap.update(options);
+  views.innerHTML = [`<button type="button" data-view="world">World</button>`, ...parts.map((p: any) => `<button type="button" data-view="${p.code}">${p.name} <b>${p.pct < 0.05 ? '<0.1' : p.pct.toFixed(p.pct < 10 ? 1 : 0)}%</b></button>`)].join('');
+  const mark = () => views.querySelectorAll<HTMLElement>('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === geoMap.view)));
+  views.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-view]'); if (b) { geoMap.go(b.dataset.view); mark(); } };
+  mark();
+}
+
 // Change of every share in 30 days, from the history of the cluster; the column is there only
 // when the history is long enough.
 async function renderGeoChange(cluster: string) {
@@ -3653,6 +3682,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
     try { renderVitals(summary, records, cluster); } catch (e) { console.warn('renderVitals:', e); }
     try { renderGeoAsnFromRecords(summary, records); } catch (e) { console.warn('renderGeoAsnFromRecords:', e); }
     renderGeoChange(cluster);
+    try { renderGeoMap(records, cluster); } catch (e) { console.warn('renderGeoMap:', e); }
     try { renderVotes(summary, records, cluster); } catch (e) { console.warn('renderVotes:', e); }
     try { await renderStories(summary, records, cluster); } catch (e) { console.warn('renderStories:', e); }
   } catch (e) {
