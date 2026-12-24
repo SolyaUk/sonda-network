@@ -164,8 +164,7 @@ import Footer from '../components/Footer.astro';
 
   .v-header-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.3rem 1.5rem; margin-bottom: 1.2rem; }
   .v-head-row { display: flex; gap: 1.1rem; align-items: flex-start; flex-wrap: wrap; }
-  .v-icon-wrap { flex-shrink: 0; }
-  .v-icon-wrap span.v-icon-large { width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; color: white; font-size: 2rem; font-weight: 600; font-family: var(--font-display); position: relative; }
+  .v-icon-wrap { flex-shrink: 0; line-height: 0; }
   .v-head-main { flex: 1; min-width: 0; }
   .v-name { font-family: var(--font-display); font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 700; color: var(--text-primary); margin: 0 0 0.5rem; word-break: break-word; }
 
@@ -333,8 +332,7 @@ import Footer from '../components/Footer.astro';
     .v-head-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.75rem; row-gap: 0.7rem; align-items: center; }
     .v-head-main { display: contents; }
     .v-icon-wrap { grid-column: 1; grid-row: 1; }
-    .v-icon-wrap span.v-icon-large { width: 52px; height: 52px; }
-    .v-icon-wrap span.v-icon-large > span { font-size: 1.4rem !important; }
+    .v-icon-wrap .v-icon-large { width: 52px !important; height: 52px !important; }
     .v-name { grid-column: 2; grid-row: 1; margin: 0; font-size: 1.25rem; line-height: 1.2; }
     .v-head-side { grid-column: 3; grid-row: 1; align-items: flex-end; gap: 0.35rem; }
     .v-name-badges { grid-column: 1 / -1; grid-row: 2; margin: 0; }
@@ -355,7 +353,7 @@ import Footer from '../components/Footer.astro';
 <script>
 import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fmtStakeShort, isValidatorRecord, isInGossip } from '../lib/data.js';
 import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.js';
-import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake } from '../lib/validator-table.js';
+import { pinFlagSvg, circleFlagSvg, ageInfo, creditsFollowStake, logoHtml } from '../lib/validator-table.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { esc, safeUrl } from '../lib/ui.js';
 
@@ -507,16 +505,7 @@ function renderValidator(r, cluster, opts = {}) {
   document.getElementById('v-content').style.display = 'block';
   document.title = `${r.name || shortenIdentity(r.identity_pubkey)} · SONDA`;
 
-  const initial = (r.name && r.name.trim()[0]) || (r.identity_pubkey && r.identity_pubkey[0]) || '?';
-  const seedHash = (s) => { let h=0; for (let i=0;i<s.length;i++) h=((h<<5)-h+s.charCodeAt(i))|0; return Math.abs(h); };
-  const h = seedHash(r.identity_pubkey || r.name || 'unknown');
-  const hue = h % 360, sat = 35 + ((h >> 8) % 20);
-  const iconUrl = safeUrl(r.icon_url);
-  document.getElementById('v-icon').innerHTML = `
-    <span class="v-icon-large" style="background:hsl(${hue},${sat}%,45%)">
-      ${iconUrl ? `<img src="${esc(iconUrl)}" width="72" height="72" loading="eager" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>` : ''}
-      <span style="${iconUrl ? 'display:none;' : 'display:flex;'}width:100%;height:100%;align-items:center;justify-content:center;color:white;font-weight:600;font-size:2rem;font-family:var(--font-display);position:absolute;top:0;left:0">${esc(initial.toUpperCase())}</span>
-    </span>`;
+  document.getElementById('v-icon').innerHTML = logoHtml(r, 72, 'v-icon-large');
 
   const nameEl = document.getElementById('v-name');
   const nameCopy = `<button type="button" class="copy-btn" data-copy="${esc(r.name || r.identity_pubkey || '')}" data-tip="${r.name ? 'Copy name' : 'Copy identity'}" aria-label="Copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>`;

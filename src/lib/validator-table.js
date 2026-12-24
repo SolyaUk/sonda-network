@@ -12,7 +12,7 @@
  */
 import { fmt, fmtCompact, shortenIdentity, clientColor, displayClient } from './formatters.js';
 import { isInGossip, providerOf, providerLogoUrl, providerTagsText } from './data.js';
-import { copyButtonHtml, esc, safeUrl } from './ui.js';
+import { copyButtonHtml, esc, logoUrl } from './ui.js';
 import { identiconSvg } from './charts.js';
 import { poolAvailability, poolChips, locationPenaltyOf } from './pools.js';
 
@@ -122,7 +122,7 @@ export function ageIsExact(records) {
 // ---------- pieces ----------
 export function logoHtml(r, size = 48, extraClass = '') {
   const seed = r.identity_pubkey || r.vote_account || r.name || 'sonda';
-  const icon = safeUrl(r.icon_url);
+  const icon = logoUrl(r.icon_url);
   if (icon) {
     return `<span class="vlogo-wrap ${extraClass}" style="width:${size}px;height:${size}px"><img class="vlogo" src="${esc(icon)}" alt="" width="${size}" height="${size}" loading="lazy" referrerpolicy="no-referrer" data-seed="${esc(seed)}" onerror="this.replaceWith(window.sondaIdenticon ? window.sondaIdenticon(this.dataset.seed, ${size}) : document.createTextNode(''))"></span>`;
   }

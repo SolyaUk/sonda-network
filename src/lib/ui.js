@@ -26,6 +26,24 @@ export function safeUrl(u) {
   return /^https?:\/\/[^\s"'<>`]+$/i.test(s) ? s : null;
 }
 
+/**
+ * Address of a validator logo, or null when it must not be loaded. Logos come straight from
+ * the address the validator wrote on-chain, so the visitor's browser talks to that host. A
+ * host that asks the browser for a client certificate makes Android show a system dialog
+ * ("No certificates found") on top of the site, so logos kept there are skipped and the
+ * generated identicon is drawn instead. A short link hides its target: the known ones are
+ * listed by their own address.
+ */
+const LOGO_SKIP = [
+  /^https?:\/\/we-assets\.pinit\.io\//i,
+  /^https?:\/\/bit\.ly\/4bbsShS$/i,
+  /^https?:\/\/tinyurl\.com\/3473y36v$/i,
+];
+export function logoUrl(u) {
+  const s = safeUrl(u);
+  return s && !LOGO_SKIP.some(re => re.test(s)) ? s : null;
+}
+
 /** HTML for a copy button. value = what gets copied, tip = tooltip text. */
 export function copyButtonHtml(value, tip = 'Copy', label = '') {
   const v = String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
