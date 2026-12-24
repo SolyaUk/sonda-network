@@ -8,8 +8,8 @@ export const CLUSTERS = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-communi
 /** Buttons, chips, labels. */
 export const CLUSTER_SHORT = { 'mainnet-beta': 'mainnet', testnet: 'testnet', devnet: 'devnet', 'alpenglow-community': 'community' };
 
-/** The name on its own, as in the status strip: the official one for mainnet. */
-export const clusterLabel = (c) => (c === 'alpenglow-community' ? 'community cluster' : String(c ?? ''));
+/** The name on its own, as in the status strip. Mainnet dropped "beta" on 16 November 2026 (Solana 1.0); the key stays. */
+export const clusterLabel = (c) => (c === 'alpenglow-community' ? 'community cluster' : CLUSTER_SHORT[c] || String(c ?? ''));
 
 /** Inside a sentence: "not on devnet", "not on the community cluster". */
 const IN_TEXT = { 'alpenglow-community': 'the community cluster' };

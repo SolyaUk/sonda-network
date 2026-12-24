@@ -18,9 +18,12 @@ export function isPostQuantum(summary) {
   return summary?.metrics?.post_quantum?.features?.tx_v2?.active === true;
 }
 
+// The plan of the Solana Foundation: solana.com/news, 17 December 2026
+const PLAN = { 'mainnet-beta': '. The plan of December 2026 is to have them on mainnet in February 2027' };
+
 /** The "Signatures" tile of the chain vitals on the homepage. */
 export function signaturesTile(summary) {
   return isPostQuantum(summary)
     ? { name: 'Signatures', tip: PQ_TIP, main: `<span class="vital-accent">${pqIcon()}Post-quantum</span>`, sub: 'ML-DSA-44, Ed25519', textMain: true, status: 'ok' }
-    : { name: 'Signatures', tip: 'Transactions are signed with Ed25519. Post-quantum signatures (ML-DSA-44, SIMD-0759) are not active on this cluster yet: they are tested on the community cluster', main: `<span>${keyIcon()}Ed25519</span>`, sub: 'no post-quantum yet', textMain: true, status: 'ok' };
+    : { name: 'Signatures', tip: `Transactions are signed with Ed25519. Post-quantum signatures (ML-DSA-44, SIMD-0759) are not active on this cluster yet: they are tested on the community cluster${PLAN[summary?.cluster] || ''}`, main: `<span>${keyIcon()}Ed25519</span>`, sub: 'no post-quantum yet', textMain: true, status: 'ok' };
 }
