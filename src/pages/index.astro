@@ -3,7 +3,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
-import BetaBanner from '../components/BetaBanner.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/home-votes.css';
 import '../styles/chart.css';
@@ -17,7 +16,6 @@ import '../styles/facts.css';
   <StatusStrip />
   <ClusterBanner />
 
-  <BetaBanner />
 
   <main class="main-content">
     <div class="container">
@@ -561,23 +559,23 @@ import '../styles/facts.css';
                   </div>
                 </div>
 
-                <div class="phase-block active">
+                <div class="phase-block done">
                   <div class="phase-block-head">
                     <div class="phase-block-title-group">
                       <span class="phase-name">Phase 2</span>
-                      <span class="phase-status-tag info">In progress</span>
+                      <span class="phase-status-tag good">Done</span>
                     </div>
-                    <span class="phase-date mono">May 2026 →</span>
+                    <span class="phase-date mono">May–Dec 2026</span>
                   </div>
                   <div class="phase-block-bar">
-                    <div class="phase-block-bar-fill" style="width:95%; background: var(--accent-blue);"></div>
+                    <div class="phase-block-bar-fill" style="width:100%; background: var(--status-good);"></div>
                   </div>
                   <div class="phase-block-desc">
-                    <strong>Per-page deep dives.</strong> Done: validators table with include and exclude filters, sorting and live refresh; validator profiles; validator age; performance pool ranks; datacenters by provider with locations, infrastructure and performance; cluster status and chain vitals; missed votes and finality under Alpenglow; post-quantum transactions of the community cluster; what every validator does for the network, with pictures to share; outlook for the Jito pool and how the pools see every place; a map with regions and ranges; methodology. Next: a new validator profile.
+                    <strong>Per-page deep dives.</strong> Validators table with include and exclude filters, sorting and live refresh; validator profiles; validator age; performance pool ranks; datacenters by provider with locations, infrastructure and performance; cluster status and chain vitals; missed votes and finality under Alpenglow; post-quantum transactions of the community cluster; what every validator does for the network, with pictures to share; outlook for the Jito pool and how the pools see every place; a map with regions and ranges; methodology.
                   </div>
                 </div>
 
-                <div class="phase-block">
+                <div class="phase-block active">
                   <div class="phase-block-head">
                     <div class="phase-block-title-group">
                       <span class="phase-name">Phase 3</span>
@@ -1356,10 +1354,6 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 
 /* Tooltip (info-icon hover) */
 /* tooltip card-kit CSS moved to src/styles/cards.css (2026-09-10) */
-
-/* Prod overlay */
-/* (Prod overlay removed in v2.4 — sonda.network now shows the site directly,
-   with the BETA dev-banner at top providing the "still in development" signal.) */
 </style>
 
 

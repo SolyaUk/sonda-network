@@ -173,7 +173,7 @@ The theme follows the system until it is switched in the header; the choice is s
 |---|---|---|
 | 0 | Done | Backend pipeline: multi-source geolocation, R2 distribution, automated snapshots, Telegram bot for network events |
 | 1 | Done | Public dashboard launched on four clusters |
-| 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals, votes and finality under Alpenglow, what a validator does for the network, methodology, a map with regions and ranges. Next: validator profile redesign |
+| 2 | Done | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals, votes and finality under Alpenglow, what a validator does for the network, methodology, a map with regions and ranges |
 | 3 | In progress | Historical analytics: location history since 2021, trends of decentralization, common outages, every stop of mainnet since 2020 and of the test clusters since April, places for a node, a validator epoch by epoch since May 2024, public endpoints day by day. Next: the same charts for datacenters |
 | 4 | Planned | Open data and discoverability: public API, JSON exports, attribution program, provider and location pages |
 | 5 | Vision | Validator Score and Datacenter Score, alerts, watchlists, internationalization, more embeddable widgets (the first one, a live card of a validator, is out) |
