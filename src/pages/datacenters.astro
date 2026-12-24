@@ -808,6 +808,7 @@ async function loadAndRender(switched = false) {
   document.getElementById('dcs-agg').hidden = true;
   try {
     const [data, summary, infra, trends] = await Promise.all([fetchValidators(cluster), fetchSummary(cluster).catch(() => null), fetchInfrastructure(cluster).catch(() => null), fetchTrends(cluster)]);
+    if (getCluster() !== cluster) return;   // another cluster was chosen while this one was loading
     monthAgo = sharesThen(trends, 'provider');
     trendsReadAt = Date.now();
     if (summary && window.sondaUpdateStrip) window.sondaUpdateStrip(summary);
@@ -819,6 +820,7 @@ async function loadAndRender(switched = false) {
     renderSummary(providers);
     applyAndRender();
   } catch (e) {
+    if (getCluster() !== cluster) return;
     console.error('datacenters:', e);
     document.getElementById('dcs-summary').textContent = 'Could not load providers.';
   }
@@ -828,9 +830,10 @@ async function refreshProviders() {
   const cluster = getCluster();
   if (Date.now() - trendsReadAt > 3600000) { forgetHistory(); trendsReadAt = Date.now(); }   // a tab open for days
   const [data, summary, trends] = await Promise.all([fetchValidators(cluster), fetchSummary(cluster).catch(() => null), fetchTrends(cluster)]);
+  if (getCluster() !== cluster) return;
   if (summary && window.sondaUpdateStrip) window.sondaUpdateStrip(summary);
   const ts = data?.meta?.timestamp || null;
-  if (!data?.records || (ts && ts === lastSnapshotTs) || getCluster() !== cluster) return;
+  if (!data?.records || (ts && ts === lastSnapshotTs)) return;
   lastSnapshotTs = ts;
   monthAgo = sharesThen(trends, 'provider');
   ingest(data, summary || latestSummary);

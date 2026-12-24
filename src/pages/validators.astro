@@ -1214,13 +1214,15 @@ async function loadAndRender(switched = false) {
 
   // Summary fetch in parallel with validators: feeds StatusStrip/footer/header pill via
   // sondaUpdateStrip and provides metrics.asn_names for the breakdown cards.
+  const left = () => getCluster() !== cluster;   // another cluster was chosen while this one was loading
   const summaryPromise = fetchSummary(cluster).then(s => {
-    if (s && window.sondaUpdateStrip) window.sondaUpdateStrip(s);
+    if (s && !left()) window.sondaUpdateStrip?.(s);
     return s;
   }).catch(() => null);
 
   try {
     const data = await fetchValidators(cluster);
+    if (left()) return;
     allRecords = (data?.records || []).filter(isValidatorRecord);
     lastSnapshotTs = data?.meta?.timestamp || null;
     stakeTiers = computeStakeTiers(allRecords);
@@ -1239,9 +1241,12 @@ async function loadAndRender(switched = false) {
     renderSummaryLine(allRecords);
     // Cards need metrics.asn_names (analyzer v3.11) for provider labels when available;
     // the summary fetch runs in parallel, wait for it here (small file) before the first render.
-    latestSummary = await summaryPromise;
+    const summary = await summaryPromise;
+    if (left()) return;
+    latestSummary = summary;
     applyAndRender();
   } catch (e) {
+    if (left()) return;
     document.getElementById('result-count').textContent = 'Failed to load data.';
     console.error('fetchValidators failed:', e);
   }
@@ -1256,10 +1261,10 @@ async function refreshValidators() {
     fetchValidators(cluster),
     fetchSummary(cluster).catch(() => null),
   ]);
+  if (getCluster() !== cluster) return;   // cluster switched while fetching
   if (summary && window.sondaUpdateStrip) window.sondaUpdateStrip(summary);
   const ts = data?.meta?.timestamp || null;
   if (!data?.records || (ts && ts === lastSnapshotTs)) return;
-  if (getCluster() !== cluster) return;   // cluster switched while fetching
   const before = signatureMap(allRecords);
   allRecords = data.records.filter(isValidatorRecord);
   lastSnapshotTs = ts;
