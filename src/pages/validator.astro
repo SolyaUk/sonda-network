@@ -897,7 +897,7 @@ async function populateCrossCluster(r, currentCluster) {
   matches.sort((a, b) => CLUSTERS.indexOf(a.cluster) - CLUSTERS.indexOf(b.cluster));
   box.innerHTML = `<span>Also on</span>${matches.map(({ cluster: oc, record }) => {
     const id = record.vote_account || record.identity_pubkey;
-    return `<a class="${clusterClass(oc)}" href="/validator?id=${encodeURIComponent(id)}&cluster=${oc}" data-tip="${esc(`Open the node on ${clusterInText(oc)}\n${shortenIdentity(id, 6, 6)}`)}">${CLUSTER_SHORT[oc]}</a>`;
+    return `<a class="${clusterClass(oc)}" data-twin="${oc}" href="/validator?id=${encodeURIComponent(id)}&cluster=${oc}" data-tip="${esc(`Open the node on ${clusterInText(oc)}\n${shortenIdentity(id, 6, 6)}`)}">${CLUSTER_SHORT[oc]}</a>`;
   }).join('')}`;
 }
 

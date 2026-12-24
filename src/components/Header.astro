@@ -20,7 +20,7 @@ const { activePage = 'overview' } = Astro.props;
     </nav>
 
     <div class="header-controls">
-      <span class="updated-pill" id="updated-pill" title="Last data update">
+      <span class="updated-pill" id="updated-pill" data-tip="Age of the newest snapshot">
         <span class="updated-dot"></span>
         <span id="updated-ago">--</span>
       </span>
@@ -29,7 +29,7 @@ const { activePage = 'overview' } = Astro.props;
         <button class="cluster-btn" data-cluster="mainnet-beta">mainnet</button>
         <button class="cluster-btn" data-cluster="testnet">testnet</button>
         <button class="cluster-btn" data-cluster="devnet">devnet</button>
-        <button class="cluster-btn" data-cluster="alpenglow-community" title="Community cluster (post-quantum)"><Fragment set:html={pqIcon(12)} />community</button>
+        <button class="cluster-btn" data-cluster="alpenglow-community" data-tip="Community cluster (post-quantum)"><Fragment set:html={pqIcon(12)} />community</button>
       </div>
 
       <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
@@ -104,6 +104,7 @@ const { activePage = 'overview' } = Astro.props;
 .header-controls { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; margin-left: auto; }
 
 .updated-pill { display: flex; align-items: center; gap: 0.3rem; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); padding: 0.2rem 0.5rem; border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border); white-space: nowrap; }
+.updated-pill:not(.is-known) { visibility: hidden; }   /* no snapshot yet, or a page without data */
 .updated-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--status-good); animation: pulse-dot 3s infinite; flex-shrink: 0; }
 @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
 :global([data-delayed]) .updated-dot { background: var(--status-warning); animation: none; }
@@ -235,7 +236,9 @@ document.querySelectorAll('.cluster-btn').forEach(btn => {
     // validator isn't in, showing a "not found" page).
     const path = window.location.pathname.replace(/\/$/, '');
     if (path === '/validator') {
-      window.location.href = `/validators?cluster=${cluster}`;
+      // the same operator's node on that cluster, where the page has found one ("Also on")
+      const twin = document.querySelector(`#v-also a[data-twin="${cluster}"]`) as HTMLAnchorElement | null;
+      window.location.href = twin?.href || `/validators?cluster=${cluster}`;
       return;
     }
     if (path === '/datacenter') {
@@ -274,5 +277,6 @@ setInterval(updateAgoText, 5000);
 (window as any).sondaSetUpdateTime = (ts: string) => {
   lastUpdateTime = new Date(ts).getTime();
   updateAgoText();
+  document.getElementById('updated-pill')?.classList.add('is-known');
 };
 </script>
