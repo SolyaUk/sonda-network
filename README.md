@@ -69,6 +69,9 @@ src/
     votes.js            missed votes, share in finality certificates, breaks in voting
     home-votes.js       homepage section on votes and finality
     post-quantum.js     homepage card on post-quantum transactions (community cluster)
+    clusters.js         cluster keys and the names people see
+    status.js           LIVE, DELAYED, DEGRADED or HALTED, and why
+    filters.js          filters without data on the selected cluster, empty results
     ui.js               copy buttons, toasts, sticky offset, filter helpers, HTML escaping
     charts.js           donut chart, identicons
     tooltip.js          tooltip engine

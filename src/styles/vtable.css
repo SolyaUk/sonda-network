@@ -312,3 +312,9 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 .vbadge-pen { align-items: center; }
 .vbadge-pen .plogo { width: 11px; height: 11px; }
 .p-pen { margin-top: 0.3rem; }
+
+/* list pages: what a cluster switch took away, and an empty result in words (src/lib/filters.js) */
+.filters-note { margin: 0 0 0.8rem; font-size: 0.82rem; color: var(--text-secondary); padding-left: 0.7rem; border-left: 2px solid var(--cluster-accent); }
+.vtable-wrap.is-empty { display: none; }
+.no-match { border: 1px dashed var(--border); border-radius: 12px; padding: 2rem 1rem; text-align: center; color: var(--text-secondary); font-size: 0.92rem; }
+.no-match p { margin: 0 0 0.9rem; overflow-wrap: anywhere; }

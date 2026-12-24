@@ -49,6 +49,7 @@ import Footer from '../components/Footer.astro';
       <div class="active-filters" id="dcs-active-filters"></div>
       <button class="filter-clear" id="dcs-clear" type="button" style="display:none">Clear all filters &times;</button>
     </section>
+    <p class="filters-note" id="dcs-note" role="status" hidden></p>
 
     <section class="results-bar">
       <div class="result-count" id="dcs-count">—</div>
@@ -62,6 +63,7 @@ import Footer from '../components/Footer.astro';
       <table class="vtable ptable" id="dcs-table"><tbody id="dcs-body"></tbody></table>
     </div>
     <div class="vcards-wrap" id="dcs-cards-wrap"></div>
+    <div class="no-match" id="dcs-no-match" hidden></div>
 
     <p class="page-footnote">Provider = the company validators rent from, counted across all of its networks (ASNs). Stake share is measured against the whole cluster; SFDP asks validators to avoid providers above 25%.</p>
   </main>
@@ -197,7 +199,7 @@ import { renderDonut } from '../lib/charts.js';
 import { circleFlagSvg, pinFlagSvg, fmtStakeSol, slugOf, logoHtml as vLogoHtml, validatorHref, creditsFollowStake, computePerfBands, perfBandClass } from '../lib/validator-table.js';
 import { initSortMenu, PROVIDER_SORT_GROUPS, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
-
+import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
 const params = new URLSearchParams(window.location.search);
 let allRecords = [];
 let providers = [];
@@ -224,6 +226,7 @@ function filterState(key, val) {
   return cur === val ? 'include' : cur === `!${val}` ? 'exclude' : null;
 }
 function toggleFilter(key, val, mode = 'include') {
+  setNote('');
   if (LIST_FILTERS.includes(key)) {
     const next = nextListValues(listParam(key), val, mode);
     if (next.length) params.set(key, next.join(',')); else params.delete(key);
@@ -236,6 +239,7 @@ function toggleFilter(key, val, mode = 'include') {
   applyAndRender();
 }
 function removeFilter(key, val) {
+  setNote('');
   if (LIST_FILTERS.includes(key)) {
     const next = listParam(key).filter(v => v !== val && v !== `!${val}`);
     if (next.length) params.set(key, next.join(',')); else params.delete(key);
@@ -244,8 +248,23 @@ function removeFilter(key, val) {
   applyAndRender();
 }
 function clearFilters() {
+  setNote('');
   Object.keys(FILTER_LABELS).forEach(k => { params.delete(k); setUrlParam(k, null); });
   applyAndRender();
+}
+function setNote(text) {
+  const el = document.getElementById('dcs-note');
+  el.textContent = text;
+  el.hidden = !text;
+}
+// Same rule as on the validators page: filters by data the cluster does not have go on any
+// load, filters by a value only after a cluster switch. Concentration and size stay: "none"
+// is an answer there.
+function dropMissingFilters(switched) {
+  const has = (key, val) => filterProviders(providers, new URLSearchParams({ [key]: val })).length > 0;
+  const gone = dropMissing(params, switched ? ['infra', 'net', 'perf', 'country', 'city', 'tag'] : ['infra', 'net', 'perf'], k => LIST_FILTERS.includes(k), has);
+  gone.forEach(g => setUrlParam(g.key, params.get(g.key)));
+  setNote(droppedText(gone, getCluster(), chipText));
 }
 function chipText(key, val) {
   if (key === 'level') return val === 'critical' ? 'Critical concentration' : val === 'warning' ? 'Elevated concentration' : 'Healthy concentration';
@@ -648,6 +667,11 @@ function applyAndRender() {
   document.getElementById('dcs-body').innerHTML = filtered.map((e, i) => renderRowP(e, i + 1, maxCount)).join('');
   document.getElementById('dcs-cards-wrap').innerHTML = filtered.map((e, i) => renderCardP(e, i + 1)).join('');
   document.getElementById('dcs-count').textContent = `${filtered.length} provider${filtered.length === 1 ? '' : 's'}`;
+  const empty = filtered.length === 0 && providers.length > 0;
+  const none = document.getElementById('dcs-no-match');
+  document.getElementById('dcs-table-wrap').classList.toggle('is-empty', empty);
+  none.hidden = !empty;
+  if (empty) none.innerHTML = noMatchHtml('provider', getCluster(), params.get('q') || '', Object.keys(FILTER_LABELS).some(k => params.get(k)));
   document.querySelectorAll('#dcs-body tr[data-href]').forEach(tr => tr.addEventListener('click', (e) => {
     if (e.target instanceof Element && e.target.closest('[data-copy], .p-expand, a, .p-face')) return;
     window.location.href = tr.dataset.href;
@@ -772,8 +796,9 @@ function ingest(data, summary) {
   document.getElementById('dcs-table-wrap').classList.toggle('hide-infra', !availability.connections && !availability.net);
 }
 
-async function loadAndRender() {
+async function loadAndRender(switched = false) {
   const cluster = getCluster();
+  setNote('');
   document.getElementById('back-link').href = `/?cluster=${cluster}`;
   if (window.sondaSetClusterBanner) window.sondaSetClusterBanner(cluster);
   document.getElementById('dcs-summary').textContent = 'Loading providers…';
@@ -784,6 +809,7 @@ async function loadAndRender() {
     lastSnapshotTs = data?.meta?.timestamp || null;
     infraRecords = Array.isArray(infra?.records) ? infra.records : null;
     ingest(data, summary);
+    dropMissingFilters(switched);
     renderSummary(providers);
     applyAndRender();
   } catch (e) {
@@ -809,10 +835,15 @@ document.addEventListener('DOMContentLoaded', () => {
   initToggles();
   const search = document.getElementById('dcs-search');
   search.value = params.get('q') || '';
-  search.addEventListener('input', () => { const v = search.value.trim(); if (v) params.set('q', v); else params.delete('q'); setUrlParam('q', v || null); applyAndRender(); });
+  search.addEventListener('input', () => { setNote(''); const v = search.value.trim(); if (v) params.set('q', v); else params.delete('q'); setUrlParam('q', v || null); applyAndRender(); });
   bootstrapCluster();
   loadAndRender();
-  window.addEventListener('sonda:cluster-change', () => { loadAndRender(); });
+  window.addEventListener('sonda:cluster-change', () => loadAndRender(true));
+  document.getElementById('dcs-no-match').addEventListener('click', e => {
+    if (!(e.target instanceof Element) || !e.target.closest('[data-clear-all]')) return;
+    if (search.value) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); }
+    clearFilters();
+  });
   startAutoRefresh(refreshProviders, { intervalMs: 60000 });
 });
 </script>

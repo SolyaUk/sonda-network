@@ -64,6 +64,7 @@ import Footer from '../components/Footer.astro';
       <div class="filter-chips" id="active-filters"></div>
       <button class="filter-clear" id="filter-clear" style="display:none">Clear all filters &times;</button>
     </section>
+    <p class="filters-note" id="filters-note" role="status" hidden></p>
 
     <!-- Active filter / sort indicator -->
     <div class="result-line">
@@ -83,6 +84,7 @@ import Footer from '../components/Footer.astro';
 
     <!-- Mobile cards (collapsed by default) -->
     <div class="vcards-wrap" id="vcards-wrap"></div>
+    <div class="no-match" id="no-match" hidden></div>
 
     <div class="load-more-wrap">
       <button class="load-more" id="load-more" style="display:none">Load more</button>
@@ -268,6 +270,7 @@ import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort,
 import { initSortMenu, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, signatureMap, changedIdentities, preserveScroll } from '../lib/refresh.js';
 import { POOLS, poolById, poolLogoHtml, inPool, poolMeta, poolStaleReason } from '../lib/pools.js';
+import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
 
 const NO_GOSSIP_TIP = 'Vote account has stake but the node is not visible in gossip: no IP, version or client data this cycle';
 
@@ -316,6 +319,7 @@ function getActiveFilterChips() {
 // Toggle one value inside a list filter (country=NL,DE); other keys combine as AND.
 // mode: 'include' (row click) or 'exclude' (the "not" button, long press on touch)
 function toggleFilterValue(key, value, mode = 'include') {
+  setNote('');
   if (LIST_FILTERS.includes(key)) {
     const next = nextListValues(listParam(key), value, mode);
     if (next.length > 0) params.set(key, next.join(',')); else params.delete(key);
@@ -332,6 +336,7 @@ function toggleFilterValue(key, value, mode = 'include') {
 }
 
 function removeFilterValue(key, value) {
+  setNote('');
   if (LIST_FILTERS.includes(key)) {
     const next = listParam(key).filter(v => v !== value && v !== `!${value}`);
     if (next.length > 0) params.set(key, next.join(',')); else params.delete(key);
@@ -366,8 +371,29 @@ function filterState(key, value) {
 }
 
 function clearAllFilters() {
+  setNote('');
   Object.keys(FILTER_LABELS).forEach(k => { params.delete(k); setUrlParam(k, null); });
   applyAndRender();
+}
+
+function setNote(text) {
+  const el = document.getElementById('filters-note');
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+// Filters by something a cluster may not have at all (pools, BAM, DoubleZero, SFDP) are
+// dropped on any load, filters by a value (a country, a version) only after a cluster
+// switch: a shared link to a version that nobody runs any more should say so. Delinquent,
+// superminority and gossip always stay, for them "nobody" is an answer.
+const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp'];
+const VALUE_FILTERS = ['country', 'city', 'provider', 'asn', 'client', 'version'];
+function dropMissingFilters(switched) {
+  // places in pools come with the summary, which may still be on its way here
+  const has = (key, value) => (key === 'pool' ? !!tableAvail.pools : filterValidators(allRecords, new URLSearchParams({ [key]: value })).length > 0);
+  const gone = dropMissing(params, switched ? [...DATA_FILTERS, ...VALUE_FILTERS] : DATA_FILTERS, k => LIST_FILTERS.includes(k), has);
+  gone.forEach(g => setUrlParam(g.key, params.get(g.key)));
+  setNote(droppedText(gone, getCluster(), chipText));
 }
 
 function renderFilterChips() {
@@ -432,9 +458,19 @@ function applyAndRender(opts = {}) {
   renderNext(keep);
   document.getElementById('result-count').textContent =
     `${filtered.length} validator${filtered.length === 1 ? '' : 's'}`;
+  renderNoMatch();
   renderFilterChips();
   renderPoolStrip();
   renderAggCards(allRecords, filtered, getCluster(), latestSummary);
+}
+
+// An empty result says so in words instead of a table head with nothing under it
+function renderNoMatch() {
+  const empty = filtered.length === 0 && allRecords.length > 0;
+  const el = document.getElementById('no-match');
+  document.getElementById('vtable-wrap').classList.toggle('is-empty', empty);
+  el.hidden = !empty;
+  if (empty) el.innerHTML = noMatchHtml('validator', getCluster(), params.get('q') || '', getActiveFilterChips().length > 0);
 }
 
 // ----- Performance pool quick filter (mainnet) -----
@@ -1053,8 +1089,9 @@ function initAggToggle() {
   }));
 }
 
-async function loadAndRender() {
+async function loadAndRender(switched = false) {
   document.getElementById('result-count').textContent = 'Loading…';
+  setNote('');
   const cluster = getCluster();
 
   // Activate cluster banner (sticky, top of page)
@@ -1088,11 +1125,10 @@ async function loadAndRender() {
     tableAvail = tableAvailability(allRecords);
     applyAvailability(document.getElementById('vtable-wrap'), tableAvail);
     syncSort();
-    // A pool filter has nothing to select from in a cluster without pool data, and the picks
-    // that set it are not shown there: it is dropped like a sort key the cluster does not
-    // have, so a switch from mainnet does not leave an empty table behind. Only here (first
-    // load and cluster switch): a refresh that briefly loses pool data keeps the filter.
-    if (!tableAvail.pools && params.has('pool')) { params.delete('pool'); setUrlParam('pool', null); }
+    // A filter with nothing behind it on this cluster is dropped like a sort key the cluster
+    // does not have. Only here (first load and cluster switch): a refresh that briefly loses
+    // some data keeps the filters.
+    dropMissingFilters(switched);
 
     // Summary line + breakdown cards
     renderSummaryLine(allRecords);
@@ -1180,7 +1216,15 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('filter-search').value = q;
 
 
+  document.getElementById('no-match').addEventListener('click', e => {
+    if (!(e.target instanceof Element) || !e.target.closest('[data-clear-all]')) return;
+    const search = document.getElementById('filter-search');
+    if (search.value) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); }
+    clearAllFilters();
+  });
+
   document.getElementById('filter-search').addEventListener('input', e => {
+    setNote('');
     const v = e.target.value.trim();
     if (v) params.set('q', v); else params.delete('q');
     setUrlParam('q', v || null);
@@ -1203,6 +1247,6 @@ document.addEventListener('DOMContentLoaded', () => {
   loadAndRender();
 
   // Re-fetch on cluster change
-  window.addEventListener('sonda:cluster-change', loadAndRender);
+  window.addEventListener('sonda:cluster-change', () => loadAndRender(true));
 });
 </script>
