@@ -18,6 +18,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [moves.json](https://data.sonda.network/epochs/mainnet-beta/moves.json): where every validator was and when it moved
 - [record.json](https://data.sonda.network/epochs/mainnet-beta/record.json): outages and changes of commission of every validator
 - [outages.json](https://data.sonda.network/epochs/mainnet-beta/outages.json): validators of one provider that went dark together, and how steady every place is (mainnet only)
+- [index.json](https://data.sonda.network/epochs/mainnet-beta/index.json): the full snapshots that are kept, one per epoch, with checksums; a file named there is at https://data.sonda.network/epochs/mainnet-beta/ and then its name
 
 ## Pages
 
