@@ -66,6 +66,12 @@ import '../styles/history.css';
         <button type="button" class="h-more" id="mv-more" hidden></button>
       </section>
 
+      <section class="story h-card" id="risk" hidden>
+        <div class="story-header"><span class="story-tag cluster-tag">Shared risk</span></div>
+        <div class="story-title" id="h-risk-title">Stake that shares a provider or a country</div>
+        <div id="h-risk"></div>
+      </section>
+
       <section class="h-conc" id="h-conc"></section>
 
       <p class="h-note" id="h-how"></p>
@@ -84,6 +90,7 @@ import { placeMark } from '../lib/places.js';
 import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchTrends, firstOf, flows, forgetHistory, movesSince, partners, placeKey, points, timesOf } from '../lib/history.js';
 import { lineChart, sparkline } from '../lib/line-chart.js';
 import { movesHtml } from '../lib/moves-list.js';
+import { drawSharedRisk } from '../lib/shared-risk.js';
 
 const $ = (id) => document.getElementById(id);
 const DIMS = { provider: ['provider', 'Stake by provider'], country: ['country', 'Stake by country'], city: ['city', 'Stake by city'], client: ['client', 'Stake by client'] };
@@ -236,6 +243,12 @@ function drawConcentration() {
   }).join('');
 }
 
+// ---- shared risk ----
+async function drawRisk() {
+  const cluster = s.cluster, shown = await drawSharedRisk($('h-risk'), s.summary, cluster, { trends: s.trends, days: s.days, title: $('h-risk-title') }).catch(() => false);
+  if (cluster === s.cluster) $('risk').hidden = !shown;
+}
+
 // ---- page ----
 function syncBar() {
   document.querySelectorAll('#h-dim [data-v]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === s.dim)); b.hidden = !Object.keys(s.trends?.by?.[b.dataset.v] || {}).length; });
@@ -260,7 +273,7 @@ function render() {
   if (s.focus && !t.by[s.dim]?.[s.focus]) s.focus = null;
   const fresh = s.moves ? s.moves.moves.filter(m => !m.returns).length : null;
   $('h-summary').innerHTML = `<b>${fmt(t.epochs.length)}</b> epochs of ${esc(clusterInText(s.cluster))} since ${dayText(Date.parse(t.dates[0]))}${fresh != null ? `<span class="sep">\u00b7</span><b>${fmt(fresh)}</b> moves of validators to a new place` : ''}<span class="sep">\u00b7</span>updated at the start of every epoch, last in epoch ${t.meta.to_epoch}`;
-  syncBar(); drawTrend(); drawMoves(); drawConcentration();
+  syncBar(); drawTrend(); drawMoves(); drawConcentration(); drawRisk();
   const base = `https://data.sonda.network/epochs/${s.cluster}`;
   $('h-how').innerHTML = `One point is the state at the start of an epoch. A place is a provider, a country and a city, a city together with its suburbs. A move counts when the address has changed and the validator stayed at least two epochs in both places; a location that the databases corrected is not a move. Stake outside gossip has no place, so shares may add up to less than 100%. Open data: <a href="${base}/trends.json" target="_blank" rel="noopener">trends.json</a>, <a href="${base}/moves.json" target="_blank" rel="noopener">moves.json</a>.`;
 }

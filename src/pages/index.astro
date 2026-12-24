@@ -6,6 +6,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
 import BetaBanner from '../components/BetaBanner.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/home-votes.css';
+import '../styles/chart.css';
 ---
 
 <BaseLayout>
@@ -163,6 +164,13 @@ import '../styles/home-votes.css';
             <h2 class="section-title">Decentralization metrics</h2>
             <p class="section-desc">Academic indicators of network distribution</p>
           </div>
+        </div>
+
+        <!-- Shared risk (analyzer 3.16.0): hidden on snapshots without it -->
+        <div class="story sr-card" id="sr-card" hidden>
+          <div class="story-header"><span class="story-tag cluster-tag">Shared risk</span><a class="story-link" href="/history#risk">History &rarr;</a></div>
+          <div class="story-title" id="sr-title">Stake that shares a provider or a country</div>
+          <div id="sr-body"></div>
         </div>
 
         <div class="academic-grid" id="academic-grid">
@@ -1339,6 +1347,8 @@ import { postQuantumHtml } from '../lib/post-quantum.js';
 import { clusterLabel, CLUSTER_SHORT } from '../lib/clusters.js';
 import { agoText, degradedReason } from '../lib/status.js';
 import { signaturesTile } from '../lib/signatures.js';
+import { drawSharedRisk } from '../lib/shared-risk.js';
+import { forgetHistory } from '../lib/history.js';
 
 // ───────── Constants ─────────
 
@@ -3283,6 +3293,17 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
   }
 }
 
+// ───────── Shared risk of the network ─────────
+// The card knows its height only with the history (trends.json), so it appears drawn.
+let historyReadAt = Date.now();
+async function renderSharedRisk(d: any, cluster: string) {
+  const card = document.getElementById('sr-card'), body = document.getElementById('sr-body');
+  if (!card || !body) return;
+  if (Date.now() - historyReadAt > 3600000) { forgetHistory(); historyReadAt = Date.now(); }   // a tab open for days
+  const shown = await drawSharedRisk(body, d, cluster, { title: document.getElementById('sr-title') }).catch(() => false);
+  if (getCluster() === cluster) card.hidden = !shown;
+}
+
 // ───────── Decentralization metrics (5 cards) ─────────
 
 function renderAcademic(d: any) {
@@ -3582,6 +3603,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
     try { renderPath(summary); } catch (e) { console.warn('renderPath:', e); }
     try { renderGeo(summary); } catch (e) { console.warn('renderGeo:', e); }
     try { renderAcademic(summary); } catch (e) { console.warn('renderAcademic:', e); }
+    renderSharedRisk(summary, cluster);
     // shares need the summary only; missed votes and links to cities follow with the records
     try { renderVotes(summary, null, cluster); } catch (e) { console.warn('renderVotes:', e); }
     savePreviousFetch(cluster, summary);

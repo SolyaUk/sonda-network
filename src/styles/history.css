@@ -1,3 +1,5 @@
+@import './chart.css';
+
 /* History: the /history page and the history blocks of the provider and validator pages
    (src/lib/history.js, src/lib/line-chart.js). */
 
@@ -10,31 +12,6 @@
 .seg button[hidden] { display: none; }
 @media (hover: none) { .seg button { padding: 0.65rem 0.75rem; } }
 @media (max-width: 480px) { .seg { display: flex; width: 100%; } .seg button { flex: 1 1 auto; padding: 0.65rem 0.3rem; font-size: 0.76rem; } }
-
-/* ---- line chart ---- */
-.lchart { position: relative; min-width: 0; }
-.lchart-plot { width: 100%; touch-action: pan-y; cursor: crosshair; border-radius: 6px; }
-.lchart svg { display: block; }
-.lchart text { font-family: var(--font-mono); font-size: 10.5px; fill: var(--text-muted); }
-.lc-grid { stroke: var(--border); stroke-width: 1; }
-.lc-base { stroke: color-mix(in srgb, var(--text-muted) 45%, transparent); stroke-width: 1; }
-.lc-line path { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.lc-line circle, .lc-dots circle { fill: var(--c); stroke: var(--bg-card); stroke-width: 2; }
-.lc-line.is-muted { opacity: 0.22; }
-.lc-line.is-strong path { stroke-width: 3; }
-.lc-cross line { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; }
-.lc-dots .is-muted { opacity: 0.3; }
-.lchart-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; min-width: 170px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.7rem; font-size: 0.76rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); }
-.lchart-tip[hidden] { display: none; }
-.lc-when { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.3rem; }
-.lc-row { display: flex; align-items: center; gap: 0.45rem; line-height: 1.65; color: var(--text-secondary); white-space: nowrap; }
-.lc-row i { width: 10px; height: 3px; border-radius: 2px; flex-shrink: 0; }
-.lc-row b { margin-left: auto; padding-left: 0.9rem; font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
-.lc-row.is-strong { color: var(--text-primary); font-weight: 600; }
-.lc-row.is-muted { opacity: 0.6; }
-.spark { display: block; width: 100%; height: 46px; overflow: visible; }
-.spark path { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.spark circle { fill: var(--c); }
 
 /* ---- page ---- */
 .h-bar { position: sticky; top: var(--sticky-offset, 0px); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.6rem 0; margin: 0 0 0.8rem; background: linear-gradient(var(--bg-primary) 82%, transparent); }

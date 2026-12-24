@@ -1,0 +1,43 @@
+/* Line chart and sparkline (src/lib/line-chart.js) and the card of shared risk (src/lib/shared-risk.js) */
+/* ---- line chart ---- */
+.lchart { position: relative; min-width: 0; }
+.lchart-plot { width: 100%; touch-action: pan-y; cursor: crosshair; border-radius: 6px; }
+.lchart svg { display: block; }
+.lchart text { font-family: var(--font-mono); font-size: 10.5px; fill: var(--text-muted); }
+.lc-grid { stroke: var(--border); stroke-width: 1; }
+.lc-base { stroke: color-mix(in srgb, var(--text-muted) 45%, transparent); stroke-width: 1; }
+.lc-line path { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lc-line circle, .lc-dots circle { fill: var(--c); stroke: var(--bg-card); stroke-width: 2; }
+.lc-line.is-muted { opacity: 0.22; }
+.lc-line.is-strong path { stroke-width: 3; }
+.lc-cross line { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.lc-dots .is-muted { opacity: 0.3; }
+.lchart-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; min-width: 170px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.7rem; font-size: 0.76rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); }
+.lchart-tip[hidden] { display: none; }
+.lc-when { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.3rem; }
+.lc-row { display: flex; align-items: center; gap: 0.45rem; line-height: 1.65; color: var(--text-secondary); white-space: nowrap; }
+.lc-row i { width: 10px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+.lc-row b { margin-left: auto; padding-left: 0.9rem; font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.lc-row.is-strong { color: var(--text-primary); font-weight: 600; }
+.lc-row.is-muted { opacity: 0.6; }
+.spark { display: block; width: 100%; height: 46px; overflow: visible; }
+.spark path { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.spark circle { fill: var(--c); }
+
+/* ---- shared risk of the network ---- */
+.sr { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 2.1fr) minmax(210px, 1fr); gap: 1rem 2rem; align-items: start; }
+.sr.is-short { grid-template-columns: minmax(0, 1fr); }
+.sr-now p { margin: 0.45rem 0 0.7rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-secondary); max-width: 34rem; }
+.sr-now p b { font-weight: 600; color: var(--text-primary); }
+.sr-card { margin-bottom: 0.75rem; }
+.sr-card .story-title[data-tip], #h-risk-title[data-tip] { cursor: help; align-self: flex-start; }
+.sr-label { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.45rem; }
+.sr-why ul { list-style: none; margin: 0; padding: 0; }
+.sr-why li { display: flex; justify-content: space-between; gap: 0.8rem; padding: 0.3rem 0; font-size: 0.84rem; color: var(--text-secondary); }
+.sr-why li[data-tip] { cursor: help; }
+.sr-why li b { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: var(--text-primary); }
+.sr-why li b.is-up { color: var(--status-warning); }
+.sr-why li b.is-down { color: var(--status-good); }
+.sr-why li.is-sum { border-top: 1px solid var(--border); margin-top: 0.25rem; padding-top: 0.5rem; color: var(--text-primary); }
+@media (max-width: 1000px) { .sr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sr .sr-chart { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 600px) { .sr { grid-template-columns: minmax(0, 1fr); } .sr .sr-chart { grid-row: auto; } }
