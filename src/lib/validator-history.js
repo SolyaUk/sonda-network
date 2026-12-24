@@ -1,0 +1,124 @@
+/**
+ * Validator page, card "Where it has been": the places of one validator, newest first, with a
+ * strip that shows how long it stayed in each.
+ *   since April 2026  moves.json, our own record of every epoch (src/lib/history.js);
+ *   before that       history/<cluster>/<identity>.json, collected once from the archives of
+ *                     Jito and SFDP. They name cities differently, so there a place is a
+ *                     provider in a country.
+ */
+import { fetchValidatorHistory } from './data.js';
+import { plural } from './formatters.js';
+import { esc } from './ui.js';
+import { countryName, flagMark, providerMark } from './places.js';
+import { dayText, fetchMoves, timesOf } from './history.js';
+
+const DAY = 86400000;
+const SHOWN = 6;
+// Mainnet epochs and their first day, counted from 2020-10-16; between them a straight line, right to two days
+const CALENDAR = [[97, 0], [119, 40], [140, 88], [153, 126], [160, 150], [180, 206], [208, 291], [231, 354], [254, 412], [300, 544], [324, 625], [357, 722], [393, 804], [416, 864], [460, 967], [559, 1184], [595, 1259], [614, 1304], [708, 1513], [774, 1646], [958, 2009]];
+
+function oldEpochTime(cluster, epoch) {
+  if (cluster !== 'mainnet-beta' || epoch < CALENDAR[0][0]) return null;
+  const i = Math.max(1, CALENDAR.findIndex(([e]) => e >= epoch)), [e0, d0] = CALENDAR[i - 1], [e1, d1] = CALENDAR[i] || CALENDAR[CALENDAR.length - 1];
+  return Date.UTC(2020, 9, 16) + DAY * (d0 + (d1 - d0) * (epoch - e0) / (e1 - e0));
+}
+
+/** Name of the provider behind an ASN: the registry, then the names in the snapshot, then the archive's own. */
+function providerName(asn, raw, summary) {
+  const m = summary?.metrics || {};
+  for (const [name, p] of Object.entries(m.providers || {})) if (p?.asns?.includes(asn)) return name;
+  return m.asn_names?.[asn] || raw || asn;
+}
+
+/**
+ * Runs in one place out of the archive entries. The archives alternate between two servers of
+ * one validator, so the rule of moves.json is used: a stay of up to two epochs between two
+ * stays in the same place is a switch to a spare server, a single epoch elsewhere is dropped.
+ */
+export function oldStays(entries, summary) {
+  let runs = [];
+  for (const x of [...(entries || [])].sort((a, b) => a.from_epoch - b.from_epoch)) {
+    if (!x.country_code || !x.asn) continue;
+    const provider = providerName(x.asn, x.asn_name, summary), key = `${provider}|${x.country_code}`, n = x.to_epoch - x.from_epoch + 1;
+    const city = x.city && !x.city.includes('/') ? x.city : '';
+    let r = runs[runs.length - 1];
+    if (!r || r.key !== key) { r = { key, provider, country_code: x.country_code, from: x.from_epoch, n: 0, cities: {} }; runs.push(r); }
+    r.to = x.to_epoch; r.n += n;
+    if (city) r.cities[city] = (r.cities[city] || 0) + n;
+  }
+  const join = (a, b) => { const cities = { ...a.cities }; for (const [c, k] of Object.entries(b.cities)) cities[c] = (cities[c] || 0) + k; return { ...a, to: b.to, n: a.n + b.n, cities }; };
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 1; i < runs.length - 1; i++) {
+      const [a, b, c] = runs.slice(i - 1, i + 2);
+      if (b.n <= 2 && a.key === c.key) runs.splice(i - 1, 3, join(a, c));
+      else if (b.n < 2) runs.splice(i, 1);
+      else continue;
+      again = true; break;
+    }
+    for (let i = 1; i < runs.length; i++) if (runs[i].key === runs[i - 1].key) { runs.splice(i - 1, 2, join(runs[i - 1], runs[i])); again = true; break; }
+  }
+  return runs.map(r => ({ provider: r.provider, country_code: r.country_code, city: Object.entries(r.cities).sort((a, b) => b[1] - a[1])[0]?.[0] || '', from: r.from, to: r.to, old: true }));
+}
+
+const monthYear = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const span = (ms) => { const d = Math.max(1, Math.round(ms / DAY)); return d < 60 ? plural(d, 'day') : d < 730 ? plural(Math.round(d / 30.4), 'month') : `${(d / 365.25).toFixed(1)} years`; };
+
+/** All stays, oldest first: {provider, country_code, city, from, to|null, old, t0, t1}. */
+export async function staysOf(record, cluster, summary) {
+  const [moves, archive] = await Promise.all([fetchMoves(cluster), fetchValidatorHistory(record.identity_pubkey, cluster).catch(() => null)]);
+  const out = oldStays(archive?.location_changes, summary);
+  for (const x of out) { x.t0 = oldEpochTime(cluster, x.from); x.t1 = oldEpochTime(cluster, x.to + 1); }
+  const times = moves ? timesOf(moves.dates) : [], at = new Map((moves?.epochs || []).map((e, i) => [e, times[i]]));
+  const next = (e) => { const i = moves.epochs.findIndex(x => x > e); return i < 0 ? times[times.length - 1] : times[i]; };
+  for (const [from, to, k] of moves?.stays?.[record.vote_account] || []) {
+    const p = moves.places[k], prev = out[out.length - 1];
+    const stay = { ...p, from, to, old: false, t0: at.get(from), t1: to == null ? Date.now() : next(to) };
+    // the archive ends three epochs before our record begins: the same place is one stay
+    if (prev?.old && prev.provider === p.provider && prev.country_code === p.country_code) out[out.length - 1] = { ...stay, from: prev.from, t0: prev.t0, joined: true };
+    else out.push(stay);
+  }
+  return out;
+}
+
+function stripHtml(stays, color) {
+  const first = stays.find(s => s.t0 != null)?.t0, last = stays[stays.length - 1].t1;
+  if (first == null || last == null || last - first < 30 * DAY) return '';
+  const pos = (t) => (100 * (t - first)) / (last - first);
+  const years = [];
+  for (let y = new Date(first).getUTCFullYear() + 1; Date.UTC(y, 0, 1) < last; y++) years.push(`<span style="left:${pos(Date.UTC(y, 0, 1)).toFixed(2)}%">${y}</span>`);
+  return `<div class="vh-strip">${stays.map((s, i) => (s.t0 == null ? '' : `<i data-i="${i}" style="left:${pos(s.t0).toFixed(2)}%;width:${Math.max(0.35, pos(s.t1) - pos(s.t0)).toFixed(2)}%;--c:${color(s)}" data-tip="${esc(`${placeText(s)}\n${whenText(s)}`)}"></i>`)).join('')}</div><div class="vh-years">${years.join('')}</div>`;
+}
+const placeText = (s) => `${s.provider}, ${s.city ? `${s.city}, ` : ''}${countryName(s.country_code)}`;
+function whenText(s) {
+  if (s.t0 == null) return s.to == null ? `since epoch ${s.from}` : s.from === s.to ? `epoch ${s.from}` : `epochs ${s.from} to ${s.to}`;
+  const day = (t, old) => (old ? monthYear(t) : dayText(t));
+  const a = day(s.t0, s.old || s.joined), b = s.to == null ? 'now' : day(s.t1, s.old);
+  return a === b ? a : `${a} to ${b}`;
+}
+
+/** Fills the card; false when there is nothing to show. */
+export async function renderValidatorHistory(el, record, cluster, summary) {
+  const stays = await staysOf(record, cluster, summary);
+  // a cluster that has just begun has one place and nothing to tell
+  if (!stays.length || (stays.length === 1 && Date.now() - (stays[0].t0 ?? 0) < 5 * DAY)) return false;
+  // a colour per country, the longest first; more than eight countries share the grey
+  const time = {};
+  for (const s of stays) time[s.country_code] = (time[s.country_code] || 0) + (s.t1 && s.t0 ? s.t1 - s.t0 : (s.to || s.from) - s.from + 1);
+  const order = Object.keys(time).sort((a, b) => time[b] - time[a]);
+  const color = (s) => { const i = order.indexOf(s.country_code); return i < 8 ? `var(--line-${i + 1})` : 'var(--text-muted)'; };
+  const row = (s) => `<div class="vh-row${s.to == null ? ' is-now' : ''}"><i style="--c:${color(s)}"></i>
+      <span class="vh-place">${flagMark(s.country_code)}<span>${esc(s.city || countryName(s.country_code))}</span></span>
+      <span class="vh-prov">${providerMark(s.provider, summary)}<span>${esc(s.provider)}</span></span>
+      <span class="vh-when" data-tip="${esc(s.to == null ? `Since epoch ${s.from}` : `Epochs ${s.from} to ${s.to}`)}">${whenText(s)}</span>
+      <span class="vh-long">${s.t0 != null ? span(s.t1 - s.t0) : plural((s.to ?? s.from) - s.from + 1, 'epoch')}</span></div>`;
+  const rows = [...stays].reverse();
+  const countries = new Set(stays.map(s => s.country_code)).size;
+  const draw = (all) => {
+    el.innerHTML = `${stripHtml(stays, color)}<div class="vh-rows">${(all ? rows : rows.slice(0, SHOWN)).map(row).join('')}</div>${rows.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${rows.length}`}</button>` : ''}
+      <p class="h-note">${stays.length === 1 ? 'It has not moved in the time we know.' : `${plural(stays.length, 'stay')} in ${plural(countries, 'country', 'countries')}.`}${stays.some(s => s.old) ? ' Until April 2026 from the archives of Jito and SFDP, by provider and country.' : ''} Short switches to a spare server are left out.</p>`;
+    el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
+  };
+  draw(false);
+  return true;
+}
