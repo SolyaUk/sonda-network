@@ -48,6 +48,13 @@ import '../styles/history.css';
         <div class="ph" id="dc-history"></div>
       </section>
 
+      <!-- when its validators went dark together, how steady its places are (mainnet) -->
+      <section class="dc-card" id="dc-outages-card" hidden>
+        <div class="story-tag cluster-tag">Common outages</div>
+        <h2 class="dc-card-title">How steady it is</h2>
+        <div id="dc-outages"></div>
+      </section>
+
       <section class="dc-card dc-cities-card" id="dc-cities-card">
         <div class="story-tag cluster-tag">Locations</div>
         <div class="dc-card-head">
@@ -271,6 +278,7 @@ import { initSortMenu } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { renderProviderHistory } from '../lib/provider-history.js';
+import { renderProviderOutages } from '../lib/outages.js';
 
 const params = new URLSearchParams(window.location.search);
 const providerParam = params.get('provider') || params.get('asn');
@@ -721,6 +729,7 @@ async function loadAndRender() {
       const people = new Map(records.filter(r => r.vote_account).map(r => [r.vote_account, r])), card = document.getElementById('dc-history-card');
       card.hidden = false;
       renderProviderHistory(document.getElementById('dc-history'), { provider: entry.provider, cluster, summary, people }).catch(() => false).then(shown => { card.hidden = !shown; });
+      renderProviderOutages(document.getElementById('dc-outages'), { provider: entry.provider, cluster, summary, people }).catch(() => false).then(shown => { document.getElementById('dc-outages-card').hidden = !shown; });
     }
   } catch (e) {
     console.error('datacenter:', e);

@@ -66,6 +66,15 @@ import '../styles/history.css';
         <button type="button" class="h-more" id="mv-more" hidden></button>
       </section>
 
+      <section class="story h-card" id="outages" hidden>
+        <div class="story-header"><span class="story-tag cluster-tag">Common outages</span><a class="story-link" href="/where">Where to run a node &rarr;</a></div>
+        <div class="story-title">Validators of one provider that went dark together</div>
+        <p class="h-lead" id="h-out-lead"></p>
+        <div class="ot-list" id="h-out"></div>
+        <button type="button" class="h-more" id="h-out-more" hidden></button>
+        <p class="h-note" id="h-out-note"></p>
+      </section>
+
       <section class="story h-card" id="risk" hidden>
         <div class="story-header"><span class="story-tag cluster-tag">Shared risk</span></div>
         <div class="story-title" id="h-risk-title">Stake that shares a provider or a country</div>
@@ -91,6 +100,7 @@ import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchTrends, firstOf, flows
 import { lineChart, sparkline } from '../lib/line-chart.js';
 import { movesHtml } from '../lib/moves-list.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
+import { eventsHtml, eventsLead, EVENTS_NOTE, fetchOutages, forgetOutages } from '../lib/outages.js';
 
 const $ = (id) => document.getElementById(id);
 const DIMS = { provider: ['provider', 'Stake by provider'], country: ['country', 'Stake by country'], city: ['city', 'Stake by city'], client: ['client', 'Stake by client'] };
@@ -249,6 +259,22 @@ async function drawRisk() {
   if (cluster === s.cluster) $('risk').hidden = !shown;
 }
 
+// ---- common outages ----
+let allOutages = false;
+async function drawOutages() {
+  const cluster = s.cluster, data = await fetchOutages(cluster);
+  if (cluster !== s.cluster) return;
+  $('outages').hidden = !data;
+  if (!data) return;
+  const from = s.days ? Date.parse(s.summary?.timestamp || new Date().toISOString()) / 1000 - s.days * 86400 : 0;
+  const list = data.events.filter(e => e.start >= from && (s.dim !== 'provider' || !s.focus || e.provider === s.focus));
+  $('h-out-lead').innerHTML = eventsLead(data);
+  $('h-out').innerHTML = list.length ? eventsHtml(list, { summary: s.summary, cluster, limit: allOutages ? 0 : 6 }) : `<p class="h-note">${data.events.length ? 'None with this choice' : 'None'}</p>`;
+  $('h-out-more').hidden = list.length <= 6;
+  $('h-out-more').textContent = allOutages ? 'Show the latest' : `Show all ${list.length}`;
+  $('h-out-note').textContent = EVENTS_NOTE;
+}
+
 // ---- page ----
 function syncBar() {
   document.querySelectorAll('#h-dim [data-v]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === s.dim)); b.hidden = !Object.keys(s.trends?.by?.[b.dataset.v] || {}).length; });
@@ -273,7 +299,7 @@ function render() {
   if (s.focus && !t.by[s.dim]?.[s.focus]) s.focus = null;
   const fresh = s.moves ? s.moves.moves.filter(m => !m.returns).length : null;
   $('h-summary').innerHTML = `<b>${fmt(t.epochs.length)}</b> epochs of ${esc(clusterInText(s.cluster))} since ${dayText(Date.parse(t.dates[0]))}${fresh != null ? `<span class="sep">\u00b7</span><b>${fmt(fresh)}</b> moves of validators to a new place` : ''}<span class="sep">\u00b7</span>updated at the start of every epoch, last in epoch ${t.meta.to_epoch}`;
-  syncBar(); drawTrend(); drawMoves(); drawConcentration(); drawRisk();
+  syncBar(); drawTrend(); drawMoves(); drawConcentration(); drawRisk(); drawOutages();
   const base = `https://data.sonda.network/epochs/${s.cluster}`;
   $('h-how').innerHTML = `One point is the state at the start of an epoch. A place is a provider, a country and a city, a city together with its suburbs. A move counts when the address has changed and the validator stayed at least two epochs in both places; a location that the databases corrected is not a move. Stake outside gossip has no place, so shares may add up to less than 100%. More in the <a href="/methodology#history">methodology</a>. Open data: <a href="${base}/trends.json" target="_blank" rel="noopener">trends.json</a>, <a href="${base}/moves.json" target="_blank" rel="noopener">moves.json</a>.`;
 }
@@ -297,14 +323,15 @@ function pick(key, dim) {
   if (s.focus === key && s.dim === dim) s.focus = null;
   else { s.focus = key; s.dim = dim; }
   s.shown = PAGE;
-  writeUrl(); syncBar(); drawTrend(); drawMoves();
+  writeUrl(); syncBar(); drawTrend(); drawMoves(); drawOutages();
 }
 
 $('h-dim').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === s.dim) return; Object.assign(s, { dim: b.dataset.v, focus: null, all: false, shown: PAGE }); writeUrl(); render(); });
 $('h-days').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; Object.assign(s, { days: Number(b.dataset.v), shown: PAGE }); writeUrl(); render(); });
-$('h-focus').addEventListener('click', () => { s.focus = null; s.shown = PAGE; writeUrl(); syncBar(); drawTrend(); drawMoves(); });
+$('h-focus').addEventListener('click', () => { s.focus = null; s.shown = PAGE; writeUrl(); syncBar(); drawTrend(); drawMoves(); drawOutages(); });
 $('h-list').addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) pick(b.dataset.key, s.dim); });
 $('h-flow').addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) { pick(b.dataset.key, moveDim()); } });
+$('h-out-more').addEventListener('click', () => { allOutages = !allOutages; drawOutages(); });
 $('h-list-more').addEventListener('click', () => { s.all = !s.all; drawTrend(); });
 $('mv-back').addEventListener('change', (e) => { s.back = e.target.checked; s.shown = PAGE; drawMoves(); });
 $('mv-more').addEventListener('click', () => { s.shown += MORE; drawMoves(); });
@@ -316,7 +343,7 @@ load();
 // the files change once per epoch
 startAutoRefresh(async () => {
   const before = s.trends?.meta?.updated;
-  forgetHistory();
+  forgetHistory(); forgetOutages();
   const [trends, moves] = await Promise.all([fetchTrends(s.cluster), fetchMoves(s.cluster)]);
   if (trends && trends.meta.updated !== before) { Object.assign(s, { trends, moves }); render(); }
 }, { intervalMs: 600000 });

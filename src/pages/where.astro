@@ -1,0 +1,181 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/page.css';
+import '../styles/vtable.css';
+import '../styles/where.css';
+---
+
+<BaseLayout title="Where to run a node · SONDA" description="Places where Solana validators run today: how much stake shares the risk of a newcomer, how long its validators were offline in 90 days, and which places went dark together.">
+  <Header activePage="datacenters" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main">
+    <a href="/datacenters" class="back-link" id="back-link">&larr; All datacenters</a>
+    <section class="page-hero"><h1 class="page-title">Where to run a node</h1></section>
+    <p class="wh-lead" id="wh-lead">Loading places…</p>
+
+    <div class="wh-bar" id="wh-bar" hidden>
+      <input type="search" class="filter-search" id="wh-q" placeholder="City, country or provider" aria-label="Search a place" autocomplete="off" />
+      <div class="wh-picks" id="wh-picks"></div>
+    </div>
+    <p class="wh-count" id="wh-count" hidden></p>
+    <div class="wh-wrap" id="wh-wrap" hidden><table class="wh-table"><thead id="wh-head"></thead><tbody id="wh-body"></tbody></table></div>
+    <div class="wh-empty" id="wh-empty" hidden></div>
+    <p class="page-footnote" id="wh-note" hidden></p>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { countryName, flagMark, providerMark } from '../lib/places.js';
+import { riskText } from '../lib/network-value.js';
+import { missedPct, fmtMissed } from '../lib/votes.js';
+import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
+import { duration, fetchOutages, forgetOutages, share } from '../lib/outages.js';
+
+const $ = (id) => document.getElementById(id);
+const ENOUGH = 3;      // validators watched for a month, fewer say little about a place
+const STEADY = 10;     // minutes offline in 90 days
+const CONTINENTS = { EU: 'Europe', AS: 'Asia', NA: 'North America', SA: 'South America', OC: 'Oceania', AF: 'Africa' };
+const s = { data: null, rows: [], average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false };
+
+// column: key, title, direction of the first click, tooltip, value
+const COLUMNS = [
+  ['place', 'Place', 1, 'City and provider', r => `${r.city} ${r.provider}`.toLowerCase()],
+  ['risk', 'Shared risk', 1, 'How much of all stake is at the same provider or in the same country: what a newcomer would share\nThe lower it is, the more your node does for the network', r => r.shared_fate_pct],
+  ['offline', 'Offline, 90 days', 1, 'How long the validator in the middle was offline in 90 days\nOne bad server or one careless operator does not change this figure', r => r.offline_90d_min],
+  ['never', 'Never down', -1, 'Validators here without one outage in 90 days, of those that we have watched for at least a month', r => (r.watched ? r.never_offline_90d / r.watched : null)],
+  ['events', 'Went dark together', 1, 'How many times since May 2026 several validators of the provider went dark here in the same minutes', r => r.events],
+  ['missed', 'Missed votes', 1, 'Average of the validators here, last full epoch', r => r.missed],
+  ['ibrl', 'IBRL', -1, 'Average of the validators here: 100 means that they pass their leader slots on in time', r => r.ibrl],
+  ['validators', 'Validators', -1, 'Validators here now and their share of stake', r => r.validators],
+];
+const PICKS = [
+  ['risk', 'Below the average risk', r => s.average != null && r.shared_fate_pct < s.average],
+  ['steady', `Up to ${STEADY} minutes offline`, r => r.offline_90d_min != null && r.offline_90d_min <= STEADY],
+  ['calm', 'Never dark together', r => r.events === 0],
+];
+
+const placeKey = (p, c, cc) => `${p}|${c}|${cc}`;
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+
+/** Places of the file joined with today's missed votes, IBRL and continents. */
+function join(data, records) {
+  const here = new Map(), continent = {};
+  for (const r of records) {
+    const g = r.geolocation;
+    if (!g?.country_code) continue;
+    if (g.continent_code) continent[g.country_code] = g.continent_code;
+    const k = placeKey(g.provider || g.asn_name, g.city, g.country_code);
+    if (!here.has(k)) here.set(k, []);
+    here.get(k).push(r);
+  }
+  return data.places.map(p => {
+    const rs = here.get(placeKey(p.provider, p.city, p.country_code)) || [];
+    return { ...p, continent: continent[p.country_code] || '', missed: mean(rs.map(missedPct).filter(v => v != null)), ibrl: mean(rs.map(r => r.ibrl?.ibrl_score).filter(v => v != null)) };
+  });
+}
+
+function shown() {
+  const q = s.q.trim().toLowerCase(), col = COLUMNS.find(c => c[0] === s.sort), get = col[4];
+  return s.rows
+    .filter(r => s.small || r.watched >= ENOUGH)
+    .filter(r => !q || `${r.city} ${countryName(r.country_code)} ${r.provider}`.toLowerCase().includes(q))
+    .filter(r => PICKS.every(([key, , f]) => !s.picks.has(key) || f(r)))
+    .filter(r => ![...s.picks].some(k => CONTINENTS[k]) || s.picks.has(r.continent))
+    .sort((a, b) => { const x = get(a), y = get(b); return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x < y ? -s.dir : x > y ? s.dir : a.shared_fate_pct - b.shared_fate_pct || b.validators - a.validators; });
+}
+
+function draw() {
+  const list = shown(), top = 60;
+  $('wh-head').innerHTML = `<tr>${COLUMNS.map(([key, title, dir, tip]) => `<th class="c-${key}${key === s.sort ? ' is-active' : ''}" aria-sort="${key === s.sort ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}" data-dir="${dir}" data-tip="${esc(tip)}">${title}<span aria-hidden="true">${key === s.sort ? (s.dir > 0 ? '\u2191' : '\u2193') : '\u2195'}</span></button></th>`).join('')}</tr>`;
+  const cell = (key, title, html, cls = '') => `<td class="c-${key}${cls}" data-label="${title}">${html}</td>`;
+  $('wh-body').innerHTML = list.map(r => {
+    const low = s.average != null && r.shared_fate_pct < s.average, few = r.watched < ENOUGH;
+    const href = `/validators?cluster=mainnet-beta&provider=${encodeURIComponent(r.provider)}&city=${encodeURIComponent(r.city)}`;
+    return `<tr data-href="${esc(href)}">
+      ${cell('place', 'Place', `<a class="wh-place" href="${esc(href)}">${flagMark(r.country_code)}<span><b>${esc(r.city)}</b>${countryName(r.country_code) === r.city ? '' : `<small>${esc(countryName(r.country_code))}</small>`}</span>${providerMark(r.provider, s.summary)}<span class="wh-prov">${esc(r.provider)}</span></a>`)}
+      ${cell('risk', 'Shared risk', `<span class="wh-risk ${low ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
+      ${cell('offline', 'Offline, 90 days', r.offline_90d_min == null ? '<span class="wh-dim">too new</span>' : `<b class="${!few && r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`)}
+      ${cell('never', 'Never down', r.watched ? `<b>${r.never_offline_90d}</b> <span class="wh-dim">of ${r.watched}</span>` : '<span class="wh-dim">\u2014</span>')}
+      ${cell('events', 'Went dark together', r.events ? `<b class="is-warn">${plural(r.events, 'time')}</b>${r.events_90d ? ` <span class="wh-dim">${r.events_90d} in 90 days</span>` : ''}` : '<span class="wh-dim">never</span>')}
+      ${cell('missed', 'Missed votes', r.missed == null ? '<span class="wh-dim">\u2014</span>' : `<b class="${r.missed >= 1 ? 'is-warn' : ''}">${fmtMissed(r.missed)}</b>`)}
+      ${cell('ibrl', 'IBRL', r.ibrl == null ? '<span class="wh-dim">\u2014</span>' : `<b class="${r.ibrl < IBRL_POOR ? 'is-warn' : ''}">${fmtIbrl(r.ibrl)}</b>`)}
+      ${cell('validators', 'Validators', `<b>${fmt(r.validators)}</b> <span class="wh-dim">${share(r.stake_pct)}</span>`)}
+    </tr>`;
+  }).join('');
+  const all = s.rows.filter(r => r.watched >= ENOUGH), few = s.rows.length - all.length;
+  $('wh-count').innerHTML = `<b>${plural(list.length, 'place')}</b><label class="wh-small"><input type="checkbox" id="wh-few"${s.small ? ' checked' : ''} /> also ${fmt(few)} places with one or two validators, too few to judge</label>`;
+  $('wh-few').addEventListener('change', (e) => { s.small = e.target.checked; write(); draw(); });
+  $('wh-empty').hidden = list.length > 0;
+  $('wh-empty').textContent = 'No place fits all of this. Take one filter off.';
+  const near = s.rows.filter(r => s.small || r.watched >= ENOUGH), have = Object.keys(CONTINENTS).filter(k => near.some(r => r.continent === k));
+  $('wh-picks').innerHTML = [...PICKS.map(([key, name, f]) => [key, name, near.filter(f).length]), ...have.map(k => [k, CONTINENTS[k], near.filter(r => r.continent === k).length])]
+    .map(([key, name, n], i) => `${i === PICKS.length ? '<span class="wh-gap"></span>' : ''}<button type="button" class="pool-pick" data-pick="${key}" aria-pressed="${s.picks.has(key)}">${name}<b>${n}</b></button>`).join('');
+  $('wh-picks').querySelectorAll('.pool-pick').forEach(b => b.classList.toggle('is-selected', s.picks.has(b.dataset.pick)));
+}
+
+function lead() {
+  const all = s.rows.filter(r => r.watched >= ENOUGH), best = all.filter(r => PICKS.every(([, , f]) => f(r))).sort((a, b) => a.shared_fate_pct - b.shared_fate_pct);
+  const names = best.slice(0, 3).map(r => `${esc(r.city)} at ${esc(r.provider)}`);
+  $('wh-lead').innerHTML = `Validators of Solana run in <b>${fmt(s.rows.length)}</b> places today, a place being one provider in one city. We have watched ${fmt(all.length)} of them long enough to compare. <b>${fmt(best.length)}</b> are below the average risk, steady, and never went dark together${names.length ? `: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}${best.length > 3 ? ' lead them' : ''}` : ''}.`;
+}
+
+function write() {
+  const u = new URL(location.href), put = (k, v) => (v ? u.searchParams.set(k, v) : u.searchParams.delete(k));
+  put('q', s.q.trim()); put('pick', [...s.picks].join(',')); put('few', s.small ? '1' : ''); put('sort', s.sort === 'risk' && s.dir === 1 ? '' : `${s.sort}-${s.dir > 0 ? 'asc' : 'desc'}`);
+  history.replaceState(null, '', u);
+}
+function read() {
+  const q = new URLSearchParams(location.search), [key, dir] = (q.get('sort') || '').split('-');
+  s.q = q.get('q') || ''; s.small = q.get('few') === '1';
+  s.picks = new Set((q.get('pick') || '').split(',').filter(k => CONTINENTS[k] || PICKS.some(p => p[0] === k)));
+  if (COLUMNS.some(c => c[0] === key)) { s.sort = key; s.dir = dir === 'desc' ? -1 : 1; }
+  $('wh-q').value = s.q;
+}
+
+function visible(on, text = '') {
+  ['wh-bar', 'wh-count', 'wh-wrap', 'wh-note'].forEach(id => { $(id).hidden = !on; });
+  if (!on) $('wh-lead').innerHTML = text;
+}
+
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  const summary = await fetchSummary(cluster).catch(() => null);
+  if (cluster !== getCluster()) return;
+  if (summary) window.sondaUpdateStrip?.(summary);
+  if (cluster !== 'mainnet-beta') {
+    visible(false, 'Places are compared on mainnet only: on the other clusters operators often restart their nodes themselves, and that says nothing about the place. <a href="/where?cluster=mainnet-beta">Open mainnet</a>');
+    return;
+  }
+  const [data, vals] = await Promise.all([fetchOutages(cluster), fetchValidators(cluster).catch(() => null)]);
+  if (cluster !== getCluster()) return;
+  if (!data) { visible(false, 'The comparison of places is not available at the moment. <a href="/datacenters">All datacenters</a>'); return; }
+  s.summary = summary; s.average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null;
+  s.rows = join(data, vals?.records || []);
+  visible(true);
+  lead(); draw();
+  $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology#shared-risk">methodology</a>, as is <a href="/methodology#outages">how steady a place is</a>. We see that validators went dark together, not why. This is what the validators there went through, not a promise for a new server. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
+}
+
+$('wh-head').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; if (s.sort === b.dataset.sort) s.dir = -s.dir; else { s.sort = b.dataset.sort; s.dir = Number(b.dataset.dir); } write(); draw(); });
+$('wh-picks').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; const k = b.dataset.pick; if (s.picks.has(k)) s.picks.delete(k); else s.picks.add(k); write(); draw(); $('wh-picks').querySelector(`[data-pick="${k}"]`)?.focus(); });
+$('wh-q').addEventListener('input', (e) => { s.q = e.target.value; write(); draw(); });
+$('wh-body').addEventListener('click', (e) => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-href]'); if (tr) location.href = tr.dataset.href; });
+window.addEventListener('sonda:cluster-change', load);
+
+bootstrapCluster();
+read();
+load();
+startAutoRefresh(async () => { forgetOutages(); await load(); }, { intervalMs: 600000 });
+</script>
