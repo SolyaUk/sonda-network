@@ -128,13 +128,13 @@ if (banner) {
 
   if (cluster === 'testnet') {
     titleEl.textContent = 'TESTNET CLUSTER';
-    textEl.textContent = 'New clients and protocol changes go here first, restarts included. SFDP validators run a node here too.';
+    textEl.textContent = 'New clients and protocol changes run here before mainnet, restarts included. SFDP validators run a node here too.';
   } else if (cluster === 'devnet') {
     titleEl.textContent = 'DEVNET CLUSTER';
     textEl.textContent = 'The developers\' playground: follows testnet on protocol changes, stays stable for apps, no real value at stake.';
   } else if (cluster === 'alpenglow-community') {
     titleEl.textContent = 'ALPENGLOW COMMUNITY CLUSTER';
-    textEl.textContent = 'Experimental cluster running the Alpenglow consensus. Regenesis and short epochs are expected before rollout.';
+    textEl.textContent = 'Validators test protocol changes here before testnet, now post-quantum transaction signatures. Restarts and short epochs are normal.';
   }
 
   // Sync shrunk state with current scroll position right after showing

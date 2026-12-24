@@ -46,7 +46,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
             <h2 class="section-title">Live infrastructure status</h2>
             <p class="section-desc">Reachability of critical Solana infrastructure endpoints</p>
           </div>
-          <a href="/endpoints" data-stub class="section-link">Explore all endpoints →</a>
+          <a href="/datacenters?infra=net" class="section-link">Providers hosting this infrastructure →</a>
         </div>
         <div class="infra-status-grid" id="infra-grid">
           <div class="infra-card sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
@@ -75,7 +75,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
             </div>
             <!-- 2nd line of header stats — mirrors RPC card's rpc-stats-row.
                  mainnet: "X devices · Y multicast groups · Z contributors"
-                 testnet/devnet: "X countries · Y cities · Z providers · DoubleZero is mainnet-only" -->
+                 testnet/devnet: "X countries · Y cities · Z providers", on testnet DoubleZero too -->
             <div class="rpc-stats-row dz-stats-row" id="dz-stats-row"></div>
             <!-- DZ inner area is fully rendered by JS:
                  - mainnet: 2-col row (donut left, issues right)
@@ -262,7 +262,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
               Nakamoto
               <span class="tooltip-wrap">
                 <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Minimum number of independent entities that together control 33% of stake. Each ring shows the value as equal segments. Multiple concentric rings appear when the number exceeds 10. Higher is more decentralized.</span>
+                <span class="tooltip-box">Minimum number of independent entities that together hold 33% of stake. That was the halting threshold of Tower BFT; the figure stays so it can be compared over time, and the thresholds of Alpenglow are in the next card. Each ring shows the value as equal segments, more rings appear above 10. Higher is more decentralized.</span>
               </span>
             </div>
             <div class="nak-grid">
@@ -304,33 +304,24 @@ import ClusterBanner from '../components/ClusterBanner.astro';
             </div>
           </div>
 
-          <!-- SUPERMINORITY -->
+          <!-- FINALITY THRESHOLDS (Alpenglow: 20% and 40% of stake; Tower BFT: 33% and 50%).
+               Titles, tooltip and numbers are set by renderThresholds(). -->
           <div class="academic-card">
             <div class="academic-label">
-              Superminority
+              <span id="sm-title">Finality thresholds</span>
               <span class="tooltip-wrap">
                 <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Number of entities holding the given percent of stake. The 33% line is the liveness threshold (enough to halt the network), the 50% line is the safety threshold (enough to censor).</span>
+                <span class="tooltip-box" id="sm-tip">How few validators, countries or providers together hold enough stake to slow finality down or to stop it by going offline. Higher is more decentralized.</span>
               </span>
             </div>
             <div class="sm-stack">
               <div class="sm-block">
-                <div class="academic-tile-label">controls 33%</div>
-                <div class="sm-block-vals">
-                  <div class="sm-mini"><span class="academic-tile-num mono" id="sm33-v">--</span><span class="sm-tag">validators</span></div>
-                  <div class="sm-mini"><span class="academic-tile-num mono" id="sm33-c">--</span><span class="sm-tag">countries</span></div>
-                  <div class="sm-mini dim-asn"><span class="academic-tile-num mono" id="sm33-a">--</span><span class="sm-tag">ASNs</span></div>
-                  <div class="sm-mini dim-provider" hidden><span class="academic-tile-num mono" id="sm33-p">--</span><span class="sm-tag">providers</span></div>
-                </div>
+                <div class="academic-tile-label" id="sm-a-label">--</div>
+                <div class="sm-block-vals" id="sm-a-vals"></div>
               </div>
               <div class="sm-block">
-                <div class="academic-tile-label">controls 50%</div>
-                <div class="sm-block-vals">
-                  <div class="sm-mini"><span class="academic-tile-num mono" id="sm50-v">--</span><span class="sm-tag">validators</span></div>
-                  <div class="sm-mini"><span class="academic-tile-num mono" id="sm50-c">--</span><span class="sm-tag">countries</span></div>
-                  <div class="sm-mini dim-asn"><span class="academic-tile-num mono" id="sm50-a">--</span><span class="sm-tag">ASNs</span></div>
-                  <div class="sm-mini dim-provider" hidden><span class="academic-tile-num mono" id="sm50-p">--</span><span class="sm-tag">providers</span></div>
-                </div>
+                <div class="academic-tile-label" id="sm-b-label">--</div>
+                <div class="sm-block-vals" id="sm-b-vals"></div>
               </div>
             </div>
           </div>
@@ -398,7 +389,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
                 <h2 class="about-roadmap-title">About SONDA</h2>
               </div>
               <p class="about-text">
-                SONDA is an open-source observatory for the Solana network. It tracks where validators run, which infrastructure layers they use, and what decentralization looks like in practice. Live across mainnet, testnet, and devnet.
+                SONDA is an open-source observatory for the Solana network. It tracks where validators run, which infrastructure layers they use, and what decentralization looks like in practice. Live on four clusters: mainnet, testnet, devnet and the Alpenglow community cluster.
               </p>
               <p class="about-text">
                 Validators here are not just IPs. Each record cross-references geolocation across four independent providers (with discrepancies flagged), pulls staking and performance from Solana RPC, infrastructure participation from DoubleZero and Jito BAM, delegation status from the Solana Foundation, and historical movements from Jito Kobe and SFDP archives. Validator location history reaches back to 2021, across <span class="mono" id="about-epoch-count">700+</span> epochs.
@@ -581,7 +572,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
       <div class="footer-sources" id="data-sources">
         <div class="footer-sources-head"><span class="footer-sources-label">Data sources</span><span class="footer-sources-hint">hover an item to see what it provides</span></div><div class="src-groups">
         <span class="src-group"><span class="src-group-l">SONDA's own measurements</span>
-          <span data-tip="Snapshots of four clusters every 60 s (mainnet, alpenglow) or 5 min (testnet, devnet), continuously since 2026-04-25, from gossip and validator sets">network snapshots</span><span data-tip="Every node's location cross-checked across four sources with confidence and discrepancy flags (DB-IP primary)">geolocation cross-check</span><span data-tip="Reachability checks of Jito, Harmonic and Solana entrypoints from our own server">endpoint checks</span><span data-tip="Cluster status (live / degraded / halted) derived from all RPC nodes in our chain">cluster status</span><span data-tip="Hand-verified registry of 145 providers with tags, websites, status pages and logos">provider registry</span><span data-tip="Own time series since April 2026: IP and node changes, endpoint status, per-epoch snapshots">history</span>
+          <span data-tip="Snapshots of four clusters every 60 s (mainnet, alpenglow) or 5 min (testnet, devnet), continuously since 2026-04-25, from gossip and validator sets">network snapshots</span><span data-tip="Every node's location cross-checked across four sources with confidence and discrepancy flags (DB-IP primary)">geolocation cross-check</span><span data-tip="Reachability checks of Jito, Harmonic and Solana entrypoints from our own server">endpoint checks</span><span data-tip="Cluster status (live / degraded / halted) derived from all RPC nodes in our chain">cluster status</span><span data-tip="Hand-verified registry of the companies behind 147 networks, with tags, websites, status pages and logos">provider registry</span><span data-tip="Own time series since April 2026: IP and node changes, endpoint status, per-epoch snapshots">history</span>
         </span>
         <span class="src-group"><span class="src-group-l">Solana network</span>
           <span data-tip="JSON-RPC and CLI: gossip nodes, vote accounts and credits, epoch info, feature gates, validator-info. RPC chain: Helius, public RPC, Solya's own nodes">on-chain and RPC</span>
@@ -908,12 +899,10 @@ import ClusterBanner from '../components/ClusterBanner.astro';
 .rpc-stats-row { display: flex; gap: 0.4rem 1.4rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.5rem; }
 .rpc-stat-item { display: flex; align-items: baseline; gap: 0.35rem; }
 .rpc-stat-val { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
-/* DZ-only inline tag in the testnet/devnet stats row — sits next to country/city/provider counts */
-.dz-mainnet-only {
-  font-size: 0.74rem; color: var(--text-muted);
-  padding: 0.05rem 0.55rem; border: 1px dashed var(--border); border-radius: 6px;
-  align-self: center;
-}
+/* testnet: DoubleZero count after the endpoint geography, a link to those validators */
+.dz-stat { color: var(--accent-violet); text-decoration: none; }
+.dz-stat:hover { text-decoration: underline; }
+.dz-stat .rpc-stat-val { color: inherit; }
 
 /* Two-donut row inside RPC card; one donut inside DZ; donuts row for Endpoints distribution */
 .rpc-donuts-row,
@@ -1022,12 +1011,6 @@ import ClusterBanner from '../components/ClusterBanner.astro';
   }
 }
 .donut-mini-compact { width: 72px; height: 72px; }
-
-/* DZ footnote (testnet/devnet): "DoubleZero is mainnet-only" small caption */
-.dz-footnote {
-  font-size: 0.68rem; color: var(--text-muted); margin-top: 0.45rem;
-  font-style: italic; opacity: 0.85;
-}
 
 @media (max-width: 600px) {
   .donut-mini { width: 76px; height: 76px; }
@@ -1319,36 +1302,6 @@ import ClusterBanner from '../components/ClusterBanner.astro';
 .warning { color: var(--status-warning); }
 .critical { color: var(--status-critical); }
 
-/* Disabled / stub links — pages that don't exist yet (Phase 1 ongoing).
-   Visible in the navigation and section CTAs to signal planned scope, but
-   click is prevented via JS delegation. Hover shows a small "in development"
-   note so the user knows why the link looks dimmer. */
-[data-stub] {
-  cursor: not-allowed;
-  opacity: 0.45;
-  position: relative;
-}
-[data-stub]:hover {
-  background: transparent !important;
-  color: inherit !important;
-  text-decoration: none !important;
-}
-[data-stub]:hover::after {
-  content: 'in development';
-  position: absolute;
-  top: 100%; left: 50%;
-  transform: translateX(-50%);
-  margin-top: 4px;
-  background: var(--bg-secondary); border: 1px solid var(--border);
-  padding: 0.18rem 0.45rem; border-radius: 4px;
-  font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-muted);
-  white-space: nowrap; pointer-events: none; z-index: 100;
-  font-weight: 400; letter-spacing: 0.04em;
-}
-@media (max-width: 600px) {
-  [data-stub]:hover::after { display: none; } /* Tooltip hover is unreliable on touch */
-}
-
 /* Tooltip (info-icon hover) */
 /* tooltip card-kit CSS moved to src/styles/cards.css (2026-09-10) */
 
@@ -1377,7 +1330,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
 <script>
 import { fetchSummary, fetchValidators, fetchValidatorsCached, fetchMainnetSummaryCached, bootstrapCluster, aggregateByAsn, aggregateByProvider, isValidatorRecord, isInGossip, providerLogoUrl, providerTagsText, getCluster } from '../lib/data.js';
 import { circleFlagSvg, slugOf, creditsFollowStake } from '../lib/validator-table.js';
-import { fmt, pct, flag, fmtTimestamp, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor } from '../lib/formatters.js';
+import { fmt, pct, flag, fmtTimestamp, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor, plural } from '../lib/formatters.js';
 import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
 import { savePreviousFetch } from '../lib/compare.js';
 
@@ -1626,9 +1579,11 @@ function renderVitals(d: any, records: any[], cluster: string) {
 
   // tps 0 together with a missing slot time means the samples were empty, not an idle chain
   const tpsOk = !halted && chain?.tps != null && !(chain.tps === 0 && !slotOk);
+  // Under Alpenglow votes are not transactions: "non-vote" would repeat the main figure
+  const voteTx = consensus !== 'Alpenglow';
   const tpsSub = [
-    chain?.tps_non_vote != null && tpsOk ? `${fmtCompact(chain.tps_non_vote)} non-vote` : '',
-    chain?.tx_per_slot != null && tpsOk ? `${fmtCompact(chain.tx_per_slot)} tx/slot` : '',
+    voteTx && chain?.tps_non_vote != null && tpsOk ? `${fmtCompact(chain.tps_non_vote)} non-vote` : '',
+    chain?.tx_per_slot != null && tpsOk ? `${fmtCompact(chain.tx_per_slot)} ${voteTx ? 'tx/slot' : 'tx per slot'}` : '',
   ].filter(Boolean).join(' · ') || (tpsOk ? (chain.source === 'delta' ? 'since last cycle' : `over ${chain.window_s || 60} s`) : 'this cycle');
 
   // Fifth tile, same on every cluster: stake inequality (Gini across validators, shown as
@@ -1655,7 +1610,7 @@ function renderVitals(d: any, records: any[], cluster: string) {
       textMain: true, sub: finalityTxt, status: consensus ? finalityStatus : 'neutral',
     },
     { name: 'Slot time', tip: slotTip, main: slotOk ? `${Math.round(slotMs)}<span class="vital-unit">ms</span>` : 'no data', sub: slotOk ? windowTxt : (halted ? 'cluster halted' : 'this cycle'), status: halted ? 'bad' : slotStatus },
-    { name: 'Throughput', tip: 'Transactions per second including vote transactions; non-vote throughput is shown underneath', main: tpsOk ? `${fmtCompact(chain.tps)}<span class="vital-unit">tps</span>` : 'no data', sub: tpsOk ? tpsSub : (halted ? 'cluster halted' : 'this cycle'), status: halted ? 'bad' : tpsOk ? 'ok' : 'neutral' },
+    { name: 'Throughput', tip: voteTx ? 'Transactions per second including vote transactions; non-vote throughput is shown underneath' : 'Transactions per second. Under Alpenglow votes are not transactions, so this counts user transactions only', main: tpsOk ? `${fmtCompact(chain.tps)}<span class="vital-unit">tps</span>` : 'no data', sub: tpsOk ? tpsSub : (halted ? 'cluster halted' : 'this cycle'), status: halted ? 'bad' : tpsOk ? 'ok' : 'neutral' },
     {
       // A halted cluster has nobody voting, so "active" would read 0 for everyone. What
       // moves during a restart is the number of validators back in gossip, waiting for the
@@ -1885,7 +1840,7 @@ function renderMainnetStories(records: any[], d: any): string {
     const share = (count / totalClient) * 100;
     const color = getClientColor(name);
     const showLabel = w >= 8;
-    return `<div class="stacked-segment" data-tip="${escapeHtml(name)}: ${count} validators (${share.toFixed(1)}%), ${w.toFixed(1)}% of stake" style="width:${w}%; background:${color};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
+    return `<div class="stacked-segment" data-tip="${escapeHtml(name)}: ${plural(count, 'validator')} (${share.toFixed(1)}%), ${w.toFixed(1)}% of stake" style="width:${w}%; background:${color};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
   }).join('');
   const clientLegend = sortedClients.map(([name, count]) => {
     const w = totalClientStake ? (clientStake[name] / totalClientStake) * 100 : (count / totalClient) * 100;
@@ -1928,7 +1883,7 @@ function renderMainnetStories(records: any[], d: any): string {
           <span class="bar-row-num">${fmt(ibrlOnly)}</span>
         </div>
       </div>
-      <a href="/endpoints" data-stub class="story-link">DoubleZero infrastructure →</a>
+      <a href="/validators?dz=multicast" class="story-link">See these validators →</a>
     </div>
 
     <!-- Jito BAM connectivity (span-1, 25%) -->
@@ -1956,7 +1911,7 @@ function renderMainnetStories(records: any[], d: any): string {
         </div>`;
         }).join('') : '<div style="font-size:0.78rem; color:var(--text-muted);">No BAM data</div>'}
       </div>
-      <a href="/endpoints" data-stub class="story-link">Jito BAM endpoints →</a>
+      <a href="/validators?bam=true" class="story-link">See these validators →</a>
     </div>
 
     <!-- Coverage matrix (span-2, 50%) -->
@@ -2106,7 +2061,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
     const w = totalActiveStake ? stakePct : share;
     const color = versionColor(r.version);
     const showLabel = w >= 10;
-    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${r.current} validators (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
+    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${plural(r.current, 'validator')} (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
   }).join('');
   const versionLegend = versionsForRender.slice(0, 8).map(r => {
     const w = (r.current / totalVer) * 100;
@@ -2126,7 +2081,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
 
   const whatIsTitle = cluster === 'testnet' ? 'What is testnet?' : 'What is devnet?';
   const whatIsText = cluster === 'testnet'
-    ? 'Solana testnet is where validator clients and protocol changes are tested first: new releases and feature gates land here before mainnet, and the cluster is restarted on purpose with each release. SFDP-approved validators are required to run a testnet node alongside their mainnet one. Stake here has no real economic value.'
+    ? 'Solana testnet is where validator clients and protocol changes are tested before mainnet: new releases and feature gates land here, and the cluster is restarted on purpose with each release. SFDP-approved validators are required to run a testnet node alongside their mainnet one. Stake here has no real economic value.'
     : 'Solana devnet is the playground for application developers: a public test validator at network scale. It follows testnet on protocol changes rather than leading them, keeps a steadier cadence so apps can keep up, and its tokens have no value. Validators here support the developer ecosystem.';
 
   // 4th card content depends on cluster
@@ -2220,9 +2175,9 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
         <div class="perf-bar-seg crit" style="width:${perfLagW}%"></div>
       </div>
       <div class="perf-bar-legend">
-        <span><span class="perf-bar-legend-dot" style="background:var(--status-good)"></span>≥97% of max</span>
-        <span><span class="perf-bar-legend-dot" style="background:var(--text-muted); opacity:0.6"></span>65–97%</span>
-        <span><span class="perf-bar-legend-dot" style="background:var(--status-critical)"></span>&lt;65%</span>
+        <span><span class="perf-bar-legend-dot" style="background:var(--status-good)"></span>${perf.mode === 'skip' ? 'under 1% skipped' : '97% of the best and up'}</span>
+        <span><span class="perf-bar-legend-dot" style="background:var(--text-muted); opacity:0.6"></span>${perf.mode === 'skip' ? '1 to 5%' : '65 to 97%'}</span>
+        <span><span class="perf-bar-legend-dot" style="background:var(--status-critical)"></span>${perf.mode === 'skip' ? 'over 5%' : 'under 65%'}</span>
       </div>
     </div>
 
@@ -2257,7 +2212,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
   const epochPct = d?.epoch_completed_percent ?? 0;
   const consensus = detectConsensus(d);
 
-  // ── Card: What is Alpenglow (span-2) ──
+  // ── Card: what this cluster is for (span-2) ──
   // Plain-language description plus the three live stat tiles at the bottom.
 
   // ── Card: Feature readiness (span-1) ──
@@ -2302,7 +2257,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
     const w = totalActiveStake ? stakePct : share;
     const color = versionColor(r.version);
     const showLabel = w >= 10;
-    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${r.current} validators (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
+    return `<div class="stacked-segment" data-tip="${escapeHtml(r.version)}: ${plural(r.current, 'validator')} (${share.toFixed(1)}%), ${stakePct.toFixed(2)}% of stake" style="width:${w}%; background:${color};">${showLabel ? `${w.toFixed(0)}%` : ''}</div>`;
   }).join('');
   const versionLegend = versionsForRender.slice(0, 8).map(r => {
     const w = (r.current / totalVer) * 100;
@@ -2340,14 +2295,14 @@ function renderAlpenglowStories(records: any[], d: any): string {
   const consensusBadge = consensusBadgeHtml(d);
 
   return `
-    <!-- What is Alpenglow (span-2) -->
+    <!-- What this cluster is for (span-2) -->
     <div class="story span-2 tint-cluster">
       <div class="story-header">
-        <span class="story-tag cluster-tag">Alpenglow</span>
+        <span class="story-tag cluster-tag">About</span>
       </div>
-      <div class="story-title">Experimental community cluster</div>
+      <div class="story-title">Alpenglow community cluster</div>
       <p class="whatis-text">
-        Public testbed for Anza's new consensus algorithm (SIMD-0326), designed to replace Tower BFT on Solana. The new design targets sub-150ms block finalization through a two-stage voting model (Votor + Rotor) and BLS aggregate signatures. Validators stress-test the implementation here before it reaches the other clusters.
+        Validators run this cluster together to try protocol changes before testnet gets them. It was the proving ground of the Alpenglow consensus (SIMD-0326), which mainnet, testnet and devnet run today. Since the regenesis of December 2026 the test here is post-quantum transaction signatures. Expect restarts, short epochs and pre-release builds.
       </p>
       <div class="whatis-stat-row">
         <div class="whatis-stat"><div class="whatis-stat-num mono">${fmt(activeValidators)}</div><div class="whatis-stat-label">active validators</div></div>
@@ -2362,7 +2317,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
         <span class="story-tag neutral-tag">Features</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
-          <span class="tooltip-box">Activated features control protocol behavior. Pending features have an on-chain account but are not yet activated. SIMD-0326 in this list means Alpenglow consensus is not yet live.</span>
+          <span class="tooltip-box">Activated features control protocol behavior. Pending features have an on-chain account but are not yet activated.</span>
         </span>
       </div>
       <div class="story-title">Protocol features</div>
@@ -2393,7 +2348,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
         <span class="story-tag bam-tag">Cryptography</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
-          <span class="tooltip-box">BLS aggregate signatures are required for Alpenglow consensus. Validators must register a BLS pubkey in their vote account (SIMD-0387). 100% adoption signals the network is upgrade-ready.</span>
+          <span class="tooltip-box">Alpenglow packs validator votes into BLS aggregate signatures, so a validator registers a BLS pubkey in its vote account (SIMD-0387). Without one it is not admitted to vote.</span>
         </span>
       </div>
       <div class="story-title">BLS pubkey adoption</div>
@@ -2419,7 +2374,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
         <span class="story-tag neutral-tag">Software</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" aria-label="info">${infoIcon()}</span>
-          <span class="tooltip-box">Validator clients on Alpenglow run pre-release Agave builds that implement the Alpenglow consensus. Versions diverge as new betas land.</span>
+          <span class="tooltip-box">Validators here run pre-release builds with the features under test. Versions diverge as new builds land.</span>
         </span>
         ${consensusBadge}
       </div>
@@ -2625,7 +2580,7 @@ function renderInfra(d: any) {
     const bs = ep.jito?.by_service?.bam;
     if (bs && bs.total > 0) {
       const down = bs.unreachable || 0;
-      return { name: 'Jito BAM', main: `${fmt(bs.reachable)} / ${fmt(bs.total)}`, sub: `${fmt(bs.total)} relays port-checked${down ? ` · ${fmt(down)} down` : ''}`, status: down ? 'warn' : 'ok', cls: down ? 'degraded' : 'healthy' };
+      return { name: 'Jito BAM', main: `${fmt(bs.reachable)} / ${fmt(bs.total)}`, sub: `${plural(bs.total, 'relay')} port-checked${down ? ` · ${fmt(down)} down` : ''}`, status: down ? 'warn' : 'ok', cls: down ? 'degraded' : 'healthy' };
     }
     const n = rc['jito-bam'] ?? 0;
     if (n > 0) return { name: 'Jito BAM', main: `${fmt(n)} nodes`, sub: 'relays found and port-checked', status: 'ok', cls: 'healthy' };
@@ -2832,7 +2787,8 @@ function renderInfra(d: any) {
     const sol = ep.solana || {};
     const jito = ep.jito || {};
 
-    // 2nd line stats: solana endpoints geography summary + DoubleZero is mainnet-only note
+    // 2nd line stats: solana endpoints geography, then DoubleZero where the cluster has it
+    // (testnet since analyzer v3.13 step 4; nobody asks DoubleZero about devnet)
     const solCountries = Object.keys(sol.country_distribution || {}).length;
     const solCities    = Object.keys(sol.city_distribution || {}).length;
     const solAsns      = Object.keys(sol.asn_distribution || {}).length;
@@ -2841,7 +2797,8 @@ function renderInfra(d: any) {
       if (solCountries > 0) statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solCountries)}</span> countries</span>`);
       if (solCities > 0)    statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solCities)}</span> cities</span>`);
       if (solAsns > 0)      statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solAsns)}</span> providers</span>`);
-      statsParts.push(`<span class="dz-mainnet-only">DoubleZero is mainnet-only</span>`);
+      const dzVals = d?.metrics?.doublezero?.validators || 0;
+      if (dzVals > 0) statsParts.push(`<a class="rpc-stat-item dz-stat" href="/validators?dz=connected"><span class="rpc-stat-val mono">${fmt(dzVals)}</span> validator${dzVals === 1 ? '' : 's'} on DoubleZero</a>`);
       dzStatsRow.innerHTML = statsParts.join('');
     }
 
@@ -3209,7 +3166,7 @@ function renderGeo(d: any) {
         const w = Math.round((count as number / maxC) * 100);
         const stake = v.stake_by_country?.[cc as string];
         const name = countryName(cc as string);
-        return `<a class="geo-row geo-link" href="/validators?cluster=${getCluster()}&country=${escapeHtml(cc as string)}" data-tip="${escapeHtml(`${name}: ${fmt(count)} validators\nOpen the validators of ${name}`)}">
+        return `<a class="geo-row geo-link" href="/validators?cluster=${getCluster()}&country=${escapeHtml(cc as string)}" data-tip="${escapeHtml(`${name}: ${plural(count, 'validator')}\nOpen the validators of ${name}`)}">
           <div class="geo-country">${circleFlagSvg(String(cc).toLowerCase())}<span class="geo-cc">${escapeHtml(name)}</span></div>
           <div class="geo-bar-wrap"><div class="geo-bar normal" style="width:${w}%"></div></div>
           <div class="geo-count">${fmt(count)}</div>
@@ -3337,8 +3294,6 @@ function renderAcademic(d: any) {
     const shp = dec.shannon_provider?.normalized;
     setTextColored('shannon-provider', shp != null ? shp.toFixed(2) : '--', shannonRating(shp).cls);
     if (shp != null) setPin('shannon-provider-pin', shp * 100);
-    setTextColored('sm33-p', fmt(dec.superminority_provider_33?.value), smRating(dec.superminority_provider_33?.value, 'asn'));
-    setTextColored('sm50-p', fmt(dec.superminority_provider_50?.value), smRating(dec.superminority_provider_50?.value, 'asn'));
   }
 
   // Shannon (3 dimensions)
@@ -3366,16 +3321,41 @@ function renderAcademic(d: any) {
     if (donutEl) donutEl.innerHTML = renderNakDonut(val, dim);
   }
 
-  // Superminority
-  setTextColored('sm33-v', fmt(dec.superminority_validator_33?.value), smRating(dec.superminority_validator_33?.value, 'validator'));
-  setTextColored('sm33-c', fmt(dec.superminority_country_33?.value), smRating(dec.superminority_country_33?.value, 'country'));
-  setTextColored('sm33-a', fmt(dec.superminority_asn_33?.value), smRating(dec.superminority_asn_33?.value, 'asn'));
-  setTextColored('sm50-v', fmt(dec.superminority_validator_50?.value), smRating(dec.superminority_validator_50?.value, 'validator'));
-  setTextColored('sm50-c', fmt(dec.superminority_country_50?.value), smRating(dec.superminority_country_50?.value, 'country'));
-  setTextColored('sm50-a', fmt(dec.superminority_asn_50?.value), smRating(dec.superminority_asn_50?.value, 'asn'));
+  renderThresholds(d, dec, hasProvider);
 
   // Setup floating tooltips for HHI/Gini/Shannon tiles
   setupAcademicTooltips(dec);
+}
+
+// How little stake has to go offline before finality suffers. Alpenglow (SIMD-0326) closes a
+// block in one round with 80% of stake and in two rounds with 60%, so 20% offline takes the
+// fast path away and 40% stops finality. Tower BFT needed two thirds: 33% stopped it.
+// Which pair applies comes from the data (consensus and the fields the analyzer sends).
+function renderThresholds(d: any, dec: any, hasProvider: boolean) {
+  const alp = detectConsensus(d) === 'Alpenglow' && dec.superminority_validator_20 != null && dec.superminority_validator_40 != null;
+  const place = hasProvider ? 'provider' : 'asn';
+  const nouns: Record<string, [string, string]> = { validator: ['validator', 'validators'], country: ['country', 'countries'], provider: ['provider', 'providers'], asn: ['ASN', 'ASNs'] };
+  const block = (el: string, label: string, level: number, rated: boolean) => {
+    setText(`${el}-label`, label);
+    const vals = document.getElementById(`${el}-vals`);
+    if (!vals) return;
+    vals.innerHTML = ['validator', 'country', place].map(dim => {
+      const n = dec[`superminority_${dim}_${level}`]?.value;
+      const cls = rated ? smRating(n, dim === 'provider' ? 'asn' : dim) : 'neutral';
+      return `<div class="sm-mini"><span class="academic-tile-num mono ${cls}">${fmt(n)}</span><span class="sm-tag">${nouns[dim][n === 1 ? 0 : 1]}</span></div>`;
+    }).join('');
+  };
+  if (alp) {
+    setText('sm-title', 'Finality thresholds');
+    setText('sm-tip', 'How few validators, countries or providers hold enough stake to matter if they all go offline. Without 20% of stake Alpenglow still finalizes, in two rounds instead of one. Without 40% finality stops until stake returns. Higher is more decentralized.');
+    block('sm-a', '20% offline: slower finality', 20, false);
+    block('sm-b', '40% offline: finality stops', 40, true);
+  } else {
+    setText('sm-title', 'Superminority');
+    setText('sm-tip', 'How few validators, countries or providers together hold the given share of stake. Under Tower BFT 33% is enough to halt the network. Higher is more decentralized.');
+    block('sm-a', 'hold 33% of stake', 33, true);
+    block('sm-b', 'hold 50% of stake', 50, true);
+  }
 }
 
 // Floating tooltip on HHI/Gini/Shannon tiles
@@ -3387,44 +3367,44 @@ function setupAcademicTooltips(dec: any) {
     'hhi-country': () => {
       const v = dec.hhi_country?.value;
       const r = hhiRating(v);
-      return v != null ? `HHI by country: ${v.toFixed(0)}\n${r.label} · scale 0–10000` : 'No data</strong>';
+      return v != null ? `HHI by country: ${v.toFixed(0)}\n${r.label} · scale 0–10000` : 'No data';
     },
     'hhi-asn': () => {
       const v = dec.hhi_asn?.value;
       const r = hhiRating(v);
-      return v != null ? `HHI by ASN: ${v.toFixed(0)}\n${r.label} · scale 0–10000` : 'No data</strong>';
+      return v != null ? `HHI by ASN: ${v.toFixed(0)}\n${r.label} · scale 0–10000` : 'No data';
     },
     'gini': () => {
       const v = dec.gini_validators?.value;
       const r = giniRating(v);
-      return v != null ? `Gini: ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data</strong>';
+      return v != null ? `Gini: ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data';
     },
     'shannon-country': () => {
       const v = dec.shannon_country?.normalized;
       const r = shannonRating(v);
-      return v != null ? `Shannon (country): ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data</strong>';
+      return v != null ? `Shannon (country): ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data';
     },
     'shannon-asn': () => {
       const v = dec.shannon_asn?.normalized;
       const r = shannonRating(v);
-      return v != null ? `Shannon (ASN): ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data</strong>';
+      return v != null ? `Shannon (ASN): ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data';
     },
     'shannon-provider': () => {
       const v = dec.shannon_provider?.normalized;
       const a = dec.shannon_asn?.normalized;
       const r = shannonRating(v);
-      return v != null ? `Shannon (provider): ${v.toFixed(3)}\n${r.label} · scale 0–1${a != null ? ` · by ASN: ${a.toFixed(3)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data</strong>';
+      return v != null ? `Shannon (provider): ${v.toFixed(3)}\n${r.label} · scale 0–1${a != null ? ` · by ASN: ${a.toFixed(3)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data';
     },
     'hhi-provider': () => {
       const v = dec.hhi_provider?.value;
       const a = dec.hhi_asn?.value;
       const r = hhiRating(v);
-      return v != null ? `HHI by provider: ${v.toFixed(0)}\n${r.label} · scale 0–10000${a != null ? ` · by ASN: ${a.toFixed(0)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data</strong>';
+      return v != null ? `HHI by provider: ${v.toFixed(0)}\n${r.label} · scale 0–10000${a != null ? ` · by ASN: ${a.toFixed(0)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data';
     },
     'shannon-validator': () => {
       const v = dec.shannon_validator?.normalized;
       const r = shannonRating(v);
-      return v != null ? `Shannon (validator): ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data</strong>';
+      return v != null ? `Shannon (validator): ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data';
     },
   };
 
@@ -3635,21 +3615,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // which is no longer the right tradeoff once Phase 1 stories are live.
 
   setupMobileTooltips();
-  setupStubLinks();
 });
-
-// Prevent navigation on links pointing to pages that don't exist yet.
-// Event delegation catches dynamic links inside Stories too.
-function setupStubLinks() {
-  document.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement;
-    const link = target.closest('[data-stub]');
-    if (link) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  });
-}
 
 // Mobile tooltip behavior:
 // - tabindex on every .tooltip-icon (existing AND future ones inside Stories

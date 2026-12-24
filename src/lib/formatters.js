@@ -10,6 +10,11 @@ export function pct(n, digits = 2) {
   return `${Number(n).toFixed(digits)}%`;
 }
 
+/** A count with the right form of the noun: "1 validator", "12 validators". */
+export function plural(n, one, many = `${one}s`) {
+  return `${fmt(n)} ${n === 1 ? one : many}`;
+}
+
 export function flag(cc) {
   if (!cc || cc === '??' || cc.length !== 2) return '🌐';
   return cc.toUpperCase().split('').map(c =>

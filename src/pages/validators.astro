@@ -261,7 +261,7 @@ import {
   isValidatorRecord, isInGossip, clientLabel,
   fmtStakeShort, concentrationLevel,
 } from '../lib/data.js';
-import { fmt, pct, shortenIdentity, fmtSol, clientColor, versionColor, displayClient, fmtCompact, bamRegionCode } from '../lib/formatters.js';
+import { fmt, pct, shortenIdentity, fmtSol, clientColor, versionColor, displayClient, fmtCompact, bamRegionCode, plural } from '../lib/formatters.js';
 import { renderDonut } from '../lib/charts.js';
 import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
@@ -831,7 +831,7 @@ function renderSoftwareCard(card, segs, totals) {
 
   const dq = delinqDigits([...segs, restAgg]);
 
-  const segTip = (seg) => `${seg.label}: ${seg.count} validators (${sharePct(seg).toFixed(1)}%), ${stakePct(seg).toFixed(1)}% of stake`;
+  const segTip = (seg) => `${seg.label}: ${plural(seg.count, 'validator')} (${sharePct(seg).toFixed(1)}%), ${stakePct(seg).toFixed(1)}% of stake`;
   const segHtml = (seg, color) => {
     const w = stakePct(seg);
     return w > 0 ? `<div class="stacked-segment" data-tip="${escapeAttr(segTip(seg))}" style="width:${w}%; background:${color};">${w >= 8 ? `${w.toFixed(0)}%` : ''}</div>` : '';
@@ -842,7 +842,7 @@ function renderSoftwareCard(card, segs, totals) {
 
   // Legend rows show the count only (stake share lives in the bar and the tooltip), which
   // keeps mainnet's 14+ versions readable. One tooltip per row carries everything.
-  const rowTip = (seg) => `${seg.label}: ${seg.count} validators (${sharePct(seg).toFixed(1)}%)${seg.delinquent ? `, ${seg.delinquent} delinquent` : ''}, ${stakePct(seg).toFixed(1)}% of stake${seg.status ? `\n${seg.status.tip}` : ''}`;
+  const rowTip = (seg) => `${seg.label}: ${plural(seg.count, 'validator')} (${sharePct(seg).toFixed(1)}%)${seg.delinquent ? `, ${seg.delinquent} delinquent` : ''}, ${stakePct(seg).toFixed(1)}% of stake${seg.status ? `\n${seg.status.tip}` : ''}`;
   const item = (seg, i, extraCls, clickable) => {
     const status = seg.status ? ` ver-${seg.status.key}` : '';
     const fa = clickable ? fattr(card, seg) : '';
@@ -880,7 +880,7 @@ function renderDonutCard(card, segs, totals) {
   const rest = live.slice(AGG_ROWS_VISIBLE);
   const restStake = rest.reduce((a, x) => a + x.stake, 0);
   const restCount = rest.reduce((a, x) => a + x.count, 0);
-  const items = top.map((seg, i) => ({ label: seg.label, value: seg.stake, color: segmentColor(seg, i), title: `${seg.label}: ${seg.count} validators, ${stakePct(seg).toFixed(1)}% stake` }));
+  const items = top.map((seg, i) => ({ label: seg.label, value: seg.stake, color: segmentColor(seg, i), title: `${seg.label}: ${plural(seg.count, 'validator')}, ${stakePct(seg).toFixed(1)}% stake` }));
   if (restStake > 0) items.push({ label: 'Other', value: restStake, color: '#4b4f63', title: `Other (${rest.length}): ${restCount} validators, ${((restStake / totalStake) * 100).toFixed(1)}% stake` });
   const donut = items.length > 0 ? renderDonut(items, { size: 150, ringR: 70, innerR: 44 }).svg : '<div class="vagg-empty">no match</div>';
   const colorOf = new Map(top.map((seg, i) => [seg.key, segmentColor(seg, i)]));

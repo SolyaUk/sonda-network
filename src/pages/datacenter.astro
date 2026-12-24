@@ -266,7 +266,7 @@ import Footer from '../components/Footer.astro';
 <script>
 import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fetchInfrastructure, sortValidators, isValidatorRecord, providerOf } from '../lib/data.js';
 import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, providerPresence, networkOnlyProviders, netBadgeTip, CLUSTER_ORDER, CLUSTER_SHORT } from '../lib/providers.js';
-import { fmt, pct } from '../lib/formatters.js';
+import { fmt, pct, plural } from '../lib/formatters.js';
 import { copyButtonHtml, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON } from '../lib/ui.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, perfBandClass, defaultSortFor } from '../lib/validator-table.js';
 import { locationPenaltyOf, medianPenalty, penaltyBadgeHtml } from '../lib/pools.js';
@@ -335,7 +335,7 @@ function cityNetBadges(c) {
 function renderCountries(e) {
   const host = document.getElementById('dc-countries');
   if (!host) return;
-  host.innerHTML = e.countries.map(c => { const st = fState('country', c.cc); return `<span class="dc-country${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" data-cc="${esc(c.cc)}" data-tip="${esc(c.country)}: ${c.count} validators, ${fmtStakeSol(c.stake_lamports)} SOL\nclick to filter">${circleFlagSvg(c.cc.toLowerCase(), { size: 16 })}<b>${esc(c.cc)}</b>${fmt(c.count)}${NOT_BUTTON}</span>`; }).join('');
+  host.innerHTML = e.countries.map(c => { const st = fState('country', c.cc); return `<span class="dc-country${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" data-cc="${esc(c.cc)}" data-tip="${esc(c.country)}: ${plural(c.count, 'validator')}, ${fmtStakeSol(c.stake_lamports)} SOL\nclick to filter">${circleFlagSvg(c.cc.toLowerCase(), { size: 16 })}<b>${esc(c.cc)}</b>${fmt(c.count)}${NOT_BUTTON}</span>`; }).join('');
   host.querySelectorAll('.dc-country').forEach(el => {
     el.addEventListener('click', (ev) => toggleFilter('country', el.dataset.cc, ev.target instanceof Element && ev.target.closest('.vagg-not') ? 'exclude' : 'include'));
     // a chip is a button (role, tabindex): keyboard users toggle it with Enter or Space
@@ -431,7 +431,7 @@ function renderHeader(e) {
     const cs = [...(asnCountries.get(a.asn) || new Map()).entries()].sort((x, y) => y[1] - x[1]).slice(0, 4);
     const flags = cs.map(([cc, n]) => circleFlagSvg(cc.toLowerCase(), { size: 14, tip: `${cc}: ${n}` })).join('');
     const st = fState('asn', a.asn);
-    return `<span class="dc-asn${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" data-asn="${esc(a.asn)}" data-tip="${esc(`${a.asn}${a.name && a.name !== e.provider ? ` (${a.name})` : ''}\n${a.count} validators, ${fmtStakeSol(a.stake_lamports)} SOL\nclick to filter the validators below`)}"><span class="dc-asn-flags">${flags}</span><b>${esc(a.asn)}</b><span class="muted">${fmt(a.count)}</span>${copyButtonHtml(a.asn, 'Copy ASN')}${NOT_BUTTON}</span>`;
+    return `<span class="dc-asn${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" data-asn="${esc(a.asn)}" data-tip="${esc(`${a.asn}${a.name && a.name !== e.provider ? ` (${a.name})` : ''}\n${plural(a.count, 'validator')}, ${fmtStakeSol(a.stake_lamports)} SOL\nclick to filter the validators below`)}"><span class="dc-asn-flags">${flags}</span><b>${esc(a.asn)}</b><span class="muted">${fmt(a.count)}</span>${copyButtonHtml(a.asn, 'Copy ASN')}${NOT_BUTTON}</span>`;
   }).join('');
   document.querySelectorAll('.dc-asn').forEach(el => {
     el.addEventListener('click', (ev) => {
@@ -536,10 +536,10 @@ function renderCities(e) {
     const st = fState('city', c.city);
     const active = st === 'include';
     const badges = [];
-    if (x.dz) badges.push(`<span class="vbadge vbadge-dz" data-tip="${x.dz} validators here connected to DoubleZero">DZ ${fmt(x.dz)}</span>`);
-    if (x.mc) badges.push(`<span class="vbadge vbadge-mc" data-tip="${x.mc} validators here publish DoubleZero multicast">MC ${fmt(x.mc)}</span>`);
-    if (x.bam) badges.push(`<span class="vbadge vbadge-bam" data-tip="${x.bam} validators here connected to Jito BAM">BAM ${fmt(x.bam)}</span>`);
-    if (x.sfdp) badges.push(`<span class="vbadge vbadge-sfdp" data-tip="${x.sfdp} SFDP-approved validators here">SFDP ${fmt(x.sfdp)}</span>`);
+    if (x.dz) badges.push(`<span class="vbadge vbadge-dz" data-tip="${plural(x.dz, 'validator')} here connected to DoubleZero">DZ ${fmt(x.dz)}</span>`);
+    if (x.mc) badges.push(`<span class="vbadge vbadge-mc" data-tip="${plural(x.mc, 'validator')} here publishing DoubleZero multicast">MC ${fmt(x.mc)}</span>`);
+    if (x.bam) badges.push(`<span class="vbadge vbadge-bam" data-tip="${plural(x.bam, 'validator')} here connected to Jito BAM">BAM ${fmt(x.bam)}</span>`);
+    if (x.sfdp) badges.push(`<span class="vbadge vbadge-sfdp" data-tip="${plural(x.sfdp, 'SFDP-approved validator')} here">SFDP ${fmt(x.sfdp)}</span>`);
     if (c.asns.length > 1) badges.push(`<span class="vbadge vbadge-comm" data-tip="${esc(c.asns.join(', '))}">${c.asns.length} ASNs</span>`);
     if (x.delinquent) badges.push(`<span class="vbadge vbadge-del">${fmt(x.delinquent)} delinquent</span>`);
     // StakeWiz location penalty of the provider's validators in this city (mainnet pool data);
@@ -551,7 +551,7 @@ function renderCities(e) {
       <div class="dc-city-head">${c.cc ? pinFlagSvg(c.cc.toLowerCase(), { tip: c.country }) : '<span class="vpin-none">?</span>'}<span class="dc-city-name" data-tip-ellipsis>${esc(c.city)}</span><span class="dc-city-cc">${esc(c.cc || '')}</span>${NOT_BUTTON}</div>
       ${e.net_only || c.net_only_city
         ? `<div class="dc-city-line"><b>${fmt(c.nodes || 0)}</b> network node${(c.nodes || 0) === 1 ? '' : 's'}${c.net_only_city ? '<span class="vcard-sep"></span>no validators' : ''}</div>`
-        : `<div class="dc-city-line"><b>${fmt(x.count)}</b> validators<span class="vcard-sep"></span><b>${fmtStakeSol(x.stake)}</b> SOL<span class="vcard-sep"></span><span data-tip="${esc(e.provider)}'s validators in this city as a share of the whole cluster stake">${pct((x.stake / (dcClusterStake || 1)) * 100, 2)}</span></div>`}
+        : `<div class="dc-city-line"><b>${fmt(x.count)}</b> validator${x.count === 1 ? '' : 's'}<span class="vcard-sep"></span><b>${fmtStakeSol(x.stake)}</b> SOL<span class="vcard-sep"></span><span data-tip="${esc(e.provider)}'s validators in this city as a share of the whole cluster stake">${pct((x.stake / (dcClusterStake || 1)) * 100, 2)}</span></div>`}
       ${badges.length ? `<div class="vbadges">${badges.join('')}</div>` : ''}${cityNetBadges(c)}${penLine}
     </div>`;
   }).join('');
@@ -598,7 +598,7 @@ function renderDcTable(records) {
   }));
   markSortedHeader(document.getElementById('dc-vtable'), dcSort.key, dcSort.dir);
   document.getElementById('dc-vals-count').textContent = `${fmt(list.length)} validator${list.length === 1 ? '' : 's'}${list.length !== allProviderRecords.length ? ` of ${fmt(allProviderRecords.length)}` : ''}`;
-  document.getElementById('dc-vals-title').textContent = list.length === allProviderRecords.length ? `All ${fmt(list.length)} validators at ${entry.provider}` : `${fmt(list.length)} of ${fmt(allProviderRecords.length)} validators at ${entry.provider}`;
+  document.getElementById('dc-vals-title').textContent = list.length === allProviderRecords.length ? `${list.length === 1 ? 'The only validator' : `All ${fmt(list.length)} validators`} at ${entry.provider}` : `${fmt(list.length)} of ${fmt(allProviderRecords.length)} validators at ${entry.provider}`;
 }
 
 function renderScope() {

@@ -263,13 +263,4 @@ setInterval(updateAgoText, 5000);
   lastUpdateTime = new Date(ts).getTime();
   updateAgoText();
 };
-
-// Block clicks on [data-stub] links so users don't navigate to 404 pages.
-// The 'in development' hover tooltip remains via CSS.
-document.querySelectorAll<HTMLAnchorElement>('a[data-stub]').forEach(a => {
-  a.addEventListener('click', e => {
-    e.preventDefault();
-    e.stopPropagation();
-  });
-});
 </script>

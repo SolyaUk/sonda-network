@@ -191,7 +191,7 @@ import Footer from '../components/Footer.astro';
 import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fetchInfrastructure, isValidatorRecord } from '../lib/data.js';
 import { aggregateProviders, sortProviders, filterProviders, networkInfraFromRecords, applyNetworkInfra, networkOnlyProviders, netBadgeTip, providerPerfBasis, PROVIDER_PERF } from '../lib/providers.js';
 import { penaltyBadgeHtml } from '../lib/pools.js';
-import { fmt, pct } from '../lib/formatters.js';
+import { fmt, pct, plural } from '../lib/formatters.js';
 import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { renderDonut } from '../lib/charts.js';
 import { circleFlagSvg, pinFlagSvg, fmtStakeSol, slugOf, logoHtml as vLogoHtml, validatorHref, creditsFollowStake, computePerfBands, perfBandClass } from '../lib/validator-table.js';
@@ -295,9 +295,9 @@ function infraBadges(e, opts = {}) {
   // validator infrastructure: DZ, multicast publishers, BAM (SFDP is a status, it lives in
   // the Validators column); network infrastructure below, dashed
   const val = [];
-  if (e.dz) val.push(`<span class="vbadge vbadge-dz" data-tip="${e.dz} validators connected to DoubleZero">DZ ${fmt(e.dz)}</span>`);
-  if (e.multicast) val.push(`<span class="vbadge vbadge-mc" data-tip="${e.multicast} validators publish shreds via DoubleZero multicast">MC ${fmt(e.multicast)}</span>`);
-  if (e.bam) val.push(`<span class="vbadge vbadge-bam" data-tip="${e.bam} validators connected to Jito BAM">BAM ${fmt(e.bam)}</span>`);
+  if (e.dz) val.push(`<span class="vbadge vbadge-dz" data-tip="${plural(e.dz, 'validator')} connected to DoubleZero">DZ ${fmt(e.dz)}</span>`);
+  if (e.multicast) val.push(`<span class="vbadge vbadge-mc" data-tip="${plural(e.multicast, 'validator')} publishing shreds via DoubleZero multicast">MC ${fmt(e.multicast)}</span>`);
+  if (e.bam) val.push(`<span class="vbadge vbadge-bam" data-tip="${plural(e.bam, 'validator')} connected to Jito BAM">BAM ${fmt(e.bam)}</span>`);
   const net = netBadges(e);
   if (opts.flat) return val.join('') + net;
   const parts = [];
@@ -306,7 +306,7 @@ function infraBadges(e, opts = {}) {
   return parts.join('');
 }
 function sfdpBadge(e) {
-  return e.sfdp ? `<span class="vbadge vbadge-sfdp" data-tip="${e.sfdp} validators approved in the Solana Foundation Delegation Program">SFDP ${fmt(e.sfdp)}</span>` : '';
+  return e.sfdp ? `<span class="vbadge vbadge-sfdp" data-tip="${plural(e.sfdp, 'validator')} approved in the Solana Foundation Delegation Program">SFDP ${fmt(e.sfdp)}</span>` : '';
 }
 // Network infrastructure by service. With infrastructure.json loaded the Jito family is
 // split (BAM nodes, block engines, shred receivers, NTP); with summary data only, Jito is
@@ -391,7 +391,7 @@ function penaltyBadge(e) {
   return badge ? `<div class="p-pen">${badge}</div>` : '';
 }
 function asnChip(a, e, cls = '') {
-  return `<a class="p-asn-chip ${cls}" href="${esc(providerHref(e))}&asn=${esc(a.asn)}" data-tip="${esc(`${a.asn}${a.name && a.name !== e.provider ? ` (${a.name})` : ''}\n${a.count} validators, ${fmtStakeSol(a.stake_lamports)} SOL`)}"><b>${esc(a.asn)}</b><span class="n">${fmt(a.count)}</span></a>`;
+  return `<a class="p-asn-chip ${cls}" href="${esc(providerHref(e))}&asn=${esc(a.asn)}" data-tip="${esc(`${a.asn}${a.name && a.name !== e.provider ? ` (${a.name})` : ''}\n${plural(a.count, 'validator')}, ${fmtStakeSol(a.stake_lamports)} SOL`)}"><b>${esc(a.asn)}</b><span class="n">${fmt(a.count)}</span></a>`;
 }
 function stakeMeterP(e) {
   const labels = { 1: 'Low stake', 2: 'Mid stake', 3: 'High stake', 4: 'Top stake' };
@@ -467,7 +467,7 @@ function renderCards(all, filtered) {
   const rows = [...allCc.values()].map(x => Object.assign(x, byCc.get(x.cc) || { count: 0, stake: 0, providers: 0 })).sort((a, b) => stRank('country', b.cc) - stRank('country', a.cc) || b.stake - a.stake || (uCc.get(b.cc) || 0) - (uCc.get(a.cc) || 0));
   const top = rows.filter(x => x.count > 0).slice(0, 6);
   const rest = rows.filter(x => x.count > 0).slice(6);
-  const items = top.map((x, i) => ({ label: x.country, value: x.stake, color: SEQ[i % SEQ.length], title: `${x.country}: ${x.providers} providers, ${x.count} validators` }));
+  const items = top.map((x, i) => ({ label: x.country, value: x.stake, color: SEQ[i % SEQ.length], title: `${x.country}: ${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}` }));
   const restStake = rest.reduce((s, x) => s + x.stake, 0);
   if (restStake > 0) items.push({ label: 'Other', value: restStake, color: '#4b4f63', title: `Other (${rest.length})` });
   const colorOf = new Map(top.map((x, i) => [x.cc, SEQ[i % SEQ.length]]));
@@ -497,7 +497,7 @@ function renderCards(all, filtered) {
   const cityStake = fCity.reduce((s, e) => s + e.stake_lamports, 0);
   const cityTop = cityRowsAll.filter(x => x.count > 0).slice(0, 6);
   const cityRest = cityRowsAll.filter(x => x.count > 0).slice(6);
-  const cityItems = cityTop.map((x, i) => ({ label: x.city, value: x.stake, color: SEQ[i % SEQ.length], title: `${x.city}: ${x.providers} providers, ${x.count} validators` }));
+  const cityItems = cityTop.map((x, i) => ({ label: x.city, value: x.stake, color: SEQ[i % SEQ.length], title: `${x.city}: ${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}` }));
   const cityRestStake = cityRest.reduce((s, x) => s + x.stake, 0);
   if (cityRestStake > 0) cityItems.push({ label: 'Other', value: cityRestStake, color: '#4b4f63', title: `Other (${cityRest.length})` });
   const cityColorOf = new Map(cityTop.map((x, i) => [x.key, SEQ[i % SEQ.length]]));
@@ -555,7 +555,7 @@ function renderCards(all, filtered) {
     perfCard = `<div class="story vagg-card vagg-view-status" data-card="perf">
     <div class="story-header"><span class="story-tag cluster-tag">Performance</span></div>
     <div class="story-title">${pt.title}</div>
-    <div class="vagg-status-head"><span class="story-big mono">${bestProv ? pt.show(val(bestProv)) : '\u2014'}</span><span class="story-sub">${bestProv ? `${pt.sub}, ${esc(bestProv.provider)} (${fmt(bestProv.count)} validators)` : 'no providers with two or more validators in view'}</span></div>
+    <div class="vagg-status-head"><span class="story-big mono">${bestProv ? pt.show(val(bestProv)) : '\u2014'}</span><span class="story-sub">${bestProv ? `${pt.sub}, ${esc(bestProv.provider)} (${plural(bestProv.count, 'validator')})` : 'no providers with two or more validators in view'}</span></div>
     <div class="bar-rows-wrap with-divider">${barRows(perfRows)}</div>
   </div>`;
   }

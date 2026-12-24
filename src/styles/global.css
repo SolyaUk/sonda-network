@@ -196,42 +196,6 @@ html:not([data-theme]) {
 .site-footer .container { max-width: 1280px; margin: 0 auto; padding: 0 1.5rem; }
 .site-footer .sep { opacity: 0.4; }
 
-/* Stub links — non-clickable, hover shows "in development" tooltip.
-   Applied globally so all pages get consistent behavior for /endpoints etc. */
-[data-stub] {
-  cursor: not-allowed;
-  opacity: 0.45;
-  position: relative;
-  pointer-events: auto;  /* keep hover for tooltip */
-}
-[data-stub]:hover {
-  background: transparent !important;
-  color: inherit !important;
-  text-decoration: none !important;
-}
-[data-stub]:hover::after {
-  content: 'in development';
-  position: absolute;
-  top: 100%; left: 50%;
-  transform: translateX(-50%);
-  margin-top: 4px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  padding: 0.18rem 0.45rem;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 100;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-}
-@media (hover: none) {
-  [data-stub]:hover::after { display: none; }
-}
-
 /* Custom fast tooltip — shows on hover with 80ms transition.
    Native title="" has ~1.5s delay. Applied via data-tip="..." attribute.
    Defined globally so any page can use it without re-declaring. */
