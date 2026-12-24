@@ -6,6 +6,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
 import BetaBanner from '../components/BetaBanner.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/page.css';
+import '../styles/history.css';
 ---
 
 <BaseLayout title="Datacenter · SONDA" description="Validators hosted by one provider: stake, locations, infrastructure participation and performance.">
@@ -39,6 +40,13 @@ import '../styles/page.css';
       <div class="dc-scope" id="dc-scope" style="display:none"></div>
 
       <div class="dc-stats" id="dc-stats"></div>
+
+      <!-- share of stake since April 2026, who came and who left (epochs/<cluster>) -->
+      <section class="dc-card" id="dc-history-card" hidden>
+        <div class="story-tag cluster-tag">History</div>
+        <h2 class="dc-card-title">How it has changed</h2>
+        <div class="ph" id="dc-history"></div>
+      </section>
 
       <section class="dc-card dc-cities-card" id="dc-cities-card">
         <div class="story-tag cluster-tag">Locations</div>
@@ -262,6 +270,7 @@ import { locationPenaltyOf, medianPenalty, penaltyBadgeHtml } from '../lib/pools
 import { initSortMenu } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
+import { renderProviderHistory } from '../lib/provider-history.js';
 
 const params = new URLSearchParams(window.location.search);
 const providerParam = params.get('provider') || params.get('asn');
@@ -271,6 +280,7 @@ const listParam = (k) => (params.get(k) || '').split(',').map(v => v.trim()).fil
 const filters = { city: listParam('city'), asn: listParam('asn'), country: listParam('country') };
 
 let lastSnapshotTs = null;
+let historyFor = null;         // the history card is drawn once: its files change once per epoch
 let allProviderRecords = [];   // every validator of this provider
 let dcStakeTiers = null;
 let dcSummary = null;
@@ -471,7 +481,7 @@ function renderStats(s, total) {
   ];
   // Performance of the validators in view: average IBRL where the cluster has IBRL, otherwise
   // the average skip rate; no card when the cluster has neither.
-  if (dcAvail?.ibrl) cards.push({ l: 'Performance', v: fmtIbrl(s.ibrl_avg), s: `average IBRL${s.ibrl_avg != null ? ` \u00b7 ${s.ibrl_poor || 'none'} below ${IBRL_POOR}` : ''}${s.skip_avg != null ? ` \u00b7 skip ${s.skip_avg.toFixed(2)}%` : ''}` });
+  if (dcAvail?.ibrl) cards.push({ l: 'Performance', v: fmtIbrl(s.ibrl_avg), s: `average IBRL${s.ibrl_avg != null ? ` \u00b7 ${s.ibrl_poor || 'none'} below ${IBRL_POOR}` : ''}` });
   else if (dcAvail?.skip) cards.push({ l: 'Performance', v: s.skip_avg != null ? `${s.skip_avg.toFixed(2)}<small>%</small>` : '\u2014', s: 'average skip rate' });
   if (dcAvail?.connections) {
     cards.push({ l: 'DoubleZero', v: fmt(s.dz), s: `${fmt(s.multicast)} multicast publishers` });
@@ -706,6 +716,12 @@ async function loadAndRender() {
     document.getElementById('dc-loading').style.display = 'none';
     document.getElementById('dc-content').style.display = 'block';
     document.title = `${entry.provider} · SONDA`;
+    if (historyFor !== entry.provider) {
+      historyFor = entry.provider;
+      const people = new Map(records.filter(r => r.vote_account).map(r => [r.vote_account, r])), card = document.getElementById('dc-history-card');
+      card.hidden = false;
+      renderProviderHistory(document.getElementById('dc-history'), { provider: entry.provider, cluster, summary, people }).catch(() => false).then(shown => { card.hidden = !shown; });
+    }
   } catch (e) {
     console.error('datacenter:', e);
     document.getElementById('dc-loading').style.display = 'none';

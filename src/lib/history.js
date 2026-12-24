@@ -8,6 +8,7 @@
  * in both places, so short switches to a spare server are left out.
  */
 import { R2_BASE } from './data.js';
+import { fmt, plural } from './formatters.js';
 
 const cache = new Map();
 async function load(cluster, name) {
@@ -105,6 +106,22 @@ export function partners(moves, dim, key) {
     out.set(other, x);
   }
   return out;
+}
+
+/**
+ * Validators that came to one provider, country or city during the period and that left it,
+ * as a sentence: "2 validators came with 0.1% of stake, 36 left with 7.1%". '' when none did.
+ */
+export function cameAndLeft(moves, dim, key) {
+  const net = endToEnd(moves), at = (p) => placeKey(p, dim) === key;
+  const came = net.filter(m => at(m.b) && !at(m.a)), left = net.filter(m => at(m.a) && !at(m.b));
+  if (!came.length && !left.length) return '';
+  const part = (list, verb, first) => {
+    if (!list.length) return `nobody ${verb}`;
+    const stake = list.reduce((s, m) => s + m.stake, 0);
+    return `<b>${first ? plural(list.length, 'validator') : fmt(list.length)}</b> ${verb} with ${stake < 0.05 ? 'less than 0.1' : stake.toFixed(1)}%${first ? ' of stake' : ''}`;
+  };
+  return came.length ? `${part(came, 'came', true)}, ${part(left, 'left', false)}` : `${part(left, 'left', true)}, nobody came`;
 }
 
 /** "+5.3", "-0.8", "0": change of a share in points. */

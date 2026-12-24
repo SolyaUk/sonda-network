@@ -81,7 +81,7 @@ import { fmt, plural, hhiRating } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { placeMark } from '../lib/places.js';
-import { dayText, endToEnd, fetchMoves, fetchTrends, firstOf, flows, forgetHistory, movesSince, partners, placeKey, points, timesOf } from '../lib/history.js';
+import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchTrends, firstOf, flows, forgetHistory, movesSince, partners, placeKey, points, timesOf } from '../lib/history.js';
 import { lineChart, sparkline } from '../lib/line-chart.js';
 import { movesHtml } from '../lib/moves-list.js';
 
@@ -183,13 +183,9 @@ function drawMoves() {
   $('h-moves-title').textContent = known ? `${name}: who came and who left` : 'Where validators move';
 
   if (known) {
-    const net = endToEnd(period);
-    const came = net.filter(m => placeKey(m.b, dim) === known && placeKey(m.a, dim) !== known), left = net.filter(m => placeKey(m.a, dim) === known && placeKey(m.b, dim) !== known);
-    const sum = (l) => pct(l.reduce((a, m) => a + m.stake, 0));
-    $('h-moves-lead').innerHTML = came.length || left.length
-      ? `Since ${since} <b>${plural(came.length, 'validator')}</b> came with ${sum(came)} of stake, <b>${fmt(left.length)}</b> left with ${sum(left)}`
-      : `Nobody came to ${esc(name)} for good or left it since ${since}`;
-    const rows = [...partners(net, dim, known)].map(([key, x]) => ({ key, ...x })).sort((a, b) => (b.stakeIn + b.stakeOut) - (a.stakeIn + a.stakeOut)).slice(0, FLOW * 2);
+    const change = cameAndLeft(period, dim, known);
+    $('h-moves-lead').innerHTML = change ? `Since ${since} ${change}` : `Nobody came to ${esc(name)} for good or left it since ${since}`;
+    const rows = [...partners(endToEnd(period), dim, known)].map(([key, x]) => ({ key, ...x })).sort((a, b) => (b.stakeIn + b.stakeOut) - (a.stakeIn + a.stakeOut)).slice(0, FLOW * 2);
     const max = Math.max(1e-9, ...rows.map(r => Math.max(r.stakeIn, r.stakeOut)));
     $('h-flow').innerHTML = rows.length ? flowHead('went there', 'came from there', 'validators') + rows.map(r => flowRow(r, dim, max, r.stakeOut, r.stakeIn, inOut(r),
       `${mark(r.key, dim).label}\n${plural(r.in, 'validator')} came from there to ${name}, ${r.stakeIn.toFixed(2)}% of stake\n${plural(r.out, 'validator')} went there from ${name}, ${r.stakeOut.toFixed(2)}% of stake`)).join('') : '';
