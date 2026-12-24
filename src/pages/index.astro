@@ -1392,6 +1392,7 @@ import { fmt, pct, flag, fmtTimestamp, fmtCompact, hhiRating, giniRating, nakRat
 import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
 import { savePreviousFetch } from '../lib/compare.js';
 import { renderVotes, initVotes } from '../lib/home-votes.js';
+import { postQuantumHtml } from '../lib/post-quantum.js';
 
 // ───────── Constants ─────────
 
@@ -2353,7 +2354,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
   // is appended here for alpenglow consistency.
   const consensusBadge = consensusBadgeHtml(d);
 
-  return `
+  return `${postQuantumHtml(d, infoIcon())}
     <!-- What this cluster is for (span-2) -->
     <div class="story span-2 tint-cluster">
       <div class="story-header">

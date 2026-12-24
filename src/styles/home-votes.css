@@ -1,4 +1,4 @@
-/* Homepage: section "Votes and finality" (src/lib/home-votes.js). */
+/* Homepage: section "Votes and finality" (src/lib/home-votes.js), post-quantum card (src/lib/post-quantum.js). */
 
 .votes-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; }
 @media (max-width: 960px) { .votes-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -65,3 +65,25 @@ a.fin-row { cursor: pointer; }
 #missed-card .story-big { color: var(--status-good); }
 #missed-card .story-link { margin-top: 0; padding-top: 0.2rem; }
 .missed-lost { font-size: 0.78rem; color: var(--text-secondary); margin-top: auto; padding-top: 0.6rem; }
+
+/* ---- post-quantum card ---- */
+.stories-grid.alpenglow-layout .story.span-4 { grid-column: 1 / -1; }
+.pq-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.25fr); gap: 1rem 2rem; align-items: start; }
+.pq-part { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.pq-big { color: var(--cluster-accent); }
+.pq-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.pq-chart { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; height: 76px; margin-top: 0.5rem; align-items: end; border-bottom: 1px solid var(--border); border-top: 1px dashed var(--border); }
+.pq-top { position: absolute; right: 0; top: -0.95rem; font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-muted); }
+.pq-col { height: 100%; display: flex; align-items: flex-end; cursor: help; border-radius: 3px 3px 0 0; }
+.pq-col:hover { background: var(--bg-card-hover); }
+.pq-col i { display: block; width: 100%; background: var(--cluster-accent); border-radius: 3px 3px 0 0; transition: height 0.4s ease; }
+.pq-axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.64rem; color: var(--text-muted); }
+.bar-row.pq-size { grid-template-columns: 84px minmax(0, 1fr) 64px; }
+.pq-ratio b { font-family: var(--font-mono); color: var(--text-primary); }
+.pq-gates { list-style: none; margin: 0.15rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.76rem; color: var(--text-secondary); }
+.pq-gates b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); font-size: 0.72rem; }
+.pq-gates i { font-style: normal; color: var(--text-muted); margin-left: 0.4rem; }
+.pq-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); margin-right: 0.45rem; vertical-align: 1px; }
+.pq-dot.is-on { background: var(--status-good); }
+@media (max-width: 1000px) { .pq-grid { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } }
+@media (max-width: 480px) { .pq-gates i { display: block; margin-left: 0.95rem; } }
