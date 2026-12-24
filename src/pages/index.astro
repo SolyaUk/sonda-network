@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
+import '../styles/home-votes.css';
 ---
 
 <BaseLayout>
@@ -99,6 +100,63 @@ import ClusterBanner from '../components/ClusterBanner.astro';
           <div class="story sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
           <div class="story sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
           <div class="story sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
+        </div>
+      </section>
+
+      <!-- VOTES AND FINALITY: src/lib/home-votes.js; hidden until a snapshot carries the data -->
+      <section class="section" id="votes-section" data-collapsible="votes" hidden>
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Votes and finality</h2>
+            <p class="section-desc">Whose votes make blocks final, and whose never arrive</p>
+          </div>
+          <div class="watermark mono" id="watermark-votes"></div>
+        </div>
+        <div class="votes-grid">
+          <div class="story" id="fin-card">
+            <div class="story-header">
+              <span class="story-tag cluster-tag">Finality</span>
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-box">Under Alpenglow a block is final once a certificate with enough votes exists. Every 20 seconds SONDA reads whose signatures the newest certificate has. Shares are weighted by stake.</span>
+              </span>
+            </div>
+            <div class="story-title" id="fin-title">Who finalizes Solana</div>
+            <p class="fin-headline" id="fin-headline"></p>
+            <p class="fin-wait" id="fin-wait"></p>
+            <div class="fin-tiles" id="fin-tiles"></div>
+            <div class="fin-controls">
+              <div class="fin-tabs" id="fin-tabs" role="group" aria-label="Group by">
+                <button type="button" data-dim="by_continent" aria-pressed="true">Continents</button>
+                <button type="button" data-dim="by_country" aria-pressed="false">Countries</button>
+                <button type="button" data-dim="by_provider" aria-pressed="false">Providers</button>
+                <button type="button" data-dim="by_city" aria-pressed="false">Cities</button>
+              </div>
+              <div class="fin-legend"><span><i class="is-stake"></i>stake</span><span><i class="is-signed"></i>signatures</span></div>
+            </div>
+            <div class="fin-rows" id="fin-rows"></div>
+            <button type="button" class="fin-more" id="fin-more" hidden></button>
+            <div class="fin-foot">
+              A certificate closes as soon as enough stake has signed. Votes from far away often come a moment later and are still paid for, so a small share of signatures means distance, not a fault.
+              <div class="votes-scope" id="fin-scope"></div>
+            </div>
+          </div>
+          <div class="story" id="missed-card" hidden>
+            <div class="story-header">
+              <span class="story-tag neutral-tag">Voting</span>
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon" aria-label="info"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                <span class="tooltip-box">Exact counts from on-chain vote rewards: a vote that brought no reward was missed. Votes that many validators lost together are left out, those are the leader's doing.</span>
+              </span>
+            </div>
+            <div class="story-title">Missed votes</div>
+            <div class="story-big mono" data-part="big"></div>
+            <div class="story-sub">validators lost no votes</div>
+            <div class="bar-rows-wrap with-divider" data-part="rows"></div>
+            <div class="missed-lost" data-part="lost"></div>
+            <a class="story-link" data-part="link" href="/validators?sort=missed-desc">See who misses the most &rarr;</a>
+            <div class="votes-scope" data-part="scope"></div>
+          </div>
         </div>
       </section>
 
@@ -1333,6 +1391,7 @@ import { circleFlagSvg, slugOf, creditsFollowStake } from '../lib/validator-tabl
 import { fmt, pct, flag, fmtTimestamp, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor, plural } from '../lib/formatters.js';
 import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
 import { savePreviousFetch } from '../lib/compare.js';
+import { renderVotes, initVotes } from '../lib/home-votes.js';
 
 // ───────── Constants ─────────
 
@@ -3569,6 +3628,8 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
     try { renderPath(summary); } catch (e) { console.warn('renderPath:', e); }
     try { renderGeo(summary); } catch (e) { console.warn('renderGeo:', e); }
     try { renderAcademic(summary); } catch (e) { console.warn('renderAcademic:', e); }
+    // shares need the summary only; missed votes and links to cities follow with the records
+    try { renderVotes(summary, null, cluster); } catch (e) { console.warn('renderVotes:', e); }
     savePreviousFetch(cluster, summary);
   } catch (e) {
     console.warn('[SONDA] summary fetch failed:', e);
@@ -3579,6 +3640,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
     const records = (validatorsData?.records || []).filter((r: any) => r != null);
     try { renderVitals(summary, records, cluster); } catch (e) { console.warn('renderVitals:', e); }
     try { renderGeoAsnFromRecords(summary, records); } catch (e) { console.warn('renderGeoAsnFromRecords:', e); }
+    try { renderVotes(summary, records, cluster); } catch (e) { console.warn('renderVotes:', e); }
     try { await renderStories(summary, records, cluster); } catch (e) { console.warn('renderStories:', e); }
   } catch (e) {
     console.warn('[SONDA] validators fetch failed:', e);
@@ -3608,6 +3670,7 @@ window.addEventListener('sonda:cluster-change', (e: Event) => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+  initVotes();
   startLoop();
   // Production overlay disabled (v2.4): the BETA dev-banner at the top of the page
   // is sufficient signaling that we're still in active development. The full-screen
