@@ -189,7 +189,7 @@ export function worldMap(el, options) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !from || document.hidden) { draw(); return; }
     el.classList.add('is-moving');
     const step = (t) => {
-      const p = Math.min(1, (t - t0) / MOVE), e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+      const p = Math.min(1, Math.max(0, (t - t0) / MOVE)), e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
       show(from.map((v, i) => v + (to[i] - v) * e));
       if (p < 1) { frame = requestAnimationFrame(step); return; }
       el.classList.remove('is-moving'); draw();
