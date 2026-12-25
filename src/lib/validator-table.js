@@ -524,6 +524,7 @@ export function markSortedHeader(table, key, dir) {
   table.querySelectorAll('th.th-sort').forEach(th => {
     const active = th.dataset.sort === key;
     th.classList.toggle('is-active', active);
+    if (active) th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
     const arrow = th.querySelector('.th-arrow');
     if (arrow) arrow.textContent = active ? (dir === 'asc' ? '\u2191' : '\u2193') : '\u2195';
   });

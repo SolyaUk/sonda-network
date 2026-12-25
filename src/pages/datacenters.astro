@@ -176,7 +176,7 @@ import { penaltyBadgeHtml, poolCountChips, POOLS } from '../lib/pools.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
 import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { renderDonut, trackHtml } from '../lib/charts.js';
-import { circleFlagSvg, pinFlagSvg, fmtStakeSol, slugOf, logoHtml as vLogoHtml, validatorHref, creditsFollowStake, computePerfBands, perfBandClass } from '../lib/validator-table.js';
+import { markSortedHeader, circleFlagSvg, pinFlagSvg, fmtStakeSol, slugOf, logoHtml as vLogoHtml, validatorHref, creditsFollowStake, computePerfBands, perfBandClass } from '../lib/validator-table.js';
 import { initSortMenu, PROVIDER_SORT_GROUPS, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
 import { drawsCards, drawsTable, onShape } from '../lib/shape.js';
@@ -686,13 +686,7 @@ function applyAndRender() {
   renderChips();
   renderCards(providers, filtered);
   document.getElementById('dcs-agg').hidden = providers.length === 0;
-  const table = document.getElementById('dcs-table');
-  table.querySelectorAll('th.th-sort').forEach(th => {
-    const active = th.dataset.sort === key;
-    th.classList.toggle('is-active', active);
-    const arrow = th.querySelector('.th-arrow');
-    if (arrow) arrow.textContent = active ? (dir === 'asc' ? '\u2191' : '\u2193') : '\u2195';
-  });
+  markSortedHeader(document.getElementById('dcs-table'), key, dir);
 }
 
 onShape(() => { if (providers.length) applyAndRender(); });

@@ -329,3 +329,14 @@ html:not([data-theme]) {
 .search-clear { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--text-muted) 18%, transparent); color: var(--text-secondary); line-height: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .search-clear svg { display: block; }
 .search-clear:hover { background: color-mix(in srgb, var(--text-muted) 32%, transparent); color: var(--text-primary); }
+
+/* High contrast of the system paints every background alike: what speaks by its fill keeps the color of
+   its own, the tick of an average takes the color of the text, what is chosen has a frame */
+@media (forced-colors: active) {
+  .bar-row-track, .vagg-track, .p-share, .stacked-bar-inner, .fin-bars, .perf-bar, .geo-bar-wrap, .path-bar-container, .phase-block-bar,
+  .strip-bar-wrap, .academic-scale, .restart-bar, .h-side i, .h-row i, .mv-arrow i, .ou-ran i, .stake-meter, .vchecks i, .wh-track, .nv-track, .nv-days, .vh-strip, .ou-bar,
+  .fin-legend i, .ve-key i, .donut-legend-dot, .stacked-legend-dot, .perf-bar-legend-dot, .infra-card-status-dot, .updated-dot, .ep-dot, .pq-dot,
+  .strip-live-dot, .cluster-banner-dot, .toggle-thumb, .ou-name::before, .ou-state::before { forced-color-adjust: none; }
+  .academic-scale-pin, .wh-track u, .nv-track u, .nv-tick, .ou-bar u { forced-color-adjust: none; background: CanvasText !important; }
+  :is([aria-pressed="true"], [aria-selected="true"], [aria-current]):not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -1px; }
+}

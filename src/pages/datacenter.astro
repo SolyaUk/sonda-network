@@ -358,7 +358,7 @@ function cityNetBadges(c) {
 function renderCountries(e) {
   const host = document.getElementById('dc-countries');
   if (!host) return;
-  host.innerHTML = e.countries.map(c => { const st = fState('country', c.cc); return `<span class="dc-country${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" data-cc="${esc(c.cc)}" data-tip="${esc(c.country)}: ${plural(c.count, 'validator')}, ${fmtStakeSol(c.stake_lamports)} SOL\nclick to filter">${circleFlagSvg(c.cc.toLowerCase(), { size: 16 })}<b>${esc(c.cc)}</b>${fmt(c.count)}${NOT_BUTTON}</span>`; }).join('');
+  host.innerHTML = e.countries.map(c => { const st = fState('country', c.cc); return `<span class="dc-country${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-cc="${esc(c.cc)}" data-tip="${esc(c.country)}: ${plural(c.count, 'validator')}, ${fmtStakeSol(c.stake_lamports)} SOL\nclick to filter">${circleFlagSvg(c.cc.toLowerCase(), { size: 16 })}<b>${esc(c.cc)}</b>${fmt(c.count)}${NOT_BUTTON}</span>`; }).join('');
   host.querySelectorAll('.dc-country').forEach(el => {
     el.addEventListener('click', (ev) => toggleFilter('country', el.dataset.cc, ev.target instanceof Element && ev.target.closest('.vagg-not') ? 'exclude' : 'include'));
     // a chip is a button (role, tabindex): keyboard users toggle it with Enter or Space
@@ -570,7 +570,7 @@ function renderCities(e) {
     // It sits on a line of its own: next to the infrastructure badges it read as one of them.
     const cityPen = medianPenalty(x.pen);
     const penLine = cityPen != null ? `<div class="vbadges dc-city-pen">${penaltyBadgeHtml(cityPen, x.pen.length, perfBandClass(dcBands, 'penalty', cityPen))}</div>` : '';
-    return `<div class="dc-city${active ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}${x.count === 0 && !st && !e.net_only && !c.net_only_city ? ' is-dim' : ''}${c.net_only_city ? ' is-net-only' : ''}${i >= visible ? ' is-extra' : ''}" data-city="${esc(c.city)}" role="button" tabindex="0">
+    return `<div class="dc-city${active ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}${x.count === 0 && !st && !e.net_only && !c.net_only_city ? ' is-dim' : ''}${c.net_only_city ? ' is-net-only' : ''}${i >= visible ? ' is-extra' : ''}" data-city="${esc(c.city)}" role="button" tabindex="0" aria-pressed="${active}">
       <div class="dc-city-head">${c.cc ? pinFlagSvg(c.cc.toLowerCase(), { tip: c.country }) : '<span class="vpin-none">?</span>'}<span class="dc-city-name" data-tip-ellipsis>${esc(c.city)}</span><span class="dc-city-cc">${esc(c.cc || '')}</span>${NOT_BUTTON}</div>
       ${e.net_only || c.net_only_city
         ? `<div class="dc-city-line"><b>${fmt(c.nodes || 0)}</b> network node${(c.nodes || 0) === 1 ? '' : 's'}${c.net_only_city ? '<span class="vcard-sep"></span>no validators' : ''}</div>`

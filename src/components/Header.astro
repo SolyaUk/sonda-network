@@ -2,6 +2,11 @@
 import { pqIcon } from '../lib/signatures.js';
 // part: a page that only the phone menu lists by its own name (outages, endpoints)
 const { activePage = 'overview', part = activePage } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const MENU = [['overview', '/', 'Overview'], ['validators', '/validators', 'Validators'], ['datacenters', '/datacenters', 'Datacenters'], ['where', '/where', 'Where to run'], ['history', '/history', 'History']];
+const PHONE_MENU = [...MENU.slice(0, 3), ['where', '/where', 'Where to run a node'], MENU[4], ['outages', '/outages', 'Outages'], ['endpoints', '/endpoints', 'Endpoints'], ['methodology', '/methodology', 'Methodology']];
+// for screen readers: the chosen link is this page itself, or the part of the site that the page belongs to
+const current = (href: string, on: boolean) => on ? (href === path ? 'page' : 'true') as 'page' | 'true' : undefined;
 ---
 
 <header class="site-header">
@@ -12,11 +17,7 @@ const { activePage = 'overview', part = activePage } = Astro.props;
     </a>
 
     <nav class="site-nav" aria-label="Main navigation">
-      <a href="/" class:list={['nav-link', activePage === 'overview' && 'active']}>Overview</a>
-      <a href="/validators" class:list={['nav-link', activePage === 'validators' && 'active']}>Validators</a>
-      <a href="/datacenters" class:list={['nav-link', activePage === 'datacenters' && 'active']}>Datacenters</a>
-      <a href="/where" class:list={['nav-link', activePage === 'where' && 'active']}>Where to run</a>
-      <a href="/history" class:list={['nav-link', activePage === 'history' && 'active']}>History</a>
+      {MENU.map(([key, href, name]) => <a href={href} class:list={['nav-link', activePage === key && 'active']} aria-current={current(href, activePage === key)}>{name}</a>)}
       <a href="/#about" class="nav-link">About</a>
     </nav>
 
@@ -72,14 +73,7 @@ const { activePage = 'overview', part = activePage } = Astro.props;
   </div>
 
   <nav class="mobile-menu" id="mobile-menu" aria-label="Pages">
-    <a href="/" class:list={['mobile-link', part === 'overview' && 'active']}>Overview</a>
-    <a href="/validators" class:list={['mobile-link', activePage === 'validators' && 'active']}>Validators</a>
-    <a href="/datacenters" class:list={['mobile-link', activePage === 'datacenters' && 'active']}>Datacenters</a>
-    <a href="/where" class:list={['mobile-link', activePage === 'where' && 'active']}>Where to run a node</a>
-    <a href="/history" class:list={['mobile-link', part === 'history' && 'active']}>History</a>
-    <a href="/outages" class:list={['mobile-link', part === 'outages' && 'active']}>Outages</a>
-    <a href="/endpoints" class:list={['mobile-link', part === 'endpoints' && 'active']}>Endpoints</a>
-    <a href="/methodology" class:list={['mobile-link', part === 'methodology' && 'active']}>Methodology</a>
+    {PHONE_MENU.map(([key, href, name]) => <a href={href} class:list={['mobile-link', part === key && 'active']} aria-current={current(href, part === key)}>{name}</a>)}
     <a href="/#about" class="mobile-link">About</a>
   </nav>
 </header>
@@ -225,7 +219,9 @@ const initialCluster = bootstrapCluster();
 function updateClusterButtons(active: string) {
   document.querySelectorAll('.cluster-btn').forEach(btn => {
     const b = btn as HTMLElement;
-    b.classList.toggle('active', b.dataset.cluster === active);
+    const on = b.dataset.cluster === active;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
   });
 }
 
