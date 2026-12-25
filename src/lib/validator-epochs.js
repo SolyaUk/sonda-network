@@ -21,17 +21,13 @@ export const missedText = (v) => (v == null ? '\u2014' : v === 0 ? '0%' : v < 0.
 const feeText = (v) => (v == null ? '\u2014' : `${Number.isInteger(v) ? v : v.toFixed(2).replace(/0$/, '')}%`);
 
 /**
- * Commission on MEV with its empty records filled in. Now and then the chain has a zero for one
- * epoch between two equal numbers: nobody lowered the fee and raised it back within two days.
- * A zero in the last epoch says nothing until the next one agrees with it.
+ * Commission on MEV without the zeros of a single epoch between two equal numbers: the validator
+ * ran on a server with other settings for that time, nobody lowered the fee and raised it back.
+ * Every other zero is a zero, the one of the last epoch too.
  */
-export function filled(xs) {
+export function settled(xs) {
   const out = [...xs], at = xs.map((v, i) => (v == null ? -1 : i)).filter(i => i >= 0);
-  at.forEach((i, k) => {
-    const before = xs[at[k - 1]], after = xs[at[k + 1]];
-    if (xs[i] !== 0 || !(before > 0)) return;
-    if (k === at.length - 1) out[i] = null; else if (after === before) out[i] = before;
-  });
+  at.forEach((i, k) => { const before = xs[at[k - 1]]; if (xs[i] === 0 && before > 0 && xs[at[k + 1]] === before) out[i] = before; });
   return out;
 }
 
@@ -45,7 +41,7 @@ export async function fetchEpochs(vote) {
   const mine = (key) => at(own[key], own.from_epoch), theirs = (key) => at(all[key], all.from_epoch), rest = (xs) => xs.map(v => (v == null ? null : Math.max(0, 100 - v)));
   return {
     epochs: Array.from({ length: to - from + 1 }, (_, i) => from + i), times: at(all.starts, all.from_epoch).map(t => t * 1000), alpenglow: all.alpenglow_from_epoch,
-    stake: mine('stake_sol'), missed: rest(mine('performance_pct')), middle: rest(theirs('median_performance_pct')), fee: mine('commission_pct'), mev: filled(mine('mev_commission_pct')),
+    stake: mine('stake_sol'), missed: rest(mine('performance_pct')), middle: rest(theirs('median_performance_pct')), fee: mine('commission_pct'), mev: settled(mine('mev_commission_pct')),
   };
 }
 

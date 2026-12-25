@@ -9,7 +9,7 @@ import { esc } from './ui.js';
 
 const FIELDS = {   // key: name of the source, what disappears with it
   ibrl: ['IBRL', 'its scores are'],
-  trillium: ['Trillium', 'slot times, commission on MEV and SFDP states are'],
+  trillium: ['Trillium', 'slot times and SFDP states are'],
   bam: ['Jito BAM', 'connections to BAM are'],
 };
 const since = (s) => (s.epoch != null ? `epoch ${s.epoch}` : s.changed ? dayText(s.changed) : 'a while ago');

@@ -27,10 +27,10 @@ export function changesOf(was, r) {
   }
   const fee = (name, a, b) => add(b > a ? DOWN : UP, `${name} ${b > a ? 'raised' : 'lowered'} from ${+a.toFixed(2)}% to ${+b.toFixed(2)}%`);
   if (both('fee') && now.fee !== was.fee) fee('Commission', was.fee, now.fee);
-  // On MEV a zero is sometimes an empty record on the chain that is gone with the next epoch: a fall
-  // to zero is not told, and a raise only when the record of the validator has it too.
+  // On MEV a zero may last for the one epoch that a validator spends on a spare server with other
+  // settings, so a raise is told only when the record of the validator has it too.
   const raise = r.commission_record?.mev_last_raise;
-  if (both('mev') && now.mev !== was.mev && now.mev > 0 && (now.mev < was.mev || (raise && raise[2] * 100 === now.mev))) fee('Commission on MEV', was.mev / 100, now.mev / 100);
+  if (both('mev') && now.mev !== was.mev && (now.mev < was.mev || (raise && raise[2] * 100 === now.mev))) fee('Commission on MEV', was.mev / 100, now.mev / 100);
   if (both('pools')) {
     // only pools that were in the figures both times: a pool that SONDA has just learned to read is no news
     const names = (into) => Object.keys(now.pools).filter(id => now.pools[id] === into && was.pools[id] === !into).map(id => poolById(id).name);
