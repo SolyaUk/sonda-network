@@ -279,6 +279,7 @@ import { scoringText } from '../lib/jito-outlook.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
 import { initSortMenu, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, signatureMap, changedIdentities, preserveScroll } from '../lib/refresh.js';
+import { drawsCards, drawsTable, onShape } from '../lib/shape.js';
 import { citiesOf, continentsOf, CONTINENTS, worldMap } from '../lib/world-map.js';
 import { isRange, parseRange, RANGES, rangeCard, rangeHasData, rangeText } from '../lib/ranges.js';
 import { POOLS, poolById, poolLogoHtml, inPool, poolMeta, poolStaleReason } from '../lib/pools.js';
@@ -470,11 +471,7 @@ function applyAndRender(opts = {}) {
   activeSortKey = sortKey;
   markSortedHeader(document.getElementById('vtable'), sortKey, sortDir);
   filtered = sortValidators(filterValidators(allRecords, params), sortKey, sortDir);
-  const keep = opts.keepCount ? Math.max(PAGE_SIZE, renderedCount) : PAGE_SIZE;
-  renderedCount = 0;
-  document.getElementById('vtable-body').innerHTML = '';
-  document.getElementById('vcards-wrap').innerHTML = '';
-  renderNext(keep);
+  drawList(opts.keepCount ? Math.max(PAGE_SIZE, renderedCount) : PAGE_SIZE);
   document.getElementById('result-count').textContent =
     `${filtered.length} validator${filtered.length === 1 ? '' : 's'}`;
   renderNoMatch();
@@ -602,15 +599,24 @@ function initPicks(id) {
   initLongPress(el, '.pool-pick', (t) => toggleFilterValue(t.dataset.fkey, t.dataset.fval, 'exclude'));
 }
 
+/** The first rows of the list, in the shape that this window shows. */
+function drawList(count) {
+  renderedCount = 0;
+  document.getElementById('vtable-body').innerHTML = '';
+  document.getElementById('vcards-wrap').innerHTML = '';
+  renderNext(count);
+}
+onShape(() => { if (allRecords.length) drawList(renderedCount); });
+
 function renderNext(count = PAGE_SIZE) {
   const end = Math.min(renderedCount + count, filtered.length);
   const slice = filtered.slice(renderedCount, end);
 
   const tbody = document.getElementById('vtable-body');
-  tbody.insertAdjacentHTML('beforeend', slice.map((r, i) => renderTableRow(r, renderedCount + i + 1)).join(''));
+  if (drawsTable()) tbody.insertAdjacentHTML('beforeend', slice.map((r, i) => renderTableRow(r, renderedCount + i + 1)).join(''));
 
   const cwrap = document.getElementById('vcards-wrap');
-  cwrap.insertAdjacentHTML('beforeend', slice.map((r, i) => renderMobileCard(r, renderedCount + i + 1)).join(''));
+  if (drawsCards()) cwrap.insertAdjacentHTML('beforeend', slice.map((r, i) => renderMobileCard(r, renderedCount + i + 1)).join(''));
 
   renderedCount = end;
   const loadMore = document.getElementById('load-more');

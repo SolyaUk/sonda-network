@@ -115,6 +115,7 @@ src/
     charts.js           donut chart, identicons
     tooltip.js          tooltip engine
     refresh.js          in-place auto refresh
+    shape.js            lists are drawn as a table or as cards, whichever is seen
     formatters.js       number formatting, client palette, rating thresholds
   styles/       global.css and cards.css for every page, the rest by page or component
 public/og/      pictures of links in posts and chats

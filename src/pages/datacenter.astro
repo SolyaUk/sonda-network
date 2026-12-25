@@ -288,6 +288,7 @@ import { locationPenaltyOf, medianPenalty, penaltyBadgeHtml } from '../lib/pools
 import { renderProviderPools } from '../lib/provider-pools.js';
 import { initSortMenu } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
+import { drawsCards, drawsTable, onShape } from '../lib/shape.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { renderProviderHistory } from '../lib/provider-history.js';
 import { fetchOutages, renderProviderOutages } from '../lib/outages.js';
@@ -606,12 +607,12 @@ function renderDcTable(records) {
   const ctx = (i) => ({ cluster, pos: i + 1, tiers: dcStakeTiers, summary: dcSummary, avail: dcAvail, from, bands: dcBands, sortKey: dcSort.key });
   const tbody = document.getElementById('dc-vals-body');
   const cards = document.getElementById('dc-vcards');
-  tbody.innerHTML = list.map((r, i) => renderRow(r, ctx(i))).join('');
+  tbody.innerHTML = drawsTable() ? list.map((r, i) => renderRow(r, ctx(i))).join('') : '';
   tbody.querySelectorAll('tr[data-href]').forEach(tr => tr.addEventListener('click', (e) => {
     if (e.target instanceof Element && e.target.closest('[data-copy]')) return;
     window.location.href = tr.dataset.href;
   }));
-  cards.innerHTML = list.map((r, i) => renderCard(r, ctx(i))).join('');
+  cards.innerHTML = drawsCards() ? list.map((r, i) => renderCard(r, ctx(i))).join('') : '';
   cards.querySelectorAll('.vcard').forEach(card => card.addEventListener('click', (e) => {
     if (e.target instanceof Element && e.target.closest('.vcard-go, [data-copy]')) return;
     const go = card.querySelector('.vcard-go');
@@ -621,6 +622,8 @@ function renderDcTable(records) {
   document.getElementById('dc-vals-count').textContent = `${fmt(list.length)} validator${list.length === 1 ? '' : 's'}${list.length !== allProviderRecords.length ? ` of ${fmt(allProviderRecords.length)}` : ''}`;
   document.getElementById('dc-vals-title').textContent = list.length === allProviderRecords.length ? `${list.length === 1 ? 'The only validator' : `All ${fmt(list.length)} validators`} at ${entry.provider}` : `${fmt(list.length)} of ${fmt(allProviderRecords.length)} validators at ${entry.provider}`;
 }
+
+onShape(() => { if (allProviderRecords.length) renderDcTable(selected()); });
 
 function renderScope() {
   const el = document.getElementById('dc-scope');

@@ -183,6 +183,7 @@ import { renderDonut, trackHtml } from '../lib/charts.js';
 import { circleFlagSvg, pinFlagSvg, fmtStakeSol, slugOf, logoHtml as vLogoHtml, validatorHref, creditsFollowStake, computePerfBands, perfBandClass } from '../lib/validator-table.js';
 import { initSortMenu, PROVIDER_SORT_GROUPS, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
+import { drawsCards, drawsTable, onShape } from '../lib/shape.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
 import { revealByVersion } from '../lib/since.js';
@@ -665,8 +666,8 @@ function applyAndRender() {
   const [key, dir] = (document.getElementById('dcs-sort-select').value || 'stake-desc').split('-');
   const filtered = sortProviders(filterProviders(providers, params), key, dir);
   const maxCount = Math.max(1, ...filtered.map(e => e.count));
-  document.getElementById('dcs-body').innerHTML = filtered.map((e, i) => renderRowP(e, i + 1, maxCount)).join('');
-  document.getElementById('dcs-cards-wrap').innerHTML = filtered.map((e, i) => renderCardP(e, i + 1)).join('');
+  document.getElementById('dcs-body').innerHTML = drawsTable() ? filtered.map((e, i) => renderRowP(e, i + 1, maxCount)).join('') : '';
+  document.getElementById('dcs-cards-wrap').innerHTML = drawsCards() ? filtered.map((e, i) => renderCardP(e, i + 1)).join('') : '';
   document.getElementById('dcs-count').textContent = `${filtered.length} provider${filtered.length === 1 ? '' : 's'}`;
   const empty = filtered.length === 0 && providers.length > 0;
   const none = document.getElementById('dcs-no-match');
@@ -698,6 +699,8 @@ function applyAndRender() {
     if (arrow) arrow.textContent = active ? (dir === 'asc' ? '\u2191' : '\u2193') : '\u2195';
   });
 }
+
+onShape(() => { if (providers.length) applyAndRender(); });
 
 const HEAD = [
   { cls: 'c-pos', label: '<span class="sr-only">Place in the list</span>' },
