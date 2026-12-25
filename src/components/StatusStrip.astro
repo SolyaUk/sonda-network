@@ -180,7 +180,6 @@ setInterval(renderState, 5000);
   lastCheck = Date.now();
   renderState();
   // The header pill and the footer line show the same moment
-  if ((window as any).sondaSetUpdateTime && data.timestamp) (window as any).sondaSetUpdateTime(data.timestamp);
   const footerTs = document.getElementById('footer-ts');
   if (footerTs && data.timestamp) footerTs.textContent = agoText(Date.parse(data.timestamp));
 };

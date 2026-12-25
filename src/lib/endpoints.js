@@ -25,6 +25,9 @@ export const SERVICES = [
 const NAME = new Map(SERVICES.map(([k, name]) => [k, name.replace(/(engine|node|entrypoint)s$/, '$1')])), ORDER = new Map(SERVICES.map(([k], i) => [k, i]));
 const ALPENGLOW = '2026-10-21';   // BAM was switched off for the change of consensus
 
+/** "Jito block engine" for a row of endpointRows(). */
+export const endpointName = (r) => NAME.get(r.group);
+
 const title = (label) => String(label || '').replace(/^alpenglow-/, '').split('-').map(w => w[0]?.toUpperCase() + w.slice(1)).join(' ');
 const pct = (v) => (v == null ? '\u2014' : v >= 100 ? '100%' : v > 99.99 ? '99.99%' : v >= 99 ? `${v.toFixed(2)}%` : `${+v.toFixed(1)}%`);
 const tone = (v) => (v == null ? '' : v >= 99.9 ? 'is-good' : v >= 99 ? 'is-some' : 'is-bad');

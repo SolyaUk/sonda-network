@@ -522,7 +522,7 @@ import '../styles/follow.css';
               </p>
             </div>
 
-            <div class="roadmap-block">
+            <div class="roadmap-block" id="roadmap">
               <div class="about-roadmap-title-row">
                 <h2 class="about-roadmap-title">Roadmap</h2>
                 <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener" class="tg-cta">
@@ -3387,7 +3387,6 @@ setInterval(updateFooterTs, 5000);
 
 function renderHeroAndStrip(d: any) {
   if ((window as any).sondaUpdateStrip) (window as any).sondaUpdateStrip(d);
-  if ((window as any).sondaSetUpdateTime) (window as any).sondaSetUpdateTime(d.timestamp);
 
   if (d?.timestamp) {
     lastSnapshotMs = new Date(d.timestamp).getTime();

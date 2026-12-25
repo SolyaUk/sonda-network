@@ -61,7 +61,7 @@ export function fmtMissed(pct) {
  */
 export function notMeasured(r) {
   return (r?.stake_percentage ?? 0) >= 0.5
-    ? 'No stretch without its own leader slots so far, and in those votes cannot be told from leader rewards'
+    ? 'It has made blocks in every stretch that we have measured so far, and then its rewards for votes cannot be told from those for blocks'
     : 'Its stake is so small that a vote earns less than a lamport, so there is nothing to count';
 }
 

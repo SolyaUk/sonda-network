@@ -86,6 +86,7 @@ src/
   pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-pool, methodology, 404;
                 embed/validator is the card for other sites
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
+                topics.js: pages, their parts and ready lists by the words people look for them with
   lib/
     data.js             cluster bootstrap, records, validator filtering and sorting
     load.js             reads data files: the copy of the browser first, then only what is new
@@ -109,7 +110,8 @@ src/
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
     jito.js             the same for the whole pool, with what has to change (/jito-pool)
-    suggest.js          suggestions under a search field
+    suggest.js          suggestions of a search field: arrows, Enter, roles for screen readers
+    search.js           search over the whole site, opened from the header, by / or Ctrl+K
     share.js            draws a card as a picture and opens a post with it
     embed.js            "Embed" in the Share dialog: the live card of a validator and its code
     cards.js            rows of cards.json and how their figures read in previews and in the live card

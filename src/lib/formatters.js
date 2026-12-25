@@ -141,6 +141,9 @@ const CLIENT_COLORS = {
   'Unknown':                  '#6b7280',
 };
 
+/** Clients by name, for the search. */
+export const CLIENT_NAMES = Object.keys(CLIENT_COLORS).filter(x => x !== 'Unknown');
+
 /** Text on a fill of this colour (#rrggbb): near black or white, whichever reads better. */
 export function inkOn(hex) {
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return 'inherit';
