@@ -1066,11 +1066,9 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 }
 /* a block too narrow for both keeps the names and drops the donut */
 @container (max-width: 215px) { .donut-block-body .donut-mini { display: none; } }
-.donut-mini-compact { width: 72px; height: 72px; }
 
 @media (max-width: 600px) {
   .donut-mini { width: 76px; height: 76px; }
-  .donut-mini-compact { width: 64px; height: 64px; }
 }
 
 /* PATH */
@@ -1132,7 +1130,6 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 .geo-country { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
 #geo-asns .geo-cc { color: var(--text-secondary); }
 .geo-country { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
-.geo-flag { font-size: 0.95rem; line-height: 1; }
 .geo-cc { font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .geo-bar-wrap { height: 6px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
 .geo-bar { height: 100%; border-radius: 3px; min-width: 1px; }

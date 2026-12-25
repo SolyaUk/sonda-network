@@ -99,7 +99,6 @@
   font-size: 0.78rem; padding: 0.15rem 0; min-width: 0;
 }
 .vagg-name .legend-leader { margin-right: 0; }
-.vagg-row.has-bar { grid-template-columns: 18px minmax(0, 1fr) 56px auto auto; }
 .vagg-track { height: 5px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
 .vagg-track-fill { height: 100%; border-radius: 2px; background: var(--cluster-accent); min-width: 1px; }
 .vagg-row.is-special .vagg-track-fill { background: var(--text-muted); opacity: 0.5; }
@@ -150,11 +149,6 @@
 
 /* Row markers: colour dot, round flag, round provider logo with initial as fallback */
 .vagg-dot { width: 9px; height: 9px; border-radius: 2px; margin: 0 auto; }
-.vagg-flag {
-  width: 18px; height: 18px; border-radius: 50%; overflow: hidden; position: relative;
-  background: var(--bg-card-hover); border: 1px solid var(--border); flex-shrink: 0;
-}
-.vagg-flag img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; }
 /* provider logo slot: .dc-logo from cards.css */
 .vagg-marker-muted { width: 18px; height: 18px; border-radius: 50%; border: 1px dashed var(--border); }
 .vagg-empty { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; border-radius: 50%; border: 1px dashed var(--border); color: var(--text-muted); font-size: 0.72rem; }
@@ -163,16 +157,6 @@
   cursor: pointer; font-family: inherit;
 }
 .vagg-more:hover { text-decoration: underline; }
-
-/* Version status (F-18): current has no accent; outdated amber; ancient red */
-.ver-tag {
-  font-family: var(--font-mono); font-size: 0.58rem; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.05em; padding: 0.05rem 0.3rem; border-radius: 3px; flex-shrink: 0;
-}
-.ver-tag-outdated { color: var(--accent-amber); border: 1px solid color-mix(in srgb, var(--accent-amber) 45%, transparent); }
-.ver-tag-ancient { color: var(--status-critical); border: 1px solid color-mix(in srgb, var(--status-critical) 45%, transparent); }
-.cell-ver-main.ver-outdated { color: var(--accent-amber); }
-.cell-ver-main.ver-ancient { color: var(--status-critical); }
 
 /* Filters */
 
