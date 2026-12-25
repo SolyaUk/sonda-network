@@ -4,6 +4,8 @@
  *    ClusterBanner stack) so table headers can stick right under it (F-11);
  *  - copy buttons: any element with data-copy copies that value to the clipboard and
  *    shows a toast; the click never reaches row/card click handlers (F-9);
+ *  - copy menus: a button with data-copy-menu opens a list of what can be copied (the keys of
+ *    a validator in a row of a list);
  *  - collapsible sections: [data-collapsible] sections with a .section-header toggle
  *    their body on a click at the title, remembered per section id (F-36).
  */
@@ -54,6 +56,38 @@ export function copyButtonHtml(value, tip = 'Copy', label = '') {
   return `<button type="button" class="copy-btn" data-copy="${v}"${l} data-tip="${t}" aria-label="${t}">${COPY_ICON}</button>`;
 }
 
+/** The same button for several values: [[name, value, what the toast says], ...]; a click opens the list. */
+export function copyMenuHtml(items, tip = 'Copy') {
+  return `<button type="button" class="copy-btn" data-copy-menu="${esc(JSON.stringify(items.filter(x => x[1])))}" data-tip="${esc(tip)}" aria-label="${esc(tip)}" aria-haspopup="menu" aria-expanded="false">${COPY_ICON}</button>`;
+}
+/** A key by its two ends, a link by its host and page. */
+const shortValue = (v) => (/^https:/.test(v) ? v.replace(/^https:\/\/|\?.*$/g, '') : v.length > 26 ? `${v.slice(0, 8)}...${v.slice(-8)}` : v);
+let menu = null, menuOf = null;
+function closeCopyMenu(focus = false) {
+  if (!menuOf) return;
+  menu.hidden = true; menuOf.setAttribute('aria-expanded', 'false');
+  if (focus) menuOf.focus();
+  menuOf = null;
+}
+function openCopyMenu(button) {
+  if (!menu) {
+    menu = document.createElement('div');
+    menu.className = 'copy-menu'; menu.setAttribute('role', 'menu');
+    document.body.appendChild(menu);
+    menu.addEventListener('keydown', (e) => {
+      const list = [...menu.children], i = list.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key];
+      if (e.key === 'Escape' || e.key === 'Tab') { closeCopyMenu(true); e.preventDefault(); e.stopPropagation(); } else if (to != null) { list[(to + list.length) % list.length].focus(); e.preventDefault(); }
+    });
+  }
+  menu.innerHTML = JSON.parse(button.dataset.copyMenu).map(([name, value, said]) => `<button type="button" role="menuitem" tabindex="-1" data-copy="${esc(value)}"${said ? ` data-copy-label="${esc(said)}"` : ''}><span>${esc(name)}</span><b>${esc(shortValue(value))}</b></button>`).join('');
+  menu.hidden = false; menuOf = button; button.setAttribute('aria-expanded', 'true');
+  // under the button, above it when there is no room below, never outside the window
+  const r = button.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, up = r.bottom + 6 + h > innerHeight && r.top > h + 6;
+  menu.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left - 10)) + scrollX}px`;
+  menu.style.top = `${(up ? r.top - h - 6 : r.bottom + 6) + scrollY}px`;
+  menu.firstElementChild?.focus({ preventScroll: true });
+}
+
 let toastEl = null;
 let toastTimer = null;
 export function showToast(text) {
@@ -93,12 +127,23 @@ async function copyText(text) {
 }
 
 export function initCopyButtons() {
+  window.addEventListener('resize', () => closeCopyMenu());
+  window.addEventListener('sonda:cluster-change', () => closeCopyMenu());
   // Capture phase: the copy click must not bubble into row links or card toggles.
   document.addEventListener('click', async (e) => {
+    const list = e.target instanceof Element ? e.target.closest('[data-copy-menu]') : null;
+    if (list) {
+      e.preventDefault(); e.stopPropagation();
+      if (menuOf === list) closeCopyMenu(true); else { closeCopyMenu(); openCopyMenu(list); }
+      return;
+    }
     const t = e.target instanceof Element ? e.target.closest('[data-copy]') : null;
+    // a click anywhere else only closes the menu and opens no row under it
+    if (menuOf && !t) { closeCopyMenu(); e.preventDefault(); e.stopPropagation(); return; }
     if (!t) return;
     e.preventDefault();
     e.stopPropagation();
+    if (menu?.contains(t)) closeCopyMenu(true);
     const value = t.getAttribute('data-copy') || '';
     const label = t.getAttribute('data-copy-label');
     const ok = await copyText(value);

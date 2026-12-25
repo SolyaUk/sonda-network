@@ -58,7 +58,7 @@ function tile(pool, records, summary) {
 /** Draws the card; false when the pools know nobody here. records: validators of the provider. */
 export function renderProviderPools(el, { records, summary, provider }) {
   if (!POOLS_ENABLED || !records.some(r => r.pool_ranks && Object.keys(r.pool_ranks).length)) return false;
-  // JagPool stakes in two regions: elsewhere it has nothing to say
+  // JagPool ranks two groups of validators: about a place without any of them it has nothing to say
   const pools = POOLS.filter(p => (p.key !== 'jagpool' && poolMeta(summary, p.key)) || records.some(r => poolEntry(r, p.key)));
   const byCity = new Map();
   for (const r of records) {

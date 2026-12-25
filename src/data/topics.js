@@ -7,7 +7,7 @@ export const PAGES = [
   ['Validators', 'Every validator, with filters', '/validators', 'list table filter sort nodes operators vote accounts', 'validators'],
   ['Datacenters', 'Hosting providers and their share of stake', '/datacenters', 'providers hosting data centers asn networks isp companies', 'datacenters'],
   ['Where to run a node', 'Places compared', '/where', 'best datacenter location server hosting place start a validator new node choose', 'where'],
-  ['History', 'How the stake moves', '/history', 'trends changes over time moves migration', 'history'],
+  ['History', 'How the stake has moved since May 2024', '/history', 'trends changes over time moves migration 2024 2025 past years by provider country city client', 'history'],
   ['Outages', 'State of the clusters, stops of mainnet', '/outages', 'is solana down status halt halted stopped incident downtime restart', 'outage'],
   ['Endpoints', 'Block engines, BAM, public RPC', '/endpoints', 'rpc uptime entrypoint relayer shred receiver harmonic jito url status', 'endpoints'],
   ['Jito pool', 'Who keeps a place at the next scoring', '/jito-stake-pool', 'jitosol steward stake pool scoring rank place bam commission', 'seats'],
@@ -38,7 +38,7 @@ export const TOPICS = [
   ['Vote rewards and missed votes', 'How they are counted', '/methodology#votes', 'tvc credits alpenglow certificates'],
   ['Record of commission', 'Raises of commission since 2024', '/methodology#commission', 'fee rug raised mev history'],
   ['Stake pools', 'Jito, xSHIN, SOL Strategies, JPool, JagPool', '/methodology#pools', 'shinobi stakewiz performance pools rank score jitosol xshin jagsol marinade blazestake sanctum'],
-  ['Post-quantum signatures', 'Falcon, tested on the community cluster', '/methodology#post-quantum', 'quantum falcon falcon512 ed25519 signature pq'],
+  ['Post-quantum signatures', 'ML-DSA, on the community cluster', '/methodology#post-quantum', 'quantum ml-dsa dilithium falcon ed25519 signature pq resistant'],
   ['Open data', 'JSON files behind every page', '/methodology#data', 'api json download files dataset csv export integration'],
   ['Data sources', 'Where the numbers come from', '/#data-sources', 'providers jito stakewiz sfdp trillium dbip ipinfo ibrl'],
 ];
@@ -46,7 +46,7 @@ export const TOPICS = [
 /** Ready lists: the last value names the filter, so that a list which this cluster does not have is left out. */
 export const LISTS = [
   ['Validators without fees', 'Take nothing from rewards and MEV', '/validators?fees=none', '0% commission zero commission free no fee cheap best apy delegate'],
-  ['Validators that were never down', 'Not one outage since we watch', '/validators?outages=none', 'uptime reliable online stable'],
+  ['Validators without an outage', 'Not one in the last 90 days', '/validators?outages=none', 'never down uptime reliable online stable'],
   ['Validators that never raised fees', 'As far back as the chain remembers', '/validators?raised=never', 'commission honest rug'],
   ['Validators that pass all checks', 'Votes, time online, slots, fees, a name', '/validators?checks=passed', 'best good quality'],
   ['Validators that lower the shared risk', 'Where stake makes the network safer', '/validators?risk=low', 'decentralize delegate small'],

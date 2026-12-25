@@ -3,9 +3,10 @@
  * header with click-to-sort, stake tiers. Used by /validators and /datacenter so both
  * tables look and behave the same (sticky header, copy buttons, badges, identicon).
  *
- * Columns (table-layout: fixed, widths in vtable.css): logo+pos | Identity | Version |
- * Stake | Location | Connections | Performance | Flags. Below 1200px Connections and the
- * secondary performance badges hide; below 1000px the page shows mobile cards instead.
+ * Columns (table-layout: fixed, widths in vtable.css): logo and place in the list | name and
+ * software | place | stake | fees | performance | flags, pools and connections. A figure stands
+ * over its name, two lines in every cell. The keys are in the copy menu next to the name. Below
+ * 1000px the page shows cards instead.
  *
  * Row context (ctx): cluster, pos, tiers, summary, avail, bands, from, and sortKey (the
  * active sort key: a pool-rank sort shows that pool's chip on every ranked row).
@@ -13,7 +14,7 @@
 import { fmt, fmtCompact, shortenIdentity, clientColor, displayClient } from './formatters.js';
 import { isInGossip, providerOf, providerLogoUrl, providerTagsText } from './data.js';
 import { followButton } from './follow.js';
-import { copyButtonHtml, esc, logoUrl } from './ui.js';
+import { copyMenuHtml, esc, logoUrl } from './ui.js';
 import { whyHidden } from './names.js';
 import { identiconSvg } from './charts.js';
 import { poolAvailability, poolChips, locationPenaltyOf } from './pools.js';
@@ -138,17 +139,13 @@ if (typeof window !== 'undefined') {
   };
 }
 
-function keysHtml(r, layout = 'stack', opts = {}) {
-  const keys = [];
-  if (r.name && r.identity_pubkey) keys.push(['id', r.identity_pubkey, 'identity']);
-  if (r.vote_account) keys.push(['vt', r.vote_account, 'vote account']);
-  if (r.bls_pubkey) keys.push(['bls', r.bls_pubkey, 'BLS pubkey']);
-  const n = layout === 'stack' ? 6 : 4;   // wider column on desktop: show more of each key
-  const items = keys.map(([k, v, what]) => `<span class="vkey"><span class="vkey-l">${k}</span><span class="vkey-v">${shortenIdentity(v, n, n)}</span>${copyButtonHtml(v, `Copy ${what}`)}</span>`);
-  // validator age closes the key list, only where the cluster's age method is exact
-  const age = opts.age ? ageInfo(r) : null;
-  if (age) items.push(`<span class="vkey vkey-age" data-tip="${esc(age.tip)}"><span class="vkey-l">age</span><span class="vkey-v">${age.label}</span></span>`);
-  return `<div class="vkeys vkeys-${layout}">${items.join('')}</div>`;
+/** What can be copied of a validator: its name, keys, network and address on this site. */
+function copyMenu(r, ctx) {
+  const provider = isInGossip(r) ? providerOf(r) : '';
+  return copyMenuHtml([
+    ['Name', r.name], ['Identity', r.identity_pubkey], ['Vote account', r.vote_account], ['BLS key', r.bls_pubkey], ['ASN', r.geolocation?.asn],
+    ['Link to its page', `${SITE_ORIGIN}${validatorHref(r, ctx.cluster)}`, 'the link to its page'], ['Link to its provider', provider ? providerHref(provider, ctx.cluster, true) : '', 'the link to its provider'],
+  ], 'Copy the name, a key or a link');
 }
 
 function linksHtml(r) {
@@ -166,27 +163,27 @@ const breakable = (name) => esc(name).replace(/(\S)([([|+@_])/g, '$1<wbr>$2').re
 function nameHtml(r, opts = {}) {
   const size = opts.size || '';
   // a long name takes a second line in a smaller size; what does not fit there either is in the tooltip
-  if (r.name) return `<span class="vname ${size}${[...r.name].length > 13 ? ' is-long' : ''}" data-tip-ellipsis>${breakable(r.name)}</span>${copyButtonHtml(r.name, 'Copy name')}`;
-  return `<span class="vname vname-id ${size}" data-tip="${whyHidden(r) ? `Its published name is not shown\n${whyHidden(r)}` : 'No name registered on-chain; this is the identity pubkey'}">${shortenIdentity(r.identity_pubkey, 6, 6)}</span>${copyButtonHtml(r.identity_pubkey, 'Copy identity')}`;
+  const copy = copyMenu(r, opts.ctx || {});
+  if (r.name) return `<span class="vname ${size}${[...r.name].length > 16 ? ' is-long' : ''}" data-tip-ellipsis>${breakable(r.name)}</span>${copy}`;
+  return `<span class="vname vname-id ${size}" data-tip="${whyHidden(r) ? `Its published name is not shown\n${whyHidden(r)}` : 'No name registered on-chain; this is the identity pubkey'}">${shortenIdentity(r.identity_pubkey, 6, 6)}</span>${copy}`;
 }
 
-function versionHtml(r) {
-  const inG = isInGossip(r);
-  const ver = inG ? (r.version || '—') : '—';
-  const cl = inG ? displayClient(r.client_type, r.client_id_raw) : { label: '', tip: null };
-  const tip = versionStatusTip(r);
-  return `<div class="vver${versionStatusCls(r)}"${tip ? ` data-tip="${tip}"` : ''}>${esc(ver)}</div>` +
-    (cl.label ? `<div class="vcli ink" style="--c:${clientColor(r.client_type)}"${cl.tip ? ` data-tip="${esc(cl.tip)}"` : ''}>${clientNameHtml(cl.label)}</div>` : '');
+/** Client and version in one line, the way they are named together: "JitoBAM 4.5.2" */
+function softwareHtml(r) {
+  if (!isInGossip(r)) return '';
+  const cl = displayClient(r.client_type, r.client_id_raw), tip = versionStatusTip(r), version = r.version && r.version !== 'unknown' ? r.version : '';
+  return (cl.label ? `<span class="vcli ink" style="--c:${clientColor(r.client_type)}"${cl.tip ? ` data-tip="${esc(cl.tip)}"` : ''}>${clientNameHtml(cl.label)}</span>` : '')
+    + (version ? `<span class="vver${versionStatusCls(r)}"${tip ? ` data-tip="${tip}"` : ''}>${esc(version)}</span>` : '');
 }
 // Two-part client names (HarmonicFiredancer, MithrilHarmonic) are wider than the column on
 // most screens: they may break between the parts, and only there.
 const clientNameHtml = (label) => esc(label).replace(/^(Harmonic|Mithril|Franken)(?=[A-Z])/, '$1<wbr>');
 
-function commissionBadges(r) {
-  const out = [];
-  const c = pctPlain(r.commission);
-  if (c != null) out.push(`<span class="vbadge vbadge-comm" data-tip="Inflation commission: share of staking rewards kept by the validator">comm ${c}</span>`);
-  if (r.mev_commission != null) out.push(`<span class="vbadge vbadge-comm" data-tip="MEV commission: share of Jito tips kept by the validator">mev ${pctPlain(r.mev_commission / 100)}</span>`);
+/** Commissions as facts: a figure and its name; above the limit of the check on fees it is marked, where fees are checked at all (mainnet). */
+function feeFacts(r, ctx) {
+  const fact = (v, name, tip) => `<span class="vperf vfee${ctx.avail?.fees && v > 10 ? ' is-poor' : ''}" data-tip="${tip}"><b>${pctPlain(v)}</b><i>${name}</i></span>`, out = [];
+  if (r.commission != null) out.push(fact(Number(r.commission), 'of rewards', 'Commission: the share of staking rewards that the validator keeps'));
+  if (r.mev_commission != null) out.push(fact(r.mev_commission / 100, 'of MEV', 'Commission on MEV: the share of Jito tips that the validator keeps'));
   return out.join('');
 }
 
@@ -240,11 +237,9 @@ function locationHtml(r, ctx) {
   if (inG) {
     const name = providerOf(r) || '';
     const src = providerLogoUrl(ctx.summary, name, g.asn);
-    const tags = providerTagsText(ctx.summary, name);
+    const tags = [g.asn, ...providerTagsText(ctx.summary, name)].filter(Boolean);
     const logo = `<span class="dc-logo" data-initial="${esc((name || '?').charAt(0).toUpperCase())}">${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
-    const link = name ? copyButtonHtml(providerHref(name, ctx.cluster, true), 'Copy link to this provider on SONDA', 'provider link') : '';
-    prov = `<div class="vprov">${logo}<span class="vprov-name" ${tags.length ? `data-tip="${esc([name, ...tags].join('\n'))}"` : 'data-tip-ellipsis'}>${esc(name)}</span>${link}</div>` +
-      (g.asn ? `<div class="vasn">${esc(g.asn)}${copyButtonHtml(g.asn, 'Copy ASN')}</div>` : '');
+    prov = `<div class="vprov">${logo}<span class="vprov-name" ${tags.length ? `data-tip="${esc([name, ...tags].join('\n'))}"` : 'data-tip-ellipsis'}>${esc(name)}</span></div>`;
   }
   return `<div class="vcity">${pinHtml(r)}<span class="vcity-name" data-tip-ellipsis>${esc(city)}</span>${unsure}</div>${prov}`;
 }
@@ -298,7 +293,7 @@ export function perfBadges(r, opts = {}) {
     return pb(cls, vcr != null ? `${(vcr * 100).toFixed(2)}%` : '\u2014', 'votes', `Vote credits vs the best validator, last full epoch${lat ? `\n${lat}` : ''}`, 'votes', vcr);
   };
   const vlat = cls => pb(cls, r.mean_vote_latency != null ? r.mean_vote_latency.toFixed(2) : (r.median_vote_latency != null ? r.median_vote_latency.toFixed(1) : '\u2014'), 'vlat', 'Vote latency, slots', 'vlat', r.mean_vote_latency ?? r.median_vote_latency);
-  const ibrl = cls => pb(`${cls} vperf-ibrl`, fmtIbrl(r.ibrl?.ibrl_score), 'ibrl', ibrlTip(r), 'ibrl', r.ibrl?.ibrl_score);
+  const ibrl = cls => pb(`${cls} vperf-ibrl`, fmtIbrl(r.ibrl?.ibrl_score), 'IBRL', ibrlTip(r), 'ibrl', r.ibrl?.ibrl_score);
 
   // What the validator does for the network leads (analyzer 3.16.0): five checks, shared risk,
   // time online; then its votes and IBRL. Skip rate shows when a slot was skipped, nine in ten
@@ -307,7 +302,7 @@ export function perfBadges(r, opts = {}) {
     const online = cls => `<span class="vperf ${cls}" data-tip="${esc(onlineTip(r))}" data-tip-rich><b>${onlineText(onlineOf(r))}</b><i>online</i></span>`;
     const rest = [['online', avail.online, online], ['missed', avail.missed, missed], ['ibrl', avail.ibrl, ibrl], ['skip', avail.skip && r.skip_rate > 0, skip], ['slot', false, slot], ['votes', false, votes], ['vlat', false, vlat], ['credits', false, credits]];
     const sorted = rest.find(([key]) => key === opts.sortKey);
-    out.push(checksHtml(r), `<span class="vperf vperf-lead${lowersRisk(r) ? ' is-good' : ''}" data-tip="${esc(riskTip(r))}" data-tip-rich><b>${riskText(riskOf(r))}</b><i>${opts.short ? 'risk' : 'shared risk'}</i></span>`);
+    out.push(checksHtml(r) ? `<span class="vperf vperf-checks">${checksHtml(r)}<i>checks</i></span>` : '', `<span class="vperf vperf-lead${lowersRisk(r) ? ' is-good' : ''}" data-tip="${esc(riskTip(r))}" data-tip-rich><b>${riskText(riskOf(r))}</b><i>${opts.short ? 'risk' : 'shared risk'}</i></span>`);
     if (sorted) out.push(sorted[2]('vperf-main'));
     for (const x of rest) if (x !== sorted && x[1] && (!opts.short || (x[0] === 'missed' && !sorted))) out.push(x[2](x[0] === 'missed' && !sorted ? 'vperf-main' : 'vperf-sec'));
     return out.join('');
@@ -442,7 +437,8 @@ export function applyAvailability(wrapEl, avail) {
     const arrow = th.querySelector('.th-arrow');
     if (arrow && !ps) arrow.textContent = '';
   }
-  wrapEl.classList.toggle('hide-connections', !avail.connections);
+  const last = wrapEl.querySelector('th.c-tags');
+  if (last) last.textContent = avail.pools ? 'Pools and connections' : avail.connections ? 'Connections and flags' : 'Flags';
 }
 
 // One record with something unexpected in it must not take the list with it: its row stays out
@@ -456,18 +452,19 @@ export const renderRow = kept(rowHtml), renderCard = kept(cardHtml);
 const placeHtml = (r, ctx) => `<div class="vpos-row">${ctx.pos != null ? `<span class="vpos" data-tip="#${ctx.pos} in this list with the current sort and filters">#${ctx.pos}</span>` : ''}${followButton(r)}</div>`;
 
 // ---------- row ----------
+const facts = (r, ctx, short = false) => perfBadges(r, { short, avail: ctx.avail, bands: ctx.bands, sortKey: ctx.sortKey });
+const tagsHtml = (r, ctx) => `${flagBadges(r)}${poolChips(r, ctx)}${connectionBadges(r)}`;
+const ageHtml = (r, ctx) => { const age = ctx.sortKey === 'age' && ctx.avail?.age ? ageInfo(r) : null; return age ? `<span class="vage" data-tip="${esc(age.tip)}">${age.label}</span>` : ''; };
 function rowHtml(r, ctx) {
   const href = validatorHref(r, ctx.cluster, ctx.from || null);
-  const conn = connectionBadges(r);
   return `<tr data-href="${href}" data-id="${esc(r.identity_pubkey)}">
-    <td class="c-pos"><div class="logo-wrap">${logoHtml(r, 48)}</div>${placeHtml(r, ctx)}</td>
-    <td class="c-id"><div class="vname-row">${nameHtml(r)}</div>${keysHtml(r, 'stack', { age: ctx.avail?.age })}${linksHtml(r)}</td>
-    <td class="c-ver">${versionHtml(r)}</td>
-    <td class="c-stake">${stakeMeterHtml(r, ctx.tiers)}<div class="vstake">${fmtStakeSol(r.activated_stake_lamports)} <small>SOL</small></div><div class="vbadges">${commissionBadges(r)}</div></td>
+    <td class="c-pos"><div class="logo-wrap">${logoHtml(r, 44)}</div>${placeHtml(r, ctx)}</td>
+    <td class="c-id"><div class="vname-row">${nameHtml(r, { ctx })}</div><div class="vsoft">${softwareHtml(r)}${ageHtml(r, ctx)}</div>${linksHtml(r)}</td>
     <td class="c-loc">${locationHtml(r, ctx)}</td>
-    <td class="c-conn"><div class="vbadges">${conn || '<span class="vdash">—</span>'}</div></td>
-    <td class="c-perf"><div class="vbadges">${perfBadges(r, { avail: ctx.avail, bands: ctx.bands, sortKey: ctx.sortKey })}${poolChips(r, ctx)}</div></td>
-    <td class="c-flags"><div class="vbadges">${flagBadges(r)}</div></td>
+    <td class="c-stake"><div class="vstake">${fmtStakeSol(r.activated_stake_lamports)} <small>SOL</small></div>${stakeMeterHtml(r, ctx.tiers)}</td>
+    <td class="c-fee">${feeFacts(r, ctx)}</td>
+    <td class="c-perf"><div class="vfacts">${facts(r, ctx)}</div></td>
+    <td class="c-tags"><div class="vbadges">${tagsHtml(r, ctx) || '<span class="vdash">\u2014</span>'}</div></td>
   </tr>`;
 }
 
@@ -476,24 +473,19 @@ function cardHtml(r, ctx) {
   const href = validatorHref(r, ctx.cluster, ctx.from || null);
   const g = r.geolocation || {};
   const inG = isInGossip(r);
-  const cl = inG ? displayClient(r.client_type, r.client_id_raw) : { label: '' };
   const prov = inG ? providerOf(r) : '';
   const provLogo = prov ? providerLogoUrl(ctx.summary, prov, g.asn) : '';
-  // Grid: logo column (full height) | content | side (go button + perf). The logo is the
-  // validator's face in the card, larger on tablets and smaller on phones (vtable.css).
+  // who and where next to the logo; under them the figures in the whole width, then pools and flags
   return `<div class="vcard" data-vote="${esc(r.vote_account || r.identity_pubkey)}" data-id="${esc(r.identity_pubkey)}">
-    <div class="vcard-logo">${logoHtml(r, 56, 'vcard-face')}${placeHtml(r, ctx)}</div>
+    <div class="vcard-logo">${logoHtml(r, 48, 'vcard-face')}${placeHtml(r, ctx)}</div>
     <div class="vcard-main">
-      <div class="vname-row">${nameHtml(r, { size: 'is-card' })}${linksHtml(r).replace('class="vlinks"', 'class="vlinks is-inline"')}</div>
-      <div class="vcard-line"><span class="vstake">${fmtStakeSol(r.activated_stake_lamports)} <small>SOL</small></span>${stakeMeterHtml(r, ctx.tiers, 'is-small')}<span class="vcard-sep"></span><span class="vver${versionStatusCls(r)}">${esc(inG ? (r.version || '—') : '—')}</span>${cl.label ? `<span class="vcli ink" style="--c:${clientColor(r.client_type)}">${esc(cl.label)}</span>` : ''}</div>
+      <div class="vname-row">${nameHtml(r, { size: 'is-card', ctx })}${linksHtml(r).replace('class="vlinks"', 'class="vlinks is-inline"')}</div>
       <div class="vcard-line">${pinHtml(r)}<span class="vcity-name">${esc(inG ? (g.city || 'Unknown') : 'Not in gossip')}</span>${prov ? `<span class="vcard-sep"></span><span class="dc-logo" data-initial="${esc(prov.charAt(0).toUpperCase())}">${provLogo ? `<img src="${provLogo}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><span class="vprov-name">${esc(prov)}</span>` : ''}</div>
-      <div class="vbadges vcard-badges"><span class="vcard-perf-inline">${perfBadges(r, { short: true, avail: ctx.avail, bands: ctx.bands, sortKey: ctx.sortKey })}</span>${connectionBadges(r)}${flagBadges(r)}${commissionBadges(r)}${poolChips(r, ctx)}</div>
-      ${keysHtml(r, 'row', { age: ctx.avail?.age })}
+      <div class="vsoft">${softwareHtml(r)}${ageHtml(r, ctx)}</div>
     </div>
-    <div class="vcard-side">
-      <a class="vcard-go" href="${href}" data-tip="Open validator page" aria-label="Open validator page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>
-      <div class="vbadges vcard-perf">${perfBadges(r, { short: true, avail: ctx.avail, bands: ctx.bands, sortKey: ctx.sortKey })}</div>
-    </div>
+    <a class="vcard-go" href="${href}" data-tip="Open validator page" aria-label="Open validator page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>
+    <div class="vfacts vcard-facts"><span class="vperf vfact-stake"><b>${fmtStakeSol(r.activated_stake_lamports)}</b><i>SOL</i></span>${feeFacts(r, ctx)}${facts(r, ctx)}</div>
+    ${((tags) => (tags ? `<div class="vbadges vcard-badges">${tags}</div>` : ''))(tagsHtml(r, ctx))}
   </div>`;
 }
 
@@ -503,12 +495,11 @@ function cardHtml(r, ctx) {
 export const HEADER_COLUMNS = [
   { cls: 'c-pos', label: '<span class="sr-only">Place in the list</span>' },
   { cls: 'c-id', label: 'Validator', sort: 'name', dir: 'asc' },
-  { cls: 'c-ver', label: 'Version', sort: 'version', dir: 'desc' },
+  { cls: 'c-loc', label: 'Place', sort: 'city', dir: 'asc' },
   { cls: 'c-stake', label: 'Stake', sort: 'stake', dir: 'desc' },
-  { cls: 'c-loc', label: 'Location', sort: 'city', dir: 'asc' },
-  { cls: 'c-conn', label: 'Connections' },
+  { cls: 'c-fee', label: 'Fees', sort: 'commission', dir: 'asc' },
   { cls: 'c-perf', label: 'Performance', perf: true },
-  { cls: 'c-flags', label: 'Flags' },
+  { cls: 'c-tags', label: 'Pools and connections' },
 ];
 
 export function tableHeadHtml(avail = null) {

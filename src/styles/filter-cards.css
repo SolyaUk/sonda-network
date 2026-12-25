@@ -39,6 +39,54 @@
 @media (max-width: 1100px) { .vagg-grid-3, .vagg-grid-software { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .vagg-grid-software, .vagg-grid-3 { grid-template-columns: 1fr; } }
 
+/* ---- the cards in short (src/lib/filter-tiles.js) ---- */
+.ft-grid { display: none; --ft-rest: color-mix(in srgb, var(--text-muted) 30%, transparent); }
+.vagg.is-collapsed .ft-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
+.vagg.is-collapsed .vagg-hint, .vagg.is-collapsed .vagg-toggle-pill { display: none; }
+.vagg.is-collapsed .vagg-toggle { cursor: default; }
+.ft { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; min-width: 0; min-height: 5.2rem; padding: 0.7rem 0.85rem 0.65rem; font: inherit; text-align: left; color: var(--text-primary); background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.ft:hover { border-color: var(--border-accent); background: var(--bg-card-hover); }
+.ft:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
+.ft[aria-expanded="true"] { border-color: var(--cluster-accent); box-shadow: inset 0 0 0 1px var(--cluster-accent); }
+.ft.is-on { background: color-mix(in srgb, var(--cluster-accent) 11%, var(--bg-card)); border-color: color-mix(in srgb, var(--cluster-accent) 55%, transparent); }
+.ft-name { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-name small { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 400; color: var(--text-muted); }
+.ft-bar { display: flex; gap: 2px; height: 7px; }
+.ft-bar i { border-radius: 2px; min-width: 1px; }
+.ft-bar i:first-child { border-radius: 4px 2px 2px 4px; }
+.ft-bar i:last-child { border-radius: 2px 4px 4px 2px; }
+.ft-knobs { position: relative; height: 7px; }
+.ft-knobs::before { content: ''; position: absolute; left: 0; right: 0; top: 2.5px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--ft-rest) 22%, var(--cluster-accent) 22% 68%, var(--ft-rest) 68%); }
+.ft-knobs i { position: absolute; top: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--bg-card); border: 2px solid var(--cluster-accent); box-sizing: border-box; }
+.ft-knobs i:first-child { left: calc(22% - 5px); }
+.ft-knobs i:last-child { left: calc(68% - 5px); }
+.ft-text { font-size: 0.76rem; line-height: 1.25rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft.is-on .ft-text { color: var(--accent-ink); font-weight: 600; }
+.ft-mark { display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 0.7rem; font-family: var(--font-mono); font-size: 0.72rem; }
+.ft-mark :is(svg, .dc-logo) { width: 16px; height: 16px; font-size: 0.5rem; }
+.ft-all { grid-column: span var(--span-5); flex-direction: row; align-items: center; justify-content: center; gap: 0.5rem; color: var(--text-secondary); border-style: dashed; background: none; }
+.ft-all .ft-name { font-weight: 500; }
+@media (max-width: 1100px) { .vagg.is-collapsed .ft-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ft-all { grid-column: span var(--span-4); } }
+@media (max-width: 860px) { .vagg.is-collapsed .ft-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ft-all { grid-column: span var(--span-3); } }
+@media (max-width: 600px) { .vagg.is-collapsed .ft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; } .ft-all { grid-column: span var(--span-2); } .ft { min-height: 4.7rem; padding: 0.6rem 0.7rem 0.55rem; } .ft-mark { margin-right: 0.45rem; } .ft-more { display: none; } }
+/* one card alone, in the full width: every row is on the screen, in columns */
+.vagg.is-collapsed[data-one] .vagg-body { display: block; margin-top: 0.7rem; }
+.vagg.is-collapsed[data-one] .vagg-block { margin: 0; }
+.vagg.is-collapsed[data-one] .vagg-block-title, .vagg.is-collapsed[data-one] .vagg-card:not(.is-one) { display: none; }
+.vagg.is-collapsed[data-one] .vagg-grid { display: block; }
+@media (min-width: 900px) {
+  .vagg.is-collapsed .is-one .vagg-foot, .vagg.is-collapsed .is-one .vagg-other.vagg-other { display: none; }
+  .vagg.is-collapsed .is-one .vagg-donut { grid-template-columns: 190px minmax(0, 1fr); gap: 2rem; }
+  .vagg.is-collapsed .is-one .vagg-donut .donut-svg { max-width: 190px; }
+  .vagg.is-collapsed .is-one .vagg-donut .vagg-rows, .vagg.is-collapsed .is-one .stacked-legend { display: block; columns: 4 230px; column-gap: 2rem; max-height: none; margin: 0.4rem 0 0; padding: 0 0.3rem; }
+  .vagg.is-collapsed .is-one .vagg-donut .vagg-row, .vagg.is-collapsed .is-one .stacked-legend-item { display: grid; break-inside: avoid; margin-bottom: 0.2rem; }
+  .vagg.is-collapsed .is-one .stacked-legend-item { display: flex; }
+  .vagg.is-collapsed .is-one .bar-rows-wrap { display: block; columns: 3 280px; column-gap: 2.4rem; }
+  .vagg.is-collapsed .is-one .bar-row { break-inside: avoid; }
+}
+/* what the other filters leave empty is only in the way here */
+.vagg.is-collapsed .is-one :is(.vagg-row, .stacked-legend-item).is-dim, .vagg.is-collapsed .is-one .vagg-more.is-needless { display: none; }
+
 /* Status card: big number (validators in view) + bar rows, the DZ/BAM-card language.
    Track = share of validators in view; number and fill take the flag's own colour. */
 /* Compact: number and caption share a line so the card is no taller than its neighbours */
@@ -192,3 +240,5 @@
 .filter-chip.is-not { border-style: dashed; border-color: color-mix(in srgb, var(--status-critical) 55%, transparent); background: color-mix(in srgb, var(--status-critical) 8%, transparent); }
 .chip-not { font-family: var(--font-mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--status-critical); margin-right: 0.35rem; }
 @media (hover: none) { .vagg-not { display: none !important; } .vagg-row.is-excluded .vagg-not, .bar-row.is-excluded .vagg-not, .stacked-legend-item.is-excluded .vagg-not { display: inline-flex !important; } }
+@media (forced-colors: active) { .ft-bar i, .ft-knobs, .ft-knobs * { forced-color-adjust: none; } }
+@media (max-width: 350px) { .ft-name { font-size: 0.8rem; } }

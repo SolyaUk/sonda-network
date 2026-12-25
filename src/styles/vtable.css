@@ -4,13 +4,12 @@
 .vtable-wrap { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); overflow: visible; }
 .vtable { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .vtable col.c-pos { width: 76px; }
-.vtable col.c-id { width: 19%; }
-.vtable col.c-ver { width: 10%; }
-.vtable col.c-stake { width: 13%; }
-.vtable col.c-loc { width: 18%; }
-.vtable col.c-conn { width: 10%; }
-.vtable col.c-perf { width: 20%; }
-.vtable col.c-flags { width: 10%; }
+.vtable col.c-id { width: 18%; }
+.vtable col.c-loc { width: 15.5%; }
+.vtable col.c-stake { width: 9%; }
+.vtable col.c-fee { width: 8.5%; }
+.vtable col.c-perf { width: 29.5%; }
+.vtable col.c-tags { width: 19.5%; }
 .vtable th {
   font-family: var(--font-display); font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--text-muted); text-align: left; padding: 0.7rem 0.75rem; border-bottom: 1px solid var(--border);
@@ -26,8 +25,7 @@
 .vtable th.is-active .th-arrow { opacity: 1; color: var(--cluster-accent); }
 .th-hint { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-muted); margin-left: 0.3rem; }
 @media (max-width: 1400px) { .th-hint { display: none; } }
-.vtable td { padding: 0.9rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; overflow: hidden; }
-.vtable td.c-id { padding-right: 1.4rem; }   /* air between the name/copy icon and the Version column */
+.vtable td { padding: 0.8rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; overflow: hidden; }
 .vtable tbody tr { cursor: pointer; transition: background 0.12s ease; }
 .vtable tbody tr:hover { background: var(--bg-card-hover); }
 .vtable tbody tr:last-child td { border-bottom: 0; }
@@ -42,19 +40,14 @@
 
 /* identity */
 .vname-row { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
-.vname { font-family: var(--font-display); font-size: 1.18rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.vname { font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .vname.is-card { font-size: 1.02rem; }
-.vname.is-long { font-size: 1.02rem; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.vname.is-long { font-size: 1rem; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .vname.is-long.is-card { font-size: 0.98rem; }
 .vname-id { font-family: var(--font-mono); font-weight: 500; color: var(--text-secondary); font-size: 0.95rem; }
-.vkeys { margin-top: 0.3rem; display: flex; gap: 0.1rem; }
-.vkeys-stack { flex-direction: column; }
-.vkeys-row { flex-wrap: wrap; gap: 0.2rem 0.9rem; }
-.vkey { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
-.vkey-l { color: var(--text-muted); width: 1.6em; }
-.vkey .copy-btn { margin-left: 0; }
-/* validator age: last line of the key list (table and mobile card) */
-.vkey-age { cursor: help; }
+/* client and version in one line under the name */
+.vsoft { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.05rem 0.5rem; margin-top: 0.22rem; min-width: 0; font-size: 0.8rem; line-height: 1.35; }
+.vage { font-size: 0.76rem; color: var(--text-muted); cursor: help; }
 .vlinks { display: flex; gap: 4px; margin-top: 0.35rem; align-items: center; }
 .vlinks.is-inline { display: inline-flex; margin: 0 0 0 0.2rem; }
 .vlink { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--text-muted); }
@@ -64,22 +57,20 @@
 .vlink-alpenglow-community { background: #fb7185; }
 
 /* version */
-.vver { font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-primary); }
+.vver { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); }
 .vver.ver-outdated { color: var(--accent-amber); cursor: help; }
 .vver.ver-ancient { color: var(--status-critical); cursor: help; }
-.vcli { font-size: 0.8rem; font-weight: 600; margin-top: 0.2rem; }
+.vcli { font-weight: 600; }
 
 /* stake tiers: 1-4 bars, tier by percentile within the cluster; colour = cluster accent */
-.c-stake .stake-meter, .c-stake .vstake { margin-left: calc(0.4rem + 1px); }
 .vstake { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 600; color: var(--text-primary); }
 .vstake small { font-size: 0.66rem; color: var(--text-muted); font-weight: 500; }
-.c-stake .vbadges { margin-top: 0.35rem; }
+.c-stake .stake-meter { margin-top: 0.3rem; }
 
 /* badges (text-width, wrapping) */
 .vbadges { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .vbadge { display: inline-flex; align-items: baseline; gap: 0.25rem; font-family: var(--font-mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.04em; padding: 0.12rem 0.4rem; border-radius: 4px; border: 1px solid; white-space: nowrap; text-transform: uppercase; cursor: default; }
 .vbadge[data-tip] { cursor: help; }
-.vbadge-comm { color: var(--text-secondary); border-color: var(--border); background: var(--bg-primary); }
 .vbadge-dz { color: var(--accent-violet); border-color: rgba(167,139,250,0.45); background: rgba(167,139,250,0.1); }
 .vbadge-mc { color: var(--accent-lilac); border-color: rgba(216,180,254,0.4); background: rgba(216,180,254,0.08); }
 .vbadge-bam { color: var(--accent-cyan); border-color: rgba(34,211,238,0.45); background: rgba(34,211,238,0.08); }
@@ -87,8 +78,6 @@
 .vbadge-sm { color: var(--accent-rose); border-color: rgba(251,113,133,0.45); background: rgba(251,113,133,0.1); }
 .vbadge-sfdp { color: var(--blue-ink); border-color: rgba(59,130,246,0.45); background: rgba(59,130,246,0.1); }
 .vbadge-muted { color: var(--text-muted); border-style: dashed; border-color: var(--border); }
-/* the longest flag ("Not admitted") on the narrowest tables */
-@media (max-width: 1140px) { .c-flags .vbadge { font-size: 0.6rem; letter-spacing: 0; padding-inline: 0.3rem; } }
 .vdash { color: var(--text-muted); font-size: 0.7rem; }
 
 /* location */
@@ -102,14 +91,26 @@ svg.vpin { margin-bottom: -2px; }
 svg.vpin-unsure .vpin-ring { stroke: var(--accent-amber); stroke-width: 1.5; stroke-dasharray: 2 1.5; }
 .vpin-none { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-card-hover); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.6rem; color: var(--text-muted); }
 .vunsure { font-family: var(--font-mono); font-size: 0.62rem; color: var(--accent-amber); border: 1px dashed rgba(251,191,36,0.6); border-radius: 999px; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: help; }
-.vprov { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; min-width: 0; }
+.vprov { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.3rem; font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; min-width: 0; }
 .vprov-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.vasn { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; padding-left: calc(18px + 0.35rem); font-family: var(--font-mono); font-size: 0.62rem; color: var(--text-muted); letter-spacing: 0.03em; }
 
 /* performance badges */
 .vperf { display: inline-flex; align-items: baseline; gap: 0.3rem; font-family: var(--font-mono); font-size: 0.72rem; padding: 0.12rem 0.45rem; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-primary); white-space: nowrap; cursor: help; }
 .vperf b { font-weight: 600; color: var(--text-primary); }
 .vperf i { font-style: normal; font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* in a row or a card a figure stands over its name, without a frame; a poor one is marked by its colour */
+.vfacts { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr)); gap: 0.55rem 0.5rem; align-items: end; }
+:is(.vfacts, .c-fee) .vperf { flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0; border: 0; border-radius: 0; background: none; font-size: 0.86rem; line-height: 1.25; min-width: 0; }
+:is(.vfacts, .c-fee) .vperf i { font-family: var(--font-body); font-size: 0.72rem; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+:is(.vfacts, .c-fee) .vperf:is(.is-good, .is-poor) { background: none; }
+:is(.vfacts, .c-fee) .vperf:is(.is-good, .is-poor) i { color: var(--text-muted); }
+:is(.vfacts, .c-fee) .vperf.is-good b { color: var(--status-good); }
+:is(.vfacts, .c-fee) .vperf.is-poor b { color: var(--status-warning); }
+.vfacts .vchecks { padding: 0; border: 0; background: none; min-height: 1.08rem; gap: 3px; }
+.vfacts .vchecks i { width: 8px; height: 8px; }
+.c-fee .vperf { display: flex; flex-direction: row; align-items: baseline; gap: 0.3rem; white-space: nowrap; }
+.c-fee .vperf + .vperf { margin-top: 0.25rem; }
 
 /* the five checks (src/lib/network-value.js): a filled mark is passed, a hollow red one is
    failed, a faint one has nothing to judge by. Shape and colour both tell them apart. */
@@ -120,11 +121,12 @@ svg.vpin-unsure .vpin-ring { stroke: var(--accent-amber); stroke-width: 1.5; str
 
 /* responsive tiers */
 @media (max-width: 1200px) {
-  .vtable col.c-conn, .vtable .c-conn { display: none; }
-  .vtable .vperf-sec { display: none; }
-  .vtable col.c-perf { width: 15%; }
-  .vtable col.c-loc { width: 22%; }
-  .vtable col.c-id { width: 22%; }
+  .vtable col.c-pos { width: 66px; }
+  .vtable col.c-id { width: 19%; }
+  .vtable col.c-stake { width: 10%; }
+  .vtable col.c-fee { width: 10%; }
+  .vtable col.c-perf { width: 24%; }
+  .vtable td, .vtable th { padding-left: 0.55rem; padding-right: 0.55rem; }
 }
 
 /* mobile cards */
@@ -132,57 +134,27 @@ svg.vpin-unsure .vpin-ring { stroke: var(--accent-amber); stroke-width: 1.5; str
 .vcard { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); padding: 0.75rem 0.85rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem 0.8rem; align-items: start; }
 /* cards far from the screen are laid out only when they come near: a filter answers sooner on a phone */
 .vcard { content-visibility: auto; contain-intrinsic-size: auto 175px; }
-.vcard-logo { display: flex; flex-direction: column; align-items: center; }
-.vcard-logo .vlogo-wrap.vcard-face { width: 56px !important; height: 56px !important; }
+.vcard-logo { display: flex; flex-direction: column; align-items: center; min-width: 3.2rem; }
+.vcard-logo .vpos-row { flex-wrap: nowrap; }
 @media (max-width: 520px) { .vcard-logo .vlogo-wrap.vcard-face { width: 44px !important; height: 44px !important; } }
-.vcard-main { min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-.vcard-line { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; min-width: 0; white-space: nowrap; overflow: hidden; }
-.vcard-line .vver { font-size: 0.78rem; }
-.vcard-line .vcli { margin: 0; font-size: 0.78rem; }
-/* a line that does not fit gives way at its texts (version and client, city and provider),
-   which are cut with an ellipsis; the stake keeps its width. Before, the line was simply
-   clipped at the card edge ("Firedan"), and a long Frankendancer version hid the client. */
+.vcard-main { min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.vcard-line { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; min-width: 0; white-space: nowrap; overflow: hidden; }
+/* a line that does not fit gives way at its texts, which are cut with an ellipsis */
 .vcard-line > * { flex-shrink: 0; }
-.vcard-line > .vver, .vcard-line > .vcli, .vcard-line > .vprov-name, .vcard-line > .vcity-name { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* the client name gives way first and keeps a few letters; the version is cut only after that */
-.vcard-line > .vcli { flex-shrink: 10000; min-width: 3.2em; }
-/* the narrowest phones: the stake bars give their place to the version and the client */
-@media (max-width: 380px) { .vcard-line > .stake-meter { display: none; } }
-@media (max-width: 350px) { .vcard-line { flex-wrap: wrap; row-gap: 0.15rem; } }
-.vcard-line .vprov-name { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-secondary); }
+.vcard-line > .vprov-name, .vcard-line > .vcity-name { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vcard-line .vprov-name { color: var(--text-secondary); }
+@media (max-width: 350px) { .vcard-line:has(> .vcity-name) { flex-wrap: wrap; row-gap: 0.25rem; } .vcard-line:has(> .vcity-name) .vcard-sep { flex-basis: 100%; width: 0; height: 0; margin: 0; } }
+.vcard .vsoft { margin-top: 0; }
 .vcard-sep { width: 1px; height: 12px; background: var(--border); margin: 0 0.15rem; flex-shrink: 0; }
-.vcard-side { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-end; }
 .vcard-go { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; background: var(--cluster-accent); color: var(--on-accent); text-decoration: none; flex-shrink: 0; }
-.vcard-perf { justify-content: flex-end; }
-/* card columns: logo + position (full height) | everything about the validator | go button.
-   On tablets the two leading performance badges sit under the go button; on phones they
-   move into the badge row of the middle column so the right column is only the button and
-   the middle column keeps its width. */
-.vcard-badges { gap: 0.25rem; margin-top: 0.1rem; }
-.vcard .vkeys { margin-top: 0.1rem; }
-.vcard-perf-inline { display: none; gap: 0.25rem; }
-@media (max-width: 640px) {
-  .vcard { gap: 0.45rem 0.6rem; padding: 0.65rem 0.7rem; }
-  .vcard-side .vcard-perf { display: none; }
-  .vcard-perf-inline { display: contents; }
-  .vcard-go { width: 30px; height: 30px; }
-  /* phones: keys one per line with the age as the last line, as in the table; in a wrapping
-     row the age ended up beside the last key */
-  .vcard .vkeys-row { flex-direction: column; flex-wrap: nowrap; gap: 0.2rem; }
-}
-.vcard .vkeys-row .vkey { font-size: 0.68rem; }
+/* the figures and the flags take the whole width of the card */
+.vcard-facts { grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); padding-top: 0.55rem; border-top: 1px solid var(--border); }
+.vcard-badges { grid-column: 1 / -1; }
+@media (max-width: 640px) { .vcard { gap: 0.5rem 0.7rem; padding: 0.75rem 0.8rem; } .vcard-go { width: 30px; height: 30px; } }
 @media (max-width: 1000px) {
   .vtable-wrap { display: none; }
   .vcards-wrap { display: flex; }
 }
-
-/* clusters without DZ/BAM (devnet) hide Connections; the freed width goes to Location and
-   Performance, never to the position column (its share is fixed in px) */
-.vtable-wrap.hide-connections col.c-conn, .vtable-wrap.hide-connections .c-conn { display: none; }
-.vtable-wrap.hide-connections col.c-id { width: 21%; }
-.vtable-wrap.hide-connections col.c-loc { width: 21%; }
-.vtable-wrap.hide-connections col.c-perf { width: 24%; }
-.vtable-wrap.hide-connections col.c-flags { width: 11%; }
 
 /* sort menu (src/lib/sort-menu.js) */
 .sort-menu { position: relative; }
@@ -337,7 +309,7 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 /* it stands under the logo: next to the place in a row, below it and larger in a card */
 .vpos-row { display: flex; align-items: center; justify-content: center; gap: 0.05rem; margin-top: 0.15rem; }
 .vpos-row .vpos { margin: 0; }
-.vcard .vpos-row { flex-direction: column; margin-top: 0.3rem; }
+.vcard .vpos-row { margin-top: 0.3rem; }
 .vcard .follow-btn { width: 40px; height: 36px; opacity: 0.7; }
 .vcard .follow-btn svg { width: 18px; height: 18px; }
 .follow-btn.is-wide { width: auto; height: auto; gap: 0.4rem; padding: 0.36rem 0.75rem 0.36rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; font-family: var(--font-body); font-size: 0.78rem; font-weight: 500; line-height: 1.25; color: var(--text-primary); opacity: 1; }

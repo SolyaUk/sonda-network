@@ -5,6 +5,7 @@ import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
 import Words from '../components/Words.astro';
+import '../styles/page.css';
 import '../styles/world-map.css';
 import '../styles/ranges.css';
 ---
@@ -51,12 +52,12 @@ import '../styles/ranges.css';
         <div class="vagg-block" data-group="regions" data-start="closed">
           <button class="vagg-block-title" type="button" aria-expanded="false"><svg class="vagg-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>Regions and ranges<span class="vagg-block-hint">a map, stake, shared risk, commission, age</span></button>
           <div class="vagg-grid vr-grid" id="vagg-group-regions">
-            <div class="story vagg-card vr-map-card">
+            <div class="story vagg-card vr-map-card" data-card="map">
               <div class="story-header"><span class="story-tag cluster-tag">Continents</span><span class="vagg-meta" id="vr-map-meta"></span></div>
               <div class="story-title">Validators by continent and city</div>
               <div class="vr-map"><div id="vr-map"></div><div class="vagg-rows vr-lands" id="vr-lands"></div></div>
             </div>
-            <div class="story vagg-card">
+            <div class="story vagg-card" data-card="ranges">
               <div class="story-header"><span class="story-tag cluster-tag">Ranges</span></div>
               <div class="story-title">Filter by numbers</div>
               <div class="vr-ranges" id="vr-ranges"></div>
@@ -113,40 +114,7 @@ import '../styles/ranges.css';
 </BaseLayout>
 
 <style is:global>
-  .page-main {
-    max-width: 1380px;
-    margin: 0 auto;
-    padding: 1rem 1.5rem 4rem;
-  }
-  .back-link {
-    color: var(--text-muted);
-    font-size: 0.85rem;
-    text-decoration: none;
-    display: inline-block;
-    margin-bottom: 0.8rem;
-  }
-  .back-link:hover { color: var(--cluster-accent); }
-  .page-hero { margin-bottom: 1.5rem; }
-  .page-title {
-    font-family: var(--font-display);
-    font-size: clamp(1.6rem, 3vw, 2rem);
-    font-weight: 700;
-    color: var(--text-primary);
-    margin: 0.5rem 0 0.4rem;
-  }
-
-  /* One-line cluster summary (same pattern as the stat rows on homepage cards) */
-  .vsummary-line {
-    margin: 1.25rem 0 1rem;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    line-height: 1.7;
-  }
-  .vsummary-line b {
-    font-family: var(--font-mono);
-    font-weight: 600;
-    color: var(--text-primary);
-  }
+  /* frame, title and summary line: src/styles/page.css */
   .vsummary-line .vsl-sep { margin: 0 0.45rem; opacity: 0.6; }
   .vsummary-line .vsl-warn b { color: var(--status-critical); }
 
@@ -230,7 +198,6 @@ import '../styles/ranges.css';
   /* Table */
   /* Table and mobile cards: shared kit in src/styles/vtable.css (validator-table.js) */
   @media (max-width: 900px) {
-    .page-main { padding: 0.85rem 1rem 3rem; }
     .filters-bar { gap: 0.5rem; }
   }
   .load-more-wrap { text-align: center; margin-top: 1.2rem; }
@@ -266,7 +233,7 @@ import {
   fmtStakeShort,
 } from '../lib/data.js';
 import { NOT_ADMITTED_TIP, notAdmitted } from '../lib/votes.js';
-import { fmt, pct, clientColor, inkOn, versionColor, fmtCompact, nameOf, plural } from '../lib/formatters.js';
+import { fmt, pct, clientColor, inkOn, versionColor, fmtCompact, fmtShare, nameOf, plural } from '../lib/formatters.js';
 import { clusterInText } from '../lib/clusters.js';
 import { renderDonut, trackHtml } from '../lib/charts.js';
 import { listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
@@ -281,6 +248,7 @@ import { citiesOf, continentsOf, CONTINENTS, worldMap } from '../lib/world-map.j
 import { isRange, parseRange, RANGES, rangeCard, rangeHasData, rangeText } from '../lib/ranges.js';
 import { POOLS, poolById, poolLogoHtml, inPool, poolMeta, poolStaleReason } from '../lib/pools.js';
 import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
+import { entriesText, filterTiles, moreHtml, moreText, twoLargest } from '../lib/filter-tiles.js';
 
 const NO_GOSSIP_TIP = 'Vote account has stake but the node is not visible in gossip: no IP, version or client data this cycle';
 
@@ -478,6 +446,7 @@ function applyAndRender(opts = {}) {
   renderFilterChips();
   renderNetStrip();
   renderAggCards(allRecords, filtered, getCluster(), latestSummary);
+  drawTiles();
   renderRegions();
 }
 
@@ -556,12 +525,12 @@ function poolRowsHtml() {
 }
 // Picks above the table. For the network: who passes all the checks, who makes it harder to
 // stop; the label says in what order the list stands and why. For delegators: who takes
-// nothing, was never down, never raised its commission. Several picks narrow the list, and
+// nothing, had no outage in 90 days, never raised its commission. Several picks narrow the list, and
 // the order inside stays the same.
 const NET_STRIP_TIP = 'By default the list starts with validators that make the network harder to stop:\nthe fewest failed checks, then the least shared risk, then the least time offline, then the smaller stake';
 const PICK_GROUPS = [
   { label: 'For the network', tip: NET_STRIP_TIP, picks: ['checks', 'risk'] },
-  { label: 'For delegators', tip: 'For those who delegate stake\nAll three together: validators that take no fees, were never down and never raised their fees', picks: ['fees', 'outages', 'raised'] },
+  { label: 'For delegators', tip: 'For those who delegate stake\nAll three together: validators that take no fees, never raised them and had no outage in 90 days', picks: ['fees', 'outages', 'raised'] },
   { label: 'Yours', tip: 'Validators that you follow', picks: ['following'] },
 ];
 const NET_PICKS = [
@@ -569,8 +538,11 @@ const NET_PICKS = [
   { key: 'risk', val: 'low', needs: 'network', name: 'Lowers shared risk', ico: '<path d="M10 4v11M5.5 10.5L10 15l4.5-4.5"/>',
     tip: () => { const average = riskAverage(allRecords.find(r => riskAverage(r) != null)); return `Share of stake at the same provider or in the same country is below the average of the network${average != null ? `, ${riskText(average)}` : ''}\nStake given to them lowers that average`; } },
   { key: 'fees', val: 'none', needs: 'fees', name: 'No fees', ico: '<path d="M10 3.5a4.6 6.5 0 1 0 0 13a4.6 6.5 0 1 0 0-13"/>', tip: () => 'Takes 0% of rewards and 0% of MEV' },
-  { key: 'outages', val: 'none', needs: 'online', name: 'Never down', ico: '<path d="M3 11h3.2l2-5.5 3.4 9 2-3.5H17"/>',
-    tip: () => { const since = allRecords.find(r => r.uptime?.since)?.uptime.since; return `Not one outage since we began to watch${since ? `, ${new Date(since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}`; } },
+  { key: 'outages', val: 'none', needs: 'online', name: 'No outage in 90 days', ico: '<path d="M3 11h3.2l2-5.5 3.4 9 2-3.5H17"/>',
+    tip: () => {
+      const since = allRecords.map(r => r.uptime?.since).filter(Boolean).sort()[0], all = since ? allRecords.filter(r => r.uptime?.since === since && r.uptime.outages === 0).length : 0;
+      return `Not one outage in the last 90 days, of those watched for a month or longer${all ? `\n${fmt(all)} of them had none since ${new Date(since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, when we began to watch` : ''}`;
+    } },
   { key: 'raised', val: 'never', needs: 'raises', name: 'Never raised fees', ico: '<path d="M4 10h12"/>', tip: () => 'Its commission and its commission on MEV have never gone up, as far back as the chain remembers: up to two and a half years' },
   { key: 'following', val: 'yes', needs: 'following', name: 'Following', ico: '<path d="M10 2.8l2.2 4.5 5 .7-3.6 3.5.9 5L10 14.2l-4.5 2.3.9-5L2.8 8l5-.7z"/>', tip: () => 'Those with your star\nThe list is kept in this browser only' },
 ];
@@ -950,7 +922,7 @@ function renderSoftwareCard(card, segs, totals) {
 
   const dq = delinqDigits([...segs, restAgg]);
 
-  const segTip = (seg) => `${seg.label}: ${plural(seg.count, 'validator')} (${sharePct(seg).toFixed(1)}%), ${stakePct(seg).toFixed(1)}% of stake`;
+  const segTip = (seg) => `${seg.label}: ${plural(seg.count, 'validator')} (${fmtShare(sharePct(seg))}), ${fmtShare(stakePct(seg))} of stake`;
   const segHtml = (seg, color) => {
     const w = stakePct(seg);
     return w > 0 ? `<div class="stacked-segment" data-tip="${escapeAttr(segTip(seg))}" style="width:${w}%; background:${color}; color:${inkOn(color)};">${w >= 8 ? `${w.toFixed(0)}%` : ''}</div>` : '';
@@ -961,7 +933,7 @@ function renderSoftwareCard(card, segs, totals) {
 
   // Legend rows show the count only (stake share lives in the bar and the tooltip), which
   // keeps mainnet's 14+ versions readable. One tooltip per row carries everything.
-  const rowTip = (seg) => `${seg.label}: ${plural(seg.count, 'validator')} (${sharePct(seg).toFixed(1)}%)${seg.delinquent ? `, ${seg.delinquent} delinquent` : ''}, ${stakePct(seg).toFixed(1)}% of stake${seg.status ? `\n${seg.status.tip}` : ''}`;
+  const rowTip = (seg) => `${seg.label}: ${plural(seg.count, 'validator')} (${fmtShare(sharePct(seg))})${seg.delinquent ? `, ${seg.delinquent} delinquent` : ''}, ${fmtShare(stakePct(seg))} of stake${seg.status ? `\n${seg.status.tip}` : ''}`;
   const item = (seg, i, extraCls, clickable) => {
     const status = seg.status ? ` ver-${seg.status.key}` : '';
     const fa = clickable ? fattr(card, seg) : '';
@@ -977,12 +949,12 @@ function renderSoftwareCard(card, segs, totals) {
     + rest.map((seg, i) => item(seg, SOFT_ROWS_VISIBLE + i, ' is-extra', true)).join('')
     + (rest.length ? `<span class="stacked-legend-item is-special vagg-other" data-more="1" data-tip="${escapeAttr(rowTip(restAgg))}. Click to show all"><span class="stacked-legend-dot" style="background:#4b4f63;"></span><span class="stacked-legend-name">${restAgg.label}</span><span class="legend-leader"></span><span class="stacked-legend-stat">${fmt(restAgg.count)}${delinqHtml(restAgg, false, dq)}</span></span>` : '')
     + specials.map(seg => item(seg, null, '', true)).join('');
-  const more = rest.length ? `<button class="vagg-more" type="button" data-more="${live.length}">Show all ${live.length}</button>` : '';
+  const more = moreHtml(live.filter(x => x.count > 0).length, live.length, SOFT_ROWS_VISIBLE);
 
   return `<div class="story vagg-card vagg-view-stacked" data-card="${card.id}">
     <div class="story-header">
       <span class="story-tag cluster-tag">${card.tag}</span>
-      <span class="vagg-meta">${fmt(segs.length)} ${segs.length === 1 ? 'entry' : 'entries'} · by stake</span>
+      <span class="vagg-meta">${entriesText(segs.filter(x => x.count > 0).length, segs.length)} · by stake</span>
     </div>
     <div class="story-title">${card.title}</div>
     <div class="stacked-bar"><div class="stacked-bar-inner">${barHtml || '<div class="stacked-segment" style="width:100%;background:var(--bg-card-hover)"></div>'}</div></div>
@@ -999,8 +971,8 @@ function renderDonutCard(card, segs, totals) {
   const rest = live.slice(AGG_ROWS_VISIBLE);
   const restStake = rest.reduce((a, x) => a + x.stake, 0);
   const restCount = rest.reduce((a, x) => a + x.count, 0);
-  const items = top.map((seg, i) => ({ label: seg.label, value: seg.stake, color: segmentColor(seg, i), title: `${seg.label}: ${plural(seg.count, 'validator')}, ${stakePct(seg).toFixed(1)}% stake` }));
-  if (restStake > 0) items.push({ label: 'Other', value: restStake, color: '#4b4f63', title: `Other (${rest.length}): ${restCount} validators, ${((restStake / totalStake) * 100).toFixed(1)}% stake` });
+  const items = top.map((seg, i) => ({ label: seg.label, value: seg.stake, color: segmentColor(seg, i), title: `${seg.label}: ${plural(seg.count, 'validator')}, ${fmtShare(stakePct(seg))} of stake` }));
+  if (restStake > 0) items.push({ label: 'Other', value: restStake, color: '#4b4f63', title: `Other (${rest.length}): ${restCount} validators, ${fmtShare((restStake / totalStake) * 100)} of stake` });
   const donut = items.length > 0 ? renderDonut(items, { size: 150, ringR: 70, innerR: 44 }).svg : '<div class="vagg-empty">no match</div>';
   const colorOf = new Map(top.map((seg, i) => [seg.key, segmentColor(seg, i)]));
   const dq = delinqDigits(segs);
@@ -1013,14 +985,14 @@ function renderDonutCard(card, segs, totals) {
       ${name}
       ${trackHtml(seg.stake, most)}
       <span class="vagg-count">${notButtonFor(card, seg)}${fmt(seg.count)}${delinqHtml(seg, true, dq)}</span>
-      <span class="vagg-stake${colorOf.has(seg.key) ? ' ink' : ''}"${colorOf.has(seg.key) ? ` style="--c:${colorOf.get(seg.key)}"` : ''}>${stakePct(seg).toFixed(1)}%</span>
+      <span class="vagg-stake${colorOf.has(seg.key) ? ' ink' : ''}"${colorOf.has(seg.key) ? ` style="--c:${colorOf.get(seg.key)}"` : ''}>${fmtShare(stakePct(seg))}</span>
     </div>`;
   }).join('');
-  const more = segs.length > AGG_ROWS_VISIBLE ? `<button class="vagg-more" type="button" data-more="${segs.length}">Show all ${segs.length}</button>` : '';
+  const more = moreHtml(live.length, segs.length, AGG_ROWS_VISIBLE);
   return `<div class="story vagg-card vagg-view-donut" data-card="${card.id}">
     <div class="story-header">
       <span class="story-tag cluster-tag">${card.tag}</span>
-      <span class="vagg-meta">${fmt(segs.length)} ${segs.length === 1 ? 'entry' : 'entries'}</span>
+      <span class="vagg-meta">${entriesText(live.length, segs.length)}</span>
     </div>
     <div class="story-title">${card.title}</div>
     <div class="vagg-donut"><div class="donut-svg">${donut}</div><div class="vagg-rows"${dq ? ` style="--dq:${dq}"` : ''}>${rowsHtml}</div></div>
@@ -1087,6 +1059,7 @@ function renderAggCards(records, filteredRecords, cluster, summary) {
     const built = card.build(set, ctx);
     return built.find(x => x.key === row.key)?.count ?? 0;
   };
+  tiles.clear();
   CARD_GROUPS.forEach((g, gi) => {
     const grid = grids[gi];
     if (!grid) return;
@@ -1094,6 +1067,7 @@ function renderAggCards(records, filteredRecords, cluster, summary) {
       if (card.view === 'status') {
         const rowsAll = card.build(records, ctx);
         if (rowsAll.length === 0) return '';   // no such data on this cluster: no card (11.36)
+        tiles.set(card.id, countTile(card, rowsAll, filteredRecords, (row) => facetCount(card, row)));
         return renderStatusCard(card, rowsAll, card.build(filteredRecords, ctx), totals, facetCount, (row) => facetSet(row.filter?.key).length);
       }
       // percentages are relative to the card's own facet set (records passing every other
@@ -1102,6 +1076,7 @@ function renderAggCards(records, filteredRecords, cluster, summary) {
       const cardTotals = { total: fs.length, totalStake: fs.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0) };
       const withKeys = (list) => list.map(seg => { const ef = entryFilter(card, seg); return ef ? Object.assign(seg, { filterKey: ef.key, filterVal: ef.val }) : seg; });
       const segs = mergeSegments(withKeys(card.build(records, ctx)), card.build(fs, ctx), card.view === 'donut');
+      tiles.set(card.id, shareTile(card, segs, cardTotals.totalStake));
       return card.view === 'donut' ? renderDonutCard(card, segs, cardTotals) : renderSoftwareCard(card, segs, cardTotals);
     }).join('');
     grid.innerHTML = html;
@@ -1112,7 +1087,7 @@ function renderAggCards(records, filteredRecords, cluster, summary) {
   const setExpanded = (cardEl, expanded) => {
     cardEl.classList.toggle('is-expanded', expanded);
     const btn = cardEl.querySelector('.vagg-more');
-    if (btn) btn.textContent = expanded ? 'Show less' : `Show all ${btn.dataset.more}`;
+    if (btn) btn.textContent = moreText(btn.dataset.more, expanded);
     if (expanded) expandedCards.add(cardEl.dataset.card); else expandedCards.delete(cardEl.dataset.card);
   };
   const toggleExpand = (cardEl) => setExpanded(cardEl, !cardEl.classList.contains('is-expanded'));
@@ -1121,6 +1096,40 @@ function renderAggCards(records, filteredRecords, cluster, summary) {
     el.addEventListener('click', (e) => { e.stopPropagation(); toggleExpand(el.closest('.vagg-card')); });
   });
   section.hidden = false;
+}
+
+// ----- The cards in short -----
+// Every card has a tile with its bar and what is largest; it opens under the tiles, alone and in
+// full width. All the cards together are one click away (src/lib/filter-tiles.js).
+const TILES = {   // name of the tile, the filters that belong to its card
+  countries: ['Country', ['country']], cities: ['City', ['city']], providers: ['Provider', ['provider', 'asn']], map: ['Continent', ['continent']], ranges: ['Stake, fees, age', RANGES.map(x => x.key)],
+  clients: ['Client', ['client']], versions: ['Version', ['version']], status: ['Status', ['delinquent', 'admitted', 'superminority', 'gossip', 'sfdp']], connections: ['Connections, pools', ['dz', 'bam', 'rakurai', 'pool', 'jito']],
+};
+const tiles = new Map();
+let tilesBar = null;
+/** The chosen values of a card as words: "Germany", "not United States" */
+const chosenIn = (id, labelOf = () => null) => getActiveFilterChips().filter(c => TILES[id][1].includes(c.key)).map(c => {
+  const not = c.value.startsWith('!'), raw = not ? c.value.slice(1) : c.value;
+  return `${not ? 'not ' : ''}${labelOf(c.key, raw) || chipText(c.key, raw).replace(/^(ASN|Version|Client|Provider|City|Country): /, '')}`;
+});
+function shareTile(card, segs, totalStake) {
+  const live = segs.filter(x => !x.special && x.count > 0).sort((a, b) => b.stake - a.stake), pctOf = (x) => (totalStake > 0 ? (100 * x.stake) / totalStake : 0), order = segs.filter(x => !x.special);
+  const top = live.slice(0, 5), rest = 100 - top.reduce((a, x) => a + pctOf(x), 0), whole = (x) => `${pctOf(x) > 0 && pctOf(x) < 0.5 ? '<1' : Math.round(pctOf(x))}%`;
+  const text = !top.length || !totalStake ? 'no match' : card.id === 'countries' || card.id === 'providers' ? top.slice(0, 3).map(x => `<span class="ft-mark">${markerHtml(x.marker, x.label)}${whole(x)}</span>`).join('') : twoLargest(top.map(x => [x.label, whole(x)]));
+  return { id: card.id, name: TILES[card.id][0], count: live.length, bar: [...top.map(x => [pctOf(x), segmentColor(x, order.indexOf(x))]), [rest, 'var(--ft-rest)']], text, chosen: chosenIn(card.id, (key, val) => segs.find(x => String(x.key) === val && x.filterKey === key)?.label) };
+}
+function countTile(card, rows, records, countOf) {
+  const all = Math.max(1, records.length), n = (key) => { const row = rows.find(r => r.key === key); return row ? countOf(row) : 0; };
+  const off = records.filter(r => r.delinquent).length, id = card.id;
+  if (id === 'status') return { id, name: TILES[id][0], bar: [[(100 * (records.length - off)) / all, 'var(--status-good)'], [(100 * off) / all, 'var(--status-critical)']], text: `${fmt(records.length - off)} voting${off ? `<span class="ft-more">, ${fmt(off)} delinquent</span>` : ''}`, chosen: chosenIn(id) };
+  const shown = [['dz', 'DoubleZero'], ['bam', 'BAM']].filter(([key]) => rows.some(r => r.key === key));
+  return { id, name: tableAvail?.pools ? TILES[id][0] : 'Connections', bar: [[(100 * n(shown[0]?.[0])) / all, 'var(--cluster-accent)'], [100 - (100 * n(shown[0]?.[0])) / all, 'var(--ft-rest)']], text: twoLargest(shown.map(([key, name]) => [name, fmt(n(key))])), chosen: chosenIn(id) };
+}
+function drawTiles() {
+  const records = facetOf('continent'), total = records.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0), lands = continentsOf(citiesOf(records, total)).filter(x => x.count).sort((a, b) => b.pct - a.pct);
+  tiles.set('map', { id: 'map', name: TILES.map[0], count: lands.length, bar: [...lands.map((x, i) => [x.pct, seqColor(i)]), [100 - lands.reduce((a, x) => a + x.pct, 0), 'var(--ft-rest)']], text: twoLargest(lands.map(x => [x.name, `${Math.round(x.pct)}%`])), chosen: chosenIn('map') });
+  tiles.set('ranges', { id: 'ranges', name: TILES.ranges[0], text: 'Also shared risk<span class="ft-more"> and missed votes</span>', chosen: chosenIn('ranges') });
+  tilesBar?.draw(Object.keys(TILES).map(id => tiles.get(id)).filter(Boolean));
 }
 
 // ----- Regions and ranges -----
@@ -1136,8 +1145,8 @@ function setRange(key, text) {
   applyAndRender();
 }
 function renderRegions() {
-  const block = document.querySelector('.vagg-block[data-group="regions"]');
-  if (!block || block.classList.contains('is-collapsed') || !allRecords.length) return;
+  const block = document.querySelector('.vagg-block[data-group="regions"]'), alone = document.getElementById('vagg')?.classList.contains('is-collapsed');
+  if (!block || !allRecords.length || (alone ? !['map', 'ranges'].includes(tilesBar?.one()) : block.classList.contains('is-collapsed'))) return;
   const total = allRecords.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0);
   // the map: cities without the choice of a city, continents without the choice of a continent
   const cities = citiesOf(facetOf('city'), total), lands = new Map(continentsOf(citiesOf(facetOf('continent'), total)).map(x => [x.code, x])), known = continentsOf(citiesOf(allRecords, total));
@@ -1145,7 +1154,7 @@ function renderRegions() {
   const options = {
     cities, names: 6,
     attrs: (c) => `data-fkey="city" data-fval="${escapeAttr(c.city)}" class="${stateOf('city', c.city) ? `is-${stateOf('city', c.city)}` : ''}"`,
-    land: (code) => { const k = known.find(x => x.code === code), n = lands.get(code); return k ? { tip: `${k.name}: ${plural(n?.count || 0, 'validator')}, ${(n?.pct || 0).toFixed(1)}% of stake`, state: stateOf('continent', code), attrs: `data-fkey="continent" data-fval="${code}"` } : null; },
+    land: (code) => { const k = known.find(x => x.code === code), n = lands.get(code); return k ? { tip: `${k.name}: ${plural(n?.count || 0, 'validator')}, ${fmtShare(n?.pct)} of stake`, state: stateOf('continent', code), attrs: `data-fkey="continent" data-fval="${code}"` } : null; },
   };
   const view = picked.length === 1 ? picked[0] : 'world';
   if (!regionMap) regionMap = worldMap(document.getElementById('vr-map'), { ...options, view }); else regionMap.update({ ...options, view });
@@ -1196,28 +1205,6 @@ function initAggBlockToggles() {
       if (closed) renderRegions();
     });
   });
-}
-
-// Section toggle: remembered per browser; default open on desktop, collapsed on mobile.
-function initAggToggle() {
-  const section = document.getElementById('vagg');
-  const btns = [document.getElementById('vagg-toggle'), document.getElementById('vagg-toggle-pill')].filter(Boolean);
-  if (!section || btns.length === 0) return;
-  const txt = section.querySelector('.vagg-toggle-txt');
-  const apply = (open) => {
-    section.classList.toggle('is-collapsed', !open);
-    btns.forEach(b => b.setAttribute('aria-expanded', String(open)));
-    if (txt) txt.textContent = open ? 'Hide' : 'Show';
-  };
-  // Narrow screens always start collapsed (the list is what a phone user came for);
-  // on desktop the last choice is remembered.
-  const stored = localStorage.getItem('sonda-vcards-open');
-  apply(window.innerWidth <= 900 ? false : (stored != null ? stored === '1' : true));
-  btns.forEach(b => b.addEventListener('click', () => {
-    const nowOpen = section.classList.contains('is-collapsed');
-    apply(nowOpen);
-    localStorage.setItem('sonda-vcards-open', nowOpen ? '1' : '0');
-  }));
 }
 
 async function loadAndRender(switched = false) {
@@ -1340,7 +1327,7 @@ function initSortControl() {
 document.addEventListener('DOMContentLoaded', () => {
   initSortControl();
   initTableHead();
-  initAggToggle();
+  tilesBar = filterTiles(document.getElementById('vagg'), { key: 'sonda-vcards-all', open: () => renderRegions() });
   initAggBlockToggles();
   initAggFilterClicks();
   initPicks('net-strip');

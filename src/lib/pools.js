@@ -8,7 +8,7 @@
  * Rank 1 is the best in every pool. "Has a place" means the pool pays for the validator by
  * its own selection right now: Jito `in_set` (before analyzer 3.18.0 `eligible` and ranked
  * inside the steward's number of places), xSHIN `status` staked or joining, SOL Strategies `has_stake`, JPool
- * `has_perf_stake`, JagPool (analyzer 3.18.1) a stake target above zero. JagPool stakes in two
+ * `has_perf_stake`, JagPool (analyzer 3.18.1) a stake target above zero. JagPool ranks in two
  * regions only and ranks each of them apart.
  *
  * Everything here is driven by the data: no pool_ranks on the records means no pool UI.
@@ -249,8 +249,8 @@ export function poolInfo(r, pool, summary) {
     if (isLeaving(e, pool.key)) status = 'leaving, stake is being withdrawn';
     if (typeof e.score === 'number') facts.push({ label: 'Performance score', value: e.score.toFixed(2) });
     if (e.target_sol > 0) facts.push({ label: 'Planned stake', value: solText(e.target_sol), parts: Object.entries(e.parts || {}).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => [JAG_PARTS[k] || k.replace(/_/g, ' '), solText(v)]) });
-    const regions = Object.entries(meta.regions || {}).filter(([, n]) => n > 0).map(([k, n]) => `${fmt(n)} in ${JAG_REGION[k] || k}`);
-    if (regions.length) poolFacts.push(`Validators of the pool: ${regions.join(', ')}`);
+    const regions = Object.entries(meta.regions || {}).filter(([, n]) => n > 0).map(([k, n]) => `${JAG_REGION[k] || k} (${fmt(n)})`);
+    if (regions.length) poolFacts.push(`Ranked in ${regions.length > 1 ? 'two groups' : 'one group'}: ${regions.join(' and ')}`);
   }
   // where the rank stands among the places that get stake; xSHIN gives them to the eligible only
   const at = pool.key === 'shinobi' ? (e.rank_eligible ?? null) : rank, of = pool.key === 'shinobi' ? meta.total_eligible : total, places = pool.key === 'jagpool' ? of : meta.places;
@@ -436,6 +436,8 @@ export function penaltyTip(value, n) {
  * Badge of a median location penalty (provider row, city card): the SOL Strategies mark,
  * the word and the figure. cls is the performance band class of the figure, if any.
  */
+/** The penalty as a fact of a row: the figure over its name. */
+export const penaltyFactHtml = (value, n, cls = '') => `<span class="vperf${cls}" data-tip="${esc(penaltyTip(value, n))}" data-tip-rich><b>${fmtPenalty(value)}</b><i>location</i></span>`;
 export function penaltyBadgeHtml(value, n, cls = '') {
   if (value == null || Number.isNaN(value)) return '';
   return `<span class="vbadge vbadge-pen${cls}" data-tip="${esc(penaltyTip(value, n))}" data-tip-rich>${poolLogoHtml(BY_ID.get('solstrategies'))}penalty ${fmtPenalty(value)}</span>`;
