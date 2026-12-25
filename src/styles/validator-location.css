@@ -88,4 +88,4 @@
   .vl-table td:nth-child(3) { grid-column: 2; }
   .vl-table .vl-num { grid-column: 2 / -1; }
 }
-@media (forced-colors: active) { .vl-bars i, .vl-parts i, .vl-key i, .vl-ready-bar i, .vl-ready-bar u { forced-color-adjust: none; } }
+@media (forced-colors: active) { .vl-bars div, .vl-bars i, .vl-parts i, .vl-key i, .vl-ready-bar, .vl-ready-bar i, .vl-ready-bar u { forced-color-adjust: none; } }
