@@ -233,6 +233,7 @@ import { upgradeStripHtml } from '../lib/upgrade-strip.js';
 import { renderWorks, worksPicture } from '../lib/works-card.js';
 import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { coordsOf, historyPicture, placeMapHtml, renderValidatorHistory } from '../lib/validator-history.js';
+import { isProven, proofText, sourceName } from '../lib/place-proof.js';
 import { epochsPicture, renderEpochs } from '../lib/validator-epochs.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
@@ -552,8 +553,8 @@ function renderPlace(r, cluster) {
 function knownHtml(g) {
   const m = g.measured, sure = String(g.confidence || '').toLowerCase();
   const pill = sure ? `<span class="gc-pill gc-${['high', 'medium', 'low'].includes(sure) ? sure : 'other'}">${esc(sure[0].toUpperCase() + sure.slice(1))} confidence</span>` : '';
-  const says = !g.primary_source ? '' : g.primary_source === 'ping' ? 'The databases of IP addresses were wrong about it, so the place is the one that ping proves. ' : `The database ${esc(g.primary_source)} puts it here${g.discrepancy ? ', others disagree' : ''}. `;
-  if (m?.rtt_ms == null) return `<div class="vp-main">${pill || 'Not known'}</div><p>${says}Not checked by ping yet.</p>`;
+  const says = !g.primary_source ? '' : g.primary_source === 'ping' ? 'The databases of IP addresses were wrong about it, so the place is the one that ping proves. ' : `The database ${esc(sourceName(g.primary_source))} puts it here${g.discrepancy ? ', others disagree' : ''}. `;
+  if (m?.rtt_ms == null) return `<div class="vp-main">${isProven(g) ? '<span class="gc-pill gc-high">Proven</span>' : pill || 'Not known'}</div><p>${says}${proofText(g) || 'Not checked by ping yet.'}</p>`;
   // light in fiber goes 102 km there and back in a millisecond
   const km = Math.max(1, Math.ceil(m.rtt_ms * 102));
   return `<div class="vp-main"><span class="vp-ping" aria-hidden="true"><i></i><b>${m.rtt_ms} ms</b><i class="is-node"></i></span>${pill}</div>

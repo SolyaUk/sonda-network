@@ -4,7 +4,7 @@
  * strings here, no page: the words of the page use it too.
  */
 /** firedancer: written anew by Jump Crypto; both: its network part with the rest of Agave; agave: Agave, once Solana Labs, and what is built on it. */
-const CODE = { Firedancer: 'firedancer', HarmonicFiredancer: 'firedancer', FireBAM: 'firedancer', FireYuca: 'firedancer', Frankendancer: 'both', HarmonicFrankendancer: 'both', FrankenBAM: 'both', Unknown: null, Sig: 'own', Mithril: 'own', MithrilHarmonic: 'own' };
+const CODE = { Firedancer: 'firedancer', HarmonicFiredancer: 'firedancer', FireBAM: 'firedancer', FireYuca: 'firedancer', Frankendancer: 'both', HarmonicFrankendancer: 'both', FrankenBAM: 'both', Unknown: null, Sig: 'own', Mithril: 'own', MithrilHarmonic: 'own', MithrilYuca: 'own' };
 export const codeOf = (client) => (client in CODE ? CODE[client] : 'agave');
 export const CODES = { firedancer: 'Firedancer code', both: 'Half Firedancer, half Agave', agave: 'Agave code', own: 'Other code' };
 
