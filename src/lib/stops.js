@@ -37,7 +37,7 @@ export function stopsPicture() {
   return {
     title: `Solana: ${fmt(running)} days without a stop`,
     subtitle: `Days that mainnet ran before each of its ${plural(rows.length, 'stop')} since March 2020`,
-    footer: `${hours} hours of outage altogether. Last stop: ${dateText(last)}. From the public reports, as of ${dateText(Date.now())}`, file: 'sonda-outages',
+    footer: `${hours} hours of outage altogether. Last stop: ${dateText(last)}. From the public reports`, file: 'sonda-outages',
     text: `Solana mainnet has run for ${fmt(running)} days without a stop${running >= longest ? ', longer than ever before' : ''}. All ${rows.length} stops since the launch, how long they took and why:`,
     draw(p, { w, h, pad }) {
       const y0 = 190, step = (h - 80 - y0) / lines.length, x1 = pad + 168, x2 = w - pad - 330, head = { size: 16, weight: 500, face: 'mono', fill: 'text-muted' };

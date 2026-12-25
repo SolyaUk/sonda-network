@@ -119,7 +119,7 @@ export function epochsPicture(el, record) {
   const below = (i) => { const near = values.filter((v, k) => v != null && Math.abs(d.times[k] - d.times[i]) < 0.12 * span), hits = (lo, hi) => near.filter(v => v > values[i] + lo * top && v < values[i] + hi * top).length; return hits(0.05, 0.22) > hits(-0.24, -0.06) && values[i] > 0.25 * top; };
   return {
     record, subtitle: `Stake epoch by epoch since ${monthYear(d.times[a])}`,
-    footer: `Jito ValidatorHistory on chain, epochs ${d.epochs[a]} to ${d.epochs[z]}, as of ${dateText(Date.now())}`,
+    footer: `Jito ValidatorHistory on chain, epochs ${d.epochs[a]} to ${d.epochs[z]}`,
     text: `${plain(lead.stake)}.${lead.work ? ` ${plain(lead.work)}.` : ''}`,
     draw(p, { w, h, pad }) {
       const facts = [[missedText(lead.own), `vote rewards missed in ${plural(lead.n, 'epoch')}`], [missedText(lead.mid), 'by the validator in the middle'], [feeText(known(d.fee).pop()), `commission, ${feeText(known(d.mev).pop())} on MEV`]].filter(([v]) => v !== '\u2014'), wide = (w - 2 * pad) / facts.length;

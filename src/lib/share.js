@@ -6,6 +6,7 @@
  */
 import { identiconSvg } from './charts.js';
 import { shortenIdentity } from './formatters.js';
+import { dateText } from './history.js';
 import { esc, logoUrl, showToast } from './ui.js';
 
 export const PICTURE = { w: 1200, h: 675, pad: 56 };
@@ -131,6 +132,8 @@ async function paint({ record, name: other, face: logo, title, subtitle, footer,
   const word = p.text('SONDA', w - pad, 80, { size: 30, weight: 700, face: 'display', align: 'right' });
   if (mark) p.round(mark, w - pad - word - 56, 47, 44);
   p.text('sonda.network', w - pad, 119, { size: 18, face: 'mono', fill: 'text-muted', align: 'right' });
+  // a picture lives on without the page: it says of which day its figures are
+  p.text(dateText(window.sondaShownAt || Date.now()), w - pad, 145, { size: 18, face: 'mono', fill: 'text-muted', align: 'right' });
   if (footer) p.text(footer, pad, h - 34, { size: 19, fill: 'text-muted', max: w - 2 * pad });
   await draw(p, PICTURE);
   return new Promise((done) => canvas.toBlob(done, 'image/png'));

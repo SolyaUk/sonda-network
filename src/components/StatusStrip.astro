@@ -176,6 +176,7 @@ setInterval(renderState, 5000);
   if (note) { note.hidden = !missing.length; note.textContent = missing.join(' '); }
   markSources(document.getElementById('data-sources'), data);
   shown = data;
+  (window as any).sondaShownAt = Date.parse(data.timestamp) || 0;   // pictures to share carry this date
   lastCheck = Date.now();
   renderState();
   // The header pill and the footer line show the same moment
