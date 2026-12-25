@@ -144,6 +144,7 @@
   .vh-prov { grid-column: 2; grid-row: 2; font-size: 0.78rem; }
   .vh-when { grid-column: 3; grid-row: 2; text-align: right; font-size: 0.7rem; }
 }
+@media (max-width: 359px) { .vh-prov { grid-column: 2 / -1; } .vh-when { grid-column: 2 / -1; grid-row: 3; text-align: left; } }
 
 /* ---- provider page: how it has changed ---- */
 #dc-history-card .dc-card-title { margin-bottom: 0.8rem; }

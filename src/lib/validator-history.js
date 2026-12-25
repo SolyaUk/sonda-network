@@ -115,8 +115,9 @@ function whenText(s) {
   if (s.fresh) return 'now';
   if (s.t0 == null) return s.to == null ? `since epoch ${s.from}` : s.from === s.to ? `epoch ${s.from}` : `epochs ${s.from} to ${s.to}`;
   const day = (t, old) => (old ? monthYear(t) : dayText(t));
-  const a = day(s.t0, s.old || s.joined), b = s.to == null ? 'now' : day(s.t1, s.old);
-  return `${s.rough ? 'about ' : ''}${a === b ? a : `${a} to ${b}`}`;
+  const a = day(s.t0, s.old || s.joined), b = s.to == null ? 'now' : day(s.t1, s.old), year = / \d{4}$/.exec(b)?.[0];
+  // a year of both is told once: "25 May to 28 Sep 2026"
+  return `${s.rough ? 'about ' : ''}${a === b ? a : `${year && a.endsWith(year) ? a.slice(0, -5) : a} to ${b}`}`;
 }
 
 /** Fills the card; false when there is nothing to show. */
