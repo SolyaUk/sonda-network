@@ -3,6 +3,8 @@
  * and while that file is not there from the records of all validators, in the same shape.
  * Only strings and numbers here, so that the function of Cloudflare Pages can use it too.
  */
+import { continentOf } from './countries.js';
+
 /** The groups in which the pool ranks validators, by their names. */
 export const JAG_GROUPS = { APAC: 'Asia-Pacific', LATAM: 'Latin America' };
 /** What the stake is given for: [name, how it reads after an amount, short name for a picture]; a part that is not here is shown by its own name. */
@@ -74,6 +76,18 @@ export function addSince(rows, moves, past) {
     else { r.since = when(moves, first); r.since_exact = false; }
   }
   return rows;
+}
+
+/**
+ * The break-in at Latitude.sh on 7 December 2026: those of the Latin American group that are in
+ * Europe now and stood there, in Brazil and Argentina, until the days after it. { n, all }: how many, and
+ * whether that is every one of the group in Europe; null when the record does not say so.
+ */
+export const BREAK_IN = 'https://status.latitude.sh/incidents/a723910e3e094c11b727e16b53f2265f';
+export function leftAfterBreakIn(rows, moves) {
+  const abroad = rows.filter(r => r.group === 'LATAM' && continentOf(r.country_code) === 'EU');
+  const left = abroad.filter(r => (moves?.stays?.[r.vote] || []).some(([, to, k]) => { const p = moves.places[k], end = to == null ? '' : moves.dates[moves.epochs.indexOf(to)] || ''; return p.provider === 'Latitude.sh' && ['BR', 'AR'].includes(p.country_code) && end >= '2026-12-06' && end <= '2026-12-20'; }));
+  return left.length ? { n: left.length, all: left.length === abroad.length } : null;
 }
 
 /** On what a place rests: { sure, text } in a few words. */

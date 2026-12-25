@@ -53,6 +53,7 @@ import '../styles/jagpool.css';
           <tbody id="jg-rows"></tbody>
         </table>
         <button type="button" class="h-more" id="jg-more" hidden></button>
+        <p class="gp-hint" id="jg-left" hidden></p>
       </section>
       <section class="jp-card" id="new" hidden>
         <h2 class="jp-title">Where could a new node stand?</h2>
@@ -81,7 +82,7 @@ import { loadIfAny } from '../lib/load.js';
 import { initFollow } from '../lib/follow.js';
 import { circleFlagSvg, logoHtml } from '../lib/validator-table.js';
 import { placeMap, placeRowsHtml } from '../lib/group-places.js';
-import { addSince, JAG_GROUPS, jagFromFile, jagFromRecords, partColor, partName, partOrder, proofOf, SIGNED, sinceOf } from '../lib/jagpool.js';
+import { addSince, BREAK_IN, JAG_GROUPS, jagFromFile, jagFromRecords, leftAfterBreakIn, partColor, partName, partOrder, proofOf, SIGNED, sinceOf } from '../lib/jagpool.js';
 import { fetchMoves } from '../lib/history.js';
 import { wordsOf } from '../lib/words.js';
 import { slotsOf } from '../lib/words-html.js';
@@ -142,6 +143,9 @@ function ranks() {
   const more = $('jg-more');
   more.hidden = list.length <= FEW;
   more.textContent = s.all ? 'Show fewer' : `Show all ${fmt(list.length)}`;
+  const left = own.some(x => x.group === 'LATAM') ? leftAfterBreakIn(s.rows, s.record?.moves) : null;
+  $('jg-left').hidden = !left;
+  if (left) $('jg-left').innerHTML = `${left.all ? 'The' : fmt(left.n)} validators of the ${JAG_GROUPS.LATAM} group that are in Europe now stood at Latitude.sh in Brazil and Argentina and left after the <a href="${BREAK_IN}" target="_blank" rel="noopener">break-in there</a> on 7 December 2026.`;
 }
 
 // ---------- places for a new node ----------
@@ -184,9 +188,9 @@ async function load() {
   if (s.record) addSince(s.rows, s.record.moves, s.record.past);
   words(); places(); stake(); ranks(); spots();
   if (!file) document.querySelector('.wd').hidden = true;
-  if (s.record || s.rows.some(r => r.since)) return;
-  // the file does not tell yet since when a node is there: the record of every epoch does
-  const [moves, past] = await Promise.all([fetchMoves('mainnet-beta').catch(() => null), loadIfAny('/epochs/mainnet-beta/past_stays.json')]);
+  if (s.record) return;
+  // the record of every epoch: where a node stood before, and since when it is here while the file does not tell
+  const [moves, past] = await Promise.all([fetchMoves('mainnet-beta').catch(() => null), s.rows.some(r => r.since) ? null : loadIfAny('/epochs/mainnet-beta/past_stays.json')]);
   if (moves) { s.record = { moves, past }; addSince(s.rows, moves, past); ranks(); }
 }
 
