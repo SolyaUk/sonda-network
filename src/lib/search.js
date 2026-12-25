@@ -41,6 +41,7 @@ const ICONS = {
   history: ICON('<path d="M3.5 4v16.5H20.5"/><path d="M7 15.5l4-5 3.5 3L20 7"/>'),
   endpoints: ICON('<path d="M12 13v7.5M8.5 20.5h7"/><circle cx="12" cy="10.5" r="1.8"/><path d="M8.2 14.3a5.4 5.4 0 0 1 0-7.6M15.8 6.7a5.4 5.4 0 0 1 0 7.6M5.4 17a9.2 9.2 0 0 1 0-13M18.6 4a9.2 9.2 0 0 1 0 13"/>'),
   seats: ICON('<rect x="3.5" y="4" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="4" width="4.5" height="4.5" rx="1"/><rect x="16" y="4" width="4.5" height="4.5" rx="1"/><rect x="3.5" y="10.25" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="10.25" width="4.5" height="4.5" rx="1"/><path d="M3.5 19.5h17" stroke-dasharray="2.5 2.8"/>'),
+  upgrades: ICON('<path d="M12 20V8.5M7 13l5-5 5 5"/><path d="M5 4h14"/>'),
   book: ICON('<path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-14C17 4.5 14 5 12 6.5zM12 6.5v14"/>'),
   part: ICON('<path d="M9.5 4L7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/>'),
   list: ICON('<path d="M4 6h16M7 12h10M10 18h4"/>'),

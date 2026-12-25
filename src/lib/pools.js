@@ -13,6 +13,7 @@
  *
  * Everything here is driven by the data: no pool_ranks on the records means no pool UI.
  */
+import { JAG_GROUPS, JAG_PARTS } from './jagpool.js';
 import { fmt, plural } from './formatters.js';
 import { esc, EXT_ICON } from './ui.js';
 import { jitoVerdict, outlookLine } from './jito-outlook.js';
@@ -177,10 +178,6 @@ export function shinobiReasonText(list) {
 
 const solText = (v) => `${fmt(Math.round(v || 0))} SOL`;
 
-// JagPool: its regions, and what the stake it plans for a validator is made of
-const JAG_REGION = { APAC: 'Asia-Pacific', LATAM: 'Latin America' };
-const JAG_PARTS = { perf: 'for performance', goods: 'for community goods', partners: 'for partners', snapshot: 'for serving snapshots', directed: 'directed by jagSOL holders', grant: 'grant', baseline: 'for everyone in the pool', shred: 'for shreds' };
-
 /** An xSHIN score (a share of 1) as a percent: 0.760797 is 76.08%. */
 export function fmtScorePct(v) {
   if (typeof v !== 'number' || Number.isNaN(v)) return '';
@@ -248,8 +245,8 @@ export function poolInfo(r, pool, summary) {
   } else if (pool.key === 'jagpool') {
     if (isLeaving(e, pool.key)) status = 'leaving, stake is being withdrawn';
     if (typeof e.score === 'number') facts.push({ label: 'Performance score', value: e.score.toFixed(2) });
-    if (e.target_sol > 0) facts.push({ label: 'Planned stake', value: solText(e.target_sol), parts: Object.entries(e.parts || {}).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => [JAG_PARTS[k] || k.replace(/_/g, ' '), solText(v)]) });
-    const regions = Object.entries(meta.regions || {}).filter(([, n]) => n > 0).map(([k, n]) => `${JAG_REGION[k] || k} (${fmt(n)})`);
+    if (e.target_sol > 0) facts.push({ label: 'Planned stake', value: solText(e.target_sol), parts: Object.entries(e.parts || {}).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => [JAG_PARTS[k]?.[1] || k.replace(/_/g, ' '), solText(v)]) });
+    const regions = Object.entries(meta.regions || {}).filter(([, n]) => n > 0).map(([k, n]) => `${JAG_GROUPS[k] || k} (${fmt(n)})`);
     if (regions.length) poolFacts.push(`Ranked in ${regions.length > 1 ? 'two groups' : 'one group'}: ${regions.join(' and ')}`);
   }
   // where the rank stands among the places that get stake; xSHIN gives them to the eligible only

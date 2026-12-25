@@ -11,10 +11,14 @@ export const PAGES = [
   ['Outages', 'State of the clusters, stops of mainnet', '/outages', 'is solana down status halt halted stopped incident downtime restart', 'outage'],
   ['Endpoints', 'Block engines, BAM, public RPC', '/endpoints', 'rpc uptime entrypoint relayer shred receiver harmonic jito url status', 'endpoints'],
   ['Jito pool', 'Who keeps a place at the next scoring', '/jito-stake-pool', 'jitosol steward stake pool scoring rank place bam commission', 'seats'],
+  ['Next upgrades', 'What is coming and who is ready', '/upgrades', 'upgrade feature gate activation simd release agave firedancer version queue roadmap 5.0', 'upgrades'],
   ['Methodology', 'How the numbers are counted', '/methodology', 'sources how data checks limits documentation docs', 'book'],
 ];
 
 export const TOPICS = [
+  ['When the inflation cut starts', 'How much of the stake is ready', '/inflation-cut', 'simd-0550 disinflation inflation rate staking rewards issuance emission apy halving twice as fast'],
+  ['Is Solana quantum resistant', 'Readiness for post-quantum signatures', '/post-quantum', 'quantum computer ml-dsa dilithium falcon signature pq resistant safe simd-0759 simd-0772 community cluster'],
+  ['Cost of a token account', 'What it locks now and after the next step', '/upgrades#token', 'rent lamports per byte storage account price simd-0437'],
   ['Live card for your website', 'A validator with its figures, one line of code', '/embed', 'embed widget iframe badge html site website snippet share'],
   ['Shared risk of the network', 'Stake in the same place or at the same provider', '/#sr-card', 'decentralization concentration correlated failure'],
   ['Who finalizes blocks', 'Whose votes are in the certificates', '/#votes-section', 'finality certificates alpenglow votes signatures continents'],
@@ -38,7 +42,8 @@ export const TOPICS = [
   ['Vote rewards and missed votes', 'How they are counted', '/methodology#votes', 'tvc credits alpenglow certificates'],
   ['Record of commission', 'Raises of commission since 2024', '/methodology#commission', 'fee rug raised mev history'],
   ['Stake pools', 'Jito, xSHIN, SOL Strategies, JPool, JagPool', '/methodology#pools', 'shinobi stakewiz performance pools rank score jitosol xshin jagsol marinade blazestake sanctum'],
-  ['Post-quantum signatures', 'ML-DSA, on the community cluster', '/methodology#post-quantum', 'quantum ml-dsa dilithium falcon ed25519 signature pq resistant'],
+  ['Post-quantum transactions, how they are counted', 'Methodology', '/methodology#post-quantum', 'ml-dsa ed25519 signature sample blocks'],
+  ['Readiness for upgrades, how it is counted', 'Methodology', '/methodology#upgrades', 'feature set version gossip supermajority'],
   ['Open data', 'JSON files behind every page', '/methodology#data', 'api json download files dataset csv export integration'],
   ['Data sources', 'Where the numbers come from', '/#data-sources', 'providers jito stakewiz sfdp trillium dbip ipinfo ibrl'],
 ];

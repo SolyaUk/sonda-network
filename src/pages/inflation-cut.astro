@@ -1,0 +1,164 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/suggest.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/upgrades.css';
+---
+
+<BaseLayout words="inflation-cut" ogImage="/og/inflation-cut.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/releases']} title="When does Solana's inflation cut start? Live readiness | SONDA" description="Solana voted to cut inflation twice as fast (SIMD-0550). See how much of the stake is ready for it now, who still has to update and where it is already on.">
+  <Header activePage="upgrades" part="inflation-cut" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp up">
+    <a href="/upgrades" class="back-link">&larr; All next upgrades</a>
+    <section class="page-hero"><h1 class="page-title">When does Solana's inflation cut start?</h1></section>
+    <p class="jp-lead" id="up-lead" data-words="lead">Loading the queue of upgrades…</p>
+
+    <div class="jp-body" id="up-body" hidden>
+      <section class="jp-card" id="ready">
+        <div class="up-now">
+          <div class="up-big"><b id="up-pct"></b><span id="up-pct-what"></span></div>
+          <div id="up-steps"></div>
+          <button type="button" class="share-btn" id="up-share"></button>
+        </div>
+        <div id="up-bar"></div>
+      </section>
+      <section class="jp-top">
+        <div class="jp-card jp-find">
+          <h2 class="jp-title">Is your validator ready?</h2>
+          <div class="sg"><input type="search" id="up-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+          <div class="jp-picks" id="up-picks" hidden></div>
+          <div class="jp-answer" id="up-answer" aria-live="polite"></div>
+        </div>
+        <div class="jp-card" id="past">
+          <h2 class="jp-title">How ready does the network have to be?</h2>
+          <p class="jp-say" data-words="usual"></p>
+          <div id="up-usual"></div>
+        </div>
+      </section>
+      <section class="jp-card" id="stakers">
+        <h2 class="jp-title">What will change for stakers?</h2>
+        <p class="jp-say" data-words="stakers"></p>
+        <div class="up-legend" id="up-legend"></div>
+        <div id="up-chart"></div>
+        <p class="up-note" id="up-chart-note"></p>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { loadIfAny } from '../lib/load.js';
+import { initFollow } from '../lib/follow.js';
+import { esc } from '../lib/ui.js';
+import { lineChart } from '../lib/line-chart.js';
+import { dateText, dayText } from '../lib/history.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { behind, FAMILY, findFeature, INFLATION, inflationAt, readinessOf, USUAL } from '../lib/upgrades.js';
+import { readyBar, share, stepsHtml, usualBars, validatorFinder } from '../lib/upgrades-view.js';
+
+const $ = (id) => document.getElementById(id);
+const DAY = 86400000, YEAR = 365.25 * DAY;
+const s = { sum: null, releases: null, feature: null, on: false, start: null, chart: null };
+const byVersion = () => s.sum.metrics.cluster_health?.stake_by_version;
+
+function words() {
+  const slots = slotsOf(wordsOf('/inflation-cut/', { summary: s.sum, releases: s.releases }));
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+}
+
+function now() {
+  const f = s.feature;
+  $('up-steps').innerHTML = stepsHtml(f, { on: s.on });
+  $('up-pct').textContent = s.on ? 'It is on' : share(f.ready_stake_pct);
+  $('up-pct-what').textContent = s.on ? `since epoch ${f.epoch}` : 'of the stake is ready';
+  $('up-bar').innerHTML = s.on ? '' : readyBar(f, byVersion(), { key: true });
+}
+
+/** Two lines of inflation from today: as it was and with the faster cut, which starts today while there is no date. */
+function chart() {
+  const t0 = Date.parse(s.sum.timestamp), from = s.start ?? t0, begin = Math.min(t0, from), times = Array.from({ length: 73 }, (_, i) => begin + (i * YEAR) / 12), old = times.map(t => inflationAt(t)), fast = times.map(t => inflationAt(t, from)), pct = (v) => `${v.toFixed(2)}%`;
+  $('up-legend').innerHTML = `<span><i style="background:var(--line-1)"></i>with SIMD-${INFLATION.simd}, ${INFLATION.next}% less every year</span><span><i class="is-dashed"></i>as before, ${INFLATION.was}% less every year</span>`;
+  s.chart?.destroy();
+  s.chart = lineChart($('up-chart'), {
+    times, height: 280, title: 'Inflation of SOL, percent a year, with the faster cut and without it', fmt: (v) => `${+v.toFixed(1)}%`, area: true,
+    series: [{ key: 'new', name: 'With the faster cut', color: 'var(--line-1)', values: fast, strong: true }, { key: 'old', name: 'As before', color: 'var(--text-muted)', values: old, dashed: true }],
+    when: (i) => dayText(times[i], 0).replace(/^\d+ /, ''),
+    rows: (i) => [{ name: 'With the faster cut', text: pct(fast[i]), color: 'var(--line-1)', strong: true }, { name: 'As before', text: pct(old[i]), color: 'var(--text-muted)' }],
+  });
+  $('up-chart-note').innerHTML = `Inflation, % a year${s.on ? '' : ', as if the faster cut began today'}. The rate of ${INFLATION.rate}% on ${dateText(Date.parse(INFLATION.at))} and the rules are from <a href="${INFLATION.source}" target="_blank" rel="noopener">the page of the Solana Foundation</a>, the rest is counted from them.`;
+}
+
+const finder = validatorFinder({
+  input: $('up-q'), picks: $('up-picks'), answer: $('up-answer'), hint: 'Type a name or paste an account: the answer says whether its software knows the change, and what to install if it does not.',
+  word: (r) => { const x = s.sum && readinessOf(r, s.sum.metrics.upgrades); return !x ? ['out', 'not known'] : x.misses.some(f => f.id === s.feature?.id) ? ['loses', 'has to update'] : ['keeps', 'ready']; },
+  say: (r) => {
+    const x = readinessOf(r, s.sum.metrics.upgrades), f = s.feature, min = x?.family && f.min?.[x.family];
+    if (s.on) return ['keeps', 'The change is on', 'Every node that follows the network has it.'];
+    if (!x) return ['out', 'Not known', r.version && r.version !== 'unknown' ? 'We cannot tell from its version which features its software knows.' : 'It is not in gossip now, so its software cannot be seen.'];
+    return x.misses.some(m => m.id === f.id) ? ['loses', 'Not ready yet', min ? `It has to move to <b>${esc(FAMILY[x.family])} ${esc(min)}</b> or newer before the change goes live.` : 'Its software does not know the change yet.'] : ['keeps', 'Ready', 'Its software knows the change. Nothing has to be done.'];
+  },
+});
+
+function picture() {
+  const f = s.feature, late = behind(byVersion(), f).filter(b => b.stake_pct >= 0.05).slice(0, 2);
+  return {
+    title: "When does Solana's inflation cut start?", subtitle: s.on ? `It has been on since epoch ${f.epoch}` : 'There is no date yet. This is how much of the stake is ready', file: 'sonda-inflation-cut', footer: 'SIMD-0550: inflation falls by 30% a year instead of 15%',
+    text: s.on ? `Solana's faster inflation cut has been on since epoch ${f.epoch}.` : `${share(f.ready_stake_pct)} of Solana's stake is ready for the faster inflation cut (SIMD-${INFLATION.simd}). No date yet.`, url: 'https://sonda.network/inflation-cut',
+    draw(p, { w, pad }) {
+      const W = w - 2 * pad, y = 300;
+      p.text(share(f.ready_stake_pct), pad, y - 32, { size: 92, weight: 700, face: 'display', fill: f.ready_stake_pct >= USUAL ? 'status-good' : 'text-primary' });
+      const n = p.text(share(f.ready_stake_pct), pad, -500, { size: 92, weight: 700, face: 'display' });
+      p.text('of the stake is ready', pad + n + 22, y - 36, { size: 28, fill: 'text-secondary' });
+      p.box(pad, y, W, 34, 8, 'bg-card-hover');
+      p.box(pad, y, (W * f.ready_stake_pct) / 100, 34, 8, 'status-good');
+      let x = pad + (W * f.ready_stake_pct) / 100;
+      late.forEach((b, i) => { const v = (W * b.stake_pct) / 100; if (v > 4) p.box(x + 3, y, v - 3, 34, 4, 'status-warning', i ? 0.55 : 1); x += v; });
+      p.line([[pad + (W * USUAL) / 100, y - 12], [pad + (W * USUAL) / 100, y + 46]], 3, 'text-primary');
+      p.text(`${USUAL}%: usual on the day of a change`, pad + (W * USUAL) / 100 - 8, y + 74, { size: 19, face: 'mono', fill: 'text-secondary', align: 'right' });
+      let k = y + 128;
+      for (const b of late) { p.box(pad, k - 17, 18, 18, 4, 'status-warning'); p.text(`${share(b.stake_pct)} on ${FAMILY[b.family]} ${b.line}, has to move to ${b.needs}`, pad + 32, k, { size: 23, fill: 'text-secondary' }); k += 38; }
+    },
+  };
+}
+
+async function load() {
+  window.sondaSetClusterBanner?.(getCluster());
+  const cluster = getCluster();
+  if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // the page is about mainnet on every cluster
+  const [sum, releases] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/epochs/mainnet-beta/releases.json').catch(() => null)]);
+  if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
+  const x = findFeature(sum?.metrics?.upgrades, INFLATION.simd);
+  if (!x || x.state === 'later') { if (!s.sum) { $('up-lead').textContent = 'The queue of upgrades is not available at the moment. Please come later.'; delete $('up-lead').dataset.words; } return; }
+  const opened = releases?.opened?.find(f => f.id === x.feature.id);
+  Object.assign(s, { sum, releases, feature: x.feature, on: x.state === 'on', start: opened ? Date.parse(opened.date) : null });
+  $('up-body').hidden = false;
+  words(); now(); chart(); finder.draw();
+  if (!usualBars($('up-usual'), releases, sum.metrics.upgrades, s.on ? null : { v: x.feature.ready_stake_pct, tip: `The faster inflation cut\n${share(x.feature.ready_stake_pct)} of the stake is ready now` })) $('past').hidden = true;
+}
+
+$('up-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('up-share').addEventListener('click', () => { if (s.feature) openShare(picture()); });
+window.addEventListener('sonda:cluster-change', () => { finder.close(); load(); });
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(load, { intervalMs: 300000 });
+</script>

@@ -10,7 +10,7 @@ import '../styles/methodology.css';
 const TOC = [
   ['snapshots', 'Snapshots'], ['locations', 'Locations'], ['decentralization', 'Decentralization'], ['votes', 'Votes and finality'],
   ['performance', 'Performance'], ['network', 'For the network'], ['history', 'History and moves'], ['pools', 'Stake pools'], ['infrastructure', 'Infrastructure and software'],
-  ['post-quantum', 'Post-quantum signatures'], ['data', 'Open data'],
+  ['upgrades', 'Readiness for upgrades'], ['post-quantum', 'Post-quantum signatures'], ['data', 'Open data'],
 ];
 const REPO = 'https://github.com/SolyaUk/sonda';
 // the open data in the words of schema.org, for search engines of datasets
@@ -214,9 +214,17 @@ const DATASET = {
           </ul>
         </section>
 
+        <section id="upgrades">
+          <h2><a href="#upgrades">Readiness for upgrades</a></h2>
+          <p>A new feature waits in the software of validators until it is switched on. Every node tells in gossip a number that stands for the list of features its software knows. We count the same number from the code of every release of Agave and Firedancer, so we know what a node is ready for without asking it: on 25 December 2026 this named the software of 99.5% of the mainnet stake.</p>
+          <p>A validator is ready when its software knows the feature and is not older than the lowest version that its developers ask for. The queue of features, these versions and the calendar of releases come from the public files of the Agave team, which we read once an hour. The names in plain words are ours, checked against the text of every proposal. All of it is on the page of <a href="/upgrades">the next upgrades</a>.</p>
+          <p>How ready the network was for what is on already, and how fast it took every release since May 2024, is counted from the versions of validators on the day. The lines of inflation on <a href="/inflation-cut">the page of the inflation cut</a> begin with the rate that the Solana Foundation gives for 8 December 2026 and follow the rules of the protocol from there.</p>
+          <div class="md-cant"><p><b>What this cannot tell</b></p><p>The day when a feature goes live. Its developers decide that epoch by epoch, and a feature can also leave the queue. When one is switched on for the next epoch, the chain says so, and we show it at once.</p></div>
+        </section>
+
         <section id="post-quantum">
           <h2><a href="#post-quantum">Post-quantum signatures</a></h2>
-          <p>The community cluster accepts transactions signed with ML-DSA-44 next to the usual Ed25519 (SIMD-0759). We read three final blocks a minute, count both kinds and measure their size. It is a sample, not every block. We also count the wallets behind it: when a handful of them sends everything, the share shows a load test and not how many people use the new signatures.</p>
+          <p>The community cluster accepts transactions signed with ML-DSA-44 next to the usual Ed25519 (SIMD-0759). We read three final blocks a minute, count both kinds and measure their size. It is a sample, not every block. We also count the wallets behind it: when a handful of them sends everything, the share shows a load test and not how many people use the new signatures. How much of the mainnet stake is ready for them is on <a href="/post-quantum">a page of its own</a>.</p>
         </section>
 
         <section id="data">

@@ -1,0 +1,54 @@
+/**
+ * JagPool: its validators with rank, stake and place. From current/mainnet-beta/jagpool.json,
+ * and while that file is not there from the records of all validators, in the same shape.
+ * Only strings and numbers here, so that the function of Cloudflare Pages can use it too.
+ */
+/** The groups in which the pool ranks validators, by their names. */
+export const JAG_GROUPS = { APAC: 'Asia-Pacific', LATAM: 'Latin America' };
+/** What the stake is given for: [name, how it reads after an amount, short name for a picture]; a part that is not here is shown by its own name. */
+export const JAG_PARTS = {
+  perf: ['Performance', 'for performance'], goods: ['Community goods', 'for community goods'], partners: ['Partners', 'for partners'], directed: ['Directed by jagSOL holders', 'directed by jagSOL holders', 'Directed by holders'],
+  snapshot: ['Serving snapshots', 'for serving snapshots', 'Snapshots'], grant: ['Grants', 'grant'], baseline: ['Everybody in the pool', 'for everyone in the pool'], shred: ['Shreds', 'for shreds'],
+};
+const PART_KEYS = Object.keys(JAG_PARTS);
+/** A part has one colour everywhere, however large it is. */
+export const partColor = (key) => (PART_KEYS.includes(key) ? `line-${PART_KEYS.indexOf(key) + 1}` : 'text-muted');
+export const partOrder = (a, b) => PART_KEYS.indexOf(a) - PART_KEYS.indexOf(b);
+export const partName = (key, short = false) => (short && JAG_PARTS[key]?.[2]) || JAG_PARTS[key]?.[0] || key.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+
+const sum = (list, f) => list.reduce((a, x) => a + (f(x) || 0), 0);
+const byRank = (a, b) => a.group.localeCompare(b.group) || (a.rank ?? 1e9) - (b.rank ?? 1e9);
+function whole(rows, updated, net) {
+  const parts = {}, groups = {}, stake = sum(rows, r => r.stake_sol), risky = rows.filter(r => r.shared_fate_pct != null && r.stake_sol > 0);
+  for (const r of rows) { groups[r.group] = (groups[r.group] || 0) + 1; for (const [k, v] of Object.entries(r.parts || {})) parts[k] = (parts[k] || 0) + v; }
+  return { rows, updated, pool: { stake_sol: stake, target_sol: sum(rows, r => r.target_sol), validators: rows.length, groups, parts, shared_fate_pct: risky.length ? sum(risky, r => r.shared_fate_pct * r.stake_sol) / sum(risky, r => r.stake_sol) : null, network_shared_fate_pct: net ?? null } };
+}
+/** The file as { rows: [objects], pool, updated }; null for something else. */
+export function jagFromFile(d) {
+  if (!d?.fields || !d.rows?.length) return null;
+  const x = whole(d.rows.map(r => Object.fromEntries(d.fields.map((f, i) => [f, r[i]]))).sort(byRank), d.updated || d.meta?.updated, d.pool?.network_shared_fate_pct);
+  return { ...x, at: d.meta?.timestamp || d.updated, pool: { ...x.pool, ...Object.fromEntries(Object.entries(d.pool || {}).filter(([, v]) => v != null)) } };
+}
+/** The same from the records of validators and the summary of the network. */
+export function jagFromRecords(records, s) {
+  const rows = (records || []).filter(r => r.vote_account && r.pool_ranks?.jagpool).map(r => {
+    const e = r.pool_ranks.jagpool, g = r.geolocation || {}, m = g.measured || {};
+    return {
+      vote: r.vote_account, identity: r.identity_pubkey, name: r.name, group: e.region, rank: e.rank, score: e.score, stake_sol: e.stake_sol, target_sol: e.target_sol, parts: e.parts || {},
+      country_code: g.country_code, city: g.city, metro: g.metro || g.city, provider: g.provider, asn: g.asn, basis: g.basis || (m.rtt_ms != null ? 'ping' : 'databases'), rtt_ms: m.rtt_ms ?? null, from: m.from || null, checked: m.checked || null, lat: g.latitude ?? null, lon: g.longitude ?? null,
+      shared_fate_pct: r.shared_fate?.pct ?? null, total_stake_sol: (r.activated_stake_lamports || 0) / 1e9, delinquent: !!r.delinquent, logo: r.logo, finality_pct: r.votes?.finality_pct ?? null,
+    };
+  }).sort(byRank);
+  return rows.length ? { ...whole(rows, records.find(r => r.pool_ranks?.jagpool)?.pool_ranks.jagpool.updated, s?.metrics?.validators?.decentralization?.shared_fate?.pct), at: s?.timestamp } : null;
+}
+
+/** On what a place rests: { sure, text } in a few words. */
+export function proofOf(r) {
+  if (r.basis === 'ping') return { sure: true, text: r.rtt_ms != null ? `ping ${r.rtt_ms < 0.1 ? '<0.1' : r.rtt_ms.toFixed(1)} ms${r.from ? ` from ${r.from}` : ''}` : 'by ping' };
+  if (r.basis === 'neighbours') return { sure: true, text: 'by its neighbours' };
+  if (r.basis === 'only_site') return { sure: true, text: 'the only site of its provider' };
+  return { sure: false, text: 'by address databases' };
+}
+/** The second proof: a certificate closes as soon as enough stake has signed, so who is far from most of the stake is seldom in it. */
+export const SIGNED = 'Its votes are in so many of the certificates that make blocks final. A certificate closes as soon as enough stake has signed, and most stake is in Europe: a node far from there is seldom in it, whatever its address says.';
+export const provenOf = (rows) => rows.filter(r => proofOf(r).sure).length;

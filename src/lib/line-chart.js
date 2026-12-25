@@ -6,10 +6,12 @@
  * lineChart(el, { times, series: [{ key, name, color, values, muted, strong, dashed, dots }], fmt, title, height })
  * returns { destroy, point }. values may hold null: the line is interrupted there.
  * Also: cap (values above it are drawn at the top with a mark), floor of the axis from 0 on,
- * area (the space under the first line is tinted), marks [{ t, text, low }] (upright lines with a
- * word, low = one row further down), ticks [i] (small marks on the base line), rows(i) (rows of the tooltip in place of
+ * area (the space under the first line is tinted), marks [{ t, text, low, foot }] (upright lines with a
+ * word, low = one row further down, foot = at the base line), ticks [i] (small marks on the base line), rows(i) (rows of the tooltip in place of
  * the lines: [{ name, text, color, strong }]) and onpoint(i or null), so that two charts with
  * one time axis can point at the same moment: chart.point(i) shows it without a tooltip.
+ * xticks [[time, text]] in place of dates, limit { v, text } (a level across the chart), max (the
+ * end of the axis, for shares that go to 100%).
  */
 import { esc } from './ui.js';
 import { dayText, monthText } from './history.js';
@@ -58,7 +60,7 @@ export function lineChart(el, opts) {
   const t0 = times[0], t1 = times[times.length - 1];
   let top = 1e-9;
   for (const s of series) for (const v of s.values) if (v != null && v > top) top = v;
-  const step = top > cap ? cap / 2 : niceStep(top * 1.04, height < 170 ? 2 : 4), yMax = top > cap ? cap : Math.ceil((top * 1.04) / step) * step;
+  const step = opts.max ? opts.max / 4 : top > cap ? cap / 2 : niceStep(top * 1.04, height < 170 ? 2 : 4), yMax = opts.max ?? (top > cap ? cap : Math.ceil((top * 1.04) / step) * step);
   let xs = [], w = 0, at = null;
   const y = (v) => pad.t + (height - pad.t - pad.b) * (1 - Math.min(v, yMax) / yMax);
 
@@ -73,7 +75,7 @@ export function lineChart(el, opts) {
     xs = times.map(t => pad.l + inner * (t1 > t0 ? (t - t0) / (t1 - t0) : 0.5));
     const grid = [];
     for (let v = 0; v <= yMax + 1e-9; v += step) grid.push(`<line x1="${pad.l}" x2="${w - pad.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${v === 0 ? 'lc-base' : 'lc-grid'}"/><text x="${pad.l - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${esc(fmt(v))}</text>`);
-    const ticks = timeTicks(t0, t1, inner).map(([t, text]) => {
+    const ticks = (opts.xticks || timeTicks(t0, t1, inner)).map(([t, text]) => {
       const x = pad.l + inner * ((t - t0) / (t1 - t0 || 1));
       return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${height - pad.b}" y2="${height - pad.b + 4}" class="lc-base"/><text x="${x.toFixed(1)}" y="${height - 8}" text-anchor="${x > w - 30 ? 'end' : x < pad.l + 14 ? 'start' : 'middle'}">${esc(text)}</text>`;
     });
@@ -96,11 +98,12 @@ export function lineChart(el, opts) {
       area = `<path class="lc-area" d="${area}" style="--c:${series[0].color}"/>`;
     }
     const upright = marks.filter(m => m.t > t0 && m.t < t1).map(m => {
-      const x = pad.l + inner * ((m.t - t0) / (t1 - t0 || 1)), right = x > w - 110;
-      return `<line class="lc-mark" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pad.t}" y2="${height - pad.b}"/>${m.text ? `<text x="${(x + (right ? -5 : 5)).toFixed(1)}" y="${pad.t + (m.low ? 23 : 9)}" text-anchor="${right ? 'end' : 'start'}">${esc(m.text)}</text>` : ''}`;
+      const x = pad.l + inner * ((m.t - t0) / (t1 - t0 || 1)), right = x + 14 + (m.text || '').length * 6.4 > w;
+      return `<line class="lc-mark" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pad.t}" y2="${height - pad.b}"/>${m.text ? `<text x="${(x + (right ? -5 : 5)).toFixed(1)}" y="${m.foot ? height - pad.b - 8 : pad.t + (m.low ? 23 : 9)}" text-anchor="${right ? 'end' : 'start'}">${esc(m.text)}</text>` : ''}`;
     });
+    const level = opts.limit ? `<line class="lc-limit" x1="${pad.l}" x2="${w - pad.r}" y1="${y(opts.limit.v).toFixed(1)}" y2="${y(opts.limit.v).toFixed(1)}"/>${opts.limit.text ? `<text class="lc-limit-text" x="${pad.l + 6}" y="${(y(opts.limit.v) - 5).toFixed(1)}">${esc(opts.limit.text)}</text>` : ''}` : '';
     const spots = small.map(i => `<path class="lc-spot" d="M${(xs[i] - 4).toFixed(1)} ${height - pad.b}l4 -7 4 7z"/>`);
-    plot.innerHTML = `<svg width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" aria-hidden="true">${grid.join('')}${ticks.join('')}${upright.join('')}${area}${lines.join('')}${spots.join('')}<g class="lc-cross" hidden><line y1="${pad.t}" y2="${height - pad.b}"/><g class="lc-dots"></g></g></svg>`;
+    plot.innerHTML = `<svg width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" aria-hidden="true">${grid.join('')}${ticks.join('')}${upright.join('')}${area}${level}${lines.join('')}${spots.join('')}<g class="lc-cross" hidden><line y1="${pad.t}" y2="${height - pad.b}"/><g class="lc-dots"></g></g></svg>`;
     if (at != null) show(at, quiet);
   }
 

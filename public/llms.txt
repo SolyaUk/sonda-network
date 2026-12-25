@@ -11,6 +11,9 @@ The main pages say their numbers for mainnet in the HTML itself: a few sentences
 - Shares of stake month by month since May 2024: https://sonda.network/history.md, .json, .csv
 - Endpoints of Jito, BAM and Solana: https://sonda.network/endpoints.md, .json, .csv
 - The next scoring of the Jito stake pool: https://sonda.network/jito-stake-pool.md, .json, .csv
+- Next upgrades of Solana and the share of stake that is ready for each: https://sonda.network/upgrades.md, .json, .csv
+- The faster inflation cut (SIMD-0550): readiness, who has to update, what changes for stakers: https://sonda.network/inflation-cut.md, .json, .csv
+- Post-quantum signatures on Solana: readiness of mainnet, transactions on the community cluster: https://sonda.network/post-quantum.md, .json, .csv
 
 Everything else is in public JSON files: no key, gzip and brotli, for any program or script (a web page of another site cannot read them in the browser yet). Replace mainnet-beta in an address with any of the four clusters. A new snapshot of mainnet and of the community cluster comes every one to two minutes, of testnet and devnet every five.
 
@@ -36,6 +39,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [halts.json](https://data.sonda.network/epochs/testnet/halts.json): times since 24 April 2026 when a cluster made no blocks (testnet, devnet and alpenglow-community have them)
 - [endpoints.json](https://data.sonda.network/epochs/mainnet-beta/endpoints.json): how every endpoint of Jito, Harmonic and Solana answered checks once a minute, day by day for 90 days
 - One validator epoch by epoch since May 2024 (stake, performance, commissions): https://data.sonda.network/epochs/mainnet-beta/series/<vote account>.json; dates and medians are in [axis.json](https://data.sonda.network/epochs/mainnet-beta/series/axis.json)
+- [releases.json](https://data.sonda.network/epochs/mainnet-beta/releases.json): how fast mainnet took every release of Agave since May 2024, and how much of the stake was ready for every feature on the day it went live
 - [index.json](https://data.sonda.network/epochs/mainnet-beta/index.json): the full snapshots that are kept, one per epoch, with checksums; a file named there is at https://data.sonda.network/epochs/mainnet-beta/ and then its name
 
 ## Pages
@@ -47,6 +51,9 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [History](https://sonda.network/history/): how the stake has moved between providers, countries, cities and clients since May 2024
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
+- [Next upgrades](https://sonda.network/upgrades/): the queue of features for mainnet in plain words, how much of the stake is ready for each, which versions they need, the next release
+- [When the inflation cut starts](https://sonda.network/inflation-cut/): readiness for SIMD-0550, where it is on, what it changes for stakers
+- [Is Solana quantum resistant](https://sonda.network/post-quantum/): readiness for post-quantum signatures and votes, the plan, the transactions that carry them already
 - [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
 - One validator, its main figures in the HTML: https://sonda.network/validator/?id=<vote account or identity>
 - One provider with the table of its validators: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>

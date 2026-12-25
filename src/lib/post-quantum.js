@@ -19,8 +19,8 @@ function sendersHtml(q) {
   return `<div class="pq-who">${text}${few ? ' So this is test traffic: the share shows what the test sends, not how many people use the new signatures.' : ''}</div>`;
 }
 
-/** The card, or '' when the snapshot has no such data. infoIcon: SVG of the (i) mark. */
-export function postQuantumHtml(summary, infoIcon) {
+/** The three parts of the card: the share, the hours, the size of a transaction; '' when the snapshot has no such data. The page /post-quantum shows them too. */
+export function postQuantumParts(summary) {
   const q = summary?.metrics?.post_quantum;
   if (!q || !q.txs) return '';
   // one column per hour of the last day; hours before the watch began stay empty
@@ -41,17 +41,7 @@ export function postQuantumHtml(summary, infoIcon) {
   const size = (label, bytes, tone) => `<div class="bar-row pq-size"><span class="bar-row-label">${label}</span><div class="bar-row-track"><div class="bar-row-fill ${tone}" style="width:${(100 * (bytes || 0) / maxB).toFixed(1)}%"></div></div><span class="bar-row-num">${bytes != null ? `${fmt(bytes)} B` : '\u2014'}</span></div>`;
   const gate = (f, simd, what) => f ? `<li><span class="pq-dot${f.active ? ' is-on' : ''}"></span><b>${simd}</b> ${what} <i>${f.active ? (f.since_slot ? `active since slot ${fmt(f.since_slot)}` : 'active since genesis') : 'not active yet'}</i></li>` : '';
   const f = q.features || {};
-  return `
-    <!-- Post-quantum transactions (span-4) -->
-    <div class="story span-4 tint-cluster pq-card">
-      <div class="story-header">
-        <span class="story-tag cluster-tag">Post-quantum</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon}</span>
-          <span class="tooltip-box">ML-DSA-44 (FIPS 204) is a signature scheme made to hold against quantum computers, which could forge the Ed25519 signatures Solana uses today. This cluster tests it in real transactions. SONDA reads three final blocks a minute, so these are figures of a sample, not of every block.</span>
-        </span>
-      </div>
-      <div class="pq-grid">
+  return `<div class="pq-grid">
         <div class="pq-part">
           <div class="story-title">Transactions with post-quantum signatures</div>
           <div class="story-big mono pq-big">${pct1(q.pq_share_pct)}</div>
@@ -70,6 +60,23 @@ export function postQuantumHtml(summary, infoIcon) {
           ${ratio ? `<div class="story-sub pq-ratio">A post-quantum transaction takes <b>${ratio >= 10 ? ratio.toFixed(0) : ratio.toFixed(1)}</b> times the space: an ML-DSA-44 signature with its public key is 3,732 bytes, an Ed25519 signature 64</div>` : ''}
           <ul class="pq-gates">${gate(f.tx_v2, 'SIMD-0759', 'ML-DSA-44 signatures')}${gate(f.tx_8192_bytes, 'SIMD-0742', 'transactions up to 8,192 bytes')}</ul>
         </div>
+      </div>`;
+}
+
+/** The card, or '' when the snapshot has no such data. infoIcon: SVG of the (i) mark. */
+export function postQuantumHtml(summary, infoIcon) {
+  const parts = postQuantumParts(summary);
+  if (!parts) return '';
+  return `
+    <!-- Post-quantum transactions (span-4) -->
+    <div class="story span-4 tint-cluster pq-card">
+      <div class="story-header">
+        <span class="story-tag cluster-tag">Post-quantum</span>
+        <span class="tooltip-wrap">
+          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon}</span>
+          <span class="tooltip-box">ML-DSA-44 (FIPS 204) is a signature scheme made to hold against quantum computers, which could forge the Ed25519 signatures Solana uses today. This cluster tests it in real transactions. SONDA reads three final blocks a minute, so these are figures of a sample, not of every block.</span>
+        </span>
       </div>
+      ${parts}
     </div>`;
 }

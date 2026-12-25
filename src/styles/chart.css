@@ -15,6 +15,8 @@
 .lchart .lc-area { fill: var(--c); fill-opacity: 0.12; stroke: none; }
 .lchart .lc-mark + text { paint-order: stroke; stroke: var(--bg-card); stroke-width: 4px; }
 .lc-mark { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 2 4; }
+.lc-limit { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 7 5; }
+.lchart .lc-limit-text { fill: var(--text-secondary); paint-order: stroke; stroke: var(--bg-card); stroke-width: 4px; }
 .lchart .lc-spot { fill: var(--status-warning); stroke: var(--bg-card); stroke-width: 1.5; }
 .lc-line .lc-over { fill: var(--c); stroke: none; }
 .lc-cross line { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; }

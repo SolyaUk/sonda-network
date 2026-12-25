@@ -38,13 +38,17 @@ import { archive } from '/lib/stops.js';
 const PAGES = {
   where: ['Where to run a node', 'Places with Solana validators compared: shared risk, outages, what stake pools think of them.', 'sonda.network/where'],
   datacenters: ['Who hosts Solana validators', 'Providers with their stake, cities and outages.', 'sonda.network/datacenters'],
-  history: ['How the stake moves', 'Between providers, countries, cities and clients since April 2026.', 'sonda.network/history'],
+  history: ['How the stake moves', 'Between providers, countries, cities and clients since May 2024.', 'sonda.network/history'],
   validators: ['Every Solana validator', 'Location, time online, fees, missed votes and ranks in stake pools.', 'sonda.network/validators'],
   endpoints: ['Solana endpoints', 'Status and uptime of Jito, BAM, Harmonic and the public RPC, by region.', 'sonda.network/endpoints'],
   outages: ['Is Solana down?', 'The state of every cluster now, and all mainnet outages since 2020.', 'sonda.network/outages'],
   methodology: ['How the numbers are counted', 'Sources, checks and limits of the data.', 'sonda.network/methodology'],
   embed: ['A live card for your site', 'Your Solana validator with its place, time online, fees and shared risk. One line of code.', 'sonda.network/embed'],
   'jito-stake-pool': ['A place in the Jito pool', 'Who keeps it at the next scoring, who loses it, and what to change in time.', 'sonda.network/jito-stake-pool'],
+  upgrades: ['What comes next on Solana', 'The queue of upgrades and how much of the stake is ready for each.', 'sonda.network/upgrades'],
+  'inflation-cut': ['When does the inflation cut start?', 'How much of the stake is ready for it, and what changes for stakers.', 'sonda.network/inflation-cut'],
+  'post-quantum': ['Is Solana quantum resistant yet?', 'Live readiness of the network for post-quantum signatures.', 'sonda.network/post-quantum'],
+  jagpool: ['Validators of JagPool', 'Rank, stake and proven place of every one of them.', 'sonda.network/jagpool'],
   validator: ['Solana\nvalidator', 'Location, time online, fees, missed votes and ranks in stake pools.', 'sonda.network'],
   datacenter: ['Solana hosting provider', 'Its cities, outages, share of stake and all its validators.', 'sonda.network'],
 };
@@ -148,6 +152,32 @@ const DRAW = {
     const X = 676, S = 40, C = 13, seat = (i, y, fill, o) => `<rect x="${X + (i % C) * S}" y="${y + Math.floor(i / C) * S}" width="31" height="31" rx="7" fill="${fill}" fill-opacity="${o}"/>`, at = 56;
     show(`${range(C * 9, i => seat(i, 40, GOOD, (0.4 + 0.3 * noise(i)).toFixed(2))).join('')}<rect x="${X + (at % C) * S - 5}" y="${35 + Math.floor(at / C) * S}" width="41" height="41" rx="11" fill="none" stroke="#fff" stroke-width="3.5"/>${seat(at, 40, GOOD, 1)}
       <path d="M${X} 418H1200" stroke="#c4c1d4" stroke-opacity=".6" stroke-width="2.5" stroke-dasharray="4 9" stroke-linecap="round"/>${range(C * 3 - 5, i => seat(i, 440, '#f97316', (0.55 + 0.35 * noise(i + 300)).toFixed(2))).join('')}`);
+  },
+  // the queue: bars of readiness with the mark that nearly every feature passed
+  upgrades() {
+    const rows = [0.97, 0.985, 0.96, 0.98, 0.72, 0.99, 0.66], W = 440, X = 690;
+    show(`${rows.map((v, i) => { const y = 74 + i * 74, ok = v > 0.95; return `<circle cx="${X - 32}" cy="${y + 13}" r="10" fill="${ok ? GOOD : 'none'}" stroke="${ok ? GOOD : '#8c89a3'}" stroke-width="3"/><rect x="${X}" y="${y}" width="${W}" height="26" rx="8" fill="#1b1b27"/><rect x="${X}" y="${y}" width="${(W * v).toFixed(0)}" height="26" rx="8" fill="${ok ? GOOD : '#f97316'}" fill-opacity="${(0.9 - i * 0.05).toFixed(2)}"/>`; }).join('')}
+      <path d="M${X + W * 0.95} 44V566" stroke="#f0ede8" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>`);
+  },
+  // two ways down to the floor, the new one is steeper
+  'inflation-cut'() {
+    const at = (r, t) => Math.max(0.426, Math.exp(-r * t)), curve = (r) => range(61, i => `${i ? 'L' : 'M'}${(650 + i * 9.6).toFixed(1)} ${(590 - 500 * at(r, i / 60 * 5.6)).toFixed(1)}`).join('');
+    show(`${range(5, i => `<path d="M650 ${90 + i * 125}H1200" stroke="rgba(255,255,255,.09)" stroke-width="2"/>`).join('')}<path d="${curve(0.357)}L1226 590L650 590Z" fill="#3b82f6" fill-opacity=".16"/>
+      <path d="${curve(0.1625)}" fill="none" stroke="#8c89a3" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/><path d="${curve(0.357)}" fill="none" stroke="#60a5fa" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="650" cy="90" r="13" fill="#fff"/>`);
+  },
+  // rows of a table: a dot for a proven place, bars of what the stake is for
+  jagpool() {
+    const tones = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'], X = 700;
+    show(range(8, i => { const y = 62 + i * 66; let x = X; const parts = [0.42 - i * 0.012, i % 3 === 1 ? 0.2 : i % 2 ? 0.09 : 0.14, i % 4 === 2 ? 0.16 : 0, i % 3 === 0 ? 0.13 : 0.05, i === 4 ? 0.08 : 0];
+      return `<circle cx="${X - 34}" cy="${y + 13}" r="9" fill="${GOOD}"/>${parts.map((v, k) => { if (!v) return ''; const w = v * 560, r = `<rect x="${x.toFixed(0)}" y="${y}" width="${(w - 5).toFixed(0)}" height="26" rx="6" fill="${tones[k]}" fill-opacity="${(0.95 - i * 0.055).toFixed(2)}"/>`; x += w; return r; }).join('')}`; }).join(''));
+  },
+  // a shield over a lattice: the strength of the new signatures rests on lattices
+  'post-quantum'() {
+    const pts = []; for (let i = -6; i < 9; i++) for (let k = -4; k < 11; k++) { const x = 700 + i * 62 + k * 31; if (x > 610) pts.push([x, 40 + k * 56]); }
+    show(`<g fill="#fb7185">${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill-opacity="${(0.16 + 0.3 * noise(i)).toFixed(2)}"/>`).join('')}</g>
+      <path d="M930 96l186 70v142c0 118-78 196-186 236-108-40-186-118-186-236V166z" fill="#16161f" stroke="#fb7185" stroke-width="7" stroke-linejoin="round"/>
+      <g stroke="#fb7185" stroke-width="3" stroke-opacity=".55">${[[840, 236, 930, 236], [930, 236, 1020, 236], [840, 236, 885, 314], [930, 236, 885, 314], [930, 236, 975, 314], [1020, 236, 975, 314], [885, 314, 975, 314], [885, 314, 930, 392], [975, 314, 930, 392]].map(([a, b, c, d]) => `<path d="M${a} ${b}L${c} ${d}"/>`).join('')}</g>
+      <g fill="#fff">${[[840, 236], [930, 236], [1020, 236], [885, 314], [975, 314], [930, 392]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15"/>`).join('')}</g>`);
   },
   // a city proven by ping: a node cannot be further from a probe than light gets in that time
   methodology() {

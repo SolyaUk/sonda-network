@@ -359,7 +359,7 @@ html:not([data-theme]) {
   .bar-row-track, .vagg-track, .p-share, .stacked-bar-inner, .fin-bars, .perf-bar, .geo-bar-wrap, .path-bar, .path-bar i,
   .strip-bar-wrap, .academic-scale, .restart-bar, .h-side i, .h-row i, .mv-arrow i, .ou-ran i, .stake-meter, .vchecks i, .wh-track, .nv-track, .nv-days, .vh-strip, .ou-bar,
   .fin-legend i, .ve-key i, .donut-legend-dot, .stacked-legend-dot, .perf-bar-legend-dot, .infra-card-status-dot, .ep-dot, .pq-dot,
-  .strip-live-dot, .cluster-banner-dot, .toggle-thumb, .ou-name::before, .ou-state::before, .fact-pic i, .fp-bar span, .vh-row i, .pq-col i, .sr-dot, .jp-seat { forced-color-adjust: none; }
-  .academic-scale-pin, .wh-track u, .nv-track u, .path-bar u, .nv-tick, .ou-bar u { forced-color-adjust: none; background: CanvasText !important; }
+  .strip-live-dot, .cluster-banner-dot, .toggle-thumb, .ou-name::before, .ou-state::before, .fact-pic i, .fp-bar span, .fp-ready, .vh-row i, .pq-col i, .sr-dot, .jp-seat { forced-color-adjust: none; }
+  .academic-scale-pin, .wh-track u, .nv-track u, .path-bar u, .fp-ready u, .nv-tick, .ou-bar u { forced-color-adjust: none; background: CanvasText !important; }
   :is([aria-pressed="true"], [aria-selected="true"], [aria-current]):not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -1px; }
 }

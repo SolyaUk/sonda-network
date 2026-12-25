@@ -8,7 +8,7 @@
 .seg button { font: inherit; font-size: 0.8rem; line-height: 1; color: var(--text-secondary); background: none; border: 0; border-radius: 6px; padding: 0.48rem 0.75rem; cursor: pointer; white-space: nowrap; }
 .seg button:hover { color: var(--text-primary); }
 .seg button[aria-pressed="true"] { background: var(--bg-card-hover); color: var(--text-primary); font-weight: 600; box-shadow: 0 0 0 1px var(--border); }
-.seg button:focus-visible, .h-row:focus-visible, .h-more:focus-visible, .lchart-plot:focus-visible, .h-focus:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+.seg button:focus-visible, .h-row:focus-visible, .lchart-plot:focus-visible, .h-focus:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
 .seg button[hidden] { display: none; }
 @media (hover: none) { .seg button { padding: 0.65rem 0.75rem; } }
 @media (max-width: 480px) { .seg { display: flex; flex-wrap: wrap; width: 100%; } .seg button { flex: 1 1 auto; padding: 0.65rem 0.3rem; font-size: 0.76rem; } }
@@ -43,9 +43,6 @@
 .h-place > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h-num { font-family: var(--font-mono); font-size: 0.76rem; text-align: right; color: var(--text-primary); }
 .h-num.is-dim { color: var(--text-muted); }
-.h-more { align-self: flex-start; font: inherit; font-size: 0.8rem; color: var(--cluster-accent); background: none; border: 0; padding: 0.45rem 0; cursor: pointer; }
-.h-more:hover { text-decoration: underline; }
-.h-more[hidden] { display: none; }
 @media (max-width: 960px) { .h-trend { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- who gained and who lost ---- */

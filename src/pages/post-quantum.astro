@@ -1,0 +1,146 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/home-votes.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/upgrades.css';
+---
+
+<BaseLayout words="post-quantum" ogImage="/og/post-quantum.jpg" first={['current/mainnet-beta/network_summary', 'current/alpenglow-community/network_summary']} title="Is Solana quantum resistant yet? Live readiness | SONDA" description="How much of Solana's stake runs software with post-quantum signatures, how many such transactions there are now and when mainnet can switch them on.">
+  <Header activePage="upgrades" part="post-quantum" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp up">
+    <a href="/upgrades" class="back-link">&larr; All next upgrades</a>
+    <section class="page-hero"><h1 class="page-title">Is Solana quantum resistant yet?</h1></section>
+    <p class="jp-lead" id="up-lead" data-words="lead">Loading the readiness of the network…</p>
+
+    <div class="jp-body" id="up-body" hidden>
+      <section class="jp-card" id="ready">
+        <div class="jp-head"><h2 class="jp-title">What has to change, and who is ready</h2><button type="button" class="share-btn" id="up-share"></button></div>
+        <ol class="up-queue" id="pq-parts"></ol>
+        <p class="up-note">The mark on a bar is 95% of the stake: nearly every change of the last two years went live with more.</p>
+      </section>
+      <section class="jp-top">
+        <div class="jp-card" id="plan">
+          <h2 class="jp-title">The plan</h2>
+          <ol class="pq-plan" id="pq-plan"></ol>
+          <p class="up-note" id="pq-plan-note"></p>
+        </div>
+        <div class="jp-card" id="when">
+          <h2 class="jp-title">When will validators be ready?</h2>
+          <p class="jp-say" data-words="when"></p>
+          <div id="up-curves"></div>
+        </div>
+      </section>
+      <section class="jp-card" id="community">
+        <h2 class="jp-title">Where do post-quantum signatures work already?</h2>
+        <p class="jp-say" data-words="where"></p>
+        <div class="pq-live" id="pq-live"></div>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { loadIfAny } from '../lib/load.js';
+import { initFollow } from '../lib/follow.js';
+import { esc } from '../lib/ui.js';
+import { postQuantumParts } from '../lib/post-quantum.js';
+import { pqIcon } from '../lib/signatures.js';
+import { PQ_PARTS, PQ_PLAN, wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { proposalLink, USUAL } from '../lib/upgrades.js';
+import { releaseCurves, share } from '../lib/upgrades-view.js';
+
+const $ = (id) => document.getElementById(id);
+const s = { sum: null, com: null, releases: null, chart: null };
+const mainnet = (key) => s.sum.metrics.post_quantum?.features?.[key] || {}, community = (key) => s.com?.metrics?.post_quantum?.features?.[key] || {};
+
+function words() {
+  const slots = slotsOf(wordsOf('/post-quantum/', { summary: s.sum, community: s.com, releases: s.releases }));
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+}
+
+const NOTE = {
+  tx_8192_bytes: 'A post-quantum signature with its key takes 3,732 bytes instead of 64, so transactions need more room.',
+  tx_v2: 'An owner can sign and pay fees with a key that a quantum computer cannot work out.',
+  finality: 'Validators sign once more that a block is final, so a broken elliptic curve cannot fake it.',
+};
+const step = (name, x) => { const [cls, word] = x.active ? ['on', 'live'] : x.id ? ['next', 'in the software'] : ['later', 'not in any release']; return `<li class="is-${cls}" data-tip="${esc(`${name}: ${word}`)}"><span class="up-dot">${x.active ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</span><b>${name}</b></li>`; };
+function parts() {
+  $('pq-parts').innerHTML = PQ_PARTS.map(([key, simd, change]) => {
+    const f = mainnet(key), v = f.ready_stake_pct || 0;
+    return `<li><div class="up-what"><b>${esc(change)}</b><p>${esc(NOTE[key])}</p><div class="up-meta"><a href="${proposalLink(simd)}" target="_blank" rel="noopener">${simd}</a></div></div>
+      <div class="up-how"><div class="up-pct${v < USUAL ? ' is-low' : ''}"><b>${v ? share(v) : '0%'}</b> <span>of the mainnet stake is </span>ready</div><div class="up-bar${v >= USUAL ? ' is-good' : ''}">${v ? `<i class="is-ready" style="width:${v.toFixed(2)}%"></i>` : ''}<i class="is-rest" style="width:${(100 - v).toFixed(2)}%"></i><u style="left:${USUAL}%"></u></div></div>
+      <ol class="up-steps is-small is-two">${step('community', community(key))}${step('mainnet', f)}</ol></li>`;
+  }).join('');
+}
+
+/** The steps of the plan; those that the data know about are done when they are live on mainnet. */
+const PLAN = [
+  ['Sep 2026', 'Transactions of up to 4 KB on mainnet', true], ['Oct 2026', 'A test cluster with post-quantum signatures', true], ['Dec 2026', 'A post-quantum multisig of Squads on mainnet', true],
+  ['Jan 2027', 'Transactions of up to 8 KB', 'tx_8192_bytes'], ['Feb 2027', 'Transactions of up to 12 KB', false], ['Feb 2027', 'ML-DSA-44 signatures for wallets', 'tx_v2'], ['Feb 2027', 'Post-quantum votes that a block is final', 'finality'],
+  ['End of 2027', 'Quantumglow: consensus without elliptic curves', false],
+];
+function plan() {
+  const list = PLAN.map(([when, what, k]) => ({ when, what, done: k === true || (typeof k === 'string' && !!mainnet(k).active) })), next = list.findIndex(x => !x.done);
+  $('pq-plan').innerHTML = list.map((x, i) => `<li class="${x.done ? 'is-done' : i === next ? 'is-next' : ''}"><b>${x.when}</b><span>${esc(x.what)}</span></li>`).join('');
+  $('pq-plan-note').innerHTML = `By <a href="${PQ_PLAN.news}" target="_blank" rel="noopener">the post of the Solana Foundation</a> of 17 December 2026. Dates can move, the bars above are counted from the chain.`;
+}
+
+function picture() {
+  const q = s.com?.metrics?.post_quantum, v = mainnet('tx_v2');
+  return {
+    title: 'Is Solana quantum resistant yet?', subtitle: v.active ? 'Wallets can use post-quantum signatures on mainnet' : `Not yet. The plan is ${PQ_PLAN.month}`, file: 'sonda-post-quantum', footer: 'Stake that runs software with the change; the mark is 95%, usual on the day of a change',
+    text: v.active ? 'Post-quantum signatures are live on Solana mainnet.' : `Is Solana quantum resistant yet? ${share(v.ready_stake_pct || 0)} of the mainnet stake is ready for post-quantum signatures now.`, url: 'https://sonda.network/post-quantum',
+    draw(p, { w, pad }) {
+      const W = w - 2 * pad;
+      PQ_PARTS.forEach(([key, simd, change], i) => {
+        const y = 200 + i * 108, x = mainnet(key).ready_stake_pct || 0;
+        p.text(change, pad, y, { size: 24, weight: 600, fill: 'text-primary', max: 900 }); p.text(share(x), w - pad, y, { size: 26, weight: 700, face: 'mono', align: 'right', fill: x >= USUAL ? 'status-good' : 'text-primary' });
+        p.box(pad, y + 18, W, 22, 6, 'bg-card-hover'); if (x > 0) p.box(pad, y + 18, Math.max(6, (W * x) / 100), 22, 6, 'status-good'); p.line([[pad + (W * USUAL) / 100, y + 10], [pad + (W * USUAL) / 100, y + 48]], 2.5, 'text-primary');
+      });
+      if (q?.txs) p.text(`On the community cluster ${share(q.pq_share_pct)} of transactions carry ML-DSA-44 signatures`, pad, 548, { size: 23, fill: 'text-secondary' });
+    },
+  };
+}
+
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // the page is about mainnet and the community cluster, whatever cluster is chosen
+  const [sum, com, releases] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), fetchSummary('alpenglow-community').catch(() => null), loadIfAny('/epochs/mainnet-beta/releases.json').catch(() => null)]);
+  if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
+  if (!sum?.metrics?.post_quantum?.features) { if (!s.sum) { $('up-lead').textContent = 'The readiness of the network is not available at the moment. Please come later.'; delete $('up-lead').dataset.words; } return; }
+  Object.assign(s, { sum, com, releases });
+  $('up-body').hidden = false;
+  words(); parts(); plan();
+  s.chart?.destroy(); s.chart = releaseCurves($('up-curves'), releases);
+  const live = postQuantumParts(com);
+  $('pq-live').innerHTML = live; $('pq-live').hidden = !live;
+}
+
+$('up-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('up-share').addEventListener('click', () => { if (s.sum) openShare(picture()); });
+window.addEventListener('sonda:cluster-change', load);
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(load, { intervalMs: 300000 });
+</script>

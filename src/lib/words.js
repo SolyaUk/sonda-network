@@ -14,8 +14,10 @@ import { countryName, inSentence } from './countries.js';
 import { endpointName, endpointRows } from './endpoint-rows.js';
 import { changeText, pct as jitoPct, verdictOf } from './jito.js';
 import { sharesThen, timesOf } from './history.js';
+import { JAG_GROUPS, jagFromFile, partName, proofOf, provenOf } from './jagpool.js';
 import { ENOUGH, STEADY } from './place-limits.js';
 import { spanText } from './status.js';
+import { behind, FAMILY, findFeature, INFLATION, inflationAt, plainOf, simdText, stepsOf, storagePrice, tokenAccountText, USUAL, versionOf, yearsToFloor } from './upgrades.js';
 
 const SITE = 'https://sonda.network';
 // by hand and not by Intl: a function of Cloudflare has ten milliseconds, and Intl takes most of them the first time
@@ -98,10 +100,11 @@ const validatorRow = (r) => ({ name: cardName(r), vote_account: r.vote, city: to
 const VALIDATOR_COLUMNS = [C.name, C.city, C.provider, C.stake, ['commission_pct', 'Commission', pctShort], ['mev_commission_pct', 'Commission on MEV', pctShort], ['online_90d_pct', 'Online in 90 days', pctShort], ['missed_votes_pct', 'Missed votes', (v) => pctShort(v, v < 0.1 ? 3 : 2)]];
 
 function validators({ summary: s, cards }) {
-  const v = s.metrics.validators, rows = readCards(cards), voting = rows.filter(r => !r.delinquent), off = v.total_all - v.total;
+  const v = s.metrics.validators, rows = readCards(cards), voting = rows.filter(r => !r.delinquent), off = v.total_all - v.total, silent = v.total - voting.length;
   if (rows.length < 10) return null;
   const middle = median(voting.map(r => r.commission_pct)), free = voting.filter(r => r.commission_pct === 0).length, k = v.checks;
-  const lead = [`On ${day(s.timestamp)}, [[${num(v.total)}]] validators are online on Solana${off > 0 ? ` and [[${num(off)}]] more are registered but offline` : ''}.`,
+  const rest = [silent > 0 && `[[${num(silent)}]] ${silent === 1 ? 'is on but does not' : 'are on but do not'} vote`, off > 0 && `[[${num(off)}]] ${off === 1 ? 'is' : 'are'} offline`].filter(Boolean);
+  const lead = [`On ${day(s.timestamp)}, [[${num(voting.length)}]] validators vote on Solana${rest.length === 2 ? `, ${rest[0]}, and ${rest[1]}` : rest.length ? ` and ${rest[0]}` : ''}.`,
     `The largest holds [[${one(rows[0].stake_pct)}]] of the stake.`,
     ...(middle == null ? [] : [`The median commission of those that vote is [[${pctShort(middle)}]] of rewards, and [[${num(free)}]] of them take none.`])];
   const asks = [];
@@ -191,8 +194,8 @@ function history({ trends: t, moves, months: m }) {
   const says = [`By place ${place.d > 1 ? 'it is getting more crowded' : place.d < -1 ? 'it is getting less crowded' : 'little has changed'}: ${cityName(place.k)} had [[${one(place.was)}]] of the stake in ${since} and has [[${one(place.now)}]] now.`,
     `The largest hosting provider, ${host.k}, went from [[${one(host.was)}]] to [[${one(host.now)}]].`];
   // the two largest hosts of every epoch together: where they are now and when they had the most
-  const two = times.map((_, i) => { const v = provider.map(x => x.all[i] || 0).sort((p, q) => q - p); return v[0] + v[1]; }), most = Math.max(...two), when = new Date(times[two.indexOf(most)]);
-  if (old && most - two[n] >= 2) says.push(`The two largest together had [[${one(most)}]] in ${MONTHS[when.getUTCMonth()]} ${when.getUTCFullYear()} and have [[${one(two[n])}]] now.`);
+  const two = times.map((_, i) => { const v = provider.map(x => x.all[i] || 0).sort((p, q) => q - p); return v[0] + v[1]; }), top = Math.max(...two), past = old?.two_most, most = Math.max(top, past?.pct || 0), when = new Date(past?.pct === most ? past.date : times[two.indexOf(top)]);
+  if (old && most - two[n] >= 2) says.push(`The two largest together held [[${one(most)}]] at most, in ${MONTHS[when.getUTCMonth()]} ${when.getUTCFullYear()}, and have [[${one(two[n])}]] now.`);
   if (count[0] && count[n] && count[0] !== count[n]) says.push(`The number of validators ${count[n] < count[0] ? 'fell' : 'grew'} from [[${num(count[0])}]] to [[${num(count[n])}]].`);
   // one row per month: the first epoch of it, and the newest one at the end
   const rows = [], ps = big(provider).slice(0, 6), cs = big(country).slice(0, 6);
@@ -282,6 +285,144 @@ function jito({ jito: file }) {
   };
 }
 
+// ---------- JagPool ----------
+function jagPool({ jag }) {
+  const d = jag?.pool && jag.rows?.[0]?.vote ? jag : jagFromFile(jag);   // the page has its rows already
+  if (!d) return null;
+  const p = d.pool, n = d.rows.length, sure = provenOf(d.rows), groups = Object.entries(p.groups).map(([k, v]) => `${JAG_GROUPS[k] || k} with [[${num(v)}]]`), parts = Object.entries(p.parts).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), all = parts.reduce((a, [, v]) => a + v, 0);
+  const rows = d.rows.map(r => ({
+    name: cardName(r), vote_account: r.vote, identity: r.identity, group: r.group, rank: r.rank, score: r.score, stake_sol: Math.round(r.stake_sol), target_sol: Math.round(r.target_sol), ...Object.fromEntries(parts.map(([k]) => [`for_${k}_sol`, Math.round(r.parts?.[k] || 0)])),
+    city: r.metro || r.city, district: r.metro && r.metro !== r.city ? r.city : null, country_code: r.country_code, provider: r.provider, asn: r.asn, place_known_by: r.basis, ping_ms: r.rtt_ms, ping_from: r.from, ping_checked: r.checked, in_finality_certificates_pct: r.finality_pct ?? null, shared_risk_pct: r.shared_fate_pct, proof: proofOf(r).text, href: `/validator/?id=${r.vote}`,
+  }));
+  return {
+    title: 'Validators of JagPool', at: d.at, epoch: jag.meta?.epoch ?? null,
+    lead: [`JagPool stakes [[${sol(p.stake_sol)}]] with [[${num(n)}]] Solana validators and ranks them in ${word(groups.length)} ${groups.length === 1 ? 'group' : 'groups'}, ${list(groups)}.`, sure ? `SONDA has proven where ${sure === n ? 'every one' : `[[${num(sure)}]]`} of them ${sure === n ? 'stands' : 'stand'}.` : ''].filter(Boolean),
+    asks: [
+      ...(all ? [['What is the stake given for?', [`${up(list(parts.map(([k, v]) => `${partName(k).toLowerCase().replace('jagsol', 'jagSOL')} [[${one((100 * v) / all)}]]`)))}, by the stake that the pool plans for each validator now.`], 'parts']] : []),
+      ...(p.shared_fate_pct != null && p.network_shared_fate_pct != null ? [['How spread out is this stake?', [`A SOL that JagPool stakes shares its provider or its country with [[${one(p.shared_fate_pct)}]] of all Solana stake. For the average staked SOL it is [[${one(p.network_shared_fate_pct)}]].`], 'risk']] : []),
+      ['How does SONDA know where a validator runs?', ['It asks probes in the same city to ping the node. An answer in under 2 ms from two independent networks can only come from nearby: in that time light in fibre gets no farther than 200 km and back. Databases of addresses can be wrong by a whole country, a ping cannot. For a node that does not answer, its neighbours in the same block of addresses decide.', ...(d.rows.some(r => r.finality_pct != null) ? ['There is a second proof that has nothing to do with addresses. A certificate that makes a block final closes as soon as enough stake has signed, and most stake is in Europe, so a node far from Europe is seldom in it.'] : [])], 'proof'],
+    ],
+    table: {
+      name: 'Validators of the pool by rank', columns: [C.name, ['group', 'Group'], ['rank', 'Rank', num], ['score', 'Score', (v) => v.toFixed(2)], ['stake_sol', 'Stake from the pool', sol], ['target_sol', 'Planned', sol], C.city, C.provider, ['proof', 'Place known']], rows,
+    },
+  };
+}
+
+// ---------- the next upgrades ----------
+/** When the epoch of the snapshot ends, by the usual time of a slot; null when it is not known. */
+export function epochEnd(s) {
+  const c = s?.metrics?.chain || {}, ms = c.slot_time_ms_typical || c.slot_time_ms;
+  return ms && s.epoch_completed_percent != null ? Date.parse(s.timestamp) + (1 - s.epoch_completed_percent / 100) * 432000 * ms : null;
+}
+const about = (t) => { const r = Math.round(t / 600000) * 600000; return `about ${clock(r)} on [[${day(r)}]]`; };
+const goes = (f) => { const next = stepsOf(f).findIndex(x => x.state !== 'on'); return next === 0 ? 'New features go live on testnet first, then on devnet, then on mainnet, and this one is not on testnet yet.' : next === 1 ? 'It is live on testnet already. Devnet is next, then mainnet.' : 'It is live on testnet and on devnet already. Mainnet is next.'; };
+/** "Most of the others, 17% of the stake, are on Firedancer 26.11 and have to move to 26.12.1." */
+function othersText(s, f) {
+  const left = 100 - f.ready_stake_pct, late = behind(s.metrics.cluster_health?.stake_by_version, f), b = late[0], min = Object.entries(f.min || {}).map(([k, v]) => `${FAMILY[k] || k} ${v}`);
+  if (left < 1) return 'Nearly everybody is ready.';
+  return b && b.stake_pct > left / 2 ? `Most of the others, [[${one(b.stake_pct)}]] of the stake, are on ${FAMILY[b.family]} ${b.line} and have to move to ${b.needs}.` : min.length ? `The others have to move to ${min.join(' or ')}.` : '';
+}
+/** How ready the network was for what it has switched on since May 2024. */
+function usualText(releases) {
+  const n = releases?.opened?.length, less = releases?.opened_below_95;
+  return n ? [`Since May 2024 Solana has switched on [[${num(n)}]] features on mainnet. For ${less ? `[[${num(n - less)}]] of them` : 'all of them'} more than ${USUAL}% of the stake was ready on the day.`] : [];
+}
+/** Versions of the software with the stake on each: [{ version, family, needs, ready }]; needs is null when nothing has to be done, ready is null when it is not known. */
+export function versionRows(s, f) {
+  const share = (v) => (v > 0 && v < 0.01 ? +v.toPrecision(1) : two(v));
+  const by = s.metrics.cluster_health?.stake_by_version || {}, sum = (x) => (x.currentActiveStake || 0) + (x.delinquentActiveStake || 0), all = Object.values(by).reduce((a, x) => a + sum(x), 0) || 1;
+  return Object.entries(by).map(([version, x]) => {
+    const v = versionOf(version), min = v && f?.min?.[v.family], ready = !min ? null : v.n >= versionOf(min).n;
+    return { version: v ? `${FAMILY[v.family]} ${version}` : version === 'unknown' ? 'not known, offline' : `other, ${version}`, stake_pct: share(100 * sum(x) / all), stake_sol: Math.round(sum(x) / 1e9), validators: (x.currentValidators || 0) + (x.delinquentValidators || 0), ready, needs: ready === false ? min : null };
+  }).filter(x => x.stake_sol > 0 || x.validators > 0).sort((a, b) => b.stake_pct - a.stake_pct || b.validators - a.validators);
+}
+const VERSION_COLUMNS = [['version', 'Software'], C.share, C.stake, C.validators];
+
+function inflationCut({ summary: s, releases }) {
+  const u = s.metrics.upgrades, x = findFeature(u, INFLATION.simd), f = x?.feature, end = epochEnd(s);
+  if (!f || x.state === 'later') return null;
+  const on = x.state === 'on', opened = releases?.opened?.find(o => o.id === f.id), lead = [];
+  if (on) lead.push(`It has started. SIMD-${INFLATION.simd} has been on since epoch [[${f.epoch}]]${opened ? ` (${day(opened.date)})` : ''}.`, `Inflation now falls by ${INFLATION.next}% a year instead of ${INFLATION.was}%.`);
+  else if (f.waits) lead.push(`It goes live with the next epoch, [[${s.epoch + 1}]]${end ? `, ${about(end)}` : ''}.`, `Validators with [[${one(f.ready_stake_pct)}]] of the stake run software that knows the change, SIMD-${INFLATION.simd}.`);
+  else lead.push('There is no date yet.', `On ${day(s.timestamp)} validators with [[${one(f.ready_stake_pct)}]] of the stake run software that knows the change, SIMD-${INFLATION.simd}.`, othersText(s, f), goes(f));
+  // the rate now by the schedule: the page of the Solana Foundation gives it for one day, the rest is arithmetic
+  const from = on && opened ? Date.parse(opened.date) : null, rate = inflationAt(Date.parse(s.timestamp), from), slow = yearsToFloor(rate, INFLATION.was), fast = yearsToFloor(rate, INFLATION.next);
+  const change = [on ? `Inflation did not drop on the first day: it goes on from where it was, and is about [[${rate.toFixed(1)}%]] a year now.` : `Nothing on the first day: inflation goes on from where it is, about [[${rate.toFixed(1)}%]] a year.`,
+    `${on ? 'It falls' : 'After that it falls'} by [[${INFLATION.next}%]] a year instead of ${INFLATION.was}%, so it reaches the floor of ${INFLATION.floor}% in about [[${fast.toFixed(1)}]] years instead of ${slow.toFixed(1)}.`,
+    'Rewards from new SOL get smaller faster. Fees, MEV and block rewards stay as they are.'];
+  return {
+    title: "When does Solana's inflation cut start?", lead: lead.filter(Boolean), usual: usualText(releases),
+    asks: [['What will change for stakers?', change, 'stakers'], ['How ready does the network have to be?', usualText(releases), 'usual'],
+      ['Who decided it?', [`Validators and delegators voted for it on 28 August 2026: 67% were for the change, 25% against, 8% abstained. The change itself is described in SIMD-${INFLATION.simd}. SIMD-${INFLATION.math}, exact math for inflation, has to come before it or together with it.`]],
+      ...(on ? [] : [['What does a validator have to do?', [`Update before the change goes live, to ${Object.entries(f.min).map(([k, v]) => `${FAMILY[k] || k} ${v}`).join(' or ')} or newer. A node with older software stops following the network at that moment.`]]])].filter(([, a]) => a.length),
+    table: { name: 'Versions of the software and who is ready', columns: [...VERSION_COLUMNS, ['ready', 'Ready', (v) => (v ? 'yes' : 'no')], ['needs', 'Has to move to']], rows: versionRows(s, on ? null : f) },
+  };
+}
+
+/** The plan of the Solana Foundation of 17 December 2026 for post-quantum signatures, in words where a sentence needs it. */
+export const PQ_PLAN = { month: 'February 2027', over: Date.UTC(2027, 2, 1), news: 'https://solana.com/news/solana-accelerates-post-quantum-roadmap-to-february-including-consensus' };
+/** What has to change on the network, proposal by proposal: [key of metrics.post_quantum.features, proposal, what changes]. */
+export const PQ_PARTS = [['tx_8192_bytes', 'SIMD-0742', 'Transactions of up to 8,192 bytes, twice as much as now'], ['tx_v2', 'SIMD-0759', 'Transactions signed with ML-DSA-44'], ['finality', 'SIMD-0772', 'Post-quantum votes that a block is final']];
+const daysTo95 = (releases) => { const d = (releases?.releases || []).slice(-6).map(r => r.days_to_95).filter(v => v != null); return d.length ? [Math.min(...d), Math.max(...d)] : null; };
+/** The next release that mainnet has not been asked to install yet. */
+export const nextRelease = (u) => (u?.calendar || []).find(c => c.recommended?.[0] && !c.recommended[1]) || null;
+function postQuantum({ summary: s, community: c, releases }) {
+  const f = s.metrics.post_quantum?.features, tx = f?.tx_v2, q = c?.metrics?.post_quantum;
+  if (!tx) return null;
+  const today = Date.parse(s.timestamp), plans = today < PQ_PLAN.over ? 'plans' : 'planned', next = nextRelease(s.metrics.upgrades), days = daysTo95(releases), ready = tx.ready_stake_pct || 0, lead = [];
+  if (tx.active) lead.push(`For wallets, yes: mainnet has taken transactions with post-quantum signatures since epoch [[${tx.epoch}]].`, f.finality?.active ? 'The votes of validators have them too.' : 'The votes of validators do not have them yet.');
+  else lead.push('Not yet.', `On ${day(s.timestamp)} ${tx.id ? `validators with [[${one(ready)}]] of the mainnet stake run software that knows post-quantum signatures` : `[[${ready ? one(ready) : '0%'}]] of the mainnet stake runs software with post-quantum signatures, because no release of Agave or Firedancer has them`}.`, `The Solana Foundation ${plans} them for ${PQ_PLAN.month}.`);
+  const when = [];
+  if (!tx.active && next) when.push(`The next big release, Agave ${next.release}, is due on mainnet from [[${day(next.recommended[0])}]]${next.activations?.[0] ? `, and its features can go live from [[${day(next.activations[0], next.activations[0].slice(0, 4) !== next.recommended[0].slice(0, 4))}]]` : ''}.`);
+  if (!tx.active && days) when.push(`The last six releases reached ${USUAL}% of the stake [[${days[0] === days[1] ? many(days[0], 'day') : `${days[0]} to ${many(days[1], 'day')}`}]] after the call to update.${tx.id ? '' : ` If the new signatures come with ${next ? next.release : 'one of the next'}, readiness stays at zero until then and goes up almost at once.`}`);
+  const where = [];
+  if (q?.txs) {
+    const all = q.pq_senders <= 12, whole = Date.parse(q.updated) - Date.parse(q.since) >= 23 * 3600000;
+    where.push(`On the community cluster, where operators run [[${num(c.metrics.validators.total)}]] validators.`, `${whole ? 'In the last 24 hours' : 'So far today'} [[${one(q.pq_share_pct)}]] of its transactions carried an ML-DSA-44 signature, by a sample of three blocks a minute.${all && q.pq_senders ? ` ${up(word(q.pq_senders))} wallet${q.pq_senders === 1 ? ' sends' : 's send'} all of them: this is a test.` : ''}`);
+    if (q.avg_bytes_pq && q.avg_bytes_classic) where.push(`One such transaction takes [[${num(q.avg_bytes_pq)} bytes]], an ordinary one ${num(q.avg_bytes_classic)}.`);
+  }
+  where.push('Programs on mainnet can check such signatures already: a post-quantum multisig of Squads has been live since December 2026. Its fees are still paid by an ordinary wallet.');
+  const votes = [f.finality?.active ? 'They have post-quantum signatures too, by SIMD-0772.' : `They are a separate change, SIMD-0772, ${today < PQ_PLAN.over ? 'planned' : 'which was planned'} for ${PQ_PLAN.month} too: next to the usual vote validators sign that a block is final with ML-DSA-44, so nobody can fake that a block is final. SONDA counts its readiness next to the signatures of wallets.`];
+  return {
+    title: 'Is Solana quantum resistant yet?', lead,
+    asks: [['When will validators be ready?', when, 'when'], ['Where do post-quantum signatures work already?', where, 'where'], ['What about the votes of validators?', votes],
+      ['What do I have to do with my SOL?', [`${tx.active ? '' : 'Nothing now. '}An owner has to move SOL and tokens to an address with a post-quantum key${tx.active ? '' : ' once the new signatures are on'}. The Solana Foundation expects it to be one button in a wallet, and exchanges to do it for their clients.`]],
+      ['Why does a quantum computer matter?', ['A large enough one could work out the secret key of a wallet from its public key and sign in place of the owner. No such computer exists today. ML-DSA-44 is a standard of NIST, FIPS 204, made to hold against one.']]].filter(([, a]) => a.length),
+    table: {
+      name: 'What has to change, and who is ready', columns: [['change', 'What changes'], ['simd', 'Proposal'], ['mainnet_ready_stake_pct', 'Mainnet stake that is ready', one], ['mainnet', 'Mainnet'], ['community_ready_stake_pct', 'Community cluster, stake that is ready', one], ['community', 'Community cluster']],
+      rows: PQ_PARTS.map(([key, simd, change]) => { const a = f[key] || {}, b = q?.features?.[key] || {}, state = (x) => (x.active ? 'live' : x.id ? 'not live yet' : 'not in any release'); return { change, simd, mainnet_ready_stake_pct: a.ready_stake_pct ?? null, mainnet: state(a), community_ready_stake_pct: b.ready_stake_pct ?? null, community: state(b) }; }),
+    },
+  };
+}
+
+/** The rows of the queue, as the page and the files show them. */
+export const queueRows = (u) => (u?.queue || []).map(f => { const [name, note] = plainOf(f, u); return { feature: f, name, note, simd: simdText(f), ready_stake_pct: f.ready_stake_pct, ready_validators: f.ready_validators, agave: f.min?.agave || null, firedancer: f.min?.firedancer || null, next: stepsOf(f).find(x => x.state !== 'on')?.name || null }; });
+function upgradesPage({ summary: s, releases }) {
+  const u = s.metrics.upgrades, rows = queueRows(u), end = epochEnd(s);
+  if (!u?.queue) return null;
+  const lead = [], waits = rows.filter(r => r.feature.waits), ready = rows.filter(r => r.ready_stake_pct >= USUAL), late = rows.filter(r => r.ready_stake_pct < USUAL).sort((a, b) => a.ready_stake_pct - b.ready_stake_pct);
+  if (waits.length) lead.push(`${up(list(waits.map(r => `[[${r.name}]]`)))}: ${waits.length === 1 ? 'this goes' : 'these go'} live on mainnet with the next epoch, ${s.epoch + 1}${end ? `, ${about(end)}` : ''}.`);
+  if (!rows.length) lead.push(`On ${day(s.timestamp)} no feature is waiting in line for Solana mainnet.`);
+  else {
+    lead.push(`${up(word(rows.length))} feature${rows.length === 1 ? ' is' : 's are'} next in line for Solana mainnet.`);
+    const low = Math.min(...ready.map(r => r.ready_stake_pct)), cut = late.some(r => r.simd === `SIMD-${INFLATION.simd}`), needs = late.length ? behind(s.metrics.cluster_health?.stake_by_version, late[0].feature)[0] : null;
+    if (ready.length) lead.push(`Validators with [[${one(low)}]] of the stake are ready for ${late.length ? `[[${word(ready.length)}]] of them` : 'all of them'}.`);
+    if (late.length) lead.push(`${ready.length ? `${up(word(late.length))}${cut && late.length > 1 ? ', the faster inflation cut among them,' : ''}` : 'They'} ${needs ? `need${late.length === 1 ? 's' : ''} ${FAMILY[needs.family]} ${needs.needs}` : `wait${late.length === 1 ? 's' : ''} for updates`}, and [[${one(late[0].ready_stake_pct)}]] is ready.`);
+  }
+  const next = (u.calendar || []).find(c => c.recommended && !c.recommended[1] && c.recommended[0]);
+  if (next) lead.push(`The next big release, Agave ${next.release}, is due on mainnet from [[${day(next.recommended[0])}]].`);
+  const now = storagePrice(u), step = findFeature({ queue: (u.queue || []).filter(f => /lamports per byte/.test(f.title)) }, '0437')?.feature, price = +(step?.title.match(/(\d+)$/)?.[1] || 0), since = releases?.opened?.find(f => f.simds?.[0] === '0437' && f.title.endsWith(` ${now}`));
+  const asks = [['How do new features go live?', ['A feature waits in the software of validators until it is switched on. That happens at the start of an epoch, on testnet first, then on devnet, then on mainnet. A node whose software does not know the feature stops following the network at that moment, so most of the stake has to update before it.', ...usualText(releases)], 'how']];
+  if (now < 6960) asks.push(['How much does a token account cost now?', [`Opening a token account used to lock ${tokenAccountText(6960)}.`, `${since ? `Since ${day(since.date)} it takes` : 'Now it takes'} [[${tokenAccountText(now)}]]${price && price < now ? `, and the next step in the queue makes it [[${tokenAccountText(price)}]]` : ''}.`, 'The SOL comes back when the account is closed.'], 'token']);
+  return {
+    title: 'What comes next on Solana', lead, asks,
+    table: {
+      name: 'The queue of features for mainnet', columns: [['change', 'What changes'], ['simd', 'Proposal'], ['ready_stake_pct', 'Stake that is ready', one], ['ready_validators', 'Validators', num], ['agave', 'Agave, from'], ['firedancer', 'Firedancer, from'], ['next', 'Goes live next on']],
+      rows: rows.map(r => ({ change: r.name, meaning: r.note, simd: r.simd, title: r.feature.title, id: r.feature.id, ready_stake_pct: two(r.ready_stake_pct), ready_validators: r.ready_validators, agave: r.agave, firedancer: r.firedancer, next: r.next })),
+    },
+  };
+}
+
 // ---------- which page has what ----------
 const NOW = 'current/mainnet-beta/', PAST = 'epochs/mainnet-beta/';
 /** path of the page -> the name of its files, what it reads, what it says */
@@ -293,6 +434,10 @@ export const WORDS = {
   '/history/': { file: 'history', read: { trends: `${PAST}trends`, moves: `${PAST}moves` }, say: history },
   '/endpoints/': { file: 'endpoints', read: { infra: `${NOW}infrastructure`, endpoints: `${PAST}endpoints`, summary: `${NOW}network_summary` }, say: endpoints },
   '/jito-stake-pool/': { file: 'jito-stake-pool', read: { jito: `${NOW}jito` }, say: jito },
+  '/jagpool/': { file: 'jagpool', read: { jag: `${NOW}jagpool` }, say: jagPool },
+  '/upgrades/': { file: 'upgrades', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases` }, say: upgradesPage },
+  '/inflation-cut/': { file: 'inflation-cut', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases` }, say: inflationCut },
+  '/post-quantum/': { file: 'post-quantum', read: { summary: `${NOW}network_summary`, community: 'current/alpenglow-community/network_summary', releases: `${PAST}releases` }, say: postQuantum },
 };
 
 /** The words of a page with its address, the time of the data and its epoch; null when there is nothing to say. */

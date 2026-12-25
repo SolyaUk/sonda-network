@@ -1,0 +1,188 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/suggest.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/upgrades.css';
+---
+
+<BaseLayout words="upgrades" ogImage="/og/upgrades.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/releases']} title="Next Solana upgrades: what is coming and who is ready | SONDA" description="The queue of features for Solana mainnet with the share of stake ready for each, the client versions they need and the dates of the next releases. Live.">
+  <Header activePage="upgrades" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp up">
+    <a href="/" class="back-link">&larr; Back to overview</a>
+    <section class="page-hero"><h1 class="page-title">What comes next on Solana</h1></section>
+    <p class="jp-lead" id="up-lead" data-words="lead">Loading the queue of upgrades…</p>
+
+    <div class="jp-body" id="up-body" hidden>
+      <section class="up-soon" id="up-soon" hidden></section>
+      <section class="jp-card" id="queue">
+        <div class="jp-head"><h2 class="jp-title">Next in line for mainnet</h2><button type="button" class="share-btn" id="up-share"></button></div>
+        <ol class="up-queue" id="up-queue"></ol>
+        <p class="up-note" id="up-queue-note"></p>
+      </section>
+      <section class="jp-top">
+        <div class="up-stack">
+          <div class="jp-card jp-find">
+            <h2 class="jp-title">Is your validator ready?</h2>
+            <div class="sg"><input type="search" id="up-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+            <div class="jp-picks" id="up-picks" hidden></div>
+            <div class="jp-answer" id="up-answer" aria-live="polite"></div>
+          </div>
+          <div class="jp-card" id="token">
+            <h2 class="jp-title">How much does a token account cost now?</h2>
+            <p class="jp-say" data-words="token"></p>
+            <div id="up-price"></div>
+          </div>
+        </div>
+        <div class="jp-card" id="releases">
+          <h2 class="jp-title" id="up-rel-title">The next release</h2>
+          <div id="up-calendar"></div>
+          <p class="jp-say" id="up-rel-say"></p>
+          <div id="up-curves"></div>
+        </div>
+      </section>
+      <section class="jp-top" id="up-lists">
+        <div class="jp-card" id="live"><h2 class="jp-title">Went live lately</h2><p class="up-cap">The ten newest, with the day when each was switched on</p><ul class="up-list" id="up-opened"></ul></div>
+        <div class="jp-card" id="later"><h2 class="jp-title">Further ahead</h2><p class="up-cap">Already in the software, not in the queue yet, with the stake that knows it</p><ul class="up-list" id="up-later"></ul><button type="button" class="h-more" id="up-later-more" hidden></button></div>
+      </section>
+      <section class="jp-card" id="past">
+        <h2 class="jp-title">How do new features go live?</h2>
+        <p class="jp-say" data-words="how"></p>
+        <div id="up-usual"></div>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { loadIfAny } from '../lib/load.js';
+import { initFollow } from '../lib/follow.js';
+import { esc } from '../lib/ui.js';
+import { dateText, dayText } from '../lib/history.js';
+import { epochEnd, wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { FAMILY, INFLATION, plainOf, readinessOf, simdLink, simdText, USUAL } from '../lib/upgrades.js';
+import { daysText, missesHtml, priceBars, readyBar, releaseCurves, share, stepsHtml, usualBars, validatorFinder } from '../lib/upgrades-view.js';
+
+const $ = (id) => document.getElementById(id);
+const s = { sum: null, u: null, releases: null, chart: null, all: false }, FEW = 7;
+
+function words() {
+  const slots = slotsOf(wordsOf('/upgrades/', { summary: s.sum, releases: s.releases }));
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+}
+const proposal = (f) => (f.simds?.length ? `<a href="${simdLink(f)}" target="_blank" rel="noopener" data-tip="${esc(f.title)}">${esc(simdText(f))}</a>` : `<span>${esc(f.title)}</span>`);
+
+/** What is switched on with the next epoch stands above everything else. */
+function soon() {
+  const list = s.u.queue.filter(f => f.waits), end = epochEnd(s.sum), el = $('up-soon');
+  el.hidden = !list.length;
+  if (!list.length) return;
+  const left = end ? end - Date.now() : 0, h = Math.round(left / 3600000);
+  el.innerHTML = `<b>Goes live with epoch ${fmt(s.sum.epoch + 1)}${left > 0 ? `, in about ${h >= 1 ? plural(h, 'hour') : plural(Math.max(1, Math.round(left / 60000)), 'minute')}` : ''}</b>${list.map(f => `<span>${esc(plainOf(f, s.u)[0])}</span>`).join('')}`;
+}
+function queue() {
+  const by = s.sum.metrics.cluster_health?.stake_by_version;
+  $('up-queue').innerHTML = s.u.queue.map(f => {
+    const [name, note] = plainOf(f, s.u), low = f.ready_stake_pct < USUAL, cut = f.simds?.[0] === INFLATION.simd;
+    return `<li${f.waits ? ' class="is-soon"' : ''} data-id="${esc(f.id)}">
+      <div class="up-what"><b>${cut ? `<a href="/inflation-cut">${esc(name)}</a>` : esc(name)}</b><p>${esc(note)}</p><div class="up-meta">${proposal(f)}${Object.entries(f.min || {}).map(([k, v]) => `<span>${esc(FAMILY[k] || k)} ${esc(v)}</span>`).join('')}</div></div>
+      <div class="up-how"><div class="up-pct${low ? ' is-low' : ''}"><b>${share(f.ready_stake_pct)}</b> <span>of the stake is </span>ready</div>${readyBar(f, by)}</div>
+      ${stepsHtml(f, { small: true })}</li>`;
+  }).join('');
+  $('up-queue-note').textContent = `The names are ours, in plain words: the number of a proposal opens the official text. The mark on a bar is ${USUAL}% of the stake.`;
+}
+function release() {
+  const next = (s.u.calendar || []).find(c => !c.recommended?.[1]), days = daysText(s.releases);
+  $('up-rel-title').textContent = next ? `Agave ${next.release} is the next big release` : 'How fast the network updates';
+  $('up-calendar').innerHTML = next ? `<ol class="up-dates">${[[next.recommended?.[0], 'everybody on mainnet is asked to update'], [next.activations?.[0], 'its features may go live from this day']].filter(([d]) => d).map(([d, what]) => `<li><b>${esc(dateText(Date.parse(d)))}</b><span>${what}</span></li>`).join('')}</ol>` : '';
+  $('up-rel-say').innerHTML = days ? `The last six releases reached ${USUAL}% of the stake <b>${days}</b> after that call:` : '';
+  s.chart?.destroy();
+  s.chart = releaseCurves($('up-curves'), s.releases);
+  $('releases').hidden = !next && !s.chart;
+}
+function lists() {
+  const dates = new Map((s.releases?.opened || []).map(f => [f.id, f.date])), when = (f) => (dates.get(f.id) ? dayText(Date.parse(dates.get(f.id))) : `epoch ${f.epoch}`);
+  $('up-opened').innerHTML = (s.u.opened || []).map(f => `<li><div><b>${esc(plainOf(f, s.u)[0])}</b><small>${f.simds?.length ? proposal(f) : esc(f.title.replace(/^./, c => c.toUpperCase()))}</small></div><span data-tip="Epoch ${f.epoch}">${esc(when(f))}</span></li>`).join('');
+  // several features of one proposal are one line; those that most of the stake knows already come first
+  const by = new Map();
+  for (const f of s.u.later || []) { const k = f.simds?.[0] || f.id, had = by.get(k); if (!had) by.set(k, { ...f, n: 1 }); else { had.n++; had.ready_stake_pct = Math.max(had.ready_stake_pct, f.ready_stake_pct); } }
+  const all = [...by.values()].sort((a, b) => b.ready_stake_pct - a.ready_stake_pct), shown = s.all ? all : all.slice(0, FEW), more = $('up-later-more');
+  $('up-later').innerHTML = shown.map(f => { const [name, note] = plainOf(f, s.u); return `<li><div><b>${esc(name)}</b><small>${proposal(f)}${note ? `<em>${esc(note)}</em>` : ''}</small></div><span data-tip="Stake with software that knows it already">${share(f.ready_stake_pct)}</span></li>`; }).join('');
+  more.hidden = all.length <= FEW;
+  more.textContent = s.all ? 'Show fewer' : `Show all ${fmt(all.length)}`;
+  $('live').hidden = !s.u.opened?.length; $('later').hidden = !all.length;
+}
+
+const finder = validatorFinder({
+  input: $('up-q'), picks: $('up-picks'), answer: $('up-answer'), hint: 'Type a name or paste an account: the answer says for how many of the next upgrades it is ready, and what to install for the others.',
+  word: (r) => { const x = s.u && readinessOf(r, s.u); return !x ? ['out', 'not known'] : x.misses.length ? ['loses', `ready for ${x.ready} of ${x.of}`] : ['keeps', 'ready for all']; },
+  say: (r) => {
+    const x = readinessOf(r, s.u);
+    if (!x) return ['out', 'Not known', r.version && r.version !== 'unknown' ? 'We cannot tell from its version which features its software knows.' : 'It is not in gossip now, so its software cannot be seen.'];
+    if (!x.misses.length) return ['keeps', `Ready for all ${x.of}`, 'Its software knows everything that is next in line. Nothing has to be done.'];
+    return ['loses', `Ready for ${x.ready} of ${x.of}`, `${x.needs ? `For the others it has to move to <b>${esc(FAMILY[x.family])} ${esc(x.needs)}</b> or newer.` : 'Its software does not know the others yet.'}${missesHtml(r, s.u)}`];
+  },
+});
+
+function picture() {
+  const list = s.u.queue;
+  return {
+    title: 'What comes next on Solana', subtitle: `${plural(list.length, 'feature')} next in line for mainnet and the stake that is ready`, file: 'sonda-upgrades', footer: `The mark is ${USUAL}% of the stake: nearly every feature went live with more`,
+    text: `${fmt(list.length)} upgrades are next in line for Solana mainnet, and this is how much of the stake is ready for each.`, url: 'https://sonda.network/upgrades',
+    draw(p, { w, pad }) {
+      const x = pad + 620, W = w - pad - x - 96, step = Math.min(38, 380 / list.length);
+      list.forEach((f, i) => {
+        const y = 186 + i * step, low = f.ready_stake_pct < USUAL;
+        p.text(plainOf(f, s.u)[0], pad, y + 17, { size: 20, fill: 'text-primary', max: 596 });
+        p.box(x, y + 2, W, 16, 4, 'bg-card-hover');
+        p.box(x, y + 2, (W * f.ready_stake_pct) / 100, 16, 4, low ? 'status-warning' : 'status-good');
+        p.line([[x + (W * USUAL) / 100, y - 2], [x + (W * USUAL) / 100, y + 22]], 2, 'text-primary');
+        p.text(share(f.ready_stake_pct), w - pad, y + 17, { size: 19, weight: 600, face: 'mono', align: 'right' });
+      });
+    },
+  };
+}
+
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // the page is about mainnet on every cluster
+  const [sum, releases] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/epochs/mainnet-beta/releases.json').catch(() => null)]);
+  if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
+  if (!sum?.metrics?.upgrades?.queue) { if (!s.sum) { $('up-lead').textContent = 'The queue of upgrades is not available at the moment. Please come later.'; delete $('up-lead').dataset.words; } return; }
+  Object.assign(s, { sum, releases, u: sum.metrics.upgrades });
+  $('up-body').hidden = false;
+  $('queue').hidden = !s.u.queue.length;
+  words(); soon(); queue(); release(); lists(); finder.draw();
+  $('token').hidden = !priceBars($('up-price'), releases, s.u);
+  $('up-usual').hidden = !usualBars($('up-usual'), releases, s.u);
+}
+
+$('up-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('up-share').addEventListener('click', () => { if (s.u) openShare(picture()); });
+$('up-later-more').addEventListener('click', () => { s.all = !s.all; lists(); });
+window.addEventListener('sonda:cluster-change', () => { finder.close(); load(); });
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(load, { intervalMs: 300000 });
+</script>

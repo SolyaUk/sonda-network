@@ -47,6 +47,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
+- `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
 - `/methodology` how the numbers are counted: sources, checks and limits
 - `/embed` how to put the live card of a validator on another site: find it, look at the card, copy one line; `/embed/validator?id=<vote account>` is the card itself
 
@@ -85,7 +86,8 @@ npm run preview    # preview the built site locally
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer; Words, the places in a page that a function fills
   layouts/      BaseLayout: document shell, theme init, shared UI init
-  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, methodology, 404;
+  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, upgrades,
+                inflation-cut, post-quantum, methodology, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
                 topics.js: pages, their parts and ready lists by the words people look for them with
@@ -95,6 +97,8 @@ src/
     validator-table.js  shared validators table and mobile cards
     providers.js        provider aggregation for the datacenter pages
     sort-menu.js        sort menu
+    filter-tiles.js     the filters of a list as tiles that open one at a time
+    group-facts.js, group-places.js   figures and places of a group of validators, a provider for example
     network-value.js    the order of the list, five checks, shared risk, time online, record of commission
     network-card.js     profile card "What it does for the network"
     among.js            six figures of a validator, each among all the others
@@ -112,6 +116,8 @@ src/
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
     jito.js             the same for the whole pool, with what has to change (/jito-stake-pool)
+    upgrades.js         the next features in plain words, who is ready, versions, the rate of inflation; upgrades-view.js draws them,
+                        upgrade-strip.js is the line on the page of a validator
     suggest.js          suggestions of a search field: arrows, Enter, roles for screen readers
     search.js           search over the whole site, opened from the header, by / or Ctrl+K
     share.js            draws a card as a picture and opens a post with it
@@ -125,7 +131,7 @@ src/
     votes.js            missed votes, share in finality certificates, breaks in voting
     home-votes.js       homepage section on votes and finality
     home-facts.js       the sentences under the vitals: what stands out now
-    post-quantum.js     homepage card on post-quantum transactions (community cluster)
+    post-quantum.js     post-quantum transactions of the community cluster, a card of the homepage and of /post-quantum
     clusters.js         cluster keys and the names people see
     status.js           LIVE, DELAYED, DEGRADED or HALTED, and why
     filters.js          filters without data on the selected cluster, empty results
