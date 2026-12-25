@@ -617,7 +617,7 @@ import '../styles/follow.css';
 .restart-note a { color: var(--cluster-accent); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .restart-fill::after { display: none; } }
 @media (max-width: 600px) { .restart-pct { font-size: 2.4rem; } .restart-cap { font-size: 0.92rem; } }
-.vital { padding: 1rem 1.15rem 0.95rem; min-width: 0; border-right: 1px solid color-mix(in srgb, var(--cluster-accent) 22%, var(--border)); }
+.vital { min-height: 104px; padding: 1rem 1.15rem 0.95rem; min-width: 0; border-right: 1px solid color-mix(in srgb, var(--cluster-accent) 22%, var(--border)); }
 .vital:last-child { border-right: 0; }
 .vital-head { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.45rem; }
 .vital-label { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
@@ -637,7 +637,7 @@ import '../styles/follow.css';
 }
 @media (max-width: 640px) {
   .vitals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vital { padding: 0.9rem 0.8rem 0.85rem; }
+  .vital { min-height: 101px; padding: 0.9rem 0.8rem 0.85rem; }
   .vital:nth-child(2n) { border-right: 0; }
   .vital:nth-child(n+3) { border-top: 1px solid color-mix(in srgb, var(--cluster-accent) 22%, var(--border)); }
 }

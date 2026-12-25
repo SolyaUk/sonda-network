@@ -13,8 +13,14 @@ import { pqIcon } from '../lib/signatures.js';
     {!Astro.url.pathname.startsWith('/join') && <a class="cluster-banner-link" href="/join/">How to join</a>}
   </div>
 </div>
+<script is:inline>
+  // its place is there before its words are, else the page moves down by a line
+  if (document.documentElement.dataset.cluster !== 'mainnet') document.getElementById('cluster-banner').style.display = 'block';
+</script>
 
 <style>
+/* no words yet */
+.cluster-banner[data-state="hidden"] .cluster-banner-inner { visibility: hidden; }
 .cluster-banner {
   position: sticky;
   top: 104px; /* below StatusStrip default (60 + 44) */

@@ -5,6 +5,7 @@ import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
 import Words from '../components/Words.astro';
+import FilterWait from '../components/FilterWait.astro';
 import '../styles/page.css';
 import '../styles/world-map.css';
 import '../styles/ranges.css';
@@ -67,6 +68,7 @@ import '../styles/ranges.css';
       </div>
     </section>
 
+    <FilterWait tiles={10} />
     <!-- Filter bar -->
     <section class="filters-bar">
       <div class="filter-search-wrap">
@@ -93,7 +95,7 @@ import '../styles/ranges.css';
     </div>
 
     <!-- Desktop table -->
-    <div class="vtable-wrap" id="vtable-wrap">
+    <div class="vtable-wrap is-waiting" id="vtable-wrap">
       <table class="vtable" id="vtable"><tbody id="vtable-body"></tbody></table>
     </div>
 
@@ -248,7 +250,7 @@ import { citiesOf, continentsOf, CONTINENTS, worldMap } from '../lib/world-map.j
 import { isRange, parseRange, RANGES, rangeCard, rangeHasData, rangeText } from '../lib/ranges.js';
 import { POOLS, poolById, poolLogoHtml, inPool, poolMeta, poolStaleReason } from '../lib/pools.js';
 import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
-import { entriesText, filterTiles, moreHtml, moreText, twoLargest } from '../lib/filter-tiles.js';
+import { entriesText, filterTiles, moreHtml, moreText, twoLargest, waitOver } from '../lib/filter-tiles.js';
 
 const NO_GOSSIP_TIP = 'Vote account has stake but the node is not visible in gossip: no IP, version or client data this cycle';
 
@@ -1265,6 +1267,7 @@ async function loadAndRender(switched = false) {
   } catch (e) {
     if (left()) return;
     document.getElementById('result-count').textContent = 'Failed to load data.';
+    waitOver();
     console.error('fetchValidators failed:', e);
   }
 }

@@ -36,6 +36,12 @@ const tile = (t, one) => `<button type="button" class="ft${t.chosen?.length ? ' 
   ${t.bar ? `<span class="ft-bar" aria-hidden="true">${t.bar.map(([w, c]) => (w > 0 ? `<i style="width:${w.toFixed(2)}%;background:${c}"></i>` : '')).join('')}</span>` : '<span class="ft-knobs" aria-hidden="true"><i></i><i></i></span>'}
   <span class="ft-text">${t.chosen?.length ? esc(t.chosen.join(', ')) : t.text}</span></button>`;
 
+/** The data are here, or will not come: the empty tiles (components/FilterWait.astro) and the empty room of the table go. */
+export function waitOver() {
+  document.querySelector('.ft-wait')?.remove();
+  document.querySelector('.vtable-wrap.is-waiting')?.classList.remove('is-waiting');
+}
+
 export function filterTiles(section, { key, open }) {
   const head = section.querySelector('.vagg-head'), title = section.querySelector('.vagg-title'), buttons = section.querySelectorAll('.vagg-toggle, .vagg-toggle-pill'), word = section.querySelector('.vagg-toggle-txt');
   const box = document.createElement('div');
@@ -75,6 +81,7 @@ export function filterTiles(section, { key, open }) {
     one: () => section.dataset.one || null,
     draw(list) {
       tiles = list;
+      waitOver();
       const focus = box.contains(document.activeElement) ? document.activeElement.dataset.tile : null;
       // the last tile takes what is left of its row, in five, four, three and two columns
       box.style.cssText = [5, 4, 3, 2].map(c => `--span-${c}:${c - (tiles.length % c)}`).join(';');

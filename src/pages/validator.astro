@@ -108,7 +108,8 @@ import Footer from '../components/Footer.astro';
 </BaseLayout>
 
 <style is:global>
-  .page-main { max-width: 1180px; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
+  /* as high as the window while it waits for its data, else the footer jumps by a screen */
+  .page-main { max-width: 1180px; min-height: 100vh; min-height: 100svh; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
   @media (max-width: 900px) { .page-main { padding: 0.85rem 1rem 3rem; } }
   .back-link { color: var(--text-muted); font-size: 0.85rem; text-decoration: none; display: inline-block; margin-bottom: 1.2rem; }
   .back-link:hover { color: var(--cluster-accent); }
@@ -308,8 +309,10 @@ async function renderEpochsCard(r, cluster) {
   if (shown) nameCard('epochs', r, cluster, (name) => `${name}, epoch by epoch`, epochsPicture);
 }
 async function renderNetwork(r, cluster) {
+  const card = document.getElementById('v-network-card');
+  if (r.shared_fate && !card.querySelector('#v-network > *')) Object.assign(card.style, { display: 'block', minHeight: '22rem' });   // its place first, so that the cards under it do not jump
   const shown = await renderNetworkCard(document.getElementById('v-network'), r, cluster).catch(() => false);
-  document.getElementById('v-network-card').style.display = shown ? 'block' : 'none';
+  Object.assign(card.style, { display: shown ? 'block' : 'none', minHeight: '' });
   if (shown) nameCard('network', r, cluster, (name) => `What ${name} does for the network`, networkPicture);
 }
 // These cards get shared: they carry the name and the logo, and a button that makes a

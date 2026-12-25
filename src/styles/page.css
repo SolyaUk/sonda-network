@@ -1,5 +1,7 @@
 /* Frame of an inner page: width, back link, title, summary line, footnote. */
 .page-main { max-width: 1400px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+/* a page waits for its data with the footer out of sight, else it jumps by a screen when they come */
+.page-main { min-height: 100vh; min-height: 100svh; }
 @media (max-width: 900px) { .page-main { padding: 0.85rem 1rem 3rem; } }
 .back-link { display: inline-block; color: var(--text-muted); font-size: 0.85rem; text-decoration: none; margin-bottom: 1.2rem; }
 .back-link:hover { color: var(--cluster-accent); }

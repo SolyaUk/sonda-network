@@ -1,0 +1,10 @@
+---
+// The place of the filter tiles until the data are here (waitOver() in lib/filter-tiles.js):
+// without it the list under them jumps down by a third of the screen.
+const { tiles = 10 } = Astro.props;
+const spans = [5, 4, 3, 2].map(c => `--span-${c}:${c - ((tiles - 1) % c)}`).join(';');
+---
+<div class="vagg is-collapsed ft-wait" aria-hidden="true">
+  <div class="vagg-head"><span class="vagg-toggle"><span class="vagg-title">Filter by</span></span></div>
+  <div class="ft-grid" style={spans}>{Array.from({ length: tiles }, (_, i) => <span class:list={['ft', i === tiles - 1 && 'ft-all']}>{i < tiles - 1 && <><span class="ft-name">&nbsp;</span><span class="ft-bar"></span><span class="ft-text">&nbsp;</span></>}</span>)}</div>
+</div>

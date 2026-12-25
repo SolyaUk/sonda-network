@@ -69,6 +69,10 @@
 @media (max-width: 1100px) { .vagg.is-collapsed .ft-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ft-all { grid-column: span var(--span-4); } }
 @media (max-width: 860px) { .vagg.is-collapsed .ft-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ft-all { grid-column: span var(--span-3); } }
 @media (max-width: 600px) { .vagg.is-collapsed .ft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; } .ft-all { grid-column: span var(--span-2); } .ft { min-height: 4.7rem; padding: 0.6rem 0.7rem 0.55rem; } .ft-mark { margin-right: 0.45rem; } .ft-more { display: none; } }
+/* the empty tiles of components/FilterWait.astro, and a table without rows yet: what stands under it waits out of sight */
+.vtable-wrap.is-waiting { min-height: 100vh; }
+.ft-wait .ft { pointer-events: none; opacity: 0.55; }
+.ft-wait .ft-bar { border-radius: 4px; background: var(--ft-rest); }
 /* one card alone, in the full width: every row is on the screen, in columns */
 .vagg.is-collapsed[data-one] .vagg-body { display: block; margin-top: 0.7rem; }
 .vagg.is-collapsed[data-one] .vagg-block { margin: 0; }
