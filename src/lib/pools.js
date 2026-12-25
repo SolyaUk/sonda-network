@@ -23,12 +23,13 @@ export const POOLS_ENABLED = true;
 // key = field in pool_ranks; id = value in URLs (pool=..., sort=...), letters only;
 // kind = the short note next to the name on a validator page tile: it shares one line with the
 // name and the external-link mark, so it stays short (full carries the whole wording);
-// member / out = status of one validator, many = the same for a count of validators
+// member / out = status of one validator, many = the same for a count of validators;
+// bare = the mark has a shape of its own and wants no circle around it
 export const POOLS = [
   { key: 'jito', id: 'jito', name: 'Jito', kind: 'JitoSOL steward', full: 'Jito (JitoSOL steward)', url: 'https://www.jito.network/stakenet/steward/', wide: true, member: 'has a place', out: 'not eligible', many: 'with a place' },
   { key: 'shinobi', id: 'xshin', name: 'xSHIN', kind: 'Frontier Pool', full: 'xSHIN (Shinobi Frontier Pool)', url: 'https://xshin.fi/', logo: 'xshin.png', member: 'in the pool', out: 'not in the pool', many: 'with a place' },
   { key: 'solstrategies', id: 'solstrategies', name: 'SOL Strategies', kind: 'StakeWiz', full: 'SOL Strategies (StakeWiz score)', url: 'https://stakewiz.com/', logo: 'solstrategies.png', member: 'has pool stake', out: 'no pool stake', many: 'with pool stake' },
-  { key: 'jpool_perf', id: 'jpool', name: 'JPool', kind: 'performance rank', full: 'JPool performance', url: 'https://jpool.one/', logo: 'jpool.svg', member: 'receives performance stake', out: 'no performance stake', many: 'with performance stake' },
+  { key: 'jpool_perf', id: 'jpool', name: 'JPool', kind: 'performance rank', full: 'JPool performance', url: 'https://jpool.one/', logo: 'jpool.svg', bare: true, member: 'receives performance stake', out: 'no performance stake', many: 'with performance stake' },
   { key: 'jagpool', id: 'jagpool', name: 'JagPool', kind: 'APAC and LATAM', full: 'JagPool (Asia-Pacific and Latin America)', url: 'https://www.jagpool.xyz/', logo: 'jagpool.png', member: 'gets stake', out: 'no stake planned', many: 'with stake' },
 ];
 const BY_ID = new Map(POOLS.map(p => [p.id, p]));

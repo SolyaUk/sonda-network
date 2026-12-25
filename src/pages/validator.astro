@@ -138,10 +138,10 @@ import Footer from '../components/Footer.astro';
         </div>
         <!-- Performance pools (mainnet): one tile per pool that ranks this validator or stakes to it -->
         <div class="v-card span-4" id="v-pools-card" style="display:none">
-          <div class="v-card-tag">PERFORMANCE POOLS</div>
-          <h2 class="v-card-title">How performance pools rank this validator</h2>
+          <div class="v-card-head"><span class="v-card-tag">PERFORMANCE POOLS</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-pools"></button></div></div>
+          <h2 class="v-card-title is-who" id="v-pools-title"></h2>
           <div id="v-jito-outlook"></div>
-          <div class="v-pools-grid" id="v-pools-grid"></div>
+          <div class="v-pools-grid" id="v-pools"></div>
         </div>
       </section>
 
@@ -447,6 +447,7 @@ import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.j
 import { pinFlagSvg, circleFlagSvg, ageInfo, computePerfBands, computeStakeTiers, creditsFollowStake, logoHtml, perfBandClass, slugOf, stakeMeterHtml, stakeTier } from '../lib/validator-table.js';
 import { providerMark } from '../lib/places.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
+import { poolsPicture } from '../lib/pools-picture.js';
 import { votesOf, fmtMissed, missedTip, votingCellsHtml, votesScope } from '../lib/votes.js';
 import { ibrlCells } from '../lib/ibrl.js';
 import { historyPicture, renderValidatorHistory } from '../lib/validator-history.js';
@@ -470,13 +471,16 @@ let latestSummary = null;
 let currentRecord = null;
 
 // Performance pools card: only for records that carry pool_ranks entries (mainnet).
+let poolsFor = null;
 function renderPoolsCard(r) {
   const card = document.getElementById('v-pools-card');
-  const grid = document.getElementById('v-pools-grid');
+  const grid = document.getElementById('v-pools');
   if (!card || !grid) return;
-  const tiles = POOLS_ENABLED ? POOLS.map(p => poolInfo(r, p, latestSummary)).filter(Boolean).map(poolTileHtml) : [];
-  card.style.display = tiles.length ? 'block' : 'none';
-  grid.innerHTML = tiles.join('');
+  const pools = POOLS_ENABLED ? POOLS.map(p => poolInfo(r, p, latestSummary)).filter(Boolean) : [];
+  card.style.display = pools.length ? 'block' : 'none';
+  grid.innerHTML = pools.map(poolTileHtml).join('');
+  grid.shared = pools;
+  if (poolsFor !== r.vote_account) { poolsFor = r.vote_account; nameCard('pools', r, 'mainnet-beta', (name) => `How performance pools rank ${name}`, poolsPicture); }
   document.getElementById('v-jito-outlook').innerHTML = POOLS_ENABLED ? outlookHtml(r, latestSummary) : '';
 }
 
@@ -520,7 +524,7 @@ async function renderNetwork(r, cluster) {
   document.getElementById('v-network-card').style.display = shown ? 'block' : 'none';
   if (shown) nameCard('network', r, cluster, (name) => `What ${name} does for the network`, networkPicture);
 }
-// These two cards get shared: they carry the name and the logo, and a button that makes a
+// These cards get shared: they carry the name and the logo, and a button that makes a
 // picture of them for a post.
 function nameCard(id, r, cluster, title, picture) {
   const name = nameOf(r), button = document.getElementById(`share-${id}`), body = document.getElementById(`v-${id}`);

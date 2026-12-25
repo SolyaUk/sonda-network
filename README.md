@@ -47,7 +47,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/methodology` how every figure is made, what it rests on and what it cannot tell
 - `/embed/validator?id=<vote account>` a small live card of one validator for an `<iframe>` on another site; the code to paste is under Share on the page of the validator
 
-Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, the outages, three cards of a validator.
+Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, the outages, four cards of a validator.
 
 Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpenglow-community`. All four run the Alpenglow consensus; the community cluster tests protocol changes before testnet gets them, since December 2026 post-quantum transaction signatures.
 
@@ -101,6 +101,7 @@ src/
     stops.js            stops of mainnet in numbers, and their picture (/outages); stops of the test clusters
     endpoints.js        public endpoints now and day by day (/endpoints)
     pools.js            performance pool ranks: status, chips, tooltips, filter and sort helpers (mainnet)
+    pools-picture.js    the ranks of a validator in the pools, as a picture
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
     share.js            draws a card as a picture and opens a post with it
