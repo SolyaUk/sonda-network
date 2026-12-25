@@ -7,7 +7,7 @@ import { isFollowed } from './follow.js';
 import { dropOldIbrl } from './ibrl.js';
 import { hideNames } from './names.js';
 import { filterRanges } from './ranges.js';
-import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverDown, neverRaised, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
+import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverRaised, noOutage, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
 import { loadJson, R2_BASE } from './load.js';
 export { R2_BASE };
 export { getCluster };
@@ -234,9 +234,9 @@ export function filterValidators(records, params) {
   // for the network: no failed check; less shared risk than the average
   single('checks', { passed: r => r.checks?.failed === 0 });
   single('risk', { low: r => lowersRisk(r) });
-  // for delegators: takes nothing, was never down, never raised its commission
+  // for delegators: takes nothing, no outage in 90 days, never raised its commission
   single('fees', { none: takesNothing });
-  single('outages', { none: neverDown });
+  single('outages', { none: noOutage });
   single('raised', { never: neverRaised });
   // the next scoring of the Jito pool would take the place away
   single('jito', { loses: r => jitoVerdict(r) === 'loses' });
@@ -454,16 +454,21 @@ export function providerLogoUrl(summary, name, fallbackAsn) {
 
 // Provider tags (F-E, pack 2026-09-12). No tag = a regular hosting provider, not labelled.
 export const PROVIDER_TAG_TEXT = {
-  'isp': 'Internet access provider: the validator runs on a residential or office connection, not in a datacenter.',
-  'transit': 'Backbone/carrier that owns the IP range but rents no servers; the validator\'s datacenter is unknown.',
-  'private': 'The validator operator\'s own network (own ASN).',
-  'solana-focused': 'Solana-focused hosting provider.',
-  'DZ-partner': 'DoubleZero partner.',
-  'banned': 'Listed as banned for SFDP delegation.',
+  'isp': 'Internet provider: validators here run on a home or office connection, not in a datacenter.',
+  'transit': 'Transit network: it owns the addresses but rents out no servers, so the datacenter is not known.',
+  'private': 'The network of the validator operator itself.',
+  'solana-focused': 'A hosting provider made for Solana.',
+  'DZ-partner': 'A partner of DoubleZero.',
+  'banned': 'SFDP does not delegate to validators here.',
 };
+
+/** The same tags as a few words for a row or a badge. */
+export const PROVIDER_TAG_NAME = { isp: 'Internet provider', transit: 'Transit network', private: 'Own network', 'solana-focused': 'Solana hosting', 'DZ-partner': 'DoubleZero partner', banned: 'Banned for SFDP' };
+export const tagName = (tag) => PROVIDER_TAG_NAME[tag] || String(tag);
+export const tagTip = (tag) => (PROVIDER_TAG_TEXT[tag] || String(tag)).replace(/\.$/, '');
 
 export function providerTagsText(summary, name) {
   const meta = providerMeta(summary, name);
   const tags = Array.isArray(meta?.tags) ? meta.tags : [];
-  return tags.map(t => PROVIDER_TAG_TEXT[t] ? `${t}: ${PROVIDER_TAG_TEXT[t]}` : String(t));
+  return tags.map(t => PROVIDER_TAG_TEXT[t] ? tagTip(t) : String(t));
 }

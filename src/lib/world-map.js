@@ -68,7 +68,14 @@ export function halfAround(cities) {
 }
 
 /** The part of the plane that a view needs, with the proportions of the element. */
-function boxOf(view, ratio, ring) {
+function boxOf(view, ratio, ring, cities) {
+  if (view === 'fit' && cities?.length) {
+    const pts = cities.map(c => project(c.lon, c.lat)), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const W = Math.max(172, (x1 - x0) * 1.35 + 40, ((y1 - y0) * 1.5 + 40) * ratio), H = W / ratio, [wx, wy, ww, wh] = WORLD;
+    // nearly the whole world: then the world as it is
+    if (W > 0.8 * ww || H > 0.95 * wh) return boxOf('world', ratio);
+    return [Math.min(wx + ww - W, Math.max(wx, (x0 + x1) / 2 - W / 2)), Math.min(wy + wh - H, Math.max(wy, (y0 + y1) / 2 - H / 2)), W, H];
+  }
   if (view === 'half' && ring) {
     const pts = ringAround(ring, ring.km), [x, y] = project(ring.lon, ring.lat), ys = pts.map(p => p[1]), h = 1.75 * (Math.max(...ys) - Math.min(...ys)), w = h * ratio;
     return [x - w / 2, y - h / 2, w, h];
@@ -146,7 +153,8 @@ const ringBox = (g, px, size = 11) => { const w = g.text.length * 0.6 * size * p
 /**
  * Draws the map into el and returns { update(options), go(view), destroy() }. Options:
  *   cities    from citiesOf()
- *   view      'world', a continent or 'half', the circle that holds half of the stake
+ *   view      'world', a continent, 'half', the circle that holds half of the stake, or 'fit', as
+ *             close as its cities allow
  *   hrefOf    (city) => address that a circle opens
  *   land      (code) => { tip, state } for a continent that can be clicked, null for the rest
  *   onLand    (code) => a click on that continent
@@ -183,12 +191,12 @@ export function worldMap(el, options) {
       + namesIn(shown, b, px, { count: o.names, taken: say ? [ringBox(g, px)] : [] }).map(n => text(n.x, n.y, n.anchor, `${esc(n.c.city)} <tspan>${n.share}</tspan>`)).join('');
   }
   function show(b) { box = b; svg.setAttribute('viewBox', b.map(v => v.toFixed(2)).join(' ')); }
-  function draw() { const b = boxOf(o.view, ratio(), o.ring); el.classList.toggle('is-near', o.view !== 'world'); show(b); drawLand(b); drawCities(b); size = el.clientWidth; svg.setAttribute('aria-label', `Map of ${plural(o.cities.length, 'city', 'cities')} with validators`); }
+  function draw() { const b = boxOf(o.view, ratio(), o.ring, o.cities); el.classList.toggle('is-near', o.view !== 'world'); show(b); drawLand(b); drawCities(b); size = el.clientWidth; svg.setAttribute('aria-label', `Map of ${plural(o.cities.length, 'city', 'cities')} with validators`); }
   function go(view) {
     if (view === o.view) return;
     o.view = view;
     cancelAnimationFrame(frame);
-    const from = box, to = boxOf(view, ratio(), o.ring), t0 = performance.now();
+    const from = box, to = boxOf(view, ratio(), o.ring, o.cities), t0 = performance.now();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !from || document.hidden) { draw(); return; }
     el.classList.add('is-moving');
     const step = (t) => {
@@ -212,15 +220,17 @@ export function worldMap(el, options) {
 /**
  * A strip of the map as a drawing for a small card: land, circles of the cities and the ring, no
  * names and nothing to click. With a ring it stands around its city, otherwise it is the band of
- * the world where people live. pin = { lat, lon }: one place that stands out from the rest.
+ * the world where people live. pin = { lat, lon }: one place that stands out from the rest, own =
+ * cities of the one that the card is about.
  */
-export function mapStrip(cities, ring, { w = 280, h = 58, pin = null } = {}) {
+export function mapStrip(cities, ring, { w = 280, h = 58, pin = null, own = [] } = {}) {
   const px = ring ? 1.3 : WORLD[2] / w, [cx, cy] = ring ? project(ring.lon, ring.lat) : [WORLD[0] + WORLD[2] / 2, project(0, 27)[1]];
   const b = [cx - (w * px) / 2, cy - (h * px) / 2, w * px, h * px], every = everyFor(px, 2), top = Math.max(20, cities[0]?.pct || 0);
   const land = Object.values(landIn(b, every)).flat().map(([x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join('');
-  const spots = cities.filter(c => c.pct >= 0.05 || !ring).slice(0, 60).map(c => { const [x, y] = project(c.lon, c.lat); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${((1.1 + 6.4 * Math.sqrt(c.pct / top)) * px).toFixed(2)}"/>`; }).join('');
+  const spot = (least) => (c) => { const [x, y] = project(c.lon, c.lat); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${((least + 6.4 * Math.sqrt(c.pct / top)) * px).toFixed(2)}"/>`; };
+  const spots = cities.filter(c => c.pct >= 0.05 || !ring).slice(0, 60).map(spot(1.1)).join('');
   const around = ring ? `<path class="wm-around" d="M${ringAround(ring, ring.km).map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}Z"/>` : '';
-  return `<svg viewBox="${b.map(v => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * every * 0.55).toFixed(2)}"/>${around}<g class="wm-spots">${spots}</g>${pin ? pinOf(project(pin.lon, pin.lat), px) : ''}</svg>`;
+  return `<svg viewBox="${b.map(v => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * every * 0.55).toFixed(2)}"/>${around}<g class="wm-spots">${spots}</g>${own.length ? `<g class="wm-own">${own.map(spot(3)).join('')}</g>` : ''}${pin ? pinOf(project(pin.lon, pin.lat), px) : ''}</svg>`;
 }
 const pinOf = ([x, y], px, color = '') => `<g class="wm-pin"${color ? ` style="--c:${color}"` : ''}>${[17, 10, 4.6].map(r => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * px).toFixed(2)}"/>`).join('')}</g>`;
 

@@ -9,6 +9,9 @@ import '../styles/page.css';
 import '../styles/history.css';
 import '../styles/provider-pools.css';
 import '../styles/share.css';
+import '../styles/page-head.css';
+import '../styles/world-map.css';
+import '../styles/group.css';
 ---
 
 <BaseLayout ogImage="/og/datacenter.jpg" first={['current/~/network_summary', 'current/~/validators', 'current/~/infrastructure']} title="Solana hosting provider | SONDA" canonical={false} description="A hosting provider of Solana validators: its cities, outages, share of stake and how it changed, what stake pools think of the location, and all its validators.">
@@ -24,60 +27,59 @@ import '../styles/share.css';
     <div id="dc-error" class="page-error" style="display:none"></div>
 
     <div id="dc-content" style="display:none">
-      <section class="dc-head">
-        <div class="dc-head-main">
-          <div class="dc-logo dc-big-logo" id="dc-logo" data-initial="?"></div>
-          <div class="dc-head-text">
-            <div class="dc-head-tag" id="dc-head-tag">Network provider</div>
-            <h1 class="dc-name" id="dc-name">—</h1>
-            <div class="dc-sub" id="dc-sub"></div>
-            <div class="vbadges dc-tags" id="dc-tags"></div>
-            <div class="dc-asns" id="dc-asns"></div>
+      <section class="v-header-card">
+        <div class="v-head-map" id="dc-head-map"></div>
+        <div class="v-head-row">
+          <div class="v-icon-wrap"><div class="dc-logo dc-big-logo" id="dc-logo" data-initial="?"></div></div>
+          <div class="v-head-main">
+            <h1 class="v-name" id="dc-name">—</h1>
+            <div class="v-name-badges" id="dc-tags"></div>
+            <div class="v-line" id="dc-sub"></div>
+            <div class="v-keys-block dc-asns" id="dc-asns"></div>
           </div>
+          <div class="v-head-side"><div class="v-head-state" id="dc-head-side"></div><div class="v-also" id="dc-presence" hidden></div></div>
         </div>
-        <div class="dc-head-side" id="dc-head-side"></div>
       </section>
 
       <div class="dc-scope" id="dc-scope" style="display:none"></div>
 
-      <div class="dc-stats" id="dc-stats"></div>
+      <!-- the main figures of the validators in view, each next to the network -->
+      <section class="v-card v-among" id="dc-stats"></section>
 
-      <!-- share of stake since April 2026, who came and who left (epochs/<cluster>) -->
-      <section class="dc-card" id="dc-history-card" hidden>
-        <div class="story-tag cluster-tag">History</div>
-        <h2 class="dc-card-title">How it has changed</h2>
+      <section class="v-card dc-cities-card" id="dc-cities-card">
+        <div class="gp-head"><div><span class="v-card-tag">Place</span><h2 class="v-card-title is-who" id="dc-cities-title"></h2></div><div class="dc-countries" id="dc-countries"></div></div>
+        <div class="gp-body">
+          <div><div class="gp-rows" id="dc-cities-grid"></div><div class="dc-cities-foot" id="dc-cities-foot"></div></div>
+          <div class="gp-map" id="dc-map" hidden></div>
+        </div>
+        <p class="gp-hint" id="dc-cities-hint"></p>
+      </section>
+
+      <!-- its stake, validators, who came and who left, epoch by epoch (epochs/<cluster>/providers) -->
+      <section class="v-card" id="dc-history-card" hidden>
+        <span class="v-card-tag">History</span>
+        <h2 class="v-card-title is-who" data-who="How # has changed"></h2>
         <div class="ph" id="dc-history"></div>
       </section>
 
       <!-- when its validators went dark together, how steady its places are (mainnet) -->
-      <section class="dc-card" id="dc-outages-card" hidden>
-        <div class="story-tag cluster-tag">Common outages</div>
-        <h2 class="dc-card-title">How steady it is</h2>
+      <section class="v-card" id="dc-outages-card" hidden>
+        <span class="v-card-tag">Outages</span>
+        <h2 class="v-card-title is-who" data-who="How steady # is"></h2>
         <div id="dc-outages"></div>
       </section>
 
       <!-- places in the performance pools and what they think of the location (mainnet) -->
-      <section class="dc-card" id="dc-pools-card" hidden>
-        <div class="story-tag cluster-tag">Performance pools</div>
-        <h2 class="dc-card-title">How the pools see it</h2>
+      <section class="v-card" id="dc-pools-card" hidden>
+        <span class="v-card-tag">Performance pools</span>
+        <h2 class="v-card-title is-who" data-who="How stake pools see #"></h2>
         <div id="dc-pools"></div>
-      </section>
-
-      <section class="dc-card dc-cities-card" id="dc-cities-card">
-        <div class="story-tag cluster-tag">Locations</div>
-        <div class="dc-card-head">
-          <h2 class="dc-card-title" id="dc-cities-title">Cities</h2>
-          <div class="dc-countries" id="dc-countries"></div>
-        </div>
-        <div class="dc-card-hint">click a country or a city to filter the validators below; several combine, click again to remove</div>
-        <div class="dc-cities-grid" id="dc-cities-grid"></div>
-        <div class="dc-cities-foot" id="dc-cities-foot"></div>
       </section>
 
       <section class="dc-vals">
         <div class="dc-vals-head">
-          <div class="story-tag cluster-tag">Validators</div>
-          <h2 class="dc-card-title" id="dc-vals-title">Validators</h2>
+          <span class="v-card-tag">Validators</span>
+          <h2 class="v-card-title is-who" id="dc-vals-title"></h2>
         </div>
         <div class="filters-bar">
           <div class="active-filters" id="dc-active-filters"></div>
@@ -129,125 +131,49 @@ import '../styles/share.css';
   .nf-btn:hover { opacity: 0.9; }
   .nf-btn-ghost { background: transparent; color: var(--text-primary); border-color: var(--border); }
   .nf-btn-ghost:hover { border-color: var(--cluster-accent); }
-  /* presence chips: the provider on every cluster it exists on, in cluster colours */
-  .dc-presence { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; margin-top: 0.4rem; }
-  .dc-presence-l { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-right: 0.2rem; }
-  .dc-presence-wait { color: var(--text-muted); font-size: 0.8rem; }
-  .dc-cluster-chip { display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--font-mono); font-size: 0.7rem; text-decoration: none; border: 1px solid; border-radius: 999px; padding: 0.2rem 0.6rem; color: color-mix(in srgb, var(--c-accent) var(--ink-keep), var(--ink-to)); border-color: color-mix(in srgb, var(--c-accent) 45%, transparent); background: color-mix(in srgb, var(--c-accent) 8%, transparent); }
-  .dc-cluster-chip .n { color: var(--text-secondary); }
-  .dc-cluster-chip:hover { background: color-mix(in srgb, var(--c-accent) 20%, transparent); }
-  .dc-cluster-chip.is-current { background: var(--c-accent); color: #0b0b12; }
-  .dc-cluster-chip.is-current .n { color: rgba(11,11,18,0.9); }
-  .dc-cluster-chip.cluster-mainnet { --c-accent: #3b82f6; }
-  .dc-cluster-chip.cluster-testnet { --c-accent: #e879f9; }
-  .dc-cluster-chip.cluster-devnet { --c-accent: #fbbf24; }
-  .dc-cluster-chip.cluster-alpenglow { --c-accent: #fb7185; }
-
-  /* header */
-  .dc-head { display: flex; justify-content: space-between; gap: 1.2rem; align-items: flex-start; flex-wrap: wrap; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.4rem 1.5rem; margin-bottom: 1.2rem; }
-  .dc-head-main { display: flex; gap: 1.1rem; align-items: flex-start; min-width: 0; flex: 1; }
+  /* the card with its name: networks as filters, badges */
   .dc-big-logo { width: 72px; height: 72px; flex-shrink: 0; }
   .dc-big-logo::before { font-size: 1.6rem; }
-  .dc-head-text { min-width: 0; display: flex; flex-direction: column; gap: 0.45rem; }
-  .dc-head-tag { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cluster-accent); }
-  .dc-name { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; line-height: 1.15; }
-  .dc-name-text { min-width: 0; overflow-wrap: anywhere; }
-  .dc-name-actions { display: inline-flex; gap: 0.4rem; flex-shrink: 0; }
-  .dc-site { max-width: 100%; }
-  .dc-site span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
-  .dc-sub { font-size: 0.86rem; color: var(--text-secondary); }
-  .dc-sub b { color: var(--text-primary); font-family: var(--font-mono); font-weight: 600; }
-  .dc-sub .sep { color: var(--text-muted); margin: 0 0.35rem; }
-  /* two distinct actions: copy the name (copy icon) and share the SONDA link (link icon) */
-  .dc-act { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-secondary); cursor: pointer; padding: 0; }
-  .dc-act:hover { border-color: var(--cluster-accent); color: var(--cluster-accent); }
-  .dc-act.is-share { color: var(--cluster-accent); border-color: color-mix(in srgb, var(--cluster-accent) 45%, transparent); }
-  .dc-act.copy-btn { opacity: 1; }
-  .dc-tags { gap: 0.3rem; align-items: center; }
-  .dc-site { display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--font-body); font-size: 0.8rem; font-weight: 500; color: var(--accent-ink); text-decoration: none; border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, transparent); background: color-mix(in srgb, var(--cluster-accent) 8%, transparent); border-radius: 6px; padding: 0.18rem 0.55rem; cursor: pointer; }
-  .dc-site:hover { text-decoration: underline; background: color-mix(in srgb, var(--cluster-accent) 16%, transparent); }
-  .dc-site svg { width: 12px; height: 12px; }
-  .dc-tags .copy-btn { width: 22px; height: 22px; }
-  .dc-asns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.2rem; }
+  .dc-title-logo { width: 30px; height: 30px; flex-shrink: 0; }
+  .dc-title-logo::before { font-size: 0.8rem; }
+  .vpill-plain { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-accent, var(--border)); }
+  .dc-also-n { color: var(--text-secondary); margin-left: 0.35rem; }
+  .vpill-warn { background: color-mix(in srgb, var(--status-warning) 14%, transparent); color: var(--status-warning); border: 1px solid color-mix(in srgb, var(--status-warning) 40%, transparent); }
+  .v-keys-block.dc-asns { flex-direction: row; gap: 0.4rem; }
+  .dc-asns:empty { display: none; }
   .dc-asn { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 0.3rem 0.55rem; background: var(--bg-primary); cursor: pointer; transition: border-color 0.12s, background 0.12s; }
   .dc-asn:hover { border-color: color-mix(in srgb, var(--cluster-accent) 60%, transparent); }
   .dc-asn.is-active { border-color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 12%, var(--bg-primary)); }
   .dc-asn.is-dim { opacity: 0.6; }
   .dc-asn:has(.dc-asn-main:focus-visible), .dc-country:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
   .dc-asn-main { display: inline-flex; align-items: center; gap: inherit; outline: none; }
-  .dc-asn, .dc-country, .dc-city-head { position: relative; }
+  .dc-asn, .dc-country { position: relative; }
   .dc-asn .vagg-not, .dc-country .vagg-not { position: static; transform: none; margin-left: 0.2rem; }
-  .dc-city-head .vagg-not { right: 0; }
-  .dc-asn:hover .vagg-not, .dc-country:hover .vagg-not, .dc-city:hover .dc-city-head .vagg-not { display: inline-flex; }
-  .dc-asn.is-excluded, .dc-country.is-excluded, .dc-city.is-excluded { border-style: dashed; border-color: color-mix(in srgb, var(--status-critical) 55%, transparent); }
-  .dc-asn.is-excluded b, .dc-country.is-excluded b, .dc-city.is-excluded .dc-city-name { text-decoration: line-through; color: var(--text-muted); }
-  .dc-asn.is-excluded .vagg-not, .dc-country.is-excluded .vagg-not, .dc-city.is-excluded .vagg-not { display: inline-flex; color: var(--status-critical); }
+  .dc-asn:hover .vagg-not, .dc-country:hover .vagg-not { display: inline-flex; }
+  .dc-asn.is-excluded, .dc-country.is-excluded { border-style: dashed; border-color: color-mix(in srgb, var(--status-critical) 55%, transparent); }
+  .dc-asn.is-excluded b, .dc-country.is-excluded b { text-decoration: line-through; color: var(--text-muted); }
+  .dc-asn.is-excluded .vagg-not, .dc-country.is-excluded .vagg-not { display: inline-flex; color: var(--status-critical); }
   .dc-asn b { color: var(--text-primary); font-weight: 600; }
   .dc-asn .muted { color: var(--text-muted); }
-  .dc-asn-flags { display: inline-flex; gap: 2px; }
-  .dc-asn .copy-btn { margin-left: 0.1rem; }
-  .dc-head-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
-  .dc-level { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; }
-  .dc-level-badge { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; border: 1px solid; border-radius: 999px; padding: 0.35rem 0.8rem; }
-  .dc-level-critical { color: var(--status-critical); border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.1); }
-  .dc-level-warning { color: var(--accent-amber); border-color: rgba(251,191,36,0.5); background: rgba(251,191,36,0.08); }
-  .dc-level-ok { color: var(--status-good); border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.08); }
-  .dc-level-sub { font-size: 0.72rem; color: var(--text-muted); }
-
-  /* stat cards: one row of six, they follow the current selection */
-  .dc-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 1.2rem; }
-  .dc-stats.is-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .dc-stats.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .dc-stat { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem; min-width: 0; }
-  .dc-stat-l { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dc-stat-v { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 700; color: var(--text-primary); line-height: 1; white-space: nowrap; }
-  .dc-stat-v small { font-size: 0.66rem; font-weight: 500; color: var(--text-muted); margin-left: 0.25rem; }
-  .dc-stat-v .dim { color: var(--text-muted); font-weight: 500; font-size: 0.9rem; margin-left: 0.3rem; }
-  .dc-stat-s { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dc-stat-s .crit { color: var(--status-critical); }
-  @media (max-width: 1100px) { .dc-stats, .dc-stats.is-5, .dc-stats.is-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 640px) { .dc-stats, .dc-stats.is-5, .dc-stats.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-  /* cards */
-  .dc-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.35rem 1.3rem; margin-bottom: 1.2rem; }
-  .dc-card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
-  .dc-card > .story-tag { display: block; width: fit-content; }
   /* context strip: how the reader got here (a flag on the list) and how to leave */
   .dc-scope { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: -0.4rem 0 1rem; padding: 0.6rem 0.9rem; border-radius: 10px; background: color-mix(in srgb, var(--cluster-accent) 10%, var(--bg-card)); border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, transparent); font-size: 0.86rem; color: var(--text-primary); }
   .dc-scope .vflag-circle { flex-shrink: 0; }
   .dc-scope b { font-weight: 600; }
   .dc-scope .muted { color: var(--text-secondary); }
   .dc-scope .filter-clear { margin-left: auto; }
-  .dc-card-title { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; margin: 0.5rem 0 0; }
-  .dc-card .h-lead { font-size: 0.95rem; font-weight: 500; line-height: 1.5; color: var(--text-secondary); margin: 0.25rem 0 0.9rem; }
-  .dc-card-hint { font-size: 0.74rem; color: var(--text-muted); margin: -0.5rem 0 0.8rem; }
+  #dc-content > .v-card { margin-bottom: 0.9rem; }
+  .v-card .h-lead { font-size: 0.95rem; font-weight: 500; line-height: 1.5; color: var(--text-secondary); margin: 0.25rem 0 0.9rem; }
   /* country chips: every country of the provider, multi-select, in sync with the scope strip */
   .dc-countries { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: flex-end; }
   .dc-country { display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px; padding: 0.2rem 0.55rem 0.2rem 0.3rem; background: var(--bg-primary); cursor: pointer; }
   .dc-country:hover { border-color: color-mix(in srgb, var(--cluster-accent) 60%, transparent); color: var(--text-primary); }
   .dc-country.is-active { border-color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 14%, var(--bg-primary)); color: var(--text-primary); }
   .dc-country b { font-weight: 600; }
-  .dc-cities-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 0.55rem; }
-  .dc-city { display: block; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 10px; padding: 0.65rem 0.8rem; cursor: pointer; transition: border-color 0.15s, background 0.15s; min-width: 0; }
-  .dc-city:hover { border-color: var(--border-accent); }
-  .dc-city.is-active { border-color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 10%, var(--bg-primary)); }
-  .dc-city.is-dim { opacity: 0.6; }
-  .dc-city.is-extra { display: none; }
-  .dc-city.is-net-only { border-style: dashed; }
-  .dc-cities-card.is-expanded .dc-city.is-extra { display: block; }
-  .dc-city-head { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
-  .dc-city-name { font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .dc-city-cc { font-family: var(--font-mono); font-size: 0.64rem; color: var(--text-muted); flex-shrink: 0; }
-  .dc-city-line { display: flex; align-items: baseline; gap: 0.4rem; margin-top: 0.4rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dc-city-line b { color: var(--text-primary); font-weight: 600; }
-  .dc-city .vbadges { margin-top: 0.45rem; }
-  .dc-city .vbadge { font-size: 0.58rem; padding: 0.1rem 0.32rem; }
   .dc-cities-foot { margin-top: 0.7rem; }
   .vagg-more { background: none; border: 0; color: var(--cluster-accent); font-size: 0.82rem; cursor: pointer; padding: 0; font-family: inherit; }
-  @media (max-width: 640px) { .dc-cities-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; } .dc-city { padding: 0.5rem 0.6rem; } .dc-city .vbadges { display: none; } }
 
   /* validators section: count and sort above the table, like /validators */
-  .dc-vals { margin-top: 0.4rem; }
+  .dc-vals { margin-top: 1.4rem; }
   .dc-vals-head { margin-bottom: 0.7rem; }
   .filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
   .active-filters { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -258,38 +184,29 @@ import '../styles/share.css';
   .results-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; gap: 1rem; }
   .result-count { font-size: 0.85rem; color: var(--text-muted); }
   .sort-controls { display: flex; align-items: center; gap: 0.5rem; }
-  @media (max-width: 900px) {
-    .dc-head { flex-direction: column; padding: 1rem 1.1rem; }
-    .dc-head-main { width: 100%; gap: 0.8rem; }
-    .dc-head-side { width: 100%; align-items: flex-start; border-top: 1px solid var(--border); padding-top: 0.8rem; }
-    .dc-level { align-items: flex-start; }
-    .dc-presence { justify-content: flex-start; }
-    .dc-name { font-size: 1.45rem; }
-    .dc-big-logo { width: 56px; height: 56px; }
-    .dc-asns { gap: 0.3rem; }
-  }
-  @media (max-width: 640px) {
-    .dc-countries { justify-content: center; width: 100%; }
-    .dc-card-head { flex-direction: column; align-items: stretch; }
-    .dc-presence { flex-direction: row; }
-    .dc-presence-l { width: 100%; margin: 0 0 0.1rem; }
+  @media (max-width: 600px) {
+    .dc-big-logo { width: 52px; height: 52px; }
+    .dc-countries { justify-content: flex-start; width: 100%; }
+    #dc-share span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #dc-share { padding: 0.36rem; }
   }
 </style>
 
 <script>
-import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fetchInfrastructure, sortValidators, isValidatorRecord, providerOf } from '../lib/data.js';
-import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, providerPresence, networkOnlyProviders, netBadgeTip } from '../lib/providers.js';
+import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fetchInfrastructure, sortValidators, isValidatorRecord, providerOf, tagName, tagTip } from '../lib/data.js';
+import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, providerPresence, networkOnlyProviders } from '../lib/providers.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
-import { copyButtonHtml, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON, safeUrl } from '../lib/ui.js';
+import { copyMenuHtml, esc, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON, safeUrl } from '../lib/ui.js';
 import { initFollow } from '../lib/follow.js';
-import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, perfBandClass, defaultSortFor } from '../lib/validator-table.js';
-import { locationPenaltyOf, medianPenalty, penaltyBadgeHtml } from '../lib/pools.js';
+import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
 import { renderProviderPools } from '../lib/provider-pools.js';
 import { initSortMenu } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
 import { drawsCards, drawsTable, onShape } from '../lib/shape.js';
-import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
+import { factCell, groupFactsHtml } from '../lib/group-facts.js';
+import { placeMap, placeRowsHtml } from '../lib/group-places.js';
+import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { renderProviderHistory } from '../lib/provider-history.js';
 import { fetchOutages, renderProviderOutages } from '../lib/outages.js';
 import { providerPicture } from '../lib/places-table.js';
@@ -306,6 +223,7 @@ const filters = { city: listParam('city'), asn: listParam('asn'), country: listP
 let lastSnapshotTs = null;
 let historyFor = null;         // the history card is drawn once: its files change once per epoch
 let allProviderRecords = [];   // every validator of this provider
+let dcRecords = [];            // every validator of the cluster
 let dcStakeTiers = null;
 let dcSummary = null;
 let dcAvail = null;
@@ -342,24 +260,18 @@ async function loadCityNet(cluster, provider, asns) {
   } catch (e) { console.warn('[SONDA] infrastructure.json:', e); }
 }
 const NET_LABELS = [
-  ['bam_nodes', 'BAM node', 'BAM nodes', 'Jito BAM nodes running in this city at this provider'],
-  ['block_engines', 'block engine', 'block engines', 'Jito block engines here'],
-  ['shred_receivers', 'shred receiver', 'shred receivers', 'Jito shred receivers here'],
-  ['ntp', 'time server', 'time servers', 'Where the NTP names of Jito lead'],
-  ['harmonic', 'Harmonic', 'Harmonic', 'Harmonic endpoints here'],
-  ['dz_devices', 'DZ device', 'DZ devices', 'DoubleZero devices here'],
-  ['solana', 'RPC', 'RPC', 'Official Solana RPC / entrypoints here'],
+  ['bam_nodes', 'BAM node', 'BAM nodes'], ['block_engines', 'Jito block engine', 'Jito block engines'], ['shred_receivers', 'Jito shred receiver', 'Jito shred receivers'], ['ntp', 'time server of Jito', 'time servers of Jito'],
+  ['harmonic', 'Harmonic endpoint', 'Harmonic endpoints'], ['dz_devices', 'DoubleZero device', 'DoubleZero devices'], ['solana', 'official Solana RPC or entrypoint', 'official Solana RPC and entrypoints'],
 ];
-function cityNetBadges(c) {
-  const n = cityNet.get(`${c.city}|${c.cc || '??'}`);
-  if (!n) return '';
-  const out = NET_LABELS.filter(([k]) => n[k] > 0).map(([k, one, many, tip]) => `<span class="vbadge vbadge-net" data-tip="${esc(netBadgeTip(n, k, tip))}"><b>${fmt(n[k])}</b> ${n[k] === 1 ? one : many}</span>`);
-  return out.length ? `<div class="vbadges">${out.join('')}</div>` : '';
+const nodesText = (n) => NET_LABELS.filter(([k]) => n?.[k] > 0).map(([k, one, many]) => `${fmt(n[k])} ${n[k] === 1 ? one : many}`);
+function cityNodes(c) {
+  const n = cityNet.get(`${c.city}|${c.cc || '??'}`), parts = nodesText(n), all = n ? netTotal(n) : 0;
+  return parts.length ? `<span class="vbadge vbadge-net" data-tip="${esc(`Hosted here for the network:\n${parts.join('\n')}`)}"><b>${fmt(all)}</b> network ${all === 1 ? 'node' : 'nodes'}</span>` : '';
 }
 function renderCountries(e) {
   const host = document.getElementById('dc-countries');
   if (!host) return;
-  host.innerHTML = e.countries.map(c => { const st = fState('country', c.cc); return `<span class="dc-country${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-cc="${esc(c.cc)}" data-tip="${esc(c.country)}: ${plural(c.count, 'validator')}, ${fmtStakeSol(c.stake_lamports)} SOL\nclick to filter">${circleFlagSvg(c.cc.toLowerCase(), { size: 16 })}<b>${esc(c.cc)}</b>${fmt(c.count)}${NOT_BUTTON}</span>`; }).join('');
+  host.innerHTML = e.net_only || e.countries.length < 2 ? '' : e.countries.map(c => { const st = fState('country', c.cc); return `<span class="dc-country${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-cc="${esc(c.cc)}" data-tip="${esc(c.country)}: ${plural(c.count, 'validator')}, ${fmtStakeSol(c.stake_lamports)} SOL\nclick to filter">${circleFlagSvg(c.cc.toLowerCase(), { size: 16 })}<b>${esc(c.cc)}</b>${fmt(c.count)}${NOT_BUTTON}</span>`; }).join('');
   host.querySelectorAll('.dc-country').forEach(el => {
     el.addEventListener('click', (ev) => toggleFilter('country', el.dataset.cc, ev.target instanceof Element && ev.target.closest('.vagg-not') ? 'exclude' : 'include'));
     // a chip is a button (role, tabindex): keyboard users toggle it with Enter or Space
@@ -367,17 +279,6 @@ function renderCountries(e) {
   });
   if (!host.dataset.lp) { host.dataset.lp = '1'; initLongPress(host, '.dc-country', (t) => toggleFilter('country', t.dataset.cc, 'exclude')); }
 }
-
-function esc(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-const TAG_TIP = {
-  isp: 'Internet access provider: validators here run on residential or office connections, not in a datacenter',
-  transit: 'Backbone carrier that owns the IP range but rents no servers; the datacenter is unknown',
-  private: 'The validator operator\'s own network (own ASN)',
-  'solana-focused': 'Solana-focused hosting provider',
-  'DZ-partner': 'DoubleZero partner',
-  banned: 'Listed as banned for SFDP delegation',
-};
-const LINK_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>';
 
 function syncUrl() {
   const url = new URL(window.location.href);
@@ -407,119 +308,70 @@ function passes(r, keys) {
   return true;
 }
 function selected() { return allProviderRecords.filter(r => passes(r, ['city', 'asn', 'country'])); }
-function scopeOf(records) {
-  const clusterStake = dcClusterStake || 1;
-  const ibrl = records.map(r => r.ibrl?.ibrl_score).filter(v => v != null);
-  const skips = records.map(r => r.skip_rate).filter(v => v != null);
-  const stake = records.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0);
-  return {
-    count: records.length,
-    delinquent: records.filter(r => r.delinquent).length,
-    stake_lamports: stake,
-    stake_pct: (stake / clusterStake) * 100,
-    dz: records.filter(r => r.dz_connected).length,
-    multicast: records.filter(r => r.dz_multicast_publisher).length,
-    bam: records.filter(r => r.bam_node).length,
-    sfdp: records.filter(r => r.sfdp_state === 'Approved').length,
-    skip_avg: skips.length ? skips.reduce((s, v) => s + v, 0) / skips.length : null,
-    ibrl_avg: ibrl.length ? ibrl.reduce((s, v) => s + v, 0) / ibrl.length : null,
-    ibrl_poor: ibrl.filter(v => v < IBRL_POOR).length,
-    cities: new Set(records.map(r => `${r.geolocation?.city}|${r.geolocation?.country_code}`)).size,
-    countries: new Set(records.map(r => r.geolocation?.country_code).filter(Boolean)).size,
-  };
-}
 let dcClusterStake = 0;
 
 function providerHref() { return sharedProviderHref(entry.provider, getCluster()); }
 
+/** "How # has changed" with the logo and the name of the provider. */
+const titled = (text) => `<div class="dc-logo dc-title-logo" data-initial="${esc(entry.provider.charAt(0).toUpperCase())}">${entry.logo ? `<img src="${esc(entry.logo)}" alt="" onerror="this.remove()">` : ''}</div><span>${esc(text.replace('#', entry.provider))}</span>`;
+let headMapFor = '';
 function renderHeader(e) {
-  const logo = document.getElementById('dc-logo');
+  const logo = document.getElementById('dc-logo'), all = e.stake_pct || 0;
   logo.dataset.initial = e.provider.charAt(0).toUpperCase();
   logo.innerHTML = e.logo ? `<img src="${esc(e.logo)}" alt="" onerror="this.remove()">` : '';
-  const link = `${location.origin}${providerHref()}`;
-  document.getElementById('dc-name').innerHTML = `<span class="dc-name-text">${esc(e.provider)}</span><span class="dc-name-actions">` +
-    `<button type="button" class="dc-act copy-btn" data-copy="${esc(e.provider)}" data-tip="Copy provider name" aria-label="Copy provider name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>` +
-    `<button type="button" class="dc-act is-share copy-btn" data-copy="${esc(link)}" data-copy-label="SONDA link to this provider" data-tip="Copy link to this page on SONDA" aria-label="Copy link to this page on SONDA">${LINK_ICON}</button></span>`;
-  document.getElementById('dc-sub').innerHTML = `<b>${fmt(e.cities.length)}</b> cit${e.cities.length === 1 ? 'y' : 'ies'}<span class="sep">·</span><b>${fmt(e.countries.length)}</b> countr${e.countries.length === 1 ? 'y' : 'ies'}<span class="sep">·</span><b>${fmt(e.asns.length)}</b> network${e.asns.length === 1 ? '' : 's'}`;
-  const tags = e.tags.map(t => `<span class="vbadge vbadge-tag vbadge-tag-${esc(t).replace(/[^a-z-]/gi, '')}" data-tip="${esc(TAG_TIP[t] || t)}">${esc(t)}</span>`);
-  const site = safeUrl(e.website);
-  if (site) {
-    const host = site.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    tags.push(`<a class="dc-site" href="${esc(site)}" target="_blank" rel="noopener" data-tip="Provider website, opens in a new tab"><span>${esc(host)}</span>${EXT_ICON}</a>${copyButtonHtml(site, 'Copy website URL')}`);
-  }
-  document.getElementById('dc-tags').innerHTML = tags.join('');
-  // ASN chips: countries the ASN is seen in, node count, copy; a click filters the table
+  document.getElementById('dc-name').innerHTML = `${esc(e.provider)}${copyMenuHtml([['Name', e.provider], ['Link to this page', `${location.origin}${providerHref()}`, 'the link to this page'], ['Website', safeUrl(e.website), 'the address of its website'], ...e.asns.slice(0, 12).map(a => ['Network', a.asn])], 'Copy the name, a link or a network')}`;
+  const limit = `${pct(all, 1)} of all stake stands here. SFDP asks validators to avoid a provider with more than 25%`;
+  const level = e.net_only ? '' : e.level === 'critical' ? `<span class="vpill vpill-delinq" data-tip="${limit}">Over the 25% limit</span>` : e.level === 'warning' ? `<span class="vpill vpill-warn" data-tip="${limit}">Over 15% of stake</span>` : '';
+  document.getElementById('dc-tags').innerHTML = level + e.tags.map(t => `<span class="vpill ${t === 'DZ-partner' ? 'vpill-dz' : t === 'banned' ? 'vpill-delinq' : 'vpill-plain'}" data-tip="${esc(tagTip(t))}">${esc(tagName(t))}</span>`).join('') + (e.net_only ? '<span class="vpill vpill-plain">Network nodes only</span>' : '');
+  const places = `${plural(e.cities.length, 'city', 'cities')}${e.countries.length > 1 ? ` in ${plural(e.countries.length, 'country', 'countries')}` : e.countries[0] ? `, ${e.countries[0].country}` : ''}`;
+  // one network is a fact, several of them are filters of the list below
+  const only = e.asns.length === 1 ? e.asns[0] : null;
+  document.getElementById('dc-sub').innerHTML = `<span>${esc(places)}</span>${only ? (/^AS\d+$/.test(only.asn) ? `<a class="v-line-client" href="https://bgp.tools/as/${only.asn.slice(2)}" target="_blank" rel="noopener" data-tip="${esc(only.name || only.asn)}: the network on bgp.tools, opens in a new tab">${esc(only.asn)}${EXT_ICON}</a>` : `<span class="v-line-client">${esc(only.asn)}</span>`) : `<span>${plural(e.asns.length, 'network')}</span>`}`;
   const asnCountries = new Map();
-  for (const r of allProviderRecords) { const g = r.geolocation || {}; if (!g.asn) continue; const set = asnCountries.get(g.asn) || new Map(); if (g.country_code && g.country_code !== '??') set.set(g.country_code, (set.get(g.country_code) || 0) + 1); asnCountries.set(g.asn, set); }
-  document.getElementById('dc-asns').innerHTML = e.asns.map(a => {
-    const cs = [...(asnCountries.get(a.asn) || new Map()).entries()].sort((x, y) => y[1] - x[1]).slice(0, 4);
-    const flags = cs.map(([cc, n]) => circleFlagSvg(cc.toLowerCase(), { size: 14, tip: `${cc}: ${n}` })).join('');
-    const st = fState('asn', a.asn);
-    return `<span class="dc-asn${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" data-asn="${esc(a.asn)}" data-tip="${esc(`${a.asn}${a.name && a.name !== e.provider ? ` (${a.name})` : ''}\n${plural(a.count, 'validator')}, ${fmtStakeSol(a.stake_lamports)} SOL\nclick to filter the validators below`)}"><span class="dc-asn-main" role="button" tabindex="0" aria-pressed="${st === 'include'}"><span class="dc-asn-flags">${flags}</span><b>${esc(a.asn)}</b><span class="muted">${fmt(a.count)}</span></span>${copyButtonHtml(a.asn, 'Copy ASN')}${NOT_BUTTON}</span>`;
+  for (const r of allProviderRecords) { const g = r.geolocation || {}; if (!g.asn) continue; const set = asnCountries.get(g.asn) || new Map(); if (g.country_code && g.country_code !== '??') set.set(g.country, (set.get(g.country) || 0) + 1); asnCountries.set(g.asn, set); }
+  const host = document.getElementById('dc-asns');
+  host.innerHTML = only ? '' : e.asns.map(a => {
+    const st = fState('asn', a.asn), where = [...(asnCountries.get(a.asn) || new Map())].sort((x, y) => y[1] - x[1]).map(([c, n]) => `${c} ${n}`).join(', ');
+    return `<span class="dc-asn${st === 'include' ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}" data-asn="${esc(a.asn)}" data-tip="${esc(`${a.asn}${a.name && a.name !== e.provider ? ` (${a.name})` : ''}\n${plural(a.count, 'validator')}, ${fmtStakeSol(a.stake_lamports)} SOL${where ? `\n${where}` : ''}\nClick to keep only it in the list below`)}"><span class="dc-asn-main" role="button" tabindex="0" aria-pressed="${st === 'include'}"><b>${esc(a.asn)}</b><span class="muted">${fmt(a.count)}</span></span>${NOT_BUTTON}</span>`;
   }).join('');
-  document.querySelectorAll('.dc-asn').forEach(el => {
-    el.addEventListener('click', (ev) => {
-      if (ev.target instanceof Element && ev.target.closest('[data-copy]')) return;
-      toggleFilter('asn', el.dataset.asn, ev.target instanceof Element && ev.target.closest('.vagg-not') ? 'exclude' : 'include');
-    });
+  host.querySelectorAll('.dc-asn').forEach(el => {
+    el.addEventListener('click', (ev) => toggleFilter('asn', el.dataset.asn, ev.target instanceof Element && ev.target.closest('.vagg-not') ? 'exclude' : 'include'));
     el.addEventListener('keydown', (ev) => { if (ev.target.closest('.dc-asn-main') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggleFilter('asn', el.dataset.asn); } });
   });
-  const asnHost = document.getElementById('dc-asns');
-  if (asnHost && !asnHost.dataset.lp) { asnHost.dataset.lp = '1'; initLongPress(asnHost, '.dc-asn', (t) => toggleFilter('asn', t.dataset.asn, 'exclude')); }
-  const lvl = e.level;
-  document.getElementById('dc-head-side').innerHTML = (e.net_only
-    ? `<div class="dc-level"><span class="dc-level-badge dc-level-ok" style="color:var(--text-secondary);border-color:var(--border);background:transparent">Network infrastructure only</span><span class="dc-level-sub">no validators rent here</span></div>`
-    : `<div class="dc-level"><span class="dc-level-badge dc-level-${lvl}">${lvl === 'critical' ? 'Critical concentration' : lvl === 'warning' ? 'Elevated concentration' : 'Healthy concentration'}</span><span class="dc-level-sub">${pct(e.stake_pct, 2)} of cluster stake · SFDP threshold 25%</span></div>`) + `<div class="dc-presence" id="dc-presence"></div><button type="button" class="share-btn" id="dc-share" hidden>${SHARE_ICON}<span>Share</span></button>`;
-  renderPresence(e, getCluster());
+  if (!host.dataset.lp) { host.dataset.lp = '1'; initLongPress(host, '.dc-asn', (t) => toggleFilter('asn', t.dataset.asn, 'exclude')); }
+  const site = safeUrl(e.website);
+  document.getElementById('dc-head-side').innerHTML = `<button type="button" class="share-btn" id="dc-share" hidden>${SHARE_ICON}<span>Share</span></button>${site ? `<a class="v-website" href="${esc(site)}" target="_blank" rel="noopener noreferrer" data-tip="Website of the provider, opens in a new tab">Website${EXT_ICON}</a>` : ''}`;
+  document.querySelectorAll('[data-who]').forEach(h => { h.innerHTML = titled(h.dataset.who); });
+  const key = `${getCluster()}|${e.provider}`;
+  if (headMapFor !== key) {
+    headMapFor = key;
+    document.getElementById('dc-head-map').innerHTML = allProviderRecords.length ? mapStrip(citiesOf(dcRecords), null, { w: 560, h: 236, own: citiesOf(allProviderRecords, dcClusterStake) }) : '';
+    renderPresence(e, getCluster());
+  }
 }
 
-// "Available on: mainnet / testnet / devnet / community": the same provider on other
-// clusters, each chip in its cluster colour and a link; resolved in the background.
+// The same provider on the other clusters, each a link in the colour of its cluster
 async function renderPresence(e, cluster) {
-  const host = document.getElementById('dc-presence');
-  if (!host) return;
-  const chip = (c, count, current) => `<a class="dc-cluster-chip ${clusterClass(c)}${current ? ' is-current' : ''}" href="/datacenter?provider=${esc(e.slug)}&cluster=${c}" data-tip="${esc(e.provider)} on ${CLUSTER_SHORT[c]}: ${fmt(count)} validator${count === 1 ? '' : 's'}${current ? ' (this page)' : ''}">${CLUSTER_SHORT[c]}<span class="n">${fmt(count)}</span></a>`;
-  host.innerHTML = `<span class="dc-presence-l">Available on</span>${chip(cluster, e.count, true)}<span class="dc-presence-wait">…</span>`;
-  const others = await providerPresence(e.slug, cluster);
-  if (getCluster() !== cluster) return;
-  const all = CLUSTERS.map(c => (c === cluster ? { cluster: c, count: e.count } : others.find(o => o.cluster === c))).filter(Boolean);
-  host.innerHTML = `<span class="dc-presence-l">Available on</span>${all.map(o => chip(o.cluster, o.count, o.cluster === cluster)).join('')}`;
+  const host = document.getElementById('dc-presence'), others = await providerPresence(e.slug, cluster);
+  if (getCluster() !== cluster || entry?.provider !== e.provider) return;
+  const list = CLUSTERS.map(c => others.find(o => o.cluster === c)).filter(Boolean);
+  host.hidden = !list.length;
+  host.innerHTML = list.length ? `<span>Also on</span>${list.map(o => `<a class="${clusterClass(o.cluster)}" href="/datacenter?provider=${esc(e.slug)}&cluster=${o.cluster}" data-tip="${esc(e.provider)} on ${CLUSTER_SHORT[o.cluster]}: ${plural(o.count, 'validator')}">${CLUSTER_SHORT[o.cluster]}<b class="dc-also-n">${fmt(o.count)}</b></a>`).join('')}` : '';
 }
 
-function renderStats(s, total) {
-  if (entry?.net_only) {
-    const n = entry.net;
-    const cards = [
-      { l: 'Validators', v: '0', s: 'network infrastructure only' },
-      { l: 'Network nodes', v: fmt(entry.net_total), s: [n.bam_nodes ? `${n.bam_nodes} BAM` : '', n.block_engines ? `${n.block_engines} block engines` : '', n.shred_receivers ? `${n.shred_receivers} shred receivers` : '', n.harmonic ? `${n.harmonic} Harmonic` : '', n.dz_devices ? `${n.dz_devices} DZ devices` : '', n.solana ? `${n.solana} RPC` : ''].filter(Boolean).join(' · ') },
-      { l: 'Locations', v: `${fmt(entry.cities.length)}<small>cit${entry.cities.length === 1 ? 'y' : 'ies'}</small>`, s: `${fmt(entry.countries.length)} countr${entry.countries.length === 1 ? 'y' : 'ies'} · ${fmt(entry.asns.length)} ASN${entry.asns.length === 1 ? '' : 's'}` },
-    ];
-    const el = document.getElementById('dc-stats');
-    el.className = `dc-stats is-${cards.length}`;
-    el.innerHTML = cards.map(c => `<div class="dc-stat"><div class="dc-stat-l">${c.l}</div><div class="dc-stat-v">${c.v}</div><div class="dc-stat-s">${c.s}</div></div>`).join('');
+const flagRow = (codes) => `<div class="gf-flags">${[...new Set(codes)].filter(cc => /^[A-Z]{2}$/.test(cc || '')).slice(0, 9).map(cc => circleFlagSvg(cc.toLowerCase(), { size: 16 })).join('')}</div>`;
+function renderStats(sel) {
+  const el = document.getElementById('dc-stats'), cities = plural(entry.cities.length, 'city', 'cities');
+  if (entry.net_only) {
+    el.innerHTML = `<div class="vm-row" data-n="2">${factCell({ mark: 'network', label: 'Network nodes', value: fmt(entry.net_total), sub: nodesText(entry.net).join(', ') })}${factCell({ mark: 'city', label: 'Places', value: cities, under: flagRow(entry.countries.map(c => c.cc)), sub: plural(entry.countries.length, 'country', 'countries') })}</div>`;
     return;
   }
-  const inView = s.count !== total.count;
-  const cards = [
-    { l: 'Validators', v: `${fmt(s.count)}${inView ? `<span class="dim">of ${fmt(total.count)}</span>` : ''}`, s: `${fmt(s.count - s.delinquent)} active${s.delinquent ? ` · <span class="crit">${fmt(s.delinquent)} delinquent</span>` : ''}` },
-    { l: 'Stake', v: `${fmtStakeSol(s.stake_lamports)}<small>SOL</small>`, s: `${pct(s.stake_pct, 2)} of cluster` },
-  ];
-  // Performance of the validators in view: average IBRL where the cluster has IBRL, otherwise
-  // the average skip rate; no card when the cluster has neither.
-  if (dcAvail?.ibrl) cards.push({ l: 'Performance', v: fmtIbrl(s.ibrl_avg), s: `average IBRL${s.ibrl_avg != null ? ` \u00b7 ${s.ibrl_poor || 'none'} below ${IBRL_POOR}` : ''}` });
-  else if (dcAvail?.skip) cards.push({ l: 'Performance', v: s.skip_avg != null ? `${s.skip_avg.toFixed(2)}<small>%</small>` : '\u2014', s: 'average skip rate' });
-  if (dcAvail?.connections) {
-    cards.push({ l: 'DoubleZero', v: fmt(s.dz), s: `${fmt(s.multicast)} multicast publishers` });
-    cards.push({ l: 'Jito BAM', v: fmt(s.bam), s: s.count ? `${pct((s.bam / s.count) * 100, 0)} of validators here` : '' });
-  }
-  if (dcAvail?.sfdp) cards.push({ l: 'SFDP approved', v: fmt(s.sfdp), s: s.count ? `${pct((s.sfdp / s.count) * 100, 0)} of validators here` : '' });
-  if (!dcAvail?.connections) cards.push({ l: 'Locations', v: `${fmt(s.cities)}<small>cit${s.cities === 1 ? 'y' : 'ies'}</small>`, s: `${fmt(s.countries)} countr${s.countries === 1 ? 'y' : 'ies'}` });
-  const el = document.getElementById('dc-stats');
-  el.className = `dc-stats is-${cards.length}`;
-  el.innerHTML = cards.map(c => `<div class="dc-stat"><div class="dc-stat-l">${c.l}</div><div class="dc-stat-v">${c.v}</div><div class="dc-stat-s">${c.s}</div></div>`).join('');
+  // where neither DoubleZero nor SFDP are counted, the row would be short: the cities join it
+  const extra = dcAvail?.connections || dcAvail?.sfdp ? [] : [factCell({ mark: 'city', label: 'Places', value: fmt(new Set(sel.map(r => `${r.geolocation?.city}|${r.geolocation?.country_code}`)).size), under: flagRow(sel.map(r => r.geolocation?.country_code)), sub: `cities in ${plural(new Set(sel.map(r => r.geolocation?.country_code).filter(Boolean)).size, 'country', 'countries')}` })];
+  el.innerHTML = groupFactsHtml({ mine: sel, of: allProviderRecords, records: dcRecords, avail: dcAvail || {}, limit: 25, extra });
 }
 
-const CITIES_VISIBLE = () => (window.innerWidth <= 640 ? 6 : 12);
+const CITIES_VISIBLE = 8;
 // Cities of the provider: the ones with validators, then the ones where it only runs
 // network nodes (a BAM node in Hong Kong without a single validator there), so nothing
 // the provider hosts is hidden.
@@ -533,62 +385,50 @@ function cityList(e) {
   }
   return out;
 }
+let cityMap = null;
 function renderCities(e) {
-  const grid = document.getElementById('dc-cities-grid');
-  const card = document.getElementById('dc-cities-card');
-  const cities = cityList(e);
-  const netOnlyCities = cities.filter(c => c.net_only_city).length;
-  document.getElementById('dc-cities-title').textContent = e.net_only
-    ? `${fmt(cities.length)} cit${cities.length === 1 ? 'y' : 'ies'} with ${e.provider} network nodes`
-    : `${fmt(cities.length)} cit${cities.length === 1 ? 'y' : 'ies'} where ${e.provider} hosts validators${netOnlyCities ? ` (${fmt(netOnlyCities)} with network nodes only)` : ''}`;
-  const visible = CITIES_VISIBLE();
-  // counts inside a city follow the other filters (asn, country), not the city selection
-  const byCity = new Map();
+  const cities = cityList(e), only = cities.filter(c => c.net_only_city).length, byCity = new Map();
+  document.getElementById('dc-cities-title').innerHTML = titled(e.net_only ? 'Where # hosts nodes of the network' : 'Where # hosts validators');
+  // counts of a city follow the other filters (network, country), not the choice of cities
   for (const r of allProviderRecords) {
     const g = r.geolocation || {};
     if (!passes(r, ['asn', 'country'])) continue;
-    const k = `${g.city || 'Unknown'}|${g.country_code || '??'}`;
-    const x = byCity.get(k) || { count: 0, delinquent: 0, stake: 0, dz: 0, mc: 0, bam: 0, sfdp: 0, pen: [] };
-    x.count++; if (r.delinquent) x.delinquent++; x.stake += r.activated_stake_lamports || 0; if (r.dz_connected) x.dz++; if (r.dz_multicast_publisher) x.mc++; if (r.bam_node) x.bam++; if (r.sfdp_state === 'Approved') x.sfdp++;
-    const pen = locationPenaltyOf(r);
-    if (pen != null) x.pen.push(pen);
+    const k = `${g.city || 'Unknown'}|${g.country_code || '??'}`, x = byCity.get(k) || { count: 0, delinquent: 0, stake: 0, dz: 0, mc: 0, bam: 0, sfdp: 0 };
+    x.count++; x.stake += r.activated_stake_lamports || 0;
+    if (r.delinquent) x.delinquent++; if (r.dz_connected) x.dz++; if (r.dz_multicast_publisher) x.mc++; if (r.bam_node) x.bam++; if (r.sfdp_state === 'Approved') x.sfdp++;
     byCity.set(k, x);
   }
-  grid.innerHTML = cities.map((c, i) => {
-    const k = `${c.city}|${c.cc || '??'}`;
-    const x = byCity.get(k) || { count: 0, delinquent: 0, stake: 0, dz: 0, mc: 0, bam: 0, sfdp: 0, pen: [] };
-    const st = fState('city', c.city);
-    const active = st === 'include';
-    const badges = [];
-    if (x.dz) badges.push(`<span class="vbadge vbadge-dz" data-tip="${plural(x.dz, 'validator')} here connected to DoubleZero">DZ ${fmt(x.dz)}</span>`);
-    if (x.mc) badges.push(`<span class="vbadge vbadge-mc" data-tip="${plural(x.mc, 'validator')} here publishing DoubleZero multicast">MC ${fmt(x.mc)}</span>`);
-    if (x.bam) badges.push(`<span class="vbadge vbadge-bam" data-tip="${plural(x.bam, 'validator')} here connected to Jito BAM">BAM ${fmt(x.bam)}</span>`);
-    if (x.sfdp) badges.push(`<span class="vbadge vbadge-sfdp" data-tip="${plural(x.sfdp, 'SFDP-approved validator')} here">SFDP ${fmt(x.sfdp)}</span>`);
-    if (c.asns.length > 1) badges.push(`<span class="vbadge vbadge-comm" data-tip="${esc(c.asns.join(', '))}">${c.asns.length} ASNs</span>`);
-    if (x.delinquent) badges.push(`<span class="vbadge vbadge-del">${fmt(x.delinquent)} delinquent</span>`);
-    // StakeWiz location penalty of the provider's validators in this city (mainnet pool data);
-    // the tint compares it with all validators of the cluster, like the performance bands.
-    // It sits on a line of its own: next to the infrastructure badges it read as one of them.
-    const cityPen = medianPenalty(x.pen);
-    const penLine = cityPen != null ? `<div class="vbadges dc-city-pen">${penaltyBadgeHtml(cityPen, x.pen.length, perfBandClass(dcBands, 'penalty', cityPen))}</div>` : '';
-    return `<div class="dc-city${active ? ' is-active' : ''}${st === 'exclude' ? ' is-excluded' : ''}${x.count === 0 && !st && !e.net_only && !c.net_only_city ? ' is-dim' : ''}${c.net_only_city ? ' is-net-only' : ''}${i >= visible ? ' is-extra' : ''}" data-city="${esc(c.city)}" role="button" tabindex="0" aria-pressed="${active}">
-      <div class="dc-city-head">${c.cc ? pinFlagSvg(c.cc.toLowerCase(), { tip: c.country }) : '<span class="vpin-none">?</span>'}<span class="dc-city-name" data-tip-ellipsis>${esc(c.city)}</span><span class="dc-city-cc">${esc(c.cc || '')}</span>${NOT_BUTTON}</div>
-      ${e.net_only || c.net_only_city
-        ? `<div class="dc-city-line"><b>${fmt(c.nodes || 0)}</b> network node${(c.nodes || 0) === 1 ? '' : 's'}${c.net_only_city ? '<span class="vcard-sep"></span>no validators' : ''}</div>`
-        : `<div class="dc-city-line"><b>${fmt(x.count)}</b> validator${x.count === 1 ? '' : 's'}<span class="vcard-sep"></span><b>${fmtStakeSol(x.stake)}</b> SOL<span class="vcard-sep"></span><span data-tip="${esc(e.provider)}'s validators in this city as a share of the whole cluster stake">${pct((x.stake / (dcClusterStake || 1)) * 100, 2)}</span></div>`}
-      ${badges.length ? `<div class="vbadges">${badges.join('')}</div>` : ''}${cityNetBadges(c)}${penLine}
-    </div>`;
-  }).join('');
-  card.classList.toggle('is-expanded', citiesExpanded);
-  const foot = document.getElementById('dc-cities-foot');
-  foot.innerHTML = cities.length > visible ? `<button class="vagg-more" type="button">${citiesExpanded ? 'Show less' : `Show all ${cities.length} cities`}</button>` : '';
-  if (cities.length <= visible) card.classList.remove('is-expanded');
-  foot.querySelector('.vagg-more')?.addEventListener('click', () => { citiesExpanded = !citiesExpanded; renderCities(e); });
-  grid.querySelectorAll('.dc-city').forEach(el => {
-    el.addEventListener('click', (ev) => toggleFilter('city', el.dataset.city, ev.target instanceof Element && ev.target.closest('.vagg-not') ? 'exclude' : 'include'));
-    el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggleFilter('city', el.dataset.city); } });
+  let rows = cities.map(c => {
+    const x = byCity.get(`${c.city}|${c.cc || '??'}`) || { count: 0, delinquent: 0, stake: 0 };
+    const facts = [x.dz && `${fmt(x.dz)} on DoubleZero${x.mc ? `, ${fmt(x.mc)} publish shreds` : ''}`, x.bam && `${fmt(x.bam)} on Jito BAM`, x.sfdp && `${fmt(x.sfdp)} approved by SFDP`, c.asns.length > 1 && `${c.asns.length} networks: ${c.asns.slice(0, 6).join(', ')}`].filter(Boolean);
+    return { city: c.city, cc: c.cc, count: x.count, delinquent: x.delinquent, pct: (100 * x.stake) / (dcClusterStake || 1), only: c.net_only_city, nodes: cityNodes(c), state: fState('city', c.city), tip: x.count ? [`${c.city}, ${c.country || c.cc}: ${fmtStakeSol(x.stake)} SOL`, ...facts].join('\n') : '' };
+  }).sort((a, b) => b.pct - a.pct || b.count - a.count);
+  if (e.net_only) rows.forEach(r => { const n = cities.find(c => c.city === r.city && c.cc === r.cc)?.nodes || 0; Object.assign(r, { count: n, unit: 'node', width: n, pct: null, nodes: '', tip: nodesText(cityNet.get(`${r.city}|${r.cc || '??'}`)).join('\n') }); });
+  else if (filters.asn.length || filters.country.length) rows = rows.filter(r => r.count || r.state);   // what the other filters leave empty
+  rows.sort((a, b) => (b.width || 0) - (a.width || 0));
+  document.getElementById('dc-cities-grid').innerHTML = placeRowsHtml(rows, { shown: CITIES_VISIBLE });
+  document.getElementById('dc-cities-grid').parentElement.parentElement.classList.toggle('is-few', rows.length < 4);
+  document.getElementById('dc-cities-card').classList.toggle('is-expanded', citiesExpanded && rows.length > CITIES_VISIBLE);
+  document.getElementById('dc-cities-foot').innerHTML = rows.length > CITIES_VISIBLE ? `<button class="vagg-more" type="button">${citiesExpanded ? 'Show less' : `Show all ${rows.length} cities`}</button>` : '';
+  const several = rows.length > 1 && !e.net_only;
+  document.getElementById('dc-cities-hint').textContent = `${e.net_only ? '' : 'The share is of all stake. '}${several ? 'Click a city or a circle on the map to keep only its validators in the list below, click again to remove.' : ''}${only && !e.net_only ? ` ${only === 1 ? 'One city has' : `${only} cities have`} nodes of the network and no validators.` : ''}`.trim();
+  (cityMap ??= placeMap(document.getElementById('dc-map'))).draw(allProviderRecords.filter(r => passes(r, ['asn', 'country'])), dcClusterStake, (city) => fState('city', city));
+}
+/** Rows of cities and circles of the map are the same filter; long press or "not" leaves a city out. */
+function initCities() {
+  const card = document.getElementById('dc-cities-card'), cityOf = (ev) => (ev.target instanceof Element ? ev.target.closest('[data-city]') : null);
+  card.addEventListener('click', (ev) => {
+    if (ev.target.closest('.vagg-more')) { citiesExpanded = !citiesExpanded; renderCities(entry); return; }
+    const el = cityOf(ev);
+    if (el) toggleFilter('city', el.dataset.city, ev.target.closest('.vagg-not') ? 'exclude' : 'include');
   });
-  if (!grid.dataset.lp) { grid.dataset.lp = '1'; initLongPress(grid, '.dc-city', (t) => toggleFilter('city', t.dataset.city, 'exclude')); }
+  card.addEventListener('keydown', (ev) => {
+    const el = cityOf(ev);
+    if (!el || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    ev.preventDefault(); toggleFilter('city', el.dataset.city);
+    card.querySelector(`.gp-row[data-city="${CSS.escape(el.dataset.city)}"]`)?.focus();
+  });
+  initLongPress(card, '[data-city]', (t) => toggleFilter('city', t.dataset.city, 'exclude'));
 }
 
 function renderChips() {
@@ -611,18 +451,18 @@ function renderDcTable(records) {
   const cards = document.getElementById('dc-vcards');
   tbody.innerHTML = drawsTable() ? list.map((r, i) => renderRow(r, ctx(i))).join('') : '';
   tbody.querySelectorAll('tr[data-href]').forEach(tr => tr.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('[data-copy]')) return;
+    if (e.target instanceof Element && e.target.closest('[data-copy], [data-copy-menu]')) return;
     window.location.href = tr.dataset.href;
   }));
   cards.innerHTML = drawsCards() ? list.map((r, i) => renderCard(r, ctx(i))).join('') : '';
   cards.querySelectorAll('.vcard').forEach(card => card.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('.vcard-go, [data-copy]')) return;
+    if (e.target instanceof Element && e.target.closest('.vcard-go, [data-copy], [data-copy-menu]')) return;
     const go = card.querySelector('.vcard-go');
     if (go) window.location.href = go.getAttribute('href');
   }));
   markSortedHeader(document.getElementById('dc-vtable'), dcSort.key, dcSort.dir);
   document.getElementById('dc-vals-count').textContent = `${fmt(list.length)} validator${list.length === 1 ? '' : 's'}${list.length !== allProviderRecords.length ? ` of ${fmt(allProviderRecords.length)}` : ''}`;
-  document.getElementById('dc-vals-title').textContent = list.length === allProviderRecords.length ? `${list.length === 1 ? 'The only validator' : `All ${fmt(list.length)} validators`} at ${entry.provider}` : `${fmt(list.length)} of ${fmt(allProviderRecords.length)} validators at ${entry.provider}`;
+  document.getElementById('dc-vals-title').innerHTML = titled(list.length === allProviderRecords.length ? `${list.length === 1 ? 'The only validator' : `All ${fmt(list.length)} validators`} at #` : `${fmt(list.length)} of ${fmt(allProviderRecords.length)} validators at #`);
 }
 
 onShape(() => { if (allProviderRecords.length) renderDcTable(selected()); });
@@ -643,7 +483,7 @@ function renderAll() {
   renderScope();
   renderCountries(entry);
   const sel = selected();
-  renderStats(scopeOf(sel), scopeOf(allProviderRecords));
+  renderStats(sel);
   renderCities(entry);
   renderChips();
   // ASN chips: active when selected, dimmed when the other filters leave no validator on that ASN
@@ -694,6 +534,7 @@ async function loadAndRender() {
     lastSnapshotTs = data?.meta?.timestamp || null;
     dcSummary = summary;
     const records = (data?.records || []).filter(isValidatorRecord);
+    dcRecords = records;
     dcStakeTiers = computeStakeTiers(records);
     dcBands = computePerfBands(records);
     dcAvail = tableAvailability(records);
@@ -745,7 +586,6 @@ async function loadAndRender() {
     if (entry.net_only) cityNet = entry.net_cities || new Map();
     else if (entry.net_total > 0) await loadCityNet(cluster, entry.provider, entry.asns.map(a => a.asn));
     document.querySelector('.dc-vals').style.display = entry.net_only ? 'none' : '';
-    document.getElementById('dc-head-tag').textContent = entry.net_only ? 'Network infrastructure host' : 'Network provider';
     renderHeader(entry);
     offerPicture(cluster, summary, records);
     initDcTableHead();
@@ -779,6 +619,7 @@ async function refreshDatacenter() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initFollow((vote) => allProviderRecords.find(r => r.vote_account === vote));
+  initCities();
   bootstrapCluster();
   loadAndRender();
   // Cluster switch keeps the provider (its slug is cluster-independent); filters are

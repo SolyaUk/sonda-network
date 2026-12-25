@@ -1,55 +1,4 @@
-/* Page of a validator: the header with its map, the row of figures, the places, blocks and votes */
-
-/* ---- header: the world behind it, all stake and the place of this one ---- */
-.v-header-card { position: relative; overflow: hidden; }
-.v-head-row { position: relative; }
-.v-head-map { position: absolute; top: 0; right: 7.5rem; bottom: 0; width: min(56%, 600px); pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent 8%, #000 50% 90%, transparent); mask-image: linear-gradient(90deg, transparent 8%, #000 50% 90%, transparent); }
-.v-head-map:empty { display: none; }
-.v-head-map svg { display: block; width: 100%; height: 100%; }
-.v-head-map .wm-spots circle { fill: color-mix(in srgb, var(--text-muted) 34%, transparent); }
-.wm-pin circle:nth-child(1) { fill: color-mix(in srgb, var(--c, var(--cluster-accent)) 16%, transparent); }
-.wm-pin circle:nth-child(2) { fill: color-mix(in srgb, var(--c, var(--cluster-accent)) 32%, transparent); }
-.wm-pin circle:nth-child(3) { fill: var(--c, var(--cluster-accent)); stroke: var(--bg-card); stroke-width: 1.6; }
-@media (max-width: 960px) { .v-head-map { display: none; } }
-/* what it is connected to */
-.vpill small { font-family: var(--font-mono); font-size: 0.94em; font-weight: 500; letter-spacing: 0; text-transform: none; margin-left: 0.45em; }
-.vpill[data-tip] { cursor: help; }
-.vpill-off { background: transparent; color: var(--text-muted); border: 1px dashed var(--border-accent, var(--border)); font-weight: 500; }
-
-/* ---- the main figures over charts of all validators ---- */
-.v-card.v-among { padding: 1.15rem 0 0.9rem; margin-bottom: 0.9rem; }
-.vm-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.vm-row[data-n="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.vm-row[data-n="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.vm { display: flex; flex-direction: column; min-width: 0; padding: 0 1.1rem 0 1.35rem; }
-.vm + .vm { border-left: 1px solid var(--border); }
-.vm-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
-.vm-label svg { flex: none; opacity: 0.8; }
-.vm-label[data-tip], .vm-val[data-tip] { cursor: help; }
-.vm-val { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.15; color: var(--text-primary); margin: 0.4rem 0 0.5rem; white-space: nowrap; }
-.vm-val.is-good { color: var(--status-good); }
-.vm-val.is-poor { color: var(--status-critical); }
-.vm-bars { display: flex; align-items: flex-end; gap: 2px; height: 38px; border-bottom: 1px solid var(--border); }
-.vm-bars i { flex: 1 1 0; max-width: 22px; min-height: 0; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--text-muted) 40%, transparent); }
-.vm-bars i:hover { background: var(--text-muted); }
-.vm-bars i.is-own { background: var(--cluster-accent); box-shadow: 0 0 0 1px var(--bg-card); }
-.vm-sub { margin-top: 0.45rem; font-size: 0.72rem; line-height: 1.4; color: var(--text-secondary); }
-.vm-note { margin: 0.85rem 1.35rem 0; font-size: 0.72rem; color: var(--text-muted); }
-@media (max-width: 1020px) {
-  .vm-row, .vm-row[data-n] { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 1.2rem; }
-  .vm:nth-child(3n + 1) { border-left: 0; }
-  .vm-row[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vm-row[data-n="4"] .vm:nth-child(3n + 1) { border-left: 1px solid var(--border); }
-  .vm-row[data-n="4"] .vm:nth-child(2n + 1) { border-left: 0; }
-}
-@media (max-width: 620px) {
-  .v-card.v-among { padding: 1rem 0 0.8rem; }
-  .vm-row, .vm-row[data-n], .vm-row[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vm { padding: 0 1rem; }
-  .vm:nth-child(n), .vm-row[data-n="4"] .vm:nth-child(n) { border-left: 1px solid var(--border); }
-  .vm:nth-child(2n + 1), .vm-row[data-n="4"] .vm:nth-child(2n + 1) { border-left: 0; }
-  .vm-note { margin: 0.9rem 1rem 0; }
-}
+/* Page of a validator: the places, blocks and votes. The header and the row of figures are in page-head.css */
 
 /* ---- where it is and has been: rows and the map ---- */
 .vh-body { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 1rem 1.8rem; align-items: start; }
@@ -116,4 +65,4 @@
 .tk.is-last i, .tk.is-out i { border-color: color-mix(in srgb, var(--status-critical) 60%, transparent); }
 .tk b { margin-left: 0.2rem; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
 .nv p .wk-dim { color: var(--text-muted); font-size: 0.76rem; }
-@media (forced-colors: active) { .vm-bars i, .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-pin circle, .wm-stay, .tk i, .v-pool-scale, .v-pool-scale * { forced-color-adjust: none; } }
+@media (forced-colors: active) { .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-stay, .tk i, .v-pool-scale, .v-pool-scale * { forced-color-adjust: none; } }

@@ -10,6 +10,9 @@ export function pct(n, digits = 2) {
   return `${Number(n).toFixed(digits)}%`;
 }
 
+/** A share of the whole with one digit; what is above zero is never shown as zero. */
+export const fmtShare = (v) => (v > 0 && v < 0.05 ? '<0.1%' : `${Number(v || 0).toFixed(1)}%`);
+
 /** A count with the right form of the noun: "1 validator", "12 validators". */
 export function plural(n, one, many = `${one}s`) {
   return `${fmt(n)} ${n === 1 ? one : many}`;

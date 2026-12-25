@@ -8,6 +8,7 @@ import '../styles/network.css';
 import '../styles/share.css';
 import '../styles/jito-outlook.css';
 import '../styles/world-map.css';
+import '../styles/page-head.css';
 import '../styles/validator.css';
 import Footer from '../components/Footer.astro';
 ---
@@ -70,7 +71,7 @@ import Footer from '../components/Footer.astro';
           <h2 class="v-card-title is-who" id="v-network-title"></h2>
           <div id="v-network"></div>
         </div>
-        <!-- Where it is and where it has been: our record of every epoch, before April 2026 the archives of Jito and SFDP -->
+        <!-- Where it is and where it has been: our record of every epoch, before April 2026 the addresses on the chain and the archives of Jito and SFDP -->
         <div class="v-card span-4" id="v-history-card">
           <div class="v-card-head"><span class="v-card-tag">PLACE</span><div class="v-card-from" id="v-history-from" hidden><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
           <h2 class="v-card-title is-who" id="v-history-title"></h2>
@@ -106,6 +107,7 @@ import Footer from '../components/Footer.astro';
 
 <style is:global>
   .page-main { max-width: 1180px; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
+  @media (max-width: 900px) { .page-main { padding: 0.85rem 1rem 3rem; } }
   .back-link { color: var(--text-muted); font-size: 0.85rem; text-decoration: none; display: inline-block; margin-bottom: 1.2rem; }
   .back-link:hover { color: var(--cluster-accent); }
   .page-loading, .page-error { text-align: center; color: var(--text-muted); padding: 4rem 1rem; }
@@ -137,79 +139,6 @@ import Footer from '../components/Footer.astro';
   .nf-btn-ghost { background: transparent; color: var(--text-primary); border-color: var(--border); }
   .nf-btn-ghost:hover { border-color: var(--cluster-accent); }
 
-  .v-header-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.3rem 1.5rem; margin-bottom: 1.2rem; }
-  .v-head-row { display: flex; gap: 1.1rem; align-items: flex-start; flex-wrap: wrap; }
-  .v-name-note { display: flex; gap: 0.7rem; align-items: flex-start; margin-top: 1rem; padding: 0.75rem 0.95rem; border: 1px solid color-mix(in srgb, var(--status-warning) 40%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--status-warning) 9%, transparent); font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary); }
-  .v-name-note[hidden] { display: none; }
-  .v-name-note p { margin: 0; }
-  .v-name-note b { color: var(--text-primary); font-weight: 600; }
-  .v-name-note a { color: var(--accent-ink); }
-  .v-name-note svg { flex: none; margin-top: 0.12rem; color: var(--status-warning); }
-  .v-icon-wrap { flex-shrink: 0; line-height: 0; }
-  .v-head-main { flex: 1; min-width: 0; }
-  .v-name { font-family: var(--font-display); font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 700; color: var(--text-primary); margin: 0 0 0.5rem; word-break: break-word; }
-
-  /* Badges shown right below the name — quick visual summary */
-  .v-name-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.7rem; }
-  .vpill { display: inline-block; font-size: 0.68rem; padding: 0.18rem 0.5rem; border-radius: 5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-  .vpill-delinq { background: rgba(239, 68, 68, 0.15); color: var(--status-critical); border: 1px solid rgba(239, 68, 68, 0.4); }
-  .vpill-gossip { background: transparent; color: var(--text-muted); border: 1px dashed var(--border); }
-  /* Unnamed validator: the identity pubkey stands in for the name. Full key on wide
-     screens, shortened where it would not fit. */
-  .v-name-id { font-family: var(--font-mono); font-size: clamp(1rem, 2.2vw, 1.35rem); font-weight: 500; color: var(--text-secondary); letter-spacing: -0.01em; }
-  .v-name-id-short { display: none; }
-  @media (max-width: 760px) {
-    .v-name-id-full { display: none; }
-    .v-name-id-short { display: inline; }
-  }
-  .vpill-sm { background: rgba(239, 68, 68, 0.12); color: var(--status-critical); border: 1px solid rgba(239, 68, 68, 0.3); }
-  .vpill-dz { background: rgba(167, 139, 250, 0.15); color: var(--accent-violet); border: 1px solid rgba(167, 139, 250, 0.4); }
-  .vpill-mc { background: rgba(232, 121, 249, 0.15); color: var(--accent-magenta); border: 1px solid rgba(232, 121, 249, 0.4); }
-  .vpill-bam { background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.4); }
-  .vpill-rakurai { background: rgba(234, 179, 8, 0.15); color: var(--accent-amber); border: 1px solid rgba(234, 179, 8, 0.4); }
-  .vpill-sfdp { background: rgba(34, 197, 94, 0.15); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.4); }
-
-  /* Custom fast tooltip — shows on hover with 80ms delay. Native title="" is ~1.5s. */
-  /* Tooltips: shared engine in src/lib/tooltip.js + .sonda-tip in global.css */
-  /* where it stands and what it runs: the row of the list, opened */
-  .v-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.1rem; margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--text-primary); }
-  .v-line:empty { display: none; }
-  .v-line > * { display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; color: inherit; text-decoration: none; }
-  .v-line a:hover { color: var(--cluster-accent); }
-  #v-line-mark { display: inline-flex; flex-shrink: 0; }
-  .v-line .v-line-client { font-family: var(--font-mono); font-size: 0.8rem; }
-  .v-keys-block { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; }
-  .v-keys-block .v-key-label { min-width: 0; }
-  .v-logo-note { display: block; width: fit-content; margin: -0.2rem 0 0.6rem; font-size: 0.76rem; color: var(--text-muted); cursor: help; }
-  .v-logo-note i { font-style: normal; opacity: 0.75; }
-  #v-logo-note:empty { display: none; }
-  .v-key-row { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.78rem; flex-wrap: wrap; }
-  .v-key-label { color: var(--text-muted); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; min-width: 50px; }
-  .v-key-val { color: var(--text-secondary); background: var(--bg-card-hover); padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.75rem; }
-  .v-copy-key { opacity: 0.7; }
-  .v-name .copy-btn { width: 22px; height: 22px; opacity: 0.6; }
-
-  .v-head-side, .v-head-state { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end; }
-  .v-also { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.35rem; margin-top: 0.35rem; }
-  .v-also[hidden] { display: none; }
-  .v-also span { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-right: 0.15rem; }
-  .v-also a { --c-accent: #3b82f6; font-family: var(--font-mono); font-size: 0.72rem; line-height: 1; text-decoration: none; color: var(--text-primary); padding: 0.4rem 0.7rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c-accent) 55%, transparent); background: color-mix(in srgb, var(--c-accent) 14%, transparent); }
-  .v-also a:hover { background: color-mix(in srgb, var(--c-accent) 30%, transparent); }
-  .v-also a:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
-  .v-also .cluster-testnet { --c-accent: #e879f9; } .v-also .cluster-devnet { --c-accent: #fbbf24; } .v-also .cluster-alpenglow { --c-accent: #fb7185; }
-  .v-status-pill { display: inline-block; padding: 0.3rem 0.8rem; border-radius: 14px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-  .v-status-active { background: rgba(34, 197, 94, 0.15); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.3); }
-  .v-status-delinquent { background: rgba(239, 68, 68, 0.15); color: var(--status-critical); border: 1px solid rgba(239, 68, 68, 0.3); }
-  .v-website { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--cluster-accent); text-decoration: none; font-size: 0.82rem; }
-  .v-website .ext-ico { width: 12px; height: 12px; flex-shrink: 0; }
-  .v-website:hover { text-decoration: underline; }
-
-  .v-cards-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1.3rem; }
-  .v-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.35rem 1.3rem; }
-  .v-card.span-2 { grid-column: span 2; }
-  .v-card-tag { display: inline-block; background: var(--bg-card-hover); color: var(--cluster-accent); border-radius: 5px; padding: 0.15rem 0.55rem; font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.65rem; }
-  .v-card-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); margin: 0 0 0.9rem; }
-
   /* Geo confidence pill styles */
   .gc-pill { display: inline-block; font-size: 0.78rem; padding: 0.08rem 0.45rem; border-radius: 4px; font-weight: 600; text-transform: capitalize; }
   .gc-high { background: rgba(34, 197, 94, 0.15); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.35); }
@@ -238,10 +167,7 @@ import Footer from '../components/Footer.astro';
   .v-loc-alt-main { color: var(--text-primary); }
   .v-loc-alt-source { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
 
-  .v-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
-
-  /* Performance pools card: full width, one tile per pool */
-  .v-card.span-4 { grid-column: 1 / -1; }
+  /* Performance pools card: one tile per pool */
   .v-pools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.8rem; }
   @media (min-width: 1160px) {
     .v-pools-grid:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -287,43 +213,6 @@ import Footer from '../components/Footer.astro';
   .v-pool.is-stale { background: none; }
   .v-pool.is-stale .plogo { opacity: 0.55; }
   .v-pool.is-stale :is(.v-pool-name, .v-pool-rank b, .v-pool-stake, .v-pool-kv b, .v-pool-pill) { color: var(--text-muted); }
-
-  @media (max-width: 900px) {
-    .v-cards-grid { grid-template-columns: minmax(0, 1fr); }
-    .v-card.span-2 { grid-column: span 1; }
-  }
-  @media (max-width: 600px) {
-    .page-main { padding: 0.85rem 1rem 3rem; }
-    .v-header-card { padding: 1rem; }
-    /* Phone header: face, name and status in one row; badges and keys below on the full
-       card width, so every key stays on one line (label, value, copy). */
-    .v-head-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.75rem; row-gap: 0.7rem; align-items: center; }
-    .v-head-main { display: contents; }
-    .v-icon-wrap { grid-column: 1; grid-row: 1; }
-    .v-icon-wrap .v-icon-large { width: 52px !important; height: 52px !important; }
-    .v-name { grid-column: 2; grid-row: 1; margin: 0; font-size: 1.25rem; line-height: 1.2; }
-    .v-head-side { display: contents; }
-    .v-head-state { grid-column: 3; grid-row: 1; gap: 0.35rem; }
-    /* the narrowest phones: the name needs the room, the star says enough */
-    @media (max-width: 400px) { .follow-btn.is-wide { padding: 0.36rem; } .follow-btn.is-wide span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
-    .v-name-badges { grid-column: 1 / -1; grid-row: 2; margin: 0; }
-    .v-name-badges:empty { display: none; }
-    #v-logo-note { grid-column: 1 / -1; grid-row: 4; }
-    .v-logo-note { margin: 0; }
-    .v-line { grid-column: 1 / -1; grid-row: 3; margin: 0; }
-    .v-keys-block { grid-column: 1 / -1; grid-row: 5; flex-direction: column; gap: 0.4rem; }
-    .v-keys-block .v-key-label { min-width: 58px; }
-    .v-also { grid-column: 1 / -1; grid-row: 6; justify-content: flex-start; margin: 0; }
-    .v-key-row { flex-wrap: nowrap; }
-    /* Unnamed validator: the identity stays on one line and is cut at the end to whatever
-       the name column allows (a wide status pill leaves less room than a narrow one). Its
-       copy button is dropped here, the identity row right below has one for the same key. */
-    .v-name-id { display: block; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .v-name-id-full { display: inline; }
-    .v-name-id-short { display: none; }
-    .v-name-id ~ .copy-btn { display: none; }
-  }
-  @media (max-width: 350px) { .v-name { font-size: 1rem; } }
 </style>
 
 <script>

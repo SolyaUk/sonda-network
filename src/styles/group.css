@@ -1,0 +1,68 @@
+/* A group of validators: those of one provider, of a city, of a country (group-facts.js, group-places.js) */
+
+/* ---- the main figures: a bar under each, the tick is the whole network ---- */
+.vm-val small { font-family: var(--font-body); font-size: 0.52em; font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
+.vm-sub b { font-weight: 600; }
+.vm-sub .is-bad { color: var(--status-critical); }
+.gf-bar { position: relative; height: 9px; margin: 0.1rem 0 0.15rem; }
+.gf-bar[data-tip] { cursor: help; }
+.gf-bar span { display: flex; gap: 2px; height: 100%; border-radius: 4.5px; overflow: hidden; background: color-mix(in srgb, var(--text-muted) 24%, transparent); }
+.gf-bar i { display: block; height: 100%; }
+.gf-bar .is-own { background: var(--cluster-accent); }
+.gf-bar .is-good { background: color-mix(in srgb, var(--status-good) 75%, transparent); }
+.gf-bar .is-bad { background: var(--status-critical); }
+.gf-bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-primary); box-shadow: 0 0 0 1.5px var(--bg-card); }
+
+.gf-flags { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; height: 16px; margin-top: -2px; overflow: hidden; }
+
+/* ---- where they stand: rows of cities and the map ---- */
+.gp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.4rem 1.2rem; margin-bottom: 0.9rem; }
+.gp-head .v-card-title { margin: 0; }
+.gp-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1rem 2rem; align-items: start; }
+.gp-body:has(.gp-map[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.gp-map { border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--bg-secondary) 60%, transparent); }
+.gp-map.wm { aspect-ratio: 1.75; }
+.is-few .gp-map.wm { aspect-ratio: 3; }
+.gp-map .wm-cities circle { cursor: pointer; }
+.gp-row { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(3rem, 1fr) 3.4rem 7.4rem; align-items: center; gap: 0.7rem; min-height: 2.35rem; padding: 0.3rem 0.5rem; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--text-secondary); cursor: pointer; }
+.gp-rows:has(.gp-nodes > *) .gp-row { grid-template-columns: minmax(0, 1.25fr) minmax(3rem, 1fr) 3.4rem 7.4rem 7.6rem; }
+.gp-row:first-child { border-top: 0; }
+.gp-row:hover { background: color-mix(in srgb, var(--cluster-accent) 7%, transparent); }
+.gp-row:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: -2px; border-radius: 6px; }
+.gp-row.is-active { background: color-mix(in srgb, var(--cluster-accent) 13%, transparent); box-shadow: inset 3px 0 0 var(--cluster-accent); }
+.gp-row.is-dim { opacity: 0.6; }
+.gp-row.is-extra { display: none; }
+.is-expanded .gp-row.is-extra { display: grid; }
+.gp-name { display: flex; align-items: center; gap: 0.55rem; min-width: 0; color: var(--text-primary); }
+.gp-name b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-name svg { flex: none; width: 18px; height: 18px; }
+.gp-bar { height: 7px; border-radius: 3.5px; background: color-mix(in srgb, var(--text-muted) 20%, transparent); overflow: hidden; }
+.gp-bar i { display: block; height: 100%; border-radius: 3.5px; background: var(--cluster-accent); }
+.gp-pct { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; text-align: right; color: var(--text-primary); }
+.gp-count { white-space: nowrap; font-size: 0.8rem; }
+.gp-count > b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.gp-nodes { justify-self: end; }
+.gp-nodes:empty { display: none; }
+.gp-row .vagg-not { position: static; transform: none; }
+.gp-row:hover .vagg-not, .gp-row.is-excluded .vagg-not { display: inline-flex; }
+.gp-row.is-excluded .gp-name b { text-decoration: line-through; color: var(--text-muted); }
+.gp-row.is-excluded .vagg-not { color: var(--status-critical); }
+.gp-hint { margin: 0.8rem 0 0; font-size: 0.76rem; color: var(--text-muted); }
+.gp-hint:empty { display: none; }
+@media (max-width: 1000px) { .gp-body { grid-template-columns: minmax(0, 1fr); } .gp-map { order: -1; } .gp-map.wm { aspect-ratio: 2.1; } }
+@media (max-width: 560px) {
+  .gp-row, .gp-rows:has(.gp-nodes > *) .gp-row { grid-template-columns: minmax(0, 1fr) 6.6rem 3.3rem; gap: 0.3rem 0.7rem; padding: 0.5rem 0.2rem; }
+  .gp-count { grid-column: 2; grid-row: 1; justify-self: end; }
+  .gp-pct { grid-column: 3; grid-row: 1; }
+  .gp-bar { grid-column: 1 / -1; grid-row: 2; height: 5px; }
+  /* the bars keep one length in all rows, or they could not be compared */
+  .gp-rows:has(.gp-nodes > *) .gp-bar { grid-column: 1; }
+  .gp-nodes { grid-column: 2 / -1; grid-row: 2; }
+}
+/* the narrowest phones: the name of a city needs the room of the word "validators" */
+@media (max-width: 400px) {
+  .gp-row, .gp-rows:has(.gp-nodes > *) .gp-row { grid-template-columns: minmax(0, 1fr) 3.1rem 3.3rem; }
+  .gp-count .gp-unit { display: none; }
+  .gp-rows:has(.gp-nodes > *) .gp-bar { grid-column: 1; }
+}
+@media (forced-colors: active) { .gf-bar *, .gp-bar, .gp-bar i { forced-color-adjust: none; } .gf-bar u { background: CanvasText !important; } }

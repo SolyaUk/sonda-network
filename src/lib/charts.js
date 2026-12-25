@@ -2,7 +2,7 @@
  * Shared SVG chart builders. Moved out of index.astro on 2026-09-10 so /validators
  * (breakdown cards) and future pages draw the same donut as the homepage.
  */
-import { fmt } from './formatters.js';
+import { fmt, fmtShare } from './formatters.js';
 
 export const PIE_PALETTE = ['#3b82f6', '#a78bfa', '#22d3ee', '#f97316', '#22c55e', '#eab308', '#ef4444', '#e879f9', '#06b6d4', '#fbbf24', '#8b5cf6', '#10b981'];
 
@@ -42,14 +42,14 @@ export function renderDonut(items, opts = {}) {
       angle = a2;
     }
     const color = it.color || PIE_PALETTE[i % PIE_PALETTE.length];
-    const title = it.title != null ? it.title : `${it.label}: ${fmt(it.value)} (${(frac * 100).toFixed(1)}%)`;
+    const title = it.title != null ? it.title : `${it.label}: ${fmt(it.value)} (${fmtShare(frac * 100)})`;
     // data-tip (shared engine) instead of <title>: immediate, same cursor and look as every
     // other tooltip on the site. Native <title> shows after a delay with no cursor change.
     segs.push(`<path d="${pathD}" fill="${color}" data-tip="${esc(title)}"></path>`);
     legendItems.push(`<div class="donut-legend-item">
       <span class="donut-legend-dot" style="background:${color}"></span>
       <span class="donut-legend-label${it.mark ? ' has-mark' : ''}">${it.mark || ''}<span class="legend-text" data-tip-ellipsis>${esc(it.label)}</span><span class="legend-leader"></span></span>
-      <span class="donut-legend-num">${(frac * 100).toFixed(1)}%</span>
+      <span class="donut-legend-num">${fmtShare(frac * 100)}</span>
     </div>`);
   });
   return {
