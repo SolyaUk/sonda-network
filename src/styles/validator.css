@@ -66,3 +66,20 @@
 .tk b { margin-left: 0.2rem; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
 .nv p .wk-dim { color: var(--text-muted); font-size: 0.76rem; }
 @media (forced-colors: active) { .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-stay, .tk i, .v-pool-scale, .v-pool-scale * { forced-color-adjust: none; } }
+
+/* ---- the next upgrades: one line (upgrade-strip.js) ---- */
+.v-card.us { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.3rem; padding: 0.85rem 1.35rem; margin-bottom: 0.9rem; }
+.v-card.us[hidden] { display: none; }
+.us-head { display: flex; align-items: center; gap: 0.7rem; }
+.us-head .v-card-tag { margin: 0; }
+.us-run { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); }
+.us-squares { display: flex; gap: 3px; }
+.us-squares i { width: 13px; height: 13px; border-radius: 3px; cursor: help; }
+.us-squares .is-ok { background: color-mix(in srgb, var(--status-good) 78%, transparent); }
+.us-squares .is-no { background: var(--status-warning); }
+.us-text { flex: 1 1 18rem; margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--text-secondary); }
+.us-text b { font-weight: 600; color: var(--text-primary); }
+.us-text .is-bad { color: var(--critical-ink); }
+.us-link { font-size: 0.82rem; color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
+.us-link:hover { text-decoration: underline; }
+@media (forced-colors: active) { .us-squares i { forced-color-adjust: none; } }

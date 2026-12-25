@@ -24,6 +24,14 @@
 .fp-bar i { display: block; height: 100%; border-radius: 4px; }
 .fp-bar .is-stake { background: color-mix(in srgb, var(--text-muted) 70%, var(--bg-card)); }
 .fp-bar .is-signed { background: var(--cluster-accent); }
+.fact-pic.is-upgrades { display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3rem; }
+.fp-ready { position: relative; display: block; height: 16px; border-radius: 5px; background: var(--bg-card-hover); }
+.fp-ready i { display: block; height: 100%; border-radius: 5px; background: var(--status-warning); }
+.fp-ready i.is-good { background: var(--status-good); }
+.fp-ready u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-primary); border-radius: 1px; }
+.fp-ends { position: relative; display: block; height: 0.9rem; }
+.fp-ends small { position: absolute; font-family: var(--font-mono); font-size: 0.66rem; color: var(--text-muted); }
+.fp-ends small + small { transform: translateX(-50%); }
 .fact-pic.is-pick { display: flex; align-items: flex-end; height: 58px; }
 .fact-pic.is-pick .vlogo-wrap { margin-right: -7px; box-shadow: 0 0 0 2px var(--bg-card); }
 .fact-pic.is-pick b { margin-left: 0.95rem; align-self: flex-end; line-height: 32px; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }

@@ -33,6 +33,8 @@
 .fw-news i { font-style: normal; font-size: 0.77rem; line-height: 1.35; padding: 0.22rem 0.55rem; border-radius: 6px; background: var(--bg-card-hover); color: var(--text-secondary); }
 .fw-news .bad { background: color-mix(in srgb, var(--status-critical) 12%, transparent); color: var(--critical-ink); }
 .fw-news .good { background: color-mix(in srgb, var(--status-good) 12%, transparent); color: color-mix(in srgb, var(--status-good) 86%, var(--ink-to)); }
+.fw-news .todo { background: color-mix(in srgb, var(--status-warning) 13%, transparent); color: var(--text-primary); }
+.fw-news .is-todo { cursor: help; }
 .is-gone .fw-news { grid-column: 2 / -2; }
 .fw-note { margin: 0.5rem 0 0; padding-top: 0.6rem; border-top: 1px solid var(--border); font-size: 0.74rem; line-height: 1.5; color: var(--text-muted); }
 .fw-note a { color: var(--accent-ink); }

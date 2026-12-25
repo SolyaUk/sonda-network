@@ -3100,8 +3100,8 @@ async function renderFacts(summary: any, records: any[], cluster: string) {
 }
 
 // ───────── Validators that the visitor follows ─────────
-let followRecords: any[] = [];   // of the last snapshot
-const renderFollowing = () => drawFollowing(document.getElementById('following')!, followRecords, currentCluster);
+let followRecords: any[] = [], followSummary: any = null;   // of the last snapshot
+const renderFollowing = () => drawFollowing(document.getElementById('following')!, followRecords, currentCluster, followSummary);
 
 // ───────── Shared risk of the network ─────────
 // The card knows its height only with the history (trends.json), so it appears drawn.
@@ -3440,7 +3440,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
       renderGeoChange(cluster);
       try { renderGeoMap(records, cluster); } catch (e) { console.warn('renderGeoMap:', e); }
       renderFacts(summary, records, cluster).catch((e) => console.warn('renderFacts:', e));
-      followRecords = records.filter(isValidatorRecord);
+      followRecords = records.filter(isValidatorRecord); followSummary = summary;
       try { renderFollowing(); } catch (e) { console.warn('renderFollowing:', e); }
       try { renderVotes(summary, records, cluster); } catch (e) { console.warn('renderVotes:', e); }
       try { await renderStories(summary, records, cluster); } catch (e) { console.warn('renderStories:', e); }
@@ -3460,7 +3460,7 @@ let currentCluster = bootstrapCluster();
 window.addEventListener('sonda:cluster-change', (e: Event) => {
   currentCluster = (e as CustomEvent).detail.cluster;
   drawn.summary = drawn.records = '';
-  followRecords = [];
+  followRecords = []; followSummary = null;
   renderFollowing();
   loadAll(currentCluster, /* isClusterChange */ true);
 });

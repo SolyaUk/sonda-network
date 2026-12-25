@@ -63,18 +63,20 @@ import Footer from '../components/Footer.astro';
 
       <!-- the main figures, each with a chart of all validators of the cluster -->
       <section class="v-card v-among" id="v-among"></section>
+      <!-- which of the next upgrades its software knows -->
+      <section class="v-card us" id="v-upgrades" hidden></section>
 
       <section class="v-cards-grid">
         <!-- What it does for the network (analyzer 3.16.0): hidden on snapshots without it -->
         <div class="v-card span-4" id="v-network-card" style="display:none">
           <div class="v-card-head"><span class="v-card-tag">FOR THE NETWORK</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-network"></button></div></div>
-          <h2 class="v-card-title is-who" id="v-network-title"></h2>
+          <h2 class="v-card-title is-who" id="v-network-title">What it does for the network</h2>
           <div id="v-network"></div>
         </div>
         <!-- Where it is and where it has been: our record of every epoch, before April 2026 the addresses on the chain and the archives of Jito and SFDP -->
         <div class="v-card span-4" id="v-history-card">
           <div class="v-card-head"><span class="v-card-tag">PLACE</span><div class="v-card-from" id="v-history-from" hidden><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
-          <h2 class="v-card-title is-who" id="v-history-title"></h2>
+          <h2 class="v-card-title is-who" id="v-history-title">Where it has been</h2>
           <div id="v-history"></div>
           <div class="v-place" id="v-place"></div>
           <div class="v-loc-alts" id="v-loc-alts" style="display:none"></div>
@@ -82,19 +84,19 @@ import Footer from '../components/Footer.astro';
         <!-- How it makes blocks and votes now -->
         <div class="v-card span-4" id="v-works-card" style="display:none">
           <div class="v-card-head"><span class="v-card-tag">PERFORMANCE</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-works"></button></div></div>
-          <h2 class="v-card-title is-who" id="v-works-title"></h2>
+          <h2 class="v-card-title is-who" id="v-works-title">How it works</h2>
           <div id="v-works"></div>
         </div>
         <!-- Stake, missed rewards and fees of up to 512 epochs, from the chain (mainnet) -->
         <div class="v-card span-4" id="v-epochs-card" style="display:none">
           <div class="v-card-head"><span class="v-card-tag">EPOCHS</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-epochs"></button></div></div>
-          <h2 class="v-card-title is-who" id="v-epochs-title"></h2>
+          <h2 class="v-card-title is-who" id="v-epochs-title">Epoch by epoch</h2>
           <div id="v-epochs"></div>
         </div>
         <!-- Performance pools (mainnet): one tile per pool that ranks this validator or stakes to it -->
         <div class="v-card span-4" id="v-pools-card" style="display:none">
           <div class="v-card-head"><span class="v-card-tag">PERFORMANCE POOLS</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-pools"></button></div></div>
-          <h2 class="v-card-title is-who" id="v-pools-title"></h2>
+          <h2 class="v-card-title is-who" id="v-pools-title">How performance pools rank it</h2>
           <div id="v-jito-outlook"></div>
           <div class="v-pools-grid" id="v-pools"></div>
         </div>
@@ -227,6 +229,7 @@ import { providerMark } from '../lib/places.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { poolsPicture } from '../lib/pools-picture.js';
 import { amongHtml } from '../lib/among.js';
+import { upgradeStripHtml } from '../lib/upgrade-strip.js';
 import { renderWorks, worksPicture } from '../lib/works-card.js';
 import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { coordsOf, historyPicture, placeMapHtml, renderValidatorHistory } from '../lib/validator-history.js';
@@ -326,6 +329,12 @@ function renderProviderMark(r) {
   if (line && g) line.innerHTML = providerMark(g.provider || g.asn_name, latestSummary);
 }
 
+/** Which of the next upgrades its software knows; the queue is in the summary too. */
+function renderUpgrades(r) {
+  const el = document.getElementById('v-upgrades'), html = upgradeStripHtml(r, latestSummary?.metrics?.upgrades);
+  el.innerHTML = html; el.hidden = !html;
+}
+
 async function loadValidator() {
   const cluster = getCluster();
   // Context-aware back link: rows on a provider page link here with from=provider:<slug>
@@ -345,7 +354,7 @@ async function loadValidator() {
     if (!s) return;
     latestSummary = s;
     if (window.sondaUpdateStrip) window.sondaUpdateStrip(s);
-    if (currentRecord && getCluster() === cluster) { renderWorksCard(currentRecord, cluster); renderPoolsCard(currentRecord); renderProviderMark(currentRecord); }
+    if (currentRecord && getCluster() === cluster) { renderWorksCard(currentRecord, cluster); renderPoolsCard(currentRecord); renderProviderMark(currentRecord); renderUpgrades(currentRecord); }
   }).catch(() => {});
 
   if (!validatorId) {
@@ -496,6 +505,7 @@ function renderValidator(r, cluster, opts = {}) {
   headLine(r, cluster);
 
   document.getElementById('v-among').innerHTML = amongHtml(r, allRecordsForRank, cluster);
+  renderUpgrades(r);
   renderHeadMap(r);
   renderPlace(r, cluster);
 
