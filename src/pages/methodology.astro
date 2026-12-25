@@ -254,7 +254,7 @@ for (const name of new Set([...document.querySelectorAll('[data-file]')].map(e =
     if (!r.ok) return;
     document.querySelectorAll(`[data-file="${name}"]`).forEach(e => { e.hidden = false; });
     if (name !== 'outages' || !(await r.json()).events?.some(e => e.chain)) return;
-    show('chain', true);
+    show('chain', true); show('no-chain', false);
   }).catch(() => {});
 }
 
