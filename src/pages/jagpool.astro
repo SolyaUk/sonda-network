@@ -49,7 +49,7 @@ import '../styles/jagpool.css';
         <div class="jp-head"><h2 class="jp-title">Ranks</h2><div class="seg" id="jg-tabs" role="group" aria-label="Which group"></div></div>
         <p class="jp-cap" id="jg-cap"></p>
         <table class="jp-table jg-table">
-          <thead><tr><th>#</th><th>Validator</th><th>Place</th><th data-tip="The performance score of the pool itself">Score</th><th>Stake from the pool</th></tr></thead>
+          <thead id="jg-head"></thead>
           <tbody id="jg-rows"></tbody>
         </table>
         <button type="button" class="h-more" id="jg-more" hidden></button>
@@ -81,7 +81,8 @@ import { loadIfAny } from '../lib/load.js';
 import { initFollow } from '../lib/follow.js';
 import { circleFlagSvg, logoHtml } from '../lib/validator-table.js';
 import { placeMap, placeRowsHtml } from '../lib/group-places.js';
-import { JAG_GROUPS, jagFromFile, jagFromRecords, partColor, partName, partOrder, proofOf, SIGNED } from '../lib/jagpool.js';
+import { addSince, JAG_GROUPS, jagFromFile, jagFromRecords, partColor, partName, partOrder, proofOf, SIGNED, sinceOf } from '../lib/jagpool.js';
+import { fetchMoves } from '../lib/history.js';
 import { wordsOf } from '../lib/words.js';
 import { slotsOf } from '../lib/words-html.js';
 import { fetchOutages } from '../lib/outages.js';
@@ -89,7 +90,13 @@ import { openShare, SHARE_ICON } from '../lib/share.js';
 import { citiesOf, mapPicture, mapPictureNames } from '../lib/world-map.js';
 
 const $ = (id) => document.getElementById(id);
-const s = { d: null, rows: [], group: null, all: false, map: null }, FEW = 20;
+const s = { d: null, rows: [], group: null, sort: 'rank', dir: 1, all: false, map: null, record: null }, FEW = 20, ALL = 'ALL';
+// column: key, title, direction of the first click, tooltip, value to sort by
+const COLUMNS = [
+  ['rank', '#', 1, 'The rank that the pool gives within a group', x => x.rank], ['name', 'Validator'], ['place', 'Place'],
+  ['since', 'Here since', -1, 'Since when the node runs in this place, the newest first', x => x.since],
+  ['score', 'Score', -1, 'The performance score of the pool itself', x => x.score], ['stake', 'Stake from the pool', -1, 'The most first', x => x.stake_sol],
+];
 const rec = (x) => ({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : x.logo || null });
 const solText = (v) => `${v >= 1e4 ? fmtCompact(v) : fmt(Math.round(v))} SOL`;
 const parts = () => Object.entries(s.d.pool.parts).filter(([, v]) => v > 0).sort((a, b) => partOrder(a[0], b[0])).map(([key, v]) => ({ key, v, color: `var(--${partColor(key)})` }));
@@ -118,14 +125,19 @@ function stake() {
   if (own != null && net != null) $('jg-risk').innerHTML = `<ul class="jg-two">${[['JagPool', own, 'is-own'], ['All of Solana', net, '']].map(([t, v, c]) => `<li class="${c}"><span>${t}</span><div><i style="width:${((100 * v) / top).toFixed(1)}%"></i></div><b>${v.toFixed(1)}%</b></li>`).join('')}</ul><div class="jg-counts">${[['country_code', 'country', 'countries'], ['metro', 'city', 'cities'], ['provider', 'provider', 'providers']].map(([k, one, many]) => { const n = new Set(s.rows.map(x => x[k] || x.city).filter(Boolean)).size; return `<div><b>${fmt(n)}</b><span>${n === 1 ? one : many}</span></div>`; }).join('')}</div>`;
 }
 function ranks() {
-  const groups = Object.keys(s.d.pool.groups), g = s.group && groups.includes(s.group) ? s.group : groups[0], list = s.rows.filter(x => x.group === g), shown = s.all ? list : list.slice(0, FEW), most = Math.max(...list.map(x => x.target_sol || 0), 1);
-  $('jg-tabs').innerHTML = groups.map(k => `<button type="button" data-group="${esc(k)}" aria-pressed="${k === g}">${esc(JAG_GROUPS[k] || k)} ${fmt(s.d.pool.groups[k])}</button>`).join('');
-  $('jg-cap').textContent = `The bar is the stake that the pool plans for a validator, by what it is given for.${list.some(x => x.finality_pct != null) ? ' "Signs" is how many of the certificates of finality have its vote, a second proof of the place.' : ''}`;
+  const groups = Object.keys(s.d.pool.groups), g = s.group === ALL || groups.includes(s.group) ? s.group : groups[0], own = g === ALL ? s.rows : s.rows.filter(x => x.group === g), dated = s.rows.some(x => x.since);
+  const get = (COLUMNS.find(c => c[0] === s.sort) || COLUMNS[0])[4], list = [...own].sort((a, b) => { const x = get(a), y = get(b); return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x < y ? -s.dir : x > y ? s.dir : (a.rank ?? 1e9) - (b.rank ?? 1e9); });
+  const shown = s.all ? list : list.slice(0, FEW), most = Math.max(...own.map(x => x.target_sol || 0), 1), cols = COLUMNS.filter(c => dated || c[0] !== 'since');
+  $('jg-tabs').innerHTML = [...groups.map(k => [k, JAG_GROUPS[k] || k, s.d.pool.groups[k]]), ...(groups.length > 1 ? [[ALL, 'All', s.rows.length]] : [])].map(([k, name, n]) => `<button type="button" data-group="${esc(k)}" aria-pressed="${k === g}">${esc(name)} ${fmt(n)}</button>`).join('');
+  $('jg-cap').textContent = `The bar is the stake that the pool plans for a validator, by what it is given for.${list.some(x => x.finality_pct != null) ? ' "Signs" is how many of the certificates of finality have its vote, a second proof of the place.' : ''}${dated ? ' The place is where a node runs right now, and since when. A node that went to a spare server for an upgrade shows the day it went there.' : ''}`;
+  // in the list of both groups a rank means nothing, so nobody can sort by it there
+  $('jg-head').innerHTML = `<tr>${cols.map(([key, title, dir, tip]) => { const on = key === s.sort; return !dir || (key === 'rank' && g === ALL) ? `<th class="c-${key}">${title}</th>` : `<th class="c-${key}" aria-sort="${on ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}" data-dir="${dir}" data-tip="${esc(tip)}"${key === 'rank' ? ' aria-label="Rank"' : ''}>${title}<span aria-hidden="true">${on ? (s.dir > 0 ? '\u2191' : '\u2193') : '\u2195'}</span></button></th>`; }).join('')}</tr>`;
   $('jg-rows').innerHTML = shown.map(x => {
-    const proof = proofOf(x), bar = Object.entries(x.parts || {}).filter(([, v]) => v > 0).sort((a, b) => partOrder(a[0], b[0]));
-    return `<tr data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta#v-pools">${logoHtml(rec(x), 26)}<span>${esc(nameOf(rec(x)))}</span></a></td>
+    const proof = proofOf(x), bar = Object.entries(x.parts || {}).filter(([, v]) => v > 0).sort((a, b) => partOrder(a[0], b[0])), since = sinceOf(x);
+    return `<tr data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}${g === ALL ? `<small>${esc(x.group)}</small>` : ''}</td><td><a class="jp-name" href="/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta#v-pools">${logoHtml(rec(x), 26)}<span>${esc(nameOf(rec(x)))}</span></a></td>
       <td class="jg-place"><span class="jg-city">${x.country_code ? circleFlagSvg(x.country_code.toLowerCase(), { tip: '' }) : ''}<b>${esc(x.metro || x.city || 'Not known')}</b> <span>${esc(x.provider || '')}</span></span><small class="${proof.sure ? 'is-sure' : ''}"${x.checked ? ` data-tip="Checked ${esc(x.checked)}"` : ''}>${esc(proof.text)}</small>${x.finality_pct == null ? '' : `<small class="jg-sign" data-tip="${esc(SIGNED)}">signs ${x.finality_pct.toFixed(1)}%</small>`}</td>
-      <td data-label="Score">${x.score == null ? '\u2013' : x.score.toFixed(2)}</td><td class="jg-sol" data-label="Stake from the pool"><b>${solText(x.stake_sol || 0)}</b><span class="jg-mini" data-tip="${esc(bar.map(([k, v]) => `${partName(k)}: ${solText(v)}`).join('\n') || 'No stake is planned')}">${bar.map(([k, v]) => `<i style="width:${((100 * v) / most).toFixed(2)}%;background:var(--${partColor(k)})"></i>`).join('')}</span></td></tr>`;
+      ${dated ? `<td class="jg-since" data-label="Here since">${since ? `<span data-tip="${esc(`At ${x.provider || 'this provider'} in ${x.metro || x.city} ${since.long}`)}">${esc(since.text)}</span>` : '\u2013'}</td>` : ''}
+      <td class="jg-score" data-label="Score">${x.score == null ? '\u2013' : x.score.toFixed(2)}</td><td class="jg-sol" data-label="Stake from the pool"><b>${solText(x.stake_sol || 0)}</b><span class="jg-mini" data-tip="${esc(bar.map(([k, v]) => `${partName(k)}: ${solText(v)}`).join('\n') || 'No stake is planned')}">${bar.map(([k, v]) => `<i style="width:${((100 * v) / most).toFixed(2)}%;background:var(--${partColor(k)})"></i>`).join('')}</span></td></tr>`;
   }).join('');
   const more = $('jg-more');
   more.hidden = list.length <= FEW;
@@ -169,13 +181,19 @@ async function load() {
   Object.assign(s, { d, rows: d.rows });
   $('jg-body').hidden = false;
   $('jg-files').hidden = document.querySelector('.wd').hidden = !file;   // no file: no table and no links to it
+  if (s.record) addSince(s.rows, s.record.moves, s.record.past);
   words(); places(); stake(); ranks(); spots();
   if (!file) document.querySelector('.wd').hidden = true;
+  if (s.record || s.rows.some(r => r.since)) return;
+  // the file does not tell yet since when a node is there: the record of every epoch does
+  const [moves, past] = await Promise.all([fetchMoves('mainnet-beta').catch(() => null), loadIfAny('/epochs/mainnet-beta/past_stays.json')]);
+  if (moves) { s.record = { moves, past }; addSince(s.rows, moves, past); ranks(); }
 }
 
 $('jg-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
 $('jg-share').addEventListener('click', () => { if (s.d) openShare(picture()); });
-$('jg-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (b) { s.group = b.dataset.group; s.all = false; ranks(); } });
+$('jg-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (!b) return; s.group = b.dataset.group; s.all = false; if (s.group === ALL ? s.sort === 'rank' : s.sort === 'stake') Object.assign(s, s.group === ALL ? { sort: 'stake', dir: -1 } : { sort: 'rank', dir: 1 }); ranks(); $('jg-tabs').querySelector('[aria-pressed="true"]')?.focus(); });
+$('jg-head').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; const key = b.dataset.sort; s.dir = s.sort === key ? -s.dir : Number(b.dataset.dir); s.sort = key; ranks(); $('jg-head').querySelector(`[data-sort="${key}"]`)?.focus(); });
 $('jg-more').addEventListener('click', () => { s.all = !s.all; ranks(); });
 $('jg-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) r.querySelector('a')?.click(); });
 window.addEventListener('sonda:cluster-change', load);
