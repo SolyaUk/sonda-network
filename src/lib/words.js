@@ -68,17 +68,24 @@ const C = {
 };
 
 // ---------- overview ----------
-function overview({ summary: s }) {
+function overview({ summary: s, past }) {
   const v = s.metrics.validators, countries = shares(v.stake_by_country), city = shares(v.stake_by_city)[0], provider = shares(v.stake_by_provider)[0], stake = stakeOf(s);
   const where = Object.keys(v.country_distribution || {}).filter(known).length;
   if (countries.length < 4 || !city || !provider || !stake) return null;
   const lead = [`On ${day(s.timestamp)}, [[${num(v.total)}]] validators in [[${where}]] countries keep Solana running with [[${sol(stake)}]] of stake.`,
     `${inPlaceOf(up(inSentence(countries[0][0])), countries[0][0])} holds [[${one(countries[0][1])}]] of it, ${list(countries.slice(1, 4).map(([c, p]) => `${inPlaceOf(inSentence(c), c)} [[${one(p)}]]`))}.`,
     `One city, ${cityLink(city[0])}, has [[${one(city[1])}]], and one hosting provider, ${hostName(provider[0])}, has [[${one(provider[1])}]].`];
-  const n = coefficient(s, 'validator'), p = coefficient(s, 'provider'), c = coefficient(s, 'city');
+  // what people ask most, each with its figure and the page that says more
+  const n = coefficient(s, 'validator'), p = coefficient(s, 'provider'), c = coefficient(s, 'city'), then = past?.validators?.[0], w = s.metrics.rewards, u = s.metrics.upgrades, cut = findFeature(u, INFLATION.simd), tx = s.metrics.post_quantum?.features?.tx_v2, asks = [];
+  asks.push(['How many validators does Solana have?', [`[[${num(v.total)}]] on ${day(s.timestamp)}.`, then ? `In ${monthYear(past.dates[0])} there were [[${num(then)}]].` : null, `The ${link('list of validators', '/validators/')} has all of them, with their place, fees and results.`]]);
+  if (n && p && c) asks.push(['How decentralized is Solana?', [`[[${num(n)}]] validators together hold a third of the stake.`, `So ${p === 1 ? `does one hosting provider, ${provider[0]}` : `do [[${word(p)}]] hosting providers`}, and so ${c === 1 ? `does [[one]] city, ${cityName(city[0])}` : `do [[${word(c)}]] cities`}.`, `SONDA shows ${link('how it has changed since May 2024', '/decentralization/')}.`]]);
+  if (w?.median_apy_pct != null) asks.push(['What do Solana stakers really get?', [`Of every 100 SOL its stake could earn, the validator in the middle passes on [[${w.median_kept_pct.toFixed(1)}]]: that makes [[${w.median_apy_pct.toFixed(2)}%]] a year.`, `There is ${link('a calculator with the result of every validator', '/staking-rewards/')}.`]]);
+  if (u?.queue?.length) asks.push(['What changes next on Solana?', [`${up(word(u.queue.length))} feature${u.queue.length === 1 ? ' is' : 's are'} in line for mainnet.`, cut?.state === 'queue' ? `[[${one(cut.feature.ready_stake_pct)}]] of the stake is ready for ${link('the faster inflation cut', '/inflation-cut/')}, and features usually go live from ${USUAL}%.` : null, `SONDA shows ${link('who is ready for each', '/upgrades/')}.`]]);
+  if (tx) asks.push(['Is Solana quantum resistant?', [tx.active ? 'For wallets, yes: mainnet takes transactions with post-quantum signatures.' : `Not yet: [[${tx.ready_stake_pct ? one(tx.ready_stake_pct) : '0%'}]] of the stake runs software that knows post-quantum signatures.`, !tx.active && Date.parse(s.timestamp) < PQ_PLAN.over ? `The Solana Foundation plans them for ${PQ_PLAN.month}.` : null, `SONDA follows ${link('the plan and who is ready', '/post-quantum/')}.`]]);
+  asks.push(['Where should a new validator run?', [`Where little stake is: in ${inSentence(countries[0][0])} it would share the country with [[${one(countries[0][1])}]] of all stake.`, `SONDA ${link('compares the places', '/where/')} and tells ${link('what a new node needs to join', '/join/')}.`]]);
   return {
     title: 'Solana validators by country', lead,
-    asks: n && p && c ? [['How decentralized is Solana?', [`[[${num(n)}]] validators together hold a third of the stake.`, `So ${p === 1 ? `does one hosting provider, ${provider[0]}` : `do [[${word(p)}]] hosting providers`}, and so ${c === 1 ? `does [[one]] city, ${cityName(city[0])}` : `do [[${word(c)}]] cities`}.`]]] : [],
+    asks: asks.map(([q, a]) => [q, a.filter(Boolean)]),
     table: { name: 'Validators and stake by country', columns: [C.country, C.share, C.stake, C.validators], rows: countries.filter(([cc]) => v.country_distribution?.[cc]).map(([cc, pct]) => ({ country: countryName(cc), country_code: cc, stake_pct: two(pct), stake_sol: Math.round((stake * pct) / 100), validators: v.country_distribution[cc], href: placePath(cc) || `/validators/?country=${cc}` })) },
   };
 }
