@@ -42,7 +42,7 @@ import '../styles/share.css';
 
     <div class="h-body" id="h-body" hidden>
       <section class="story h-card" id="h-trend-card">
-        <div class="story-header"><span class="story-tag cluster-tag">Stake</span></div>
+        <div class="story-header"><span class="story-tag cluster-tag">Stake</span><a class="story-link" id="h-whole" href="/decentralization" hidden></a></div>
         <div class="story-title" id="h-trend-title"></div>
         <p class="h-lead" id="h-trend-lead"></p>
         <div class="h-trend">
@@ -178,6 +178,10 @@ function trendView() {
 function drawTrend() {
   const v = trendView();
   $('h-trend-title').textContent = DIMS[s.dim][1];
+  // mainnet has a page of its own for the whole picture
+  $('h-whole').hidden = s.cluster !== 'mainnet-beta';
+  $('h-whole').href = s.dim === 'client' ? '/clients' : '/decentralization';
+  $('h-whole').textContent = `${s.dim === 'client' ? 'Which software runs Solana' : 'How decentralized is Solana'} \u2192`;
   $('h-list-what').textContent = DIMS[s.dim][0];
   const since = dayText(v.times[0]);
   const moved = [...v.rows].sort((a, b) => b.change - a.change), up = moved[0], down = moved[moved.length - 1];

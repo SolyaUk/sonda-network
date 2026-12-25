@@ -9,7 +9,7 @@ import '../styles/methodology.css';
 
 const TOC = [
   ['snapshots', 'Snapshots'], ['locations', 'Locations'], ['decentralization', 'Decentralization'], ['votes', 'Votes and finality'],
-  ['performance', 'Performance'], ['network', 'For the network'], ['history', 'History and moves'], ['pools', 'Stake pools'], ['infrastructure', 'Infrastructure and software'],
+  ['performance', 'Performance'], ['rewards', 'Staking rewards'], ['network', 'For the network'], ['history', 'History and moves'], ['pools', 'Stake pools'], ['infrastructure', 'Infrastructure and software'],
   ['upgrades', 'Readiness for upgrades'], ['post-quantum', 'Post-quantum signatures'], ['data', 'Open data'],
 ];
 const REPO = 'https://github.com/SolyaUk/sonda';
@@ -88,6 +88,8 @@ const DATASET = {
             <li><b>Gini</b>: 0% when every validator holds the same stake, 100% when one holds everything.</li>
             <li><b>Shannon evenness</b>: the entropy of the shares divided by its largest possible value, so 1 means that all are equal.</li>
           </ul>
+          <h3 id="middle">The middle of the stake</h3>
+          <p>Every city is a weight on the globe, as heavy as the stake in it. The middle is the point under which such a globe would balance, the way economists find the centre of the world economy. Half of the stake lies inside the smaller of the two circles around Frankfurt that <a href="/decentralization#middle">the map</a> shows, and lay inside the larger one in May 2024.</p>
           <p>A provider is marked elevated from 15% of stake and critical from 25%, the limit of the Solana Foundation Delegation Program.</p>
         </section>
 
@@ -124,6 +126,14 @@ const DATASET = {
             <h3 id="epochs">Epoch by epoch</h3>
             <p>On mainnet the ValidatorHistory accounts of Jito keep up to 512 epochs of every validator, back to 7 May 2024. From them the page of a validator draws its stake, its fees and the share of possible vote rewards that it missed, next to the median validator of the same epoch. Until epoch 1063 these are vote credits against the best validator of the epoch. From epoch 1064, when mainnet changed to Alpenglow, they are rewards against what its stake and its leader slots could bring, the way the Jito pool counts it. A line on the chart divides the two, because they do not measure the same.</p>
           </div>
+        </section>
+
+        <section id="rewards">
+          <h2><a href="#rewards">Staking rewards</a></h2>
+          <p>Counted for mainnet over the last 30 epochs, from inflation rewards only. For every epoch we take the share of the possible reward that a validator earned with its votes, and take off the commission that it had in that very epoch. A validator that raised its commission for one epoch pays for it in this figure, and lowering it today does not change the past.</p>
+          <p>The rate per year is what this gives when the reward of each epoch is added to the stake. The highest possible one belongs to a validator without failures and without commission. A validator with fewer than three epochs has no figure. Those that keep the whole reward are left out when we look for the validator in the middle.</p>
+          <p>Added up over all validators, our figures give 99.8 to 99.9% of what the network has paid. MEV is not among them: in December 2026 it gave stakers 0.06 to 0.09% a year. Every validator is on the page of <a href="/staking-rewards">staking rewards</a>.</p>
+          <div class="md-cant"><p><b>What this cannot tell</b></p><p>What a stake will bring next year. Rewards get smaller together with inflation, and a validator may change its commission.</p></div>
         </section>
 
         <section id="network">

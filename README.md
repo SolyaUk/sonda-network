@@ -44,9 +44,11 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/datacenter?provider=<slug>` one provider: its stake and validators since May 2024, who came and who left month by month, time offline next to the network, common outages, how the pools see it city by city, cities, networks, validators
 - `/where` places for a node, a provider in a city, compared: shared risk of a newcomer, time offline in 90 days, common outages, location scores of the pools
 - `/history` shares of stake by provider, country, city and client, on mainnet since May 2024; how many validators there are and how much the largest places hold; the shared risk and what moved it, every move of a validator since April 2026, common outages
+- `/decentralization` how decentralized Solana is: who holds a third of the stake, by which parts of the world it lies, the number of validators, what a failure of the largest would do, where the middle of the stake is; `/clients` which software runs it, by stake and by validators. Both since May 2024, every epoch in `/decentralization.csv` and `/clients.csv`
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
+- `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
 - `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
 - `/methodology` how the numbers are counted: sources, checks and limits
 - `/embed` how to put the live card of a validator on another site: find it, look at the card, copy one line; `/embed/validator?id=<vote account>` is the card itself
@@ -116,6 +118,11 @@ src/
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
     jito.js             the same for the whole pool, with what has to change (/jito-stake-pool)
+    rewards.js          what validators passed on to stakers: groups of them, where the reward of one went (/staking-rewards)
+    decentralization.js, clients.js   parts of the world, the middle of the stake, whose code a client goes back to (/decentralization, /clients)
+    middle-map.js       the way of the middle of the stake on the map
+    stack-chart.js      shares of a whole over time as bands that lie on one another
+    past-lines.js       lines of every epoch out of past.json and trends.json, for the page and for the function
     upgrades.js         the next features in plain words, who is ready, versions, the rate of inflation; upgrades-view.js draws them,
                         upgrade-strip.js is the line on the page of a validator
     suggest.js          suggestions of a search field: arrows, Enter, roles for screen readers
@@ -146,7 +153,7 @@ src/
     words.js            what a page says: sentences with the answer, questions people ask, a table; only strings and numbers
     words-html.js       the same as HTML, Markdown, CSV and JSON
     words-page.js       the function that writes them into seven pages and answers /<page>.md, .json and .csv;
-                        data/past-months.json (tools/past-months.mjs) are the months before our own snapshots for it
+                        data/past-months.json and past-lines.json (tools/past-months.mjs) are what it knows of the time before our own snapshots
     link-preview.js     the function of the pages of one validator and one provider, and the sitemap of these pages
     countries.js        names of countries, also inside a sentence
     endpoint-rows.js, place-limits.js   what the pages and their words count the same way

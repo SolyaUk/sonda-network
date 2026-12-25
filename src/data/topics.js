@@ -16,6 +16,9 @@ export const PAGES = [
 ];
 
 export const TOPICS = [
+  ['How decentralized is Solana', 'Who holds a third of the stake, since May 2024', '/decentralization', 'decentralization nakamoto coefficient superminority third 33% validators count number europe frankfurt middle centre map failure 2024 2025'],
+  ['Which software runs Solana', 'Clients by stake since May 2024', '/clients', 'client diversity clients jito bam firedancer frankendancer agave harmonic paladin rakurai share software'],
+  ['What staking pays', 'What reached stakers, validator by validator', '/staking-rewards', 'staking rewards apy apr yield calculator commission earn interest return inflation mev how much'],
   ['When the inflation cut starts', 'How much of the stake is ready', '/inflation-cut', 'simd-0550 disinflation inflation rate staking rewards issuance emission apy halving twice as fast'],
   ['Is Solana quantum resistant', 'Readiness for post-quantum signatures', '/post-quantum', 'quantum computer ml-dsa dilithium falcon signature pq resistant safe simd-0759 simd-0772 community cluster'],
   ['Cost of a token account', 'What it locks now and after the next step', '/upgrades#token', 'rent lamports per byte storage account price simd-0437'],
@@ -23,7 +26,7 @@ export const TOPICS = [
   ['Shared risk of the network', 'Stake in the same place or at the same provider', '/#sr-card', 'decentralization concentration correlated failure'],
   ['Who finalizes blocks', 'Whose votes are in the certificates', '/#votes-section', 'finality certificates alpenglow votes signatures continents'],
   ['Missed votes', 'How many validators miss votes', '/#missed-card', 'voting credits tvc rewards lost'],
-  ['Decentralization metrics', 'Nakamoto coefficients, Gini, HHI, Shannon', '/#insights', 'nakamoto coefficient gini hhi herfindahl shannon entropy superminority 33% inequality'],
+  ['Decentralization metrics', 'Nakamoto coefficients, Gini, HHI, Shannon', '/#metrics', 'nakamoto coefficient gini hhi herfindahl shannon entropy superminority 33% inequality'],
   ['Map of the stake', 'Countries, cities and networks', '/#geography', 'world geography countries continents'],
   ['DoubleZero', 'Devices, links, multicast', '/#dz-summary-card', 'dz fiber network multicast contributors metro'],
   ['Public RPC nodes', 'Where they run', '/#rpc-summary-card', 'rpc node'],
@@ -44,6 +47,7 @@ export const TOPICS = [
   ['Stake pools', 'Jito, xSHIN, SOL Strategies, JPool, JagPool', '/methodology#pools', 'shinobi stakewiz performance pools rank score jitosol xshin jagsol marinade blazestake sanctum'],
   ['Post-quantum transactions, how they are counted', 'Methodology', '/methodology#post-quantum', 'ml-dsa ed25519 signature sample blocks'],
   ['Readiness for upgrades, how it is counted', 'Methodology', '/methodology#upgrades', 'feature set version gossip supermajority'],
+  ['Staking rewards, how they are counted', 'Methodology', '/methodology#rewards', 'apy yield inflation commission kept stakers'],
   ['Open data', 'JSON files behind every page', '/methodology#data', 'api json download files dataset csv export integration'],
   ['Data sources', 'Where the numbers come from', '/#data-sources', 'providers jito stakewiz sfdp trillium dbip ipinfo ibrl'],
 ];

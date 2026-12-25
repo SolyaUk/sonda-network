@@ -9,9 +9,12 @@ The main pages say their numbers for mainnet in the HTML itself: a few sentences
 - All validators: https://sonda.network/validators.md, .json, .csv
 - Places for a node compared: https://sonda.network/where.md, .json, .csv
 - Shares of stake month by month since May 2024: https://sonda.network/history.md, .json, .csv
+- How decentralized Solana is: how many validators, hosting providers, cities and countries hold a third of the stake; the CSV has every epoch since May 2024: https://sonda.network/decentralization.md, .json, .csv
+- Clients by share of stake: https://sonda.network/clients.md, .json; every epoch since May 2024 in https://sonda.network/clients.csv
 - Endpoints of Jito, BAM and Solana: https://sonda.network/endpoints.md, .json, .csv
 - The next scoring of the Jito stake pool: https://sonda.network/jito-stake-pool.md, .json, .csv
 - Next upgrades of Solana and the share of stake that is ready for each: https://sonda.network/upgrades.md, .json, .csv
+- What stakers really got in the last 30 epochs, validator by validator: https://sonda.network/staking-rewards.md, .json, .csv
 - The faster inflation cut (SIMD-0550): readiness, who has to update, what changes for stakers: https://sonda.network/inflation-cut.md, .json, .csv
 - Post-quantum signatures on Solana: readiness of mainnet, transactions on the community cluster: https://sonda.network/post-quantum.md, .json, .csv
 
@@ -49,9 +52,12 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Datacenters](https://sonda.network/datacenters/): hosting providers with stake, cities, outages and the change in 30 days
 - [Where to run a node](https://sonda.network/where/): places compared by shared risk, time offline and what stake pools make of them
 - [History](https://sonda.network/history/): how the stake has moved between providers, countries, cities and clients since May 2024
+- [How decentralized is Solana](https://sonda.network/decentralization/): who holds a third of the stake, where it has moved since May 2024, how many validators there are, what a failure of the largest would do, where the middle of the stake is
+- [Which software runs Solana](https://sonda.network/clients/): every client by stake and validators since May 2024, the share of Firedancer code and of Agave code
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
 - [Next upgrades](https://sonda.network/upgrades/): the queue of features for mainnet in plain words, how much of the stake is ready for each, which versions they need, the next release
+- [What stakers really got](https://sonda.network/staking-rewards/): how much of the possible reward each validator passed on in the last 30 epochs, measured on chain, with a calculator
 - [When the inflation cut starts](https://sonda.network/inflation-cut/): readiness for SIMD-0550, where it is on, what it changes for stakers
 - [Is Solana quantum resistant](https://sonda.network/post-quantum/): readiness for post-quantum signatures and votes, the plan, the transactions that carry them already
 - [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)

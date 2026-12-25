@@ -4,7 +4,7 @@ import { pqIcon } from '../lib/signatures.js';
 const { activePage = 'overview', part = activePage } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const MENU = [['overview', '/', 'Overview'], ['validators', '/validators', 'Validators'], ['datacenters', '/datacenters', 'Datacenters'], ['where', '/where', 'Where to run'], ['history', '/history', 'History'], ['upgrades', '/upgrades', 'Upgrades']];
-const PHONE_MENU = [...MENU.slice(0, 3), ['where', '/where', 'Where to run a node'], MENU[4], ['upgrades', '/upgrades', 'Next upgrades'], ['outages', '/outages', 'Outages'], ['endpoints', '/endpoints', 'Endpoints'], ['jito-stake-pool', '/jito-stake-pool', 'Jito pool'], ['methodology', '/methodology', 'Methodology']];
+const PHONE_MENU = [...MENU.slice(0, 3), ['where', '/where', 'Where to run a node'], MENU[4], ['decentralization', '/decentralization', 'Decentralization'], ['clients', '/clients', 'Clients'], ['upgrades', '/upgrades', 'Next upgrades'], ['staking-rewards', '/staking-rewards', 'Staking rewards'], ['outages', '/outages', 'Outages'], ['endpoints', '/endpoints', 'Endpoints'], ['jito-stake-pool', '/jito-stake-pool', 'Jito pool'], ['methodology', '/methodology', 'Methodology']];
 // for screen readers: the chosen link is this page itself, or the part of the site that the page belongs to
 const current = (href: string, on: boolean) => on ? (href === path ? 'page' : 'true') as 'page' | 'true' : undefined;
 ---
