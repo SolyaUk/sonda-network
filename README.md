@@ -107,6 +107,7 @@ src/
     share.js            draws a card as a picture and opens a post with it
     embed.js            "Embed" in the Share dialog: the live card of a validator and its code
     cards.js            rows of cards.json and how their figures read in previews and in the live card
+    names.js            the few names that are not shown, with the key of the node instead
     places-table.js     what is known about every place, for /where and for the picture of a provider
     sources.js          outside sources that have gone quiet, logos that do not load
     votes.js            missed votes, share in finality certificates, breaks in voting

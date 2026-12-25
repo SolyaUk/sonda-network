@@ -1,6 +1,8 @@
+import { hideNames } from './names.js';
+
 /** Rows of current/<cluster>/cards.json, every validator in short, and how their figures read. */
 export function readCards(cards) {
-  return (cards?.rows || []).map(row => Object.fromEntries(cards.fields.map((f, i) => [f, row[i]])));
+  return hideNames((cards?.rows || []).map(row => Object.fromEntries(cards.fields.map((f, i) => [f, row[i]]))));
 }
 
 /** By vote account or identity. */

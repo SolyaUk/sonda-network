@@ -13,6 +13,7 @@
 import { fmt, fmtCompact, shortenIdentity, clientColor, displayClient } from './formatters.js';
 import { isInGossip, providerOf, providerLogoUrl, providerTagsText } from './data.js';
 import { copyButtonHtml, esc, logoUrl } from './ui.js';
+import { whyHidden } from './names.js';
 import { identiconSvg } from './charts.js';
 import { poolAvailability, poolChips, locationPenaltyOf } from './pools.js';
 import { missedPct, fmtMissed, missedTip, notAdmitted, NOT_ADMITTED_TIP } from './votes.js';
@@ -163,7 +164,7 @@ function nameHtml(r, opts = {}) {
   const size = opts.size || '';
   // a long name takes a second line in a smaller size; what does not fit there either is in the tooltip
   if (r.name) return `<span class="vname ${size}${[...r.name].length > 13 ? ' is-long' : ''}" data-tip-ellipsis>${esc(r.name)}</span>${copyButtonHtml(r.name, 'Copy name')}`;
-  return `<span class="vname vname-id ${size}" data-tip="No name registered on-chain; this is the identity pubkey">${shortenIdentity(r.identity_pubkey, 6, 6)}</span>${copyButtonHtml(r.identity_pubkey, 'Copy identity')}`;
+  return `<span class="vname vname-id ${size}" data-tip="${whyHidden(r) ? `Its published name is not shown\n${whyHidden(r)}` : 'No name registered on-chain; this is the identity pubkey'}">${shortenIdentity(r.identity_pubkey, 6, 6)}</span>${copyButtonHtml(r.identity_pubkey, 'Copy identity')}`;
 }
 
 function versionHtml(r) {

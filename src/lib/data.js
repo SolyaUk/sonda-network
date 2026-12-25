@@ -4,6 +4,7 @@ import { missedPct, notAdmitted } from './votes.js';
 import { jitoVerdict, setOutlook } from './jito-outlook.js';
 import { CLUSTERS } from './clusters.js';
 import { dropOldIbrl } from './ibrl.js';
+import { hideNames } from './names.js';
 import { filterRanges } from './ranges.js';
 import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverDown, neverRaised, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
 import { loadJson, R2_BASE } from './load.js';
@@ -129,6 +130,7 @@ function useMetro(data) {
 
 export async function fetchValidators(cluster = getCluster()) {
   const data = await loadJson(`/current/${cluster}/validators.json`);
+  hideNames(data?.records);
   dropOldIbrl(data?.records);
   markAverage(data?.records);
   return useMetro(data);
