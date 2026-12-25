@@ -1794,16 +1794,17 @@ async function renderStories(d: any, records: any[], cluster: string) {
 
 function renderMainnetStories(records: any[], d: any): string {
   const m = d?.metrics || {};
-  const dz = m.doublezero;
-  const dzInfo = dz?.multicast_publishers || {};
-  const mcCount = dzInfo.total ?? 0;
-  const mcStake = dzInfo.stake_percent ?? 0;
 
-  const dzConnected = records.filter(r => r?.dz_connected);
-  const ibrlMc = dzConnected.filter(r => r?.dz_connection_type === 'ibrl+multicast').length;
-  const mcOnly = dzConnected.filter(r => r?.dz_connection_type === 'multicast').length;
-  const ibrlOnly = dzConnected.filter(r => r?.dz_connection_type === 'ibrl').length;
-  const dzTotal = Math.max(1, dzConnected.length);
+  // Counted over the records: the number and the list behind the link are the same.
+  // A validator can have a multicast connection and send nothing over it.
+  const onDz = records.filter(r => r.dz_connected), senders = onDz.filter(r => r.dz_multicast_publisher);
+  const mcStake = senders.reduce((sum, r) => sum + (r.stake_percentage || 0), 0);
+  const mcOnly = senders.filter(r => r.dz_connection_type === 'multicast').length;
+  const dzRows = [
+    ['ibrl + multicast', 'Ordinary traffic over DoubleZero (IBRL) and shreds to many peers at once', senders.length - mcOnly, 'violet'],
+    ['multicast only', 'Only the shreds go over DoubleZero', mcOnly, 'violet'],
+    ['not broadcasting', 'On DoubleZero, but sends no shreds over multicast', onDz.length - senders.length, 'violet-dim'],
+  ];
 
   // Matrix — active only (validator universe: co-hosted records carry no delinquent flag)
   const active = records.filter(r => isValidatorRecord(r) && !r.delinquent);
@@ -1861,24 +1862,15 @@ function renderMainnetStories(records: any[], d: any): string {
         </span>
       </div>
       <div class="story-title">Validators broadcasting shreds via multicast</div>
-      <div class="story-big mono violet">${fmt(mcCount)}</div>
+      <div class="story-big mono violet">${fmt(senders.length)}</div>
       <div class="story-sub">${pct(mcStake, 1)} of network stake</div>
       <div class="bar-rows-wrap with-divider">
+        ${dzRows.map(([label, tip, n, fill]: any) => `
         <div class="bar-row">
-          <span class="bar-row-label" data-tip="ibrl + multicast">ibrl + multicast</span>
-          <div class="bar-row-track"><div class="bar-row-fill violet" style="width:${(ibrlMc/dzTotal*100)}%"></div></div>
-          <span class="bar-row-num">${fmt(ibrlMc)}</span>
-        </div>
-        <div class="bar-row">
-          <span class="bar-row-label" data-tip="multicast only">multicast only</span>
-          <div class="bar-row-track"><div class="bar-row-fill violet" style="width:${(mcOnly/dzTotal*100)}%"></div></div>
-          <span class="bar-row-num">${fmt(mcOnly)}</span>
-        </div>
-        <div class="bar-row">
-          <span class="bar-row-label" data-tip="ibrl only (not publishing)">ibrl only</span>
-          <div class="bar-row-track"><div class="bar-row-fill violet-dim" style="width:${(ibrlOnly/dzTotal*100)}%"></div></div>
-          <span class="bar-row-num">${fmt(ibrlOnly)}</span>
-        </div>
+          <span class="bar-row-label" data-tip="${tip}">${label}</span>
+          <div class="bar-row-track"><div class="bar-row-fill ${fill}" style="width:${n / Math.max(1, onDz.length) * 100}%"></div></div>
+          <span class="bar-row-num">${fmt(n)}</span>
+        </div>`).join('')}
       </div>
       <a href="/validators?dz=multicast" class="story-link">See these validators →</a>
     </div>
@@ -1894,7 +1886,7 @@ function renderMainnetStories(records: any[], d: any): string {
       </div>
       <div class="story-title">Validators connected to Jito BAM block-builder</div>
       <div class="story-big mono cyan">${fmt(bamConnectedTotal)}</div>
-      <div class="story-sub"><span class="bam-stake ${bamStakeCls}">${pct(bamStakePct, 2)}</span> of network stake · ${fmt(bamNodes)} BAM nodes</div>
+      <div class="story-sub"><span class="bam-stake ${bamStakeCls}">${pct(bamStakePct, 1)}</span> of network stake · ${fmt(bamNodes)} BAM nodes</div>
       <div class="bar-rows-wrap with-divider">
         ${bamRegionEntries.length > 0 ? bamRegionEntries.map(([code, c], i) => {
           const widthPct = Math.min(100, (c / bamConnectedSafe) * 100);
