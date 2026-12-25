@@ -116,4 +116,4 @@
 .tk.is-last i, .tk.is-out i { border-color: color-mix(in srgb, var(--status-critical) 60%, transparent); }
 .tk b { margin-left: 0.2rem; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
 .nv p .wk-dim { color: var(--text-muted); font-size: 0.76rem; }
-@media (forced-colors: active) { .vm-bars i, .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-pin circle, .wm-stay { forced-color-adjust: none; } }
+@media (forced-colors: active) { .vm-bars i, .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-pin circle, .wm-stay, .tk i, .v-pool-scale, .v-pool-scale * { forced-color-adjust: none; } }

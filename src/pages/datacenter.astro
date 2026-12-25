@@ -4,6 +4,7 @@ import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
 import '../styles/page.css';
 import '../styles/history.css';
 import '../styles/provider-pools.css';
@@ -95,12 +96,14 @@ import '../styles/share.css';
         <div class="vcards-wrap" id="dc-vcards"></div>
       </section>
     </div>
+    <Words />
   </main>
   <Footer />
 </BaseLayout>
 
 <style is:global>
   .page-loading, .page-error { text-align: center; color: var(--text-muted); padding: 4rem 1rem; }
+  .page-loading :global(p) { max-width: 44rem; margin: 0 auto; line-height: 1.6; }
   .page-error { color: var(--status-critical); }
   /* not-found state, same look as the validator page */
   .nf-block { max-width: 580px; margin: 2rem auto; text-align: center; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 2.2rem 1.8rem; }

@@ -1,5 +1,8 @@
-/* The words of a page (src/components/Words.astro). They speak of mainnet, so on another cluster they are not shown. */
-html[data-cluster]:not([data-cluster="mainnet"]) [data-words] { display: none; }
+/* The words of a page (src/components/Words.astro). They speak of mainnet, or of the cluster in data-of; while the page shows another one they are hidden. */
+html[data-cluster]:not([data-cluster="mainnet"]) [data-words]:not([data-of]),
+html[data-cluster]:not([data-cluster="testnet"]) [data-of="testnet"],
+html[data-cluster]:not([data-cluster="devnet"]) [data-of="devnet"],
+html[data-cluster]:not([data-cluster="alpenglow-community"]) [data-of="alpenglow-community"] { display: none; }
 .wd-lead { font-family: var(--font-display); font-size: 1.12rem; line-height: 1.55; font-weight: 500; color: var(--text-primary); max-width: 66rem; margin: 0 0 1.2rem; text-wrap: pretty; }
 .wd-lead b { font-weight: 600; color: var(--accent-ink); }
 .wd-lead[hidden], .wd[hidden] { display: none; }
@@ -23,7 +26,7 @@ html[data-cluster]:not([data-cluster="mainnet"]) [data-words] { display: none; }
 .wd-table td a { color: var(--text-primary); text-decoration: none; }
 .wd-table td a:hover { color: var(--accent-ink); }
 .wd-cite { margin: 0.9rem 0 0; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
-.wd-cite a { color: var(--accent-ink); }
+.wd-cite a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
 .wd-cite .copy-btn { vertical-align: -0.2em; }
 .wd-cite > span:first-child { margin-right: 0.8rem; }
 @media (max-width: 700px) {

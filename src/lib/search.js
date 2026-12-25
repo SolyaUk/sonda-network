@@ -11,7 +11,7 @@
 import { fetchInfrastructure, fetchSummary, getCluster } from './data.js';
 import { loadIfAny } from './load.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText } from './clusters.js';
-import { readCards, shortKey, solShort } from './cards.js';
+import { cardName, readCards, solShort, townOf } from './cards.js';
 import { cityParts, countryName, flagMark, inSentence, providerMark } from './places.js';
 import { logoHtml, slugOf } from './validator-table.js';
 import { clientColor, CLIENT_NAMES, fmt, plural } from './formatters.js';
@@ -79,7 +79,7 @@ export function near(word, text) {
 
 const link = (path, cluster) => { const [u, hash] = path.split('#'); return `${u}${u.includes('?') ? '&' : '?'}cluster=${encodeURIComponent(cluster)}${hash ? `#${hash}` : ''}`; };
 /** The large city that a suburb belongs to, where the file has it. */
-const cityOf = (x) => x.metro || x.city;
+const cityOf = townOf;
 const ofStake = (v) => `${share(v)} of stake`;
 
 // ---------- what can be found ----------
@@ -87,7 +87,7 @@ const parts = { cluster: null, cards: null, outages: null, endpoints: null, summ
 let index = null;
 
 function validatorItem(x, cluster, group = 'validators') {
-  const name = x.name || shortKey(x.identity || x.vote), where = [cityOf(x), x.provider].filter(Boolean).join(', ');
+  const name = cardName(x), where = [cityOf(x), x.provider].filter(Boolean).join(', ');
   return {
     group, main: plain(x.name), more: '', keys: [x.vote, x.identity], weight: x.stake_sol || 0, id: x.vote, name, face: () => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, 28),
     note: group === 'others' ? `${CLUSTER_SHORT[cluster]}${where ? `, ${where}` : ''}` : where, figure: x.delinquent ? '<i class="is-bad">delinquent</i>' : x.stake_sol ? `${solShort(x.stake_sol)} SOL` : '', href: link(`/validator?id=${x.vote}`, cluster),

@@ -42,7 +42,7 @@ import '../../styles/embed-page.css';
 <script>
 import { bootstrapCluster, fetchSummary, getCluster } from '../../lib/data.js';
 import { clusterInText } from '../../lib/clusters.js';
-import { findCard, readCards, shortKey, solShort } from '../../lib/cards.js';
+import { cardName, findCard, readCards, solShort } from '../../lib/cards.js';
 import { drawEmbed } from '../../lib/embed.js';
 import { followedIn } from '../../lib/follow.js';
 import { loadIfAny } from '../../lib/load.js';
@@ -53,20 +53,19 @@ import { esc } from '../../lib/ui.js';
 const $ = (id) => document.getElementById(id);
 let rows = [], id = new URLSearchParams(location.search).get('id');
 
-const nameOf = (x) => x.name || shortKey(x.vote);
 const face = (x) => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, 24);
 function find(q) {
   const t = q.toLowerCase();
   if (!t) return [];
-  const fit = (x) => { const n = nameOf(x).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [x.vote, x.identity].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
-  return rows.map(x => [fit(x), x]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || b[1].stake_sol - a[1].stake_sol).slice(0, 7).map(([, x]) => ({ item: x.vote, html: `${face(x)}<span>${esc(nameOf(x))}</span><small>${esc(x.city || '')}</small>` }));
+  const fit = (x) => { const n = cardName(x).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [x.vote, x.identity].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
+  return rows.map(x => [fit(x), x]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || b[1].stake_sol - a[1].stake_sol).slice(0, 7).map(([, x]) => ({ item: x.vote, html: `${face(x)}<span>${esc(cardName(x))}</span><small>${esc(x.city || '')}</small>` }));
 }
 /** The card and its code; without a choice it is an example. */
 function show() {
   const chosen = findCard(rows, id), mine = followedIn()[0]?.[0], x = chosen || findCard(rows, mine) || rows.find(r => r.name === 'Solya') || rows.find(r => r.name && !r.delinquent);
   if (!x) { $('em-who').textContent = 'The list of validators did not load. Please try again in a minute.'; $('em-view').innerHTML = ''; return; }
-  $('em-who').innerHTML = chosen ? `<b>${esc(nameOf(x))}</b>, ${solShort(x.stake_sol)} SOL of stake` : id ? `There is no such validator on ${clusterInText(getCluster())} now. The card is an example.` : 'The card is an example.';
-  drawEmbed($('em-view'), { id: x.vote, cluster: getCluster(), name: nameOf(x) });
+  $('em-who').innerHTML = chosen ? `<b>${esc(cardName(x))}</b>, ${solShort(x.stake_sol)} SOL of stake` : id ? `There is no such validator on ${clusterInText(getCluster())} now. The card is an example.` : 'The card is an example.';
+  drawEmbed($('em-view'), { id: x.vote, cluster: getCluster(), name: cardName(x) });
 }
 function choose(vote) {
   id = vote;

@@ -57,7 +57,7 @@ Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpengl
 - [Astro 6](https://astro.build/), static shell with client-side rendering from JSON
 - [Tailwind CSS v4](https://tailwindcss.com/) via `@tailwindcss/vite`
 - Cloudflare Pages, auto-deploy from this repository; `public/_headers` sets what a browser may keep
-- Cloudflare Pages Functions for three addresses, `public/_routes.json` keeps the rest out of them. `/validator` and `/datacenter`: programs that draw previews of links run no scripts, so the name and the main figures are written into the head for them; people get the static page. `/sitemap-live.xml`: the pages of all validators and providers for search engines
+- Cloudflare Pages Functions for the addresses in `public/_routes.json`; the rest of the site stays static. They write words and numbers into the HTML before it leaves the server, the same for people, for search engines and for programs that draw previews of links: a few sentences, answers, a table with the time of the data. The same words go out as `/<page>.md`, `.json` and `.csv` (`/overview.md`, `/validators.csv`). Without data everybody gets the static page. `/sitemap-live.xml` names the pages of all validators and providers for search engines
 - Fonts Inter, Space Grotesk and JetBrains Mono (SIL Open Font License) from [Fontsource](https://fontsource.org/), served with the site
 - Data fetched in the browser from Cloudflare R2 (`data.sonda.network`)
 
@@ -81,10 +81,10 @@ npm run preview    # preview the built site locally
 
 ```
 src/
-  components/   Header, StatusStrip, ClusterBanner, Footer
+  components/   Header, StatusStrip, ClusterBanner, Footer; Words, the places in a page that a function fills
   layouts/      BaseLayout: document shell, theme init, shared UI init
   pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, methodology, 404;
-                embed/validator is the card for other sites
+                embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
                 topics.js: pages, their parts and ready lists by the words people look for them with
   lib/
@@ -135,9 +135,14 @@ src/
     refresh.js          in-place auto refresh
     shape.js            lists are drawn as a table or as cards, whichever is seen
     formatters.js       number formatting, client palette, rating thresholds
-    link-preview.js     words of a preview of a link to one validator or one provider, and the sitemap of these pages
+    words.js            what a page says: sentences with the answer, questions people ask, a table; only strings and numbers
+    words-html.js       the same as HTML, Markdown, CSV and JSON
+    words-page.js       the function that writes them into seven pages and answers /<page>.md, .json and .csv
+    link-preview.js     the function of the pages of one validator and one provider, and the sitemap of these pages
+    countries.js        names of countries, also inside a sentence
+    endpoint-rows.js, place-limits.js   what the pages and their words count the same way
   styles/       global.css and cards.css for every page, the rest by page or component
-functions/      the addresses for which src/lib/link-preview.js answers
+functions/      the addresses for which src/lib/words-page.js and link-preview.js answer
 public/og/      pictures of links in posts and chats
 public/llms.txt pages, data files and their main fields, for AI assistants
 tools/previews/ draws them from the parts of the site: python3 tools/previews/make.py

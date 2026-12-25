@@ -109,6 +109,7 @@ import Footer from '../components/Footer.astro';
   .back-link { color: var(--text-muted); font-size: 0.85rem; text-decoration: none; display: inline-block; margin-bottom: 1.2rem; }
   .back-link:hover { color: var(--cluster-accent); }
   .page-loading, .page-error { text-align: center; color: var(--text-muted); padding: 4rem 1rem; }
+  .page-loading :global(p) { max-width: 44rem; margin: 0 auto; line-height: 1.6; overflow-wrap: anywhere; }
   .page-error { color: inherit; }
 
   .nf-block { max-width: 580px; margin: 2rem auto; text-align: center; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 2.2rem 1.8rem; }
@@ -565,7 +566,7 @@ function renderValidator(r, cluster, opts = {}) {
   if (back?.dataset.fromProvider && r.geolocation?.provider) back.textContent = `\u2190 Back to ${r.geolocation.provider}`;
   document.getElementById('v-loading').style.display = 'none';
   document.getElementById('v-content').style.display = 'block';
-  document.title = validatorTitle({ name: r.name, key: r.vote_account || r.identity_pubkey, city: r.geolocation?.city, provider: r.geolocation?.provider || r.geolocation?.asn_name }, cluster);
+  document.title = validatorTitle({ name: r.name, key: r.identity_pubkey || r.vote_account, city: r.geolocation?.city, provider: r.geolocation?.provider || r.geolocation?.asn_name }, cluster);
 
   document.getElementById('v-icon').innerHTML = logoHtml(r, 72, 'v-icon-large');
   document.getElementById('v-logo-note').innerHTML = '';

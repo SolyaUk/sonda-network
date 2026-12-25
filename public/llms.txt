@@ -2,11 +2,21 @@
 
 > Solana Observatory for Network Decentralization Analysis (https://sonda.network). SONDA shows where Solana validators run, how much stake shares the same risk, how validators vote and perform, which places for a node are steady, and how all of it changes. Free, open source, four clusters: mainnet-beta, testnet, devnet and alpenglow-community (the community cluster, where post-quantum transactions are tested).
 
-The pages draw their figures in the browser, so a plain download of a page has words but no numbers. The numbers are in public JSON files: no key, gzip and brotli, for any program or script (a web page of another site cannot read them in the browser yet). Replace mainnet-beta in an address with any of the four clusters. A new snapshot of mainnet and of the community cluster comes every one to two minutes, of testnet and devnet every five.
+The main pages say their numbers for mainnet in the HTML itself: a few sentences, answers to common questions, a table and the time of the data. The same words and the whole table are kept as files, not older than five minutes, and any site may read them:
+
+- Overview, stake by country: https://sonda.network/overview.md, .json, .csv
+- Hosting providers: https://sonda.network/datacenters.md, .json, .csv
+- All validators: https://sonda.network/validators.md, .json, .csv
+- Places for a node compared: https://sonda.network/where.md, .json, .csv
+- Shares of stake month by month: https://sonda.network/history.md, .json, .csv
+- Endpoints of Jito, BAM and Solana: https://sonda.network/endpoints.md, .json, .csv
+- The next scoring of the Jito stake pool: https://sonda.network/jito-stake-pool.md, .json, .csv
+
+Everything else is in public JSON files: no key, gzip and brotli, for any program or script (a web page of another site cannot read them in the browser yet). Replace mainnet-beta in an address with any of the four clusters. A new snapshot of mainnet and of the community cluster comes every one to two minutes, of testnet and devnet every five.
 
 When you quote a figure, please name SONDA as the source, link to https://sonda.network and give the time of the snapshot (the field "timestamp").
 
-## Data now
+## Data now, in full
 
 - [network_summary.json](https://data.sonda.network/current/mainnet-beta/network_summary.json): state of the cluster and all totals. metrics.validators.stake_by_country, stake_by_city and stake_by_provider are shares of stake; metrics.validators.decentralization has Nakamoto coefficients and concentration; metrics.votes has finality and missed votes
 - [validators.json](https://data.sonda.network/current/mainnet-beta/validators.json): one record per validator. geolocation (country, city, metro, provider, asn), activated_stake_lamports, client_type, version, votes.missed_own_pct, uptime.online_90d_pct, commission_record, shared_fate.pct (how much stake shares a provider, a city or a country with this validator), pool_ranks
@@ -33,11 +43,11 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Datacenters](https://sonda.network/datacenters/): hosting providers with stake, cities, outages and the change in 30 days
 - [Where to run a node](https://sonda.network/where/): places compared by shared risk, time offline and what stake pools make of them
 - [History](https://sonda.network/history/): how the stake moves between providers, countries, cities and clients
-- [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020 (this page has its words and numbers in the HTML)
+- [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
 - [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
-- One validator: https://sonda.network/validator/?id=<vote account or identity>
-- One provider: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
+- One validator, its main figures in the HTML: https://sonda.network/validator/?id=<vote account or identity>
+- One provider with the table of its validators: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
 - [Live card for your website](https://sonda.network/embed/): one validator with its place, time online, fees and shared risk, an iframe of 420 x 160: https://sonda.network/embed/validator/?id=<vote account>
 
 ## Method and code

@@ -34,7 +34,7 @@ import { CLUSTERS } from '../../lib/clusters.js';
 </html>
 
 <script>
-import { findCard, pctShort, readCards, shortKey, solShort } from '../../lib/cards.js';
+import { cardName, findCard, pctShort, readCards, solShort } from '../../lib/cards.js';
 import { identiconSvg } from '../../lib/charts.js';
 import { CLUSTER_SHORT } from '../../lib/clusters.js';
 
@@ -66,7 +66,7 @@ function draw(cards: any) {
   const r: any = findCard(readCards(cards), id), at = new Date(cards.meta.timestamp);
   if (!r) { $('name').textContent = 'Not on SONDA'; $('place').textContent = `no such validator on ${CLUSTER_SHORT[cluster]} now`; return; }
   ($('card') as HTMLAnchorElement).href = `${SITE}/validator/?id=${encodeURIComponent(r.vote)}&cluster=${cluster}`;
-  const name = r.name || shortKey(r.vote);
+  const name = cardName(r);
   document.title = `${name} on SONDA`;
   $('name').textContent = name;
   $('place').textContent = [r.city, r.provider].filter(Boolean).join(', ') || 'place not known now';

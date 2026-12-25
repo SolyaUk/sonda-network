@@ -9,7 +9,7 @@
  * Only strings and numbers here, no page and no network. In a text [[30.7%]] marks a figure:
  * bold on the page, plain everywhere else. A sentence whose figure is not known is left out.
  */
-import { pctShort, readCards, shortKey } from './cards.js';
+import { cardName, pctShort, readCards, shortKey, townOf } from './cards.js';
 import { countryName, inSentence } from './countries.js';
 import { endpointName, endpointRows } from './endpoint-rows.js';
 import { changeText, pct as jitoPct, verdictOf } from './jito.js';
@@ -21,7 +21,7 @@ const SITE = 'https://sonda.network';
 // by hand and not by Intl: a function of Cloudflare has ten milliseconds, and Intl takes most of them the first time
 const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
 const one = (v) => (v > 0 && v < 0.05 ? 'less than 0.1%' : `${v.toFixed(1)}%`);
-const sol = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M SOL` : v >= 1e4 ? `${Math.round(v / 1e3)}K SOL` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K SOL` : `${Math.round(v)} SOL`);
+const sol = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M SOL` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K SOL` : `${Math.round(v)} SOL`);
 const points = (v) => (Math.abs(v) < 0.05 ? '0' : `${v > 0 ? '+' : '-'}${Math.abs(v).toFixed(1)}`);
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const up = (t) => t.replace(/^./, c => c.toUpperCase());
@@ -37,7 +37,8 @@ const two = (v) => (v == null ? null : Math.round(v * 100) / 100);
 const known = (k) => k && !/^(unknown|unresolved|null|undefined|\?\?)\b/i.test(k);
 const median = (a) => { const v = a.filter(x => x != null).sort((x, y) => x - y), m = v.length >> 1; return !v.length ? null : v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 /** "Frankfurt am Main, DE" -> "Frankfurt"; in a sentence everybody knows which one. */
-const cityName = (key) => { const at = key.lastIndexOf(', '), c = at > 0 ? key.slice(0, at) : key; return c === 'Frankfurt am Main' ? 'Frankfurt' : c; };
+const townName = (c) => (c === 'Frankfurt am Main' ? 'Frankfurt' : c);
+const cityName = (key) => { const at = key.lastIndexOf(', '); return townName(at > 0 ? key.slice(0, at) : key); };
 /** [name, share] of an object of shares, the largest first. */
 const shares = (o) => Object.entries(o || {}).filter(([k, v]) => v > 0 && known(k)).sort((a, b) => b[1] - a[1]);
 const providerLink = (name) => `/datacenter/?provider=${slug(name)}`;
@@ -93,7 +94,7 @@ function datacenters({ summary: s, trends, cards }) {
 }
 
 // ---------- validators ----------
-const validatorRow = (r) => ({ name: r.name || shortKey(r.identity || r.vote), vote_account: r.vote, city: r.metro || r.city, country_code: r.country_code, provider: r.provider, stake_sol: Math.round(r.stake_sol), commission_pct: r.commission_pct, mev_commission_pct: r.mev_commission_pct, online_90d_pct: r.online_90d_pct, missed_votes_pct: r.missed_votes_pct, href: `/validator/?id=${r.vote}` });
+const validatorRow = (r) => ({ name: cardName(r), vote_account: r.vote, city: townOf(r) || null, country_code: r.country_code, provider: r.provider, stake_sol: Math.round(r.stake_sol), commission_pct: r.commission_pct, mev_commission_pct: r.mev_commission_pct, online_90d_pct: r.online_90d_pct, missed_votes_pct: r.missed_votes_pct, href: `/validator/?id=${r.vote}` });
 const VALIDATOR_COLUMNS = [C.name, C.city, C.provider, C.stake, ['commission_pct', 'Commission', pctShort], ['mev_commission_pct', 'Commission on MEV', pctShort], ['online_90d_pct', 'Online in 90 days', pctShort], ['missed_votes_pct', 'Missed votes', (v) => pctShort(v, v < 0.1 ? 3 : 2)]];
 
 function validators({ summary: s, cards }) {
@@ -110,6 +111,36 @@ function validators({ summary: s, cards }) {
       `[[${num(k.all)}]] of ${num(k.validators)} validators pass all five today.`, 'To help the network, pick one whose provider, city and country hold little stake.']]);
   }
   return { title: 'Solana validators', lead, asks, table: { name: 'The 100 validators with the most stake', columns: VALIDATOR_COLUMNS, rows: rows.slice(0, 100).map(validatorRow), all: rows.map(validatorRow) } };
+}
+
+// ---------- one validator, one provider ----------
+const KIND = { testnet: 'on Solana testnet', devnet: 'on Solana devnet', 'alpenglow-community': 'on the community cluster of Solana' };
+/** r: its row of cards.json, rows: all of them, meta: of the file. */
+export function validatorWords(r, rows, meta, cluster) {
+  const name = cardName(r), city = townName(townOf(r)), main = cluster === 'mainnet-beta', takes = main && r.commission_pct != null, on = r.online_90d_pct != null;
+  const lead = [`${name} is a ${main ? 'Solana validator' : `validator ${KIND[cluster]}`}${city ? ` in ${city}` : ''}${r.provider ? `, hosted by ${r.provider}` : ''}.`];
+  const does = [`holds [[${sol(r.stake_sol)}]], number ${num(r.stake_rank)} of ${num(rows.length)} by stake`, ...(takes ? [`takes [[${pctShort(r.commission_pct)}]] of rewards${r.mev_commission_pct != null ? ` and [[${pctShort(r.mev_commission_pct)}]] of MEV` : ''}`] : []), ...(on ? [`was online [[${pctShort(r.online_90d_pct)}]] of the last 90 days`] : [])];
+  lead.push(`It ${does.length > 1 ? `${does.slice(0, -1).join(', ')}, and ${does[does.length - 1]}` : does[0]}.`);
+  if (r.delinquent) lead.push('It does not vote now.');
+  else if (r.missed_votes_pct != null && meta.epoch) lead.push(`In epoch ${meta.epoch - 1} it missed [[${pctShort(r.missed_votes_pct, r.missed_votes_pct < 0.1 ? 3 : 2)}]] of its votes.`);
+  // people look a validator up by its keys too
+  lead.push(`Its vote account is ${r.vote}${r.identity ? `, its identity is ${r.identity}` : ''}.`);
+  return { title: name, lead, asks: [], table: null, page: `${SITE}/validator/?id=${r.vote}${main ? '' : `&cluster=${cluster}`}`, at: meta.timestamp };
+}
+/** mine: rows of the validators of one provider; outages: outages.json, mainnet only. */
+export function providerWords(mine, rows, meta, cluster, outages) {
+  const name = mine[0].provider, main = cluster === 'mainnet-beta', pct = mine.reduce((a, r) => a + (r.stake_pct || 0), 0), stake = mine.reduce((a, r) => a + (r.stake_sol || 0), 0), by = new Map();
+  for (const r of mine) { const c = townName(townOf(r)); if (c) by.set(c, (by.get(c) || 0) + (r.stake_sol || 0)); }
+  const cities = [...by].sort((a, b) => b[1] - a[1]), part = (v) => one((100 * v) / (stake || 1));
+  const lead = [`${name} hosts [[${num(mine.length)}]] ${main ? 'Solana ' : ''}validator${mine.length === 1 ? '' : 's'}${main ? '' : ` ${KIND[cluster]}`} with [[${sol(stake)}]], [[${one(pct)}]] of all stake${cities.length > 1 ? `, in ${num(cities.length)} cities` : cities.length ? `, in ${cities[0][0]}` : ''}.`];
+  if (cities.length > 1 && stake) lead.push(`Most of it is in ${list(cities.slice(0, 3).map(([c, v]) => `${c} (${part(v)})`))}.`);
+  const seen = outages?.events?.filter(e => e.provider === name || e.chain?.networks?.some(n => n.provider === name)), since = outages?.since ? day(Date.parse(outages.since)) : '';
+  if (seen && since) {
+    if (seen.length) lead.push(`Since ${since} several of its validators went offline together ${seen.length === 1 ? 'once' : seen.length === 2 ? 'twice' : many(seen.length, 'time')}, for ${seen.length === 1 ? '' : 'up to '}${many(Math.max(...seen.map(e => e.chain?.minutes ?? e.minutes)), 'minute')}.`);
+    else if (mine.length > 2) lead.push(`Since ${since} SONDA has not seen several of its validators go offline together.`);
+  }
+  const tail = main ? '' : `&cluster=${cluster}`;
+  return { title: `Validators at ${name}`, lead, asks: [], page: `${SITE}/datacenter/?provider=${slug(name)}${tail}`, at: meta.timestamp, table: { name: `Validators at ${name}`, columns: VALIDATOR_COLUMNS.filter(c => c[0] !== 'provider' && (main || !/commission/.test(c[0]))), rows: mine.map(r => { const x = validatorRow(r); return { ...x, href: `${x.href}${tail}` }; }) } };
 }
 
 // ---------- where to run ----------
