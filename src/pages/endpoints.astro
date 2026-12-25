@@ -40,14 +40,8 @@ import { esc } from '../lib/ui.js';
 import { endpointCards, endpointRows, endpointsLead } from '../lib/endpoints.js';
 
 const $ = (id) => document.getElementById(id);
-const shown = {};
-let target = location.hash.slice(1);
+let target = location.hash.slice(1), drawn = '';
 let rows = [], history = null, summary = null, city = new URLSearchParams(location.search).get('region') || '';
-
-/** The minute that changes nothing leaves the page alone: focus, tips and a selection stay. */
-function show(id, html) {
-  if (shown[id] !== html) $(id).innerHTML = shown[id] = html;
-}
 
 function pick(name) {
   city = name;
@@ -60,10 +54,14 @@ function draw() {
   // regions where at least two services have something, the most of them first
   const cities = [...rows.reduce((m, r) => (r.city ? m.set(r.city, (m.get(r.city) || 0) + 1) : m), new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (city && !cities.some(([c]) => c === city)) pick('');
-  show('ep-lead', endpointsLead(rows, history));
+  // the minute that changes nothing leaves the page alone: focus, tips and a selection stay
+  const now = JSON.stringify([getCluster(), city, history?.meta?.updated, !!summary, rows.map(r => [r.key, r.up, r.city, r.host])]);
+  if (now === drawn) return;
+  drawn = now;
+  $('ep-lead').innerHTML = endpointsLead(rows, history);
   $('ep-picks').hidden = cities.length < 4;
-  show('ep-picks', [['', rows.length], ...cities.filter(([, n]) => n > 1)].map(([c, n]) => `<button type="button" data-city="${esc(c)}" aria-pressed="${c === city}">${esc(c || 'All regions')} <b>${fmt(n)}</b></button>`).join(''));
-  show('ep-grid', endpointCards(rows, history, summary, getCluster(), city));
+  $('ep-picks').innerHTML = [['', rows.length], ...cities.filter(([, n]) => n > 1)].map(([c, n]) => `<button type="button" data-city="${esc(c)}" aria-pressed="${c === city}">${esc(c || 'All regions')} <b>${fmt(n)}</b></button>`).join('');
+  $('ep-grid').innerHTML = endpointCards(rows, history, summary, getCluster(), city);
   $('ep-note').hidden = false;
   $('ep-note').querySelectorAll('[data-past]').forEach(e => { e.hidden = !history; });
   $('ep-note').querySelector('[data-ntp]').hidden = getCluster() !== 'mainnet-beta';
@@ -94,8 +92,8 @@ async function load() {
     target = '';
     return;
   }
-  show('ep-lead', infra ? `No public endpoints are known on ${clusterInText(cluster)}.` : 'The data did not load. The page tries again every minute.');
-  show('ep-grid', '');
+  $('ep-lead').textContent = infra ? `No public endpoints are known on ${clusterInText(cluster)}.` : 'The data did not load. The page tries again every minute.';
+  $('ep-grid').innerHTML = drawn = '';
   $('ep-picks').hidden = $('ep-note').hidden = true;
 }
 
