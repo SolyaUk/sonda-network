@@ -92,7 +92,7 @@ export function linkPreview(page) {
         .on('head > title', { element(e) { e.setInnerContent(title); } })
         .on('meta[property="og:title"], meta[name="twitter:title"], meta[property="og:image:alt"]', set('content', title))
         .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set('content', card.text))
-        .on('meta[property="og:image"]', { element(e) { if (picture) e.setAttribute('content', picture); } })
+        .on('meta[property="og:image"], meta[name="twitter:image"]', { element(e) { if (picture) e.setAttribute('content', picture); } })
         .on('#v-name, #dc-name', { element(e) { e.setInnerContent(card.name); } })
         // the first words stand where the page says that it loads, and go when the figures are drawn
         .on('#v-loading, #dc-loading', { element(e) { e.setInnerContent(`<p>${slots.lead}</p>`, { html: true }); } })
