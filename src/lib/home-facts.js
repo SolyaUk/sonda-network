@@ -1,49 +1,71 @@
 /**
  * The first thing on the homepage under the vitals: a few sentences about the network, each
  * counted from the data of this minute and leading to what shows it. A sentence that the
- * cluster has no data for is left out, and the four that come first are shown.
+ * cluster has no data for is left out, and the four that come first are shown. Under every
+ * sentence is a small drawing of what it says, made of the same numbers.
  */
 import { fmt, plural } from './formatters.js';
 import { esc } from './ui.js';
-import { citiesOf, continentsOf, halfAround, kmText } from './world-map.js';
-import { neverDown, neverRaised, takesNothing } from './network-value.js';
+import { citiesOf, continentsOf, halfAround, kmText, mapStrip } from './world-map.js';
+import { compareForNetwork, neverDown, neverRaised, takesNothing } from './network-value.js';
+import { linePath } from './line-chart.js';
+import { logoHtml } from './validator-table.js';
 import { riskTrend } from './shared-risk.js';
 import { dayText } from './history.js';
 
 const SHOWN = 4;
 const pct = (v) => `${v >= 99.95 ? '100' : v < 0.05 ? '<0.1' : v.toFixed(1)}%`;
 
-/** [{ key, tag, html, href }], the most telling first. records are validators of the cluster. */
+// ---- drawings ----
+/** A line of the past; dots mark where it is now and the day that the sentence names. */
+function linePic(values, marked) {
+  const known = values.filter(v => v != null), lo = Math.min(...known), span = Math.max(...known) - lo || 1, last = values.length - 1;
+  if (known.length < 5) return '';
+  const x = values.map((_, i) => (100 * i) / last), y = (v) => 6 + 46 * (1 - (v - lo) / span), d = linePath(x, values, y);
+  const dot = (i, cls) => (values[i] == null ? '' : `<i class="${cls}" style="left:${x[i].toFixed(1)}%;top:${y(values[i]).toFixed(1)}px"></i>`);
+  return `<svg viewBox="0 0 100 58" preserveAspectRatio="none"><path class="fp-area" d="${d}L100 58L0 58Z"/><path class="fp-line" d="${d}" vector-effect="non-scaling-stroke"/></svg>${dot(marked, 'fp-then')}${dot(last, 'fp-now')}`;
+}
+/** Two shares under each other. */
+const barsPic = (rows) => rows.map(([name, value, cls]) => `<span class="fp-bar"><small>${name}</small><span><i class="${cls}" style="width:${value.toFixed(1)}%"></i></span></span>`).join('');
+/** Faces of validators, the best for the network first. */
+function facesPic(list) {
+  const shown = [...list].sort(compareForNetwork).slice(0, list.length > 8 ? 7 : 8);
+  return `${shown.map(r => logoHtml(r, 32)).join('')}${list.length > shown.length ? `<b>+${fmt(list.length - shown.length)}</b>` : ''}`;
+}
+/** A share as squares, fifty of them. */
+const squaresPic = (share) => Array.from({ length: 50 }, (_, i) => `<i${i < Math.round(share / 2) ? ' class="is-on"' : ''}></i>`).join('');
+
+/** [{ key, tag, html, href, pic }], the most telling first. records are validators of the cluster. */
 export function factsOf(summary, records, trends, cluster) {
   const out = [], c = encodeURIComponent(cluster), m = summary?.metrics || {};
-  const add = (key, tag, html, href) => out.push({ key, tag, html, href });
+  const add = (key, tag, html, href, pic = '') => out.push({ key, tag, html, href, pic });
 
-  if (m.post_quantum?.pq_share_pct != null && m.post_quantum.txs) add('quantum', 'Post-quantum', `<b>${pct(m.post_quantum.pq_share_pct)}</b> of transactions carry post-quantum signatures, ready for the day a quantum computer breaks the old ones`, '#insights');
+  if (m.post_quantum?.pq_share_pct != null && m.post_quantum.txs) add('quantum', 'Post-quantum', `<b>${pct(m.post_quantum.pq_share_pct)}</b> of transactions carry post-quantum signatures, ready for the day a quantum computer breaks the old ones`, '#insights', squaresPic(m.post_quantum.pq_share_pct));
 
   const cities = citiesOf(records), half = halfAround(cities), first = continentsOf(cities)[0];
-  if (half) add('map', 'Map', `Half of all stake sits within <b>${kmText(half.km)}</b> of ${esc(half.city.city)}`, '#geography');
-  else if (first) add('map', 'Map', `<b>${pct(first.pct)}</b> of stake is in ${first.name}`, '#geography');
+  if (half) add('map', 'Map', `Half of all stake sits within <b>${kmText(half.km)}</b> of ${esc(half.city.city)}`, '#geography', mapStrip(cities, { ...half.city, km: half.km }));
+  else if (first) add('map', 'Map', `<b>${pct(first.pct)}</b> of stake is in ${first.name}`, '#geography', mapStrip(cities));
 
   const risk = m.validators?.decentralization?.shared_fate?.pct;
   if (risk != null) {
     const t = riskTrend(trends), known = t ? t.values.filter(v => v != null) : [], turn = t && risk - Math.min(...known) >= 2 ? Math.min(...known) : t && Math.max(...known) - risk >= 2 ? Math.max(...known) : null;
-    add('risk', 'Shared risk', `On average a staked SOL shares its provider or country with <b>${pct(risk)}</b> of all stake${turn == null ? '' : `, ${turn < risk ? 'up' : 'down'} from ${pct(turn)} on ${dayText(t.times[t.values.indexOf(turn)])}`}`, '#sr-card');
+    add('risk', 'Shared risk', `On average a staked SOL shares its provider or country with <b>${pct(risk)}</b> of all stake${turn == null ? '' : `, ${turn < risk ? 'up' : 'down'} from ${pct(turn)} on ${dayText(t.times[t.values.indexOf(turn)])}`}`, '#sr-card', t ? linePic([...t.values, risk], turn == null ? -1 : t.values.indexOf(turn)) : '');
   }
 
   const f = m.votes?.now?.finality || m.votes?.previous?.finality, top = f?.by_continent && Object.entries(f.by_continent).sort((a, b) => b[1].signed_pct - a[1].signed_pct)[0];
-  if (top) add('finality', 'Finality', `${esc(top[0])} holds ${pct(top[1].stake_pct)} of stake and makes <b>${pct(top[1].signed_pct)}</b> of the signatures`, '#votes-section');
+  if (top) add('finality', 'Finality', `${esc(top[0])} holds ${pct(top[1].stake_pct)} of stake and makes <b>${pct(top[1].signed_pct)}</b> of the signatures`, '#votes-section', barsPic([['stake', top[1].stake_pct, 'is-stake'], ['signatures', top[1].signed_pct, 'is-signed']]));
 
   const watched = records.filter(r => r.uptime), quiet = watched.filter(neverDown);
   if (records.some(r => r.commission_record)) {
-    const n = quiet.filter(r => takesNothing(r) && neverRaised(r)).length;
-    if (n) add('pick', 'For delegators', `<b>${plural(n, 'validator')}</b> of ${fmt(records.length)} take no fees, were never down and never raised their fees`, `/validators?cluster=${c}&fees=none&outages=none&raised=never`);
-  } else if (watched.length && quiet.length) add('pick', 'Online', `<b>${plural(quiet.length, 'validator')}</b> of ${fmt(watched.length)} had not one outage since we began to watch in May`, `/validators?cluster=${c}&outages=none`);
+    const best = quiet.filter(r => takesNothing(r) && neverRaised(r));
+    if (best.length) add('pick', 'For delegators', `<b>${plural(best.length, 'validator')}</b> of ${fmt(records.length)} take no fees, were never down and never raised their fees`, `/validators?cluster=${c}&fees=none&outages=none&raised=never`, facesPic(best));
+  } else if (watched.length && quiet.length) add('pick', 'Online', `<b>${plural(quiet.length, 'validator')}</b> of ${fmt(watched.length)} had not one outage since we began to watch in May`, `/validators?cluster=${c}&outages=none`, facesPic(quiet));
   return out.slice(0, SHOWN);
 }
 
 /** Draws them into el; the same facts are not drawn twice, so the page does not flicker. */
 export function drawFacts(el, facts) {
-  const html = facts.map(x => `<a class="fact" href="${esc(x.href)}"><span class="fact-tag">${x.tag}</span><span class="fact-text">${x.html}</span></a>`).join('');
+  const html = facts.map(x => `<a class="fact" href="${esc(x.href)}"><span class="fact-tag">${x.tag}</span><span class="fact-text">${x.html}</span>${x.pic ? `<span class="fact-pic is-${x.key}" aria-hidden="true">${x.pic}</span>` : ''}</a>`).join('');
   el.hidden = !facts.length;
   el.dataset.n = String(facts.length);
   if (el.lastHtml !== html) { el.innerHTML = html; el.lastHtml = html; }

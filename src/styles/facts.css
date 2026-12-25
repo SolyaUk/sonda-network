@@ -1,5 +1,5 @@
 /* What stands out in the network now (src/lib/home-facts.js) */
-.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: -2.2rem 0 3rem; min-height: 118px; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: -2.2rem 0 3rem; min-height: 190px; }
 .facts[hidden] { display: none; }
 .facts[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .facts[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -9,10 +9,36 @@
 .fact-tag { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
 .fact-text { font-family: var(--font-display); font-size: 0.98rem; font-weight: 500; line-height: 1.42; color: var(--text-primary); }
 .fact-text b { font-weight: 600; color: var(--cluster-accent); }
+/* the drawing under a sentence */
+.fact-pic { position: relative; display: block; height: 58px; margin-top: auto; }
+.fact-pic svg { display: block; width: 100%; height: 100%; }
+.fact-pic.is-map { margin: auto -1.05rem -1rem; height: 74px; border-radius: 0 0 11px 11px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); }
+.wm-ground { fill: none; stroke: color-mix(in srgb, var(--text-muted) 38%, transparent); stroke-linecap: round; }
+.wm-spots circle { fill: color-mix(in srgb, var(--cluster-accent) 50%, transparent); }
+.wm-around { fill: color-mix(in srgb, var(--cluster-accent) 16%, transparent); stroke: var(--cluster-accent); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.fp-line { fill: none; stroke: var(--cluster-accent); stroke-width: 2; stroke-linejoin: round; }
+.fp-area { fill: color-mix(in srgb, var(--cluster-accent) 12%, transparent); stroke: none; }
+.fact-pic .fp-now, .fact-pic .fp-then { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; box-sizing: border-box; background: var(--cluster-accent); }
+.fact-pic .fp-now { margin-left: -7px; }
+.fact-pic .fp-then { background: var(--bg-card); border: 2px solid var(--cluster-accent); }
+.fp-bar { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); align-items: center; gap: 0.5rem; height: 27px; }
+.fp-bar small { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
+.fp-bar > span { height: 11px; border-radius: 4px; background: var(--bg-card-hover); overflow: hidden; }
+.fp-bar i { display: block; height: 100%; border-radius: 4px; }
+.fp-bar .is-stake { background: color-mix(in srgb, var(--text-muted) 70%, var(--bg-card)); }
+.fp-bar .is-signed { background: var(--cluster-accent); }
+.fact-pic.is-pick { display: flex; align-items: flex-end; height: 58px; }
+.fact-pic.is-pick .vlogo-wrap { margin-right: -7px; box-shadow: 0 0 0 2px var(--bg-card); }
+.fact-pic.is-pick b { margin-left: 0.95rem; align-self: flex-end; line-height: 32px; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+.fact-pic.is-quantum { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 3px; align-content: end; }
+.fact-pic.is-quantum i { aspect-ratio: 1; border-radius: 2px; background: color-mix(in srgb, var(--text-muted) 25%, transparent); }
+.fact-pic.is-quantum .is-on { background: var(--cluster-accent); }
 @media (max-width: 1060px) { .facts, .facts[data-n="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
   .facts, .facts[data-n] { grid-template-columns: minmax(0, 1fr); gap: 0; margin: -2.2rem 0 2.4rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); overflow: hidden; }
   .fact { border: 0; border-radius: 0; background: none; padding: 0.8rem 1rem 0.85rem; gap: 0.3rem; }
   .fact + .fact { border-top: 1px solid var(--border); }
   .fact-text { font-size: 0.93rem; }
+  .fact-pic, .fact-pic.is-pick { height: 50px; margin-top: 0.45rem; }
+  .fact-pic.is-map { height: 62px; margin: 0.1rem -1rem -0.85rem; border-radius: 0; }
 }

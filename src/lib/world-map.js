@@ -208,6 +208,20 @@ export function worldMap(el, options) {
     destroy() { watch.disconnect(); cancelAnimationFrame(frame); el.innerHTML = ''; el.classList.remove('wm', 'is-moving', 'is-near'); },
   };
 }
+/**
+ * A strip of the map as a drawing for a small card: land, circles of the cities and the ring, no
+ * names and nothing to click. With a ring it stands around its city, otherwise it is the band of
+ * the world where people live.
+ */
+export function mapStrip(cities, ring, { w = 280, h = 58 } = {}) {
+  const px = ring ? 1.3 : WORLD[2] / w, [cx, cy] = ring ? project(ring.lon, ring.lat) : [WORLD[0] + WORLD[2] / 2, project(0, 27)[1]];
+  const b = [cx - (w * px) / 2, cy - (h * px) / 2, w * px, h * px], every = everyFor(px, 2), top = Math.max(20, cities[0]?.pct || 0);
+  const land = Object.values(landIn(b, every)).flat().map(([x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join('');
+  const spots = cities.filter(c => c.pct >= 0.05 || !ring).slice(0, 60).map(c => { const [x, y] = project(c.lon, c.lat); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${((1.1 + 6.4 * Math.sqrt(c.pct / top)) * px).toFixed(2)}"/>`; }).join('');
+  const around = ring ? `<path class="wm-around" d="M${ringAround(ring, ring.km).map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}Z"/>` : '';
+  return `<svg viewBox="${b.map(v => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * every * 0.55).toFixed(2)}"/>${around}<g class="wm-spots">${spots}</g></svg>`;
+}
+
 /** Kilometres in words: to 5, never less than 10. */
 export const kmText = (v) => `${fmt(v < 100 ? Math.max(10, Math.round(v / 5) * 5) : Math.round(v / 5) * 5)} km`;
 
