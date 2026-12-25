@@ -31,11 +31,18 @@ export function settled(xs) {
   return out;
 }
 
+const files = new Map();
+/** The file of one validator, read once: its rows, and in stays the places before our own snapshots: [[from, to, provider, country, city], ...]. */
+export function fetchSeries(vote) {
+  if (!files.has(vote)) files.set(vote, loadIfAny(`/epochs/mainnet-beta/series/${vote}.json`).then(d => { if (!d) files.delete(vote); return d; }));
+  return files.get(vote);
+}
+
 let axis = null;
 /** Rows of one validator next to those of the network: arrays of one length, one place per epoch. */
 export async function fetchEpochs(vote) {
   axis ??= loadIfAny('/epochs/mainnet-beta/series/axis.json').then(a => { if (!a?.starts?.length) axis = null; return a; });
-  const [own, all] = await Promise.all([loadIfAny(`/epochs/mainnet-beta/series/${vote}.json`), axis]);
+  const [own, all] = await Promise.all([fetchSeries(vote), axis]);
   if (!own?.stake_sol?.length || !all?.starts?.length) return null;
   const from = Math.max(own.from_epoch, all.from_epoch), to = Math.min(own.to_epoch, all.to_epoch), at = (xs, first) => Array.from({ length: to - from + 1 }, (_, i) => xs?.[from - first + i] ?? null);
   const mine = (key) => at(own[key], own.from_epoch), theirs = (key) => at(all[key], all.from_epoch), rest = (xs) => xs.map(v => (v == null ? null : Math.max(0, 100 - v)));

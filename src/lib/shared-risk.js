@@ -1,6 +1,6 @@
 /**
  * Shared risk of the whole network, on the homepage and on /history: the average over stake
- * of what every validator has (src/lib/network-value.js), its line since April 2026 and what
+ * of what every validator has (src/lib/network-value.js), its line and what
  * moved it. trends.json splits every change into three parts that add up exactly: validators
  * that moved, stake that went to other validators, validators that came or left.
  */
@@ -108,7 +108,7 @@ export async function drawSharedRisk(el, summary, cluster, opts = {}) {
   const trends = opts.trends || await fetchTrends(cluster);
   const t = riskTrend(trends, opts.days);
   if (opts.share) { opts.share.hidden = !t; opts.share.innerHTML ||= `${SHARE_ICON}<span>Share</span>`; if (t) opts.share.onclick = () => openShare({ ...riskPicture(net, t, cluster), url: `https://sonda.network/history?cluster=${cluster}#risk` }); }
-  const sig = [cluster, opts.days || 0, net.pct, net.spreading_validators, t?.epochs[t.epochs.length - 1]].join('|');
+  const sig = [cluster, opts.days || 0, t?.epochs[0], net.pct, net.spreading_validators, t?.epochs[t.epochs.length - 1]].join('|');
   if (el.sr?.sig === sig) return true;
   el.sr?.chart?.destroy();
   el.innerHTML = html(net, t, cluster);

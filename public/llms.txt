@@ -8,7 +8,7 @@ The main pages say their numbers for mainnet in the HTML itself: a few sentences
 - Hosting providers: https://sonda.network/datacenters.md, .json, .csv
 - All validators: https://sonda.network/validators.md, .json, .csv
 - Places for a node compared: https://sonda.network/where.md, .json, .csv
-- Shares of stake month by month: https://sonda.network/history.md, .json, .csv
+- Shares of stake month by month since May 2024: https://sonda.network/history.md, .json, .csv
 - Endpoints of Jito, BAM and Solana: https://sonda.network/endpoints.md, .json, .csv
 - The next scoring of the Jito stake pool: https://sonda.network/jito-stake-pool.md, .json, .csv
 
@@ -26,7 +26,9 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 
 ## History, one step per epoch
 
-- [trends.json](https://data.sonda.network/epochs/mainnet-beta/trends.json): shares of stake by country, provider, city and client, and concentration, since April 2026
+- [trends.json](https://data.sonda.network/epochs/mainnet-beta/trends.json): shares of stake by country, provider, city and client, and concentration, since 24 April 2026
+- [past.json](https://data.sonda.network/epochs/mainnet-beta/past.json): the same for mainnet from 9 May 2024 to 21 April 2026 (epochs 613 to 960), found from the addresses that the chain keeps. It ends right before trends.json begins, so the arrays can be joined
+- One hosting provider epoch by epoch (stake, rank, validators, who came and left, time offline): https://data.sonda.network/epochs/mainnet-beta/providers/<name in lower case with hyphens>.json; dates and the list of files are in [axis.json](https://data.sonda.network/epochs/mainnet-beta/providers/axis.json)
 - [moves.json](https://data.sonda.network/epochs/mainnet-beta/moves.json): where every validator was and when it moved
 - [record.json](https://data.sonda.network/epochs/mainnet-beta/record.json): outages and changes of commission of every validator
 - [outages.json](https://data.sonda.network/epochs/mainnet-beta/outages.json): validators of one provider that went offline together, and how steady every place is (mainnet only)
@@ -42,7 +44,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Validators](https://sonda.network/validators/): every validator, first those that make the network harder to stop, with filters
 - [Datacenters](https://sonda.network/datacenters/): hosting providers with stake, cities, outages and the change in 30 days
 - [Where to run a node](https://sonda.network/where/): places compared by shared risk, time offline and what stake pools make of them
-- [History](https://sonda.network/history/): how the stake moves between providers, countries, cities and clients
+- [History](https://sonda.network/history/): how the stake has moved between providers, countries, cities and clients since May 2024
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
 - [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)

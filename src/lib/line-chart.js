@@ -6,8 +6,8 @@
  * lineChart(el, { times, series: [{ key, name, color, values, muted, strong, dashed, dots }], fmt, title, height })
  * returns { destroy, point }. values may hold null: the line is interrupted there.
  * Also: cap (values above it are drawn at the top with a mark), floor of the axis from 0 on,
- * area (the space under the first line is tinted), marks [{ t, text }] (upright lines with a
- * word), ticks [i] (small marks on the base line), rows(i) (rows of the tooltip in place of
+ * area (the space under the first line is tinted), marks [{ t, text, low }] (upright lines with a
+ * word, low = one row further down), ticks [i] (small marks on the base line), rows(i) (rows of the tooltip in place of
  * the lines: [{ name, text, color, strong }]) and onpoint(i or null), so that two charts with
  * one time axis can point at the same moment: chart.point(i) shows it without a tooltip.
  */
@@ -97,7 +97,7 @@ export function lineChart(el, opts) {
     }
     const upright = marks.filter(m => m.t > t0 && m.t < t1).map(m => {
       const x = pad.l + inner * ((m.t - t0) / (t1 - t0 || 1)), right = x > w - 110;
-      return `<line class="lc-mark" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pad.t}" y2="${height - pad.b}"/>${m.text ? `<text x="${(x + (right ? -5 : 5)).toFixed(1)}" y="${pad.t + 9}" text-anchor="${right ? 'end' : 'start'}">${esc(m.text)}</text>` : ''}`;
+      return `<line class="lc-mark" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pad.t}" y2="${height - pad.b}"/>${m.text ? `<text x="${(x + (right ? -5 : 5)).toFixed(1)}" y="${pad.t + (m.low ? 23 : 9)}" text-anchor="${right ? 'end' : 'start'}">${esc(m.text)}</text>` : ''}`;
     });
     const spots = small.map(i => `<path class="lc-spot" d="M${(xs[i] - 4).toFixed(1)} ${height - pad.b}l4 -7 4 7z"/>`);
     plot.innerHTML = `<svg width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" aria-hidden="true">${grid.join('')}${ticks.join('')}${upright.join('')}${area}${lines.join('')}${spots.join('')}<g class="lc-cross" hidden><line y1="${pad.t}" y2="${height - pad.b}"/><g class="lc-dots"></g></g></svg>`;

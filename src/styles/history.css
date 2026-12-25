@@ -11,7 +11,8 @@
 .seg button:focus-visible, .h-row:focus-visible, .h-more:focus-visible, .lchart-plot:focus-visible, .h-focus:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
 .seg button[hidden] { display: none; }
 @media (hover: none) { .seg button { padding: 0.65rem 0.75rem; } }
-@media (max-width: 480px) { .seg { display: flex; width: 100%; } .seg button { flex: 1 1 auto; padding: 0.65rem 0.3rem; font-size: 0.76rem; } }
+@media (max-width: 480px) { .seg { display: flex; flex-wrap: wrap; width: 100%; } .seg button { flex: 1 1 auto; padding: 0.65rem 0.3rem; font-size: 0.76rem; } }
+@media (max-width: 370px) { #h-days button { padding: 0.65rem 0.15rem; font-size: 0.69rem; } }
 
 /* ---- page ---- */
 .h-bar { position: sticky; top: var(--sticky-offset, 0px); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.6rem 0; margin: 0 0 0.8rem; background: linear-gradient(var(--bg-primary) 82%, transparent); }
@@ -119,7 +120,7 @@
 .h-conc .story-big-denom { font-family: var(--font-body); font-size: 0.78rem; font-weight: 500; color: var(--text-muted); }
 .h-conc .spark { margin: 0.35rem 0 0.2rem; }
 @media (max-width: 1100px) { .h-conc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .h-conc { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .h-conc { gap: 0.6rem; } .h-conc .story { padding: 0.9rem 0.85rem; } .h-conc .story-title { font-size: 0.84rem; line-height: 1.35; } .h-conc .story-big { font-size: 1.5rem; } .h-conc .story-sub { font-size: 0.74rem; } }
 
 /* ---- validator page: where it has been ---- */
 .vh-strip { position: relative; height: 16px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--text-muted) 14%, var(--bg-card)); }
@@ -156,6 +157,23 @@
 .ph-now { font-size: 0.8rem; color: var(--text-secondary); }
 .ph-now b { font-family: var(--font-mono); color: var(--text-primary); font-weight: 600; }
 .ph-moves a.h-more { display: inline-block; text-decoration: none; }
+.ph-note { margin-top: 0.5rem; }
+/* who came and who left, month by month: up and down from one line */
+.ph-flow { display: flex; height: 262px; }
+.ph-flow > span { flex: 1 1 0; min-width: 0; display: grid; grid-template-rows: 1fr 1fr 24px; padding: 0 1px; }
+.ph-flow > span:hover { background: var(--bg-card-hover); }
+.ph-flow i { display: flex; }
+.ph-flow .is-in { align-items: flex-end; border-bottom: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent); }
+.ph-flow .is-out { align-items: flex-start; }
+.ph-flow b { display: block; width: 100%; max-width: 26px; margin: 0 auto; }
+.ph-flow .is-in b { background: var(--line-1); border-radius: 3px 3px 0 0; }
+.ph-flow .is-out b { background: var(--line-2); border-radius: 0 0 3px 3px; }
+.ph-flow small { align-self: end; justify-self: center; font-family: var(--font-mono); font-size: 0.66rem; color: var(--text-muted); white-space: nowrap; }
+.ph-key { display: flex; gap: 1.1rem; margin-top: 0.5rem; font-size: 0.78rem; color: var(--text-secondary); }
+.ph-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ph-key i { width: 10px; height: 10px; border-radius: 3px; }
+.ph-key .is-in { background: var(--line-1); }
+.ph-key .is-out { background: var(--line-2); }
 /* two lines per move, as on a phone: half of the page is too narrow for one */
 .mv-list.is-narrow .mv { grid-template-columns: minmax(0, 1fr) clamp(34px, 5vw, 64px) minmax(0, 1fr); gap: 0.3rem 0.6rem; padding: 0.6rem 0.2rem; }
 .mv-list.is-narrow .mv-who { grid-column: 1 / 3; grid-row: 1; }

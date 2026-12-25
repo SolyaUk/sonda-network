@@ -173,30 +173,36 @@ function where({ outages, summary }) {
 }
 
 // ---------- history ----------
-function history({ trends: t, moves }) {
-  const times = timesOf(t?.dates || []), n = times.length - 1;
-  if (n < 2) return null;
+/** months: src/data/past-months.json, one epoch of every month before our own snapshots. */
+function history({ trends: t, moves, months: m }) {
+  const own = timesOf(t?.dates || []);
+  if (own.length < 3) return null;
+  const old = m && m.to_epoch === t.epochs[0] - 1 ? m : null, before = old ? old.dates.length : 0, dates = [...(old?.dates || []), ...t.dates], times = [...timesOf(old?.dates || []), ...own], n = times.length - 1, none = (k) => new Array(k).fill(0);
   const a = times[0], b = times[n], sameYear = new Date(a).getUTCFullYear() === new Date(b).getUTCFullYear();
-  const change = (dim) => Object.entries(t.by[dim] || {}).filter(([k]) => known(k)).map(([k, x]) => ({ k, was: x.stake_pct[0] || 0, now: x.stake_pct[n] || 0, all: x.stake_pct })).map(x => ({ ...x, d: x.now - x.was })).sort((x, y) => y.d - x.d);
+  const change = (dim) => [...new Set([...Object.keys(t.by[dim] || {}), ...Object.keys(old?.[dim] || {})])].filter(known).map(k => ({ k, all: [...(old?.[dim][k] || none(before)), ...(t.by[dim][k]?.stake_pct || none(own.length))] }))
+    .map(x => ({ ...x, was: x.all[0] || 0, now: x.all[n] || 0 })).map(x => ({ ...x, d: x.now - x.was })).sort((x, y) => y.d - x.d);
   const country = change('country'), provider = change('provider'), city = change('city'), up1 = country[0], down1 = country[country.length - 1], up2 = provider[0], down2 = provider[provider.length - 1];
   const went = (x) => (x.d >= 0 ? 'grew' : 'fell'), lead = [];
   lead.push(`Between ${day(a, !sameYear)} and ${day(b)} ${whose(inSentence(up1.k))} share of Solana stake ${went(up1)} from [[${one(up1.was)}]] to [[${one(up1.now)}]], and ${whose(inSentence(down1.k))} ${went(down1)} from [[${one(down1.was)}]] to [[${one(down1.now)}]].`);
   lead.push(`Among hosting providers ${up2.k} gained the most ([[${points(up2.d)}]] points) and ${down2.k} lost the most ([[${points(down2.d)}]]).`);
-  const fresh = (moves?.moves || []).filter(m => !m.returns), movers = new Set(fresh.map(m => m.vote)).size;
-  if (fresh.length) lead.push(`[[${num(movers)}]] validators moved to a new place, ${num(fresh.length)} moves in all.`);
-  const big = (x) => [...x].sort((p, q) => q.now - p.now), place = big(city)[0], host = big(provider)[0], count = t.lines?.validators, since = `${MONTHS[new Date(a).getUTCMonth()]}${sameYear ? '' : ` ${new Date(a).getUTCFullYear()}`}`;
+  const fresh = (moves?.moves || []).filter(x => !x.returns), movers = new Set(fresh.map(x => x.vote)).size;
+  if (fresh.length) lead.push(`[[${num(movers)}]] validators have moved to a new place since ${day(own[0], new Date(own[0]).getUTCFullYear() !== new Date(b).getUTCFullYear() || !sameYear)}, ${num(fresh.length)} moves in all.`);
+  const big = (x) => [...x].sort((p, q) => q.now - p.now), place = big(city)[0], host = big(provider)[0], count = [...(old?.validators || []), ...(t.lines?.validators || [])], since = `${MONTHS[new Date(a).getUTCMonth()]}${sameYear ? '' : ` ${new Date(a).getUTCFullYear()}`}`;
   const says = [`By place ${place.d > 1 ? 'it is getting more crowded' : place.d < -1 ? 'it is getting less crowded' : 'little has changed'}: ${cityName(place.k)} had [[${one(place.was)}]] of the stake in ${since} and has [[${one(place.now)}]] now.`,
     `The largest hosting provider, ${host.k}, went from [[${one(host.was)}]] to [[${one(host.now)}]].`];
-  if (count?.[0] && count[n] && count[0] !== count[n]) says.push(`The number of validators ${count[n] < count[0] ? 'fell' : 'grew'} from [[${num(count[0])}]] to [[${num(count[n])}]].`);
+  // the two largest hosts of every epoch together: where they are now and when they had the most
+  const two = times.map((_, i) => { const v = provider.map(x => x.all[i] || 0).sort((p, q) => q - p); return v[0] + v[1]; }), most = Math.max(...two), when = new Date(times[two.indexOf(most)]);
+  if (old && most - two[n] >= 2) says.push(`The two largest together had [[${one(most)}]] in ${MONTHS[when.getUTCMonth()]} ${when.getUTCFullYear()} and have [[${one(two[n])}]] now.`);
+  if (count[0] && count[n] && count[0] !== count[n]) says.push(`The number of validators ${count[n] < count[0] ? 'fell' : 'grew'} from [[${num(count[0])}]] to [[${num(count[n])}]].`);
   // one row per month: the first epoch of it, and the newest one at the end
-  const months = [], ps = big(provider).slice(0, 6), cs = big(country).slice(0, 6);
-  times.forEach((x, i) => { const m = new Date(x).toISOString().slice(0, 7); if (!months.some(q => q.m === m)) months.push({ m, i }); });
-  if (months[months.length - 1].i !== n) months.push({ m: 'now', i: n });
+  const rows = [], ps = big(provider).slice(0, 6), cs = big(country).slice(0, 6);
+  dates.forEach((d, i) => { if (!rows.some(q => q.m === d.slice(0, 7))) rows.push({ m: d.slice(0, 7), i }); });
+  if (rows[rows.length - 1].i !== n) rows.push({ m: 'now', i: n });
   return {
     title: 'How Solana stake has moved', at: t.meta?.updated || b, epoch: t.meta?.to_epoch, lead, asks: [['Is Solana getting more or less decentralized?', says]],
     table: {
       name: 'Share of stake month by month, the six largest providers and countries', columns: [['date', 'Date', (v) => day(v)], ...ps.map((x, i) => [`p${i}`, x.k, one]), ...cs.map((x, i) => [`c${i}`, countryName(x.k), one])],
-      rows: months.map(({ i }) => ({ date: t.dates[i], ...Object.fromEntries(ps.map((x, k) => [`p${k}`, x.all[i]])), ...Object.fromEntries(cs.map((x, k) => [`c${k}`, x.all[i]])) })), named: Object.fromEntries([...ps.map((x, i) => [`p${i}`, x.k]), ...cs.map((x, i) => [`c${i}`, countryName(x.k)])]),
+      rows: rows.map(({ i }) => ({ date: dates[i], ...Object.fromEntries(ps.map((x, k) => [`p${k}`, x.all[i]])), ...Object.fromEntries(cs.map((x, k) => [`c${k}`, x.all[i]])) })), named: Object.fromEntries([...ps.map((x, i) => [`p${i}`, x.k]), ...cs.map((x, i) => [`c${i}`, countryName(x.k)])]),
     },
   };
 }

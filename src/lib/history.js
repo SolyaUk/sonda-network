@@ -3,6 +3,9 @@
  *   trends.json  per epoch: share of stake and validators by country, provider, city and
  *                client, how concentrated they are, adoption of DoubleZero, BAM and Rakurai;
  *   moves.json   where every validator was, when it moved and with how much stake.
+ *   past.json    mainnet only, the same as trends.json for the epochs from May 2024 to our first
+ *                own snapshot: what the chain remembers of every validator (the ValidatorHistory
+ *                program of Jito) with the tables of networks and places of those months.
  * One point is the state at the start of an epoch. A place is provider, country and city, a
  * city with its suburbs is one place. A move needs another address and at least two epochs
  * in both places, so short switches to a spare server are left out.
@@ -22,8 +25,27 @@ async function load(cluster, name) {
 /** null when the cluster has no history (yet) or the file could not be read. */
 export const fetchTrends = (cluster) => load(cluster, 'trends');
 export const fetchMoves = (cluster) => load(cluster, 'moves');
-/** The files change once per epoch; the next fetch reads them again. */
-export const forgetHistory = () => cache.clear();
+/** The files change once per epoch; the next fetch reads them again. The past stays as it is. */
+export const forgetHistory = () => { for (const key of cache.keys()) if (!key.endsWith('/past')) cache.delete(key); };
+
+/** trends.json with the epochs of past.json before it, in the same format; null when there is no past or it does not end where our own epochs begin. */
+export async function fetchWhole(cluster) {
+  const [trends, past] = await Promise.all([fetchTrends(cluster), cluster === 'mainnet-beta' ? load(cluster, 'past') : null]);
+  return trends && past && past.epochs[past.epochs.length - 1] === trends.epochs[0] - 1 ? joinPast(past, trends) : null;
+}
+export function joinPast(past, trends) {
+  const a = past.epochs.length, b = trends.epochs.length, row = (xs, n, none) => xs || new Array(n).fill(none), by = {}, lines = {};
+  for (const dim of Object.keys(trends.by)) {
+    by[dim] = {};
+    // a place that one of the files does not name had nobody in it
+    for (const key of new Set([...Object.keys(trends.by[dim]), ...Object.keys(past.by[dim] || {})])) {
+      const old = past.by[dim]?.[key], own = trends.by[dim][key];
+      by[dim][key] = { stake_pct: [...row(old?.stake_pct, a, 0), ...row(own?.stake_pct, b, 0)], validators: [...row(old?.validators, a, 0), ...row(own?.validators, b, 0)] };
+    }
+  }
+  for (const key of Object.keys(trends.lines)) lines[key] = [...row(past.lines[key], a, null), ...row(trends.lines[key], b, null)];
+  return { ...trends, epochs: [...past.epochs, ...trends.epochs], dates: [...past.dates, ...trends.dates], by, lines, unsure: past.meta.unsure || null };
+}
 
 const DAY = 86400000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

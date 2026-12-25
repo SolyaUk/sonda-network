@@ -10,7 +10,7 @@ import '../styles/history.css';
 import '../styles/share.css';
 ---
 
-<BaseLayout words="history" ogImage="/og/history.jpg" first={['current/~/network_summary', 'epochs/~/trends', 'epochs/~/moves']} title="Solana stake by country, city and host since April 2026 | SONDA" description="How Solana stake moves between hosting providers, countries, cities and clients, epoch by epoch since April 2026, with every move of every validator.">
+<BaseLayout words="history" ogImage="/og/history.jpg" first={['current/~/network_summary', 'epochs/~/trends', 'epochs/~/moves', 'epochs/mainnet-beta/past']} title="Solana stake by country, city and host since May 2024 | SONDA" description="How Solana stake moves between hosting providers, countries, cities and clients, epoch by epoch since May 2024, with every move of every validator.">
   <Header activePage="history" />
   <StatusStrip />
   <ClusterBanner />
@@ -18,7 +18,7 @@ import '../styles/share.css';
 
   <main class="page-main">
     <a href="/" class="back-link" id="back-link">&larr; Back to overview</a>
-    <section class="page-hero"><h1 class="page-title">How Solana stake has moved since April 2026</h1></section>
+    <section class="page-hero"><h1 class="page-title">How Solana stake has moved since May 2024</h1></section>
     <Words part="lead" />
     <div class="vsummary-line" id="h-summary">Loading history…</div>
 
@@ -32,7 +32,8 @@ import '../styles/share.css';
       <div class="seg" id="h-days" role="group" aria-label="Period">
         <button type="button" data-v="30">30 days</button>
         <button type="button" data-v="90">90 days</button>
-        <button type="button" data-v="0">All</button>
+        <button type="button" data-v="own">Since April</button>
+        <button type="button" data-v="all">Since May 2024</button>
       </div>
       <button type="button" class="h-focus" id="h-focus" hidden></button>
     </div>
@@ -52,7 +53,10 @@ import '../styles/share.css';
             <button type="button" class="h-more" id="h-list-more" hidden></button>
           </div>
         </div>
+        <p class="h-note" id="h-trend-note" hidden></p>
       </section>
+
+      <section class="h-conc" id="h-conc"></section>
 
       <section class="story h-card" id="h-moves-card">
         <div class="story-header"><span class="story-tag cluster-tag">Moves</span></div>
@@ -82,8 +86,6 @@ import '../styles/share.css';
         <div id="h-risk"></div>
       </section>
 
-      <section class="h-conc" id="h-conc"></section>
-
       <p class="h-note" id="h-how"></p>
     </div>
     <Words />
@@ -94,11 +96,12 @@ import '../styles/share.css';
 <script>
 import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
 import { clusterInText } from '../lib/clusters.js';
-import { fmt, plural, hhiRating } from '../lib/formatters.js';
+import { fmt, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { placeMark } from '../lib/places.js';
-import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchTrends, firstOf, flows, forgetHistory, movesSince, partners, placeKey, points, timesOf } from '../lib/history.js';
+import { inSentence } from '../lib/countries.js';
+import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchTrends, fetchWhole, firstOf, flows, forgetHistory, movesSince, partners, placeKey, monthText, points, timesOf } from '../lib/history.js';
 import { lineChart, sparkline } from '../lib/line-chart.js';
 import { movesHtml } from '../lib/moves-list.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
@@ -111,24 +114,34 @@ const ROWS = 12;       // rows of the list before "Show all"
 const FLOW = 6;        // places that gained and places that lost
 const PAGE = window.innerWidth < 640 ? 8 : 15;   // moves shown at first
 const MORE = 50;       // and with every click after that
-const s = { cluster: '', trends: null, moves: null, summary: null, people: new Map(), dim: 'provider', days: 90, focus: null, back: false, all: false, shown: PAGE, chart: null };
+// days: 30, 90, 'own' = since our first snapshot, 'all' = since May 2024 on mainnet, elsewhere the same as 'own'
+const ALPENGLOW = { 'mainnet-beta': 1064 };   // the first epoch of it
+const s = { cluster: '', trends: null, whole: null, moves: null, summary: null, people: new Map(), dim: 'provider', days: 'all', focus: null, back: false, all: false, shown: PAGE, chart: null };
 
 // ---- address bar ----
 function readUrl() {
   const q = new URLSearchParams(location.search);
   s.dim = DIMS[q.get('by')] ? q.get('by') : 'provider';
-  s.days = ['0', '30', '90'].includes(q.get('days')) ? Number(q.get('days')) : 0;
+  const days = q.get('days');
+  s.days = days === '30' || days === '90' ? Number(days) : days === 'own' || days === '0' ? 'own' : 'all';
   s.focus = q.get('of') || null;
 }
 function writeUrl() {
   const u = new URL(location.href);
   const put = (k, v, usual) => (v == null || String(v) === usual ? u.searchParams.delete(k) : u.searchParams.set(k, v));
-  put('by', s.dim, 'provider'); put('days', s.days, '0'); put('of', s.focus);
+  put('by', s.dim, 'provider'); put('days', s.days, 'all'); put('of', s.focus);
   history.replaceState(null, '', u);
 }
 
+/** The epochs that the chosen period looks at, and how many days of them; 0 = all of them. */
+const data = () => (s.days === 'all' && s.whole ? s.whole : s.trends);
+const daysOf = () => (typeof s.days === 'number' ? s.days : 0);
+
 const mark = (key, dim = s.dim) => placeMark(dim, key, { summary: s.summary, cluster: s.cluster });
+/** Its name in a sentence: "the United States" */
+const told = (key) => (s.dim === 'country' ? inSentence(key) : mark(key).label);
 const placeHtml = (p) => `<span class="h-place">${p.marker}<span>${esc(p.label)}</span></span>`;
+const monthYear = (t) => `${monthText(t)} ${new Date(t).getUTCFullYear()}`;
 const pct = (v) => (v == null ? '\u2014' : v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`);
 /** Moves know places, not clients: with clients chosen they are shown by provider. */
 const moveDim = () => (s.dim === 'client' ? 'provider' : s.dim);
@@ -142,12 +155,22 @@ function knownFrom(by, dim) {
   return i < 0 ? 0 : i;
 }
 
+/** Key -> number of its colour, for the eight that have a line: the largest ones of the period. A name keeps its colour in every period. */
+function coloursOf(by) {
+  const usual = Object.keys(s.trends.by[s.dim] || {}).slice(0, LINES);
+  if (by === s.trends.by[s.dim]) return new Map(usual.map((key, i) => [key, i + 1]));
+  const peak = new Map(Object.entries(by).map(([key, x]) => [key, Math.max(...x.stake_pct)])), top = [...peak.keys()].filter(key => key !== 'Unknown').sort((a, b) => peak.get(b) - peak.get(a)).slice(0, LINES);
+  const free = usual.map((key, i) => (top.includes(key) ? 0 : i + 1)).filter(Boolean);
+  for (let i = usual.length + 1; i <= LINES; i++) free.push(i);
+  return new Map(top.map(key => [key, usual.indexOf(key) + 1 || free.shift()]));
+}
+
 function trendView() {
-  const t = s.trends, by = t.by[s.dim] || {}, times = timesOf(t.dates);
-  const from = Math.max(firstOf(times, s.days), knownFrom(by, s.dim)), last = times.length - 1;
-  const rows = Object.entries(by).map(([key, x], i) => {
+  const t = data(), by = t.by[s.dim] || {}, times = timesOf(t.dates), colours = coloursOf(by);
+  const from = Math.max(firstOf(times, daysOf()), knownFrom(by, s.dim)), last = times.length - 1;
+  const rows = Object.entries(by).map(([key, x]) => {
     const v = x.stake_pct.slice(from);
-    return { key, color: i < LINES ? `var(--line-${i + 1})` : null, values: v, n: x.validators.slice(from), now: v[v.length - 1], was: v[0], change: v[v.length - 1] - v[0] };
+    return { key, color: colours.has(key) ? `var(--line-${colours.get(key)})` : null, values: v, n: x.validators.slice(from), now: v[v.length - 1], was: v[0], change: v[v.length - 1] - v[0] };
   });
   return { rows, times: times.slice(from), epochs: t.epochs.slice(from), from, last };
 }
@@ -160,9 +183,9 @@ function drawTrend() {
   const moved = [...v.rows].sort((a, b) => b.change - a.change), up = moved[0], down = moved[moved.length - 1];
   const f = s.focus && v.rows.find(r => r.key === s.focus);
   $('h-trend-lead').innerHTML = f
-    ? `${esc(mark(f.key).label)} holds <b>${pct(f.now)}</b> of stake with ${plural(f.n[f.n.length - 1], 'validator')}, ${Math.abs(f.change) < 0.05 ? `the same as on ${since}` : `${f.change > 0 ? 'up' : 'down'} from ${pct(f.was)} on ${since}`}`
+    ? `${esc(told(f.key).replace(/^t/, 'T'))} holds <b>${pct(f.now)}</b> of stake with ${plural(f.n[f.n.length - 1], 'validator')}, ${Math.abs(f.change) < 0.05 ? `the same as on ${since}` : `${f.change > 0 ? 'up' : 'down'} from ${pct(f.was)} on ${since}`}`
     : up && up.change >= 0.05 && down.change <= -0.05
-      ? `Since ${since} <b>${esc(mark(up.key).label)}</b> gained the most, ${points(up.change)} points of stake, and <b>${esc(mark(down.key).label)}</b> lost the most, ${points(down.change)}`
+      ? `Since ${since} <b>${esc(told(up.key))}</b> gained the most, ${points(up.change)} points of stake, and <b>${esc(told(down.key))}</b> lost the most, ${points(down.change)}`
       : `Little has changed since ${since}`;
 
   // the list: the largest now, and everything that has a line
@@ -184,7 +207,12 @@ function drawTrend() {
     title: `${DIMS[s.dim][1]} from ${since} to ${dayText(v.times[v.times.length - 1])}`,
     when: (i) => `${dayText(v.times[i])}, epoch ${v.epochs[i]}`,
     series: drawn.map(r => ({ key: r.key, name: mark(r.key).label, color: r.color || 'var(--text-primary)', values: r.values, strong: r.key === s.focus, muted: !!s.focus && !!f && r.key !== s.focus })),
+    // on 21 October 2026, the night of Alpenglow, BAM was off for half a day almost everywhere: the line of Jito jumps
+    marks: [...(data() === s.whole ? [{ t: Date.parse(s.trends.dates[0]), text: 'our own snapshots' }] : []), ...(s.dim === 'client' && ALPENGLOW[s.cluster] ? [{ t: v.times[v.epochs.indexOf(ALPENGLOW[s.cluster])], text: 'Alpenglow', low: true }] : [])],
   });
+  const u = data() === s.whole && s.dim === 'client' ? s.whole.unsure : null, at = u && [u.from_epoch, u.to_epoch].map(e => v.times[v.epochs.indexOf(e)]), sum = u && u.together_pct;
+  $('h-trend-note').hidden = !u;
+  if (u) $('h-trend-note').textContent = `From ${dayText(at[0])} to ${dayText(at[1])} the client of Jito said that it ran BAM even where it did not, so the two have no line there. Together they had ${Math.round(Math.min(...sum))} to ${Math.round(Math.max(...sum))}% of stake.`;
 }
 
 // ---- moves ----
@@ -193,8 +221,8 @@ function drawMoves() {
   card.hidden = !s.moves;
   if (!s.moves) return;
   const dim = moveDim(), known = s.focus && s.dim !== 'client' ? s.focus : null;
-  const period = movesSince(s.moves, s.days);
-  const since = dayText(timesOf(s.moves.dates)[firstOf(timesOf(s.moves.dates), s.days)]);
+  const period = movesSince(s.moves, daysOf());
+  const since = dayText(timesOf(s.moves.dates)[firstOf(timesOf(s.moves.dates), daysOf())]);
   const near = known ? period.filter(m => placeKey(m.a, dim) === known || placeKey(m.b, dim) === known) : period;
   const fresh = near.filter(m => !m.back), backs = near.length - fresh.length;
   const people = (list) => new Set(list.map(m => m.vote)).size;
@@ -237,27 +265,36 @@ function flowRow(r, dim, max, left, right, count, tip) {
   return `<button type="button" class="h-fl" data-key="${esc(r.key)}" data-tip="${esc(tip)}">${placeHtml(mark(r.key, dim))}<span class="h-side is-out">${left > 0 ? `<b>${num(left)}</b><i style="width:${w(left)}%"></i>` : ''}</span><span class="h-side is-in">${right > 0 ? `<i style="width:${w(right)}%"></i><b>${num(right)}</b>` : ''}</span><span class="h-count">${count}</span></button>`;
 }
 
-// ---- concentration ----
-function drawConcentration() {
-  const t = s.trends, times = timesOf(t.dates), from = firstOf(times, s.days), since = dayText(times[from]);
+// ---- four numbers and how they went ----
+/** Share of the two largest places of every epoch together, and who they are now. */
+function twoLargest(t, dim) {
+  const rows = Object.entries(t.by[dim] || {}).filter(([key]) => !/^(Unknown|Unresolved)/.test(key)), last = t.epochs.length - 1;
+  if (rows.length < 3) return null;
+  const values = t.epochs.map((_, i) => { let a = 0, b = 0; for (const [, x] of rows) { const v = x.stake_pct[i] || 0; if (v > a) [a, b] = [v, a]; else if (v > b) b = v; } return a + b; });
+  return { values, who: rows.sort((p, q) => q[1].stake_pct[last] - p[1].stake_pct[last]).slice(0, 2).map(([key]) => mark(key, dim).label) };
+}
+function drawNumbers() {
+  const t = data(), times = timesOf(t.dates), from = firstOf(times, daysOf()), since = dayText(times[from]);
+  const providers = twoLargest(t, 'provider'), cities = twoLargest(t, 'city'), count = (v) => fmt(v), share = (v) => `${v.toFixed(1)}%`;
   const cards = [
-    ['superminority_validator_40', 'Validators holding 40% of stake', 'If they all stopped voting, no block would become final. More is better.', 1],
-    ['hhi_provider', 'Concentration by provider', 'HHI: the sum of squared shares, from 0 to 10,000. Below 1,500 is low, above 2,500 is high.', -1],
-    ['hhi_country', 'Concentration by country', 'HHI: the sum of squared shares, from 0 to 10,000. Below 1,500 is low, above 2,500 is high.', -1],
-    ['hhi_city', 'Concentration by city', 'HHI: the sum of squared shares, from 0 to 10,000. Below 1,500 is low, above 2,500 is high.', -1],
+    { title: 'Validators with stake', values: t.lines.validators, show: count },
+    { title: 'Validators that hold 40% of stake', tip: 'If they all stopped voting, no block would become final. More is better.', values: t.lines.superminority_validator_40, show: count },
+    providers && { title: 'At the two largest providers', tip: `Now ${providers.who.join(' and ')}. In every epoch the two that were the largest then.`, values: providers.values, show: share },
+    cities && { title: 'In the two largest cities', tip: `Now ${cities.who.join(' and ')}, with their suburbs. In every epoch the two that were the largest then.`, values: cities.values, show: share },
   ];
-  $('h-conc').innerHTML = cards.map(([key, title, tip, good]) => {
-    const v = (t.lines[key] || []).slice(from), now = v[v.length - 1], was = v.find(x => x != null);
-    if (now == null || was == null) return '';
-    const hhi = key.startsWith('hhi'), diff = now - was, small = hhi ? Math.abs(diff) < was * 0.02 : diff === 0;
-    const words = small ? `about the same as on ${since}` : `${fmt(was)} on ${since}: ${diff * good > 0 ? 'more spread out' : 'more concentrated'} now`;
-    return `<div class="story"><div class="story-title" data-tip="${esc(tip)}">${title}</div><div class="story-big mono">${fmt(now)}${hhi ? `<span class="story-big-denom"> ${esc(String(hhiRating(now).label || '').toLowerCase())}</span>` : ''}</div>${sparkline(v)}<div class="story-sub">${words}</div></div>`;
+  $('h-conc').innerHTML = cards.map(c => {
+    const v = (c?.values || []).slice(from), known = v.filter(x => x != null), now = v[v.length - 1], was = known[0];
+    if (now == null || known.length < 2) return '';
+    // the turn on the way, when it is well away from both ends
+    const hi = Math.max(...known), lo = Math.min(...known), room = Math.max(0.06 * hi, 0.25 * (hi - lo)), day = (x) => dayText(times[from + v.indexOf(x)]);
+    const turn = hi - Math.max(was, now) >= room ? `, the most was ${c.show(hi)} on ${day(hi)}` : Math.min(was, now) - lo >= room ? `, the least was ${c.show(lo)} on ${day(lo)}` : '';
+    return `<div class="story"><div class="story-title"${c.tip ? ` data-tip="${esc(c.tip)}"` : ''}>${c.title}</div><div class="story-big mono">${c.show(now)}</div>${sparkline(v)}<div class="story-sub">${c.show(was) === c.show(now) ? `The same as on ${since}` : `${c.show(was)} on ${since}`}${turn}</div></div>`;
   }).join('');
 }
 
 // ---- shared risk ----
 async function drawRisk() {
-  const cluster = s.cluster, shown = await drawSharedRisk($('h-risk'), s.summary, cluster, { trends: s.trends, days: s.days, title: $('h-risk-title'), share: $('h-risk-share') }).catch(() => false);
+  const cluster = s.cluster, shown = await drawSharedRisk($('h-risk'), s.summary, cluster, { trends: data(), days: daysOf(), title: $('h-risk-title'), share: $('h-risk-share') }).catch(() => false);
   if (cluster === s.cluster) $('risk').hidden = !shown;
 }
 
@@ -268,7 +305,7 @@ async function drawOutages() {
   if (cluster !== s.cluster) return;
   $('outages').hidden = !data;
   if (!data) return;
-  const from = s.days ? Date.parse(s.summary?.timestamp || new Date().toISOString()) / 1000 - s.days * 86400 : 0;
+  const from = daysOf() ? Date.parse(s.summary?.timestamp || new Date().toISOString()) / 1000 - daysOf() * 86400 : 0;
   const list = data.events.filter(e => e.start >= from && (s.dim !== 'provider' || !s.focus || eventsOf(data, s.focus).includes(e)));
   $('h-out-lead').innerHTML = eventsLead(data);
   $('h-out').innerHTML = list.length ? eventsHtml(list, { summary: s.summary, cluster, limit: allOutages ? 0 : 6 }) : `<p class="h-note">${data.events.length ? 'None with this choice' : 'None'}</p>`;
@@ -281,14 +318,21 @@ async function drawOutages() {
 function syncBar() {
   document.querySelectorAll('#h-dim [data-v]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === s.dim)); b.hidden = !Object.keys(s.trends?.by?.[b.dataset.v] || {}).length; });
   const span = (Date.parse(s.trends.dates[s.trends.dates.length - 1]) - Date.parse(s.trends.dates[0])) / 86400000;
-  document.querySelectorAll('#h-days [data-v]').forEach(b => { b.setAttribute('aria-pressed', String(Number(b.dataset.v) === s.days)); b.hidden = Number(b.dataset.v) >= span; if (b.dataset.v === '0') b.textContent = `Since ${dayText(Date.parse(s.trends.dates[0]))}`; });
+  const chosen = s.days === 'all' && !s.whole ? 'own' : String(s.days), own = Date.parse(s.trends.dates[0]);
+  document.querySelectorAll('#h-days [data-v]').forEach(b => {
+    const v = b.dataset.v;
+    b.setAttribute('aria-pressed', String(v === chosen));
+    b.hidden = v === 'all' ? !s.whole : v !== 'own' && Number(v) >= span;
+    if (v === 'own') b.textContent = `Since ${dayText(own)}`;
+    if (v === 'all' && s.whole) b.textContent = `Since ${monthYear(Date.parse(s.whole.dates[0]))}`;
+  });
   const f = $('h-focus');
   f.hidden = !s.focus;
   if (s.focus) { const p = mark(s.focus); f.innerHTML = `${p.marker || '<span></span>'}<span>${esc(p.label)}</span><i aria-hidden="true">&times;</i>`; f.setAttribute('aria-label', `Show everything, not only ${p.label}`); }
 }
 
 function render() {
-  const t = s.trends, enough = t && t.epochs.length >= 3;
+  const t = data(), enough = t && t.epochs.length >= 3;
   $('h-bar').hidden = $('h-body').hidden = !enough;
   $('h-empty').hidden = !!enough;
   if (!enough) {
@@ -301,17 +345,17 @@ function render() {
   if (s.focus && !t.by[s.dim]?.[s.focus]) s.focus = null;
   const fresh = s.moves ? s.moves.moves.filter(m => !m.returns).length : null;
   $('h-summary').innerHTML = `<b>${fmt(t.epochs.length)}</b> epochs of ${esc(clusterInText(s.cluster))} since ${dayText(Date.parse(t.dates[0]))}${fresh != null ? `<span class="sep">\u00b7</span><b>${fmt(fresh)}</b> moves of validators to a new place` : ''}<span class="sep">\u00b7</span>updated at the start of every epoch, last in epoch ${t.meta.to_epoch}`;
-  syncBar(); drawTrend(); drawMoves(); drawConcentration(); drawRisk(); drawOutages();
+  syncBar(); drawTrend(); drawNumbers(); drawMoves(); drawRisk(); drawOutages();
   const base = `https://data.sonda.network/epochs/${s.cluster}`;
-  $('h-how').innerHTML = `One point is the state at the start of an epoch. A place is a provider, a country and a city, a city together with its suburbs. A move counts when the address has changed and the validator stayed at least two epochs in both places; a location that the databases corrected is not a move. Stake outside gossip has no place, so shares may add up to less than 100%. More in the <a href="/methodology#history">methodology</a>. Open data: <a href="${base}/trends.json" target="_blank" rel="noopener">trends.json</a>, <a href="${base}/moves.json" target="_blank" rel="noopener">moves.json</a>.`;
+  $('h-how').innerHTML = `One point is the state at the start of an epoch. A place is a provider, a country and a city, a city together with its suburbs. A move counts when the address has changed and the validator stayed at least two epochs in both places; a location that the databases corrected is not a move. Stake outside gossip has no place, so shares may add up to less than 100%.${s.whole ? ` Before ${dayText(Date.parse(s.trends.dates[0]), Date.parse(s.whole.dates[0]))} places and clients come from the chain, which keeps the address of every validator for 512 epochs, and from tables of networks and locations of those months (<a href="https://iptoasn.com" target="_blank" rel="noopener">iptoasn.com</a>, <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>).` : ''} More in the <a href="/methodology#history">methodology</a>. Open data: ${s.whole ? `<a href="${base}/past.json" target="_blank" rel="noopener">past.json</a>, ` : ''}<a href="${base}/trends.json" target="_blank" rel="noopener">trends.json</a>, <a href="${base}/moves.json" target="_blank" rel="noopener">moves.json</a>.`;
 }
 
 async function load() {
   const cluster = s.cluster = getCluster();
   window.sondaSetClusterBanner?.(cluster);
-  const [trends, moves, summary] = await Promise.all([fetchTrends(cluster), fetchMoves(cluster), fetchSummary(cluster).catch(() => null)]);
+  const [trends, whole, moves, summary] = await Promise.all([fetchTrends(cluster), fetchWhole(cluster), fetchMoves(cluster), fetchSummary(cluster).catch(() => null)]);
   if (cluster !== s.cluster) return;
-  Object.assign(s, { trends, moves, summary });
+  Object.assign(s, { trends, whole, moves, summary });
   if (summary) window.sondaUpdateStrip?.(summary);
   render();
   // names and logos of validators: a larger file, the page does not wait for it
@@ -329,7 +373,7 @@ function pick(key, dim) {
 }
 
 $('h-dim').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === s.dim) return; Object.assign(s, { dim: b.dataset.v, focus: null, all: false, shown: PAGE }); writeUrl(); render(); });
-$('h-days').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; Object.assign(s, { days: Number(b.dataset.v), shown: PAGE }); writeUrl(); render(); });
+$('h-days').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; Object.assign(s, { days: Number(b.dataset.v) || b.dataset.v, shown: PAGE }); writeUrl(); render(); });
 $('h-focus').addEventListener('click', () => { s.focus = null; s.shown = PAGE; writeUrl(); syncBar(); drawTrend(); drawMoves(); drawOutages(); });
 $('h-list').addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) pick(b.dataset.key, s.dim); });
 $('h-flow').addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) { pick(b.dataset.key, moveDim()); } });
@@ -348,7 +392,7 @@ load();
 startAutoRefresh(async () => {
   const before = s.trends?.meta?.updated;
   forgetHistory(); forgetOutages();
-  const [trends, moves] = await Promise.all([fetchTrends(s.cluster), fetchMoves(s.cluster)]);
-  if (trends && trends.meta.updated !== before) { Object.assign(s, { trends, moves }); render(); }
+  const cluster = s.cluster, [trends, whole, moves] = await Promise.all([fetchTrends(cluster), fetchWhole(cluster), fetchMoves(cluster)]);
+  if (trends && cluster === s.cluster && trends.meta.updated !== before) { Object.assign(s, { trends, whole, moves }); render(); }
 }, { intervalMs: 600000 });
 </script>

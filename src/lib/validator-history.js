@@ -2,6 +2,8 @@
  * Validator page, card "Where it has been": the places of one validator, newest first, with a
  * strip that shows how long it stayed in each.
  *   since April 2026  moves.json, our own record of every epoch (src/lib/history.js);
+ *   since May 2024    on mainnet, stays in series/<vote>.json: the addresses that the chain keeps
+ *                     with the tables of networks and places of those months;
  *   before that       history/<cluster>/<identity>.json, collected once from the archives of
  *                     Jito and SFDP. They name cities differently, so there a place is a
  *                     provider in a country.
@@ -14,22 +16,24 @@ import { dayText, fetchMoves, timesOf } from './history.js';
 import { flagImage, loadImage, nameOf } from './share.js';
 import { CLUSTER_SHORT } from './clusters.js';
 import { setTipCard } from './tooltip.js';
+import { fetchSeries } from './validator-epochs.js';
 import { citiesOf, wayMap } from './world-map.js';
 
 const DAY = 86400000;
 const SHOWN = 6;
+const CHAIN_FROM = 613;   // the first epoch of the places from the chain, 9 May 2024
 // First days of epochs, counted from the day given: read from block times, between them a
 // straight line. Right to two days; on testnet nobody kept the blocks before epoch 310, so
 // there the line goes from the genesis and is right to a few weeks ("about").
 const CALENDAR = {
-  'mainnet-beta': { day0: Date.UTC(2020, 9, 16), exact: 97, at: [[97, 0], [119, 40], [140, 88], [153, 126], [160, 150], [180, 206], [208, 291], [231, 354], [254, 412], [300, 544], [324, 625], [357, 722], [393, 804], [416, 864], [460, 967], [559, 1184], [595, 1259], [614, 1304], [708, 1513], [774, 1646], [958, 2009]] },
+  'mainnet-beta': { day0: Date.UTC(2020, 9, 16), exact: 97, at: [[97, 0], [119, 40], [140, 88], [153, 126], [160, 150], [180, 206], [208, 291], [231, 354], [254, 412], [300, 544], [324, 625], [357, 722], [393, 804], [416, 864], [460, 967], [559, 1184], [595, 1259], [614, 1304], [708, 1513], [774, 1646], [958, 2009], [961, 2016]] },
   testnet: { day0: Date.UTC(2020, 1, 4), exact: 310, at: [[0, 0], [310, 801], [330, 862], [350, 923], [370, 970], [390, 1017], [410, 1065], [430, 1107], [450, 1152], [470, 1197], [490, 1242], [510, 1284], [610, 1499], [650, 1583], [670, 1630], [690, 1683], [710, 1742], [730, 1792], [750, 1842], [770, 1891], [790, 1937], [810, 1982], [830, 2026], [850, 2070], [870, 2111], [890, 2159], [910, 2198], [930, 2237], [950, 2276]] },
 };
 
 export function oldEpochTime(cluster, epoch) {
   const c = CALENDAR[cluster];
   if (!c || epoch < c.at[0][0]) return null;
-  const i = Math.max(1, c.at.findIndex(([e]) => e >= epoch)), [e0, d0] = c.at[i - 1], [e1, d1] = c.at[i] || c.at[c.at.length - 1];
+  const k = c.at.findIndex(([e]) => e >= epoch), i = k < 0 ? c.at.length - 1 : Math.max(1, k), [e0, d0] = c.at[i - 1], [e1, d1] = c.at[i];
   return c.day0 + DAY * (d0 + (d1 - d0) * (epoch - e0) / (e1 - e0));
 }
 const isRough = (cluster, epoch) => epoch < (CALENDAR[cluster]?.exact ?? 0);
@@ -70,26 +74,30 @@ export function oldStays(entries, summary) {
     }
     for (let i = 1; i < runs.length; i++) if (runs[i].key === runs[i - 1].key) { runs.splice(i - 1, 2, join(runs[i - 1], runs[i])); again = true; break; }
   }
-  return runs.map(r => ({ provider: r.provider, country_code: r.country_code, city: Object.entries(r.cities).sort((a, b) => b[1] - a[1])[0]?.[0] || '', from: r.from, to: r.to, old: true, at: r.at }));
+  return runs.map(r => ({ provider: r.provider, country_code: r.country_code, city: Object.entries(r.cities).sort((a, b) => b[1] - a[1])[0]?.[0] || '', from: r.from, to: r.to, old: true, record: 'archive', at: r.at }));
 }
 
 const monthYear = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const span = (ms) => { const d = Math.max(1, Math.round(ms / DAY)); return d < 60 ? plural(d, 'day') : d < 730 ? plural(Math.round(d / 30.4), 'month') : `${(d / 365.25).toFixed(1)} years`; };
 
-/** All stays, oldest first: {provider, country_code, city, from, to|null, old, t0, t1}. */
+/** All stays, oldest first: {provider, country_code, city, from, to|null, old, t0, t1}; old = before our own snapshots, record says from where. */
 export async function staysOf(record, cluster, summary) {
-  const [moves, archive] = await Promise.all([fetchMoves(cluster), fetchValidatorHistory(record.identity_pubkey, cluster).catch(() => null)]);
-  const out = oldStays(archive?.location_changes, summary);
-  for (const x of out) { x.t0 = oldEpochTime(cluster, x.from); x.t1 = oldEpochTime(cluster, x.to + 1); x.rough = isRough(cluster, x.from) || isRough(cluster, x.to); }
+  const [moves, archive, series] = await Promise.all([fetchMoves(cluster), fetchValidatorHistory(record.identity_pubkey, cluster).catch(() => null), cluster === 'mainnet-beta' ? fetchSeries(record.vote_account) : null]);
+  const past = series?.stays || [], begins = past[0]?.[0] ?? Infinity, own = moves?.epochs?.[0];
+  // the archives only tell what was before the first epoch of the chain's own record
+  const out = oldStays((archive?.location_changes || []).filter(x => x.from_epoch < begins).map(x => ({ ...x, to_epoch: Math.min(x.to_epoch, begins - 1) })), summary);
+  // Where two records meet, the same provider in the same country is one stay: they may name its city differently.
+  const add = (stay) => {
+    const prev = out[out.length - 1];
+    if (prev && prev.record !== stay.record && prev.provider === stay.provider && prev.country_code === stay.country_code) out[out.length - 1] = { ...stay, from: prev.from, t0: prev.t0, rough: prev.rough, joined: true };
+    else out.push(stay);
+  };
+  const dated = (x) => Object.assign(x, { t0: oldEpochTime(cluster, x.from), t1: oldEpochTime(cluster, x.to + 1), rough: isRough(cluster, x.from) || isRough(cluster, x.to) });
+  out.forEach(dated);
+  for (const [from, to, provider, country_code, city] of past) add(dated({ provider, country_code, city, from, to: to ?? (own ? own - 1 : from), old: true, record: 'chain' }));
   const times = moves ? timesOf(moves.dates) : [], at = new Map((moves?.epochs || []).map((e, i) => [e, times[i]]));
   const next = (e) => { const i = moves.epochs.findIndex(x => x > e); return i < 0 ? times[times.length - 1] : times[i]; };
-  for (const [from, to, k] of moves?.stays?.[record.vote_account] || []) {
-    const p = moves.places[k], prev = out[out.length - 1];
-    const stay = { ...p, from, to, old: false, t0: at.get(from), t1: to == null ? Date.now() : next(to) };
-    // the archive ends three epochs before our record begins: the same place is one stay
-    if (prev?.old && prev.provider === p.provider && prev.country_code === p.country_code) out[out.length - 1] = { ...stay, from: prev.from, t0: prev.t0, rough: prev.rough, joined: true };
-    else out.push(stay);
-  }
+  for (const [from, to, k] of moves?.stays?.[record.vote_account] || []) add({ ...moves.places[k], from, to, old: false, record: 'own', t0: at.get(from), t1: to == null ? Date.now() : next(to) });
   // Where it is now is best known from the snapshot. A city proven by ping today reaches the
   // records of epochs only with the next one; a new place is a stay there after two epochs.
   const now = out[out.length - 1], g = record.geolocation;
@@ -146,6 +154,12 @@ function stripHtml(stays, color) {
   for (let y = new Date(first).getUTCFullYear() + 1; Date.UTC(y, 0, 1) < last; y++) years.push(`<span style="left:min(${pos(Date.UTC(y, 0, 1)).toFixed(2)}%, 100% - 1.2em)">${y}</span>`);   // a year that has just begun stays inside
   return `<div class="vh-strip">${stays.map((s, i) => (s.t0 == null ? '' : `<i data-i="${i}" style="left:${pos(s.t0).toFixed(2)}%;width:${Math.max(0.35, pos(s.t1) - pos(s.t0)).toFixed(2)}%;--c:${color(s)}" data-tip="${esc(`${placeText(s)}\n${whenText(s)}`)}"></i>`)).join('')}</div><div class="vh-years">${years.join('')}</div>`;
 }
+/** Where the stays before our own snapshots are known from. */
+function sourceText(stays) {
+  const archive = stays.some(s => s.record === 'archive' || (s.joined && s.from < CHAIN_FROM)), chain = stays.some(s => s.record === 'chain' || (s.joined && s.from >= CHAIN_FROM));
+  const old = 'from the archives of Jito and SFDP, by provider and country';
+  return chain ? ` Before April 2026 from the addresses that the chain keeps${archive ? `, before May 2024 ${old}` : ''}.` : archive ? ` Until April 2026 ${old}.` : '';
+}
 const placeText = (s) => `${s.provider}, ${s.city ? `${s.city}, ` : ''}${countryName(s.country_code)}`;
 function whenText(s) {
   if (s.fresh) return 'now';
@@ -189,7 +203,7 @@ export async function renderValidatorHistory(el, record, cluster, summary, recor
   };
   const draw = (all) => {
     el.innerHTML = `${stripHtml(stays, color)}<div class="vh-body"><div class="vh-list"><div class="vh-rows">${(all ? rows : rows.slice(0, SHOWN)).map(row).join('')}</div>${rows.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${rows.length}`}</button>` : ''}</div>${map ? `<div class="vh-map">${map}</div>` : ''}</div>
-      <p class="h-note">${stays.length === 1 ? 'It has not moved in the time we know.' : `${plural(stays.length, 'stay')} in ${plural(countries, 'country', 'countries')}.`}${stays.some(s => s.old) ? ' Until April 2026 from the archives of Jito and SFDP, by provider and country.' : ''} Short switches to a spare server are left out.</p>`;
+      <p class="h-note">${stays.length === 1 ? 'It has not moved in the time we know.' : `${plural(stays.length, 'stay')} in ${plural(countries, 'country', 'countries')}.`}${sourceText(stays)} Short switches to a spare server are left out.</p>`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
     el.querySelectorAll('.vh-strip i, .vh-row').forEach(piece => {
       const i = piece.dataset.i;
