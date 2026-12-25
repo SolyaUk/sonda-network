@@ -89,7 +89,16 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
       </section>
     </div>
 
-    <p class="page-footnote">Stops come from the public reports linked above and the incident feed of <a href="https://status.solana.com/history" target="_blank" rel="noopener">status.solana.com</a>, last compared on {dateText(CHECKED)}. Since 24 April 2026 SONDA watches the clusters itself. Weeks of congestion, as in January 2022, are not in the list: blocks went on. Open data: <a href="/outages.json">outages.json</a>. Something is missing or wrong? Tell <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>
+    <section class="story h-card" id="test-stops" hidden>
+      <div class="story-header"><span class="story-tag cluster-tag">Test clusters</span></div>
+      <h2 class="story-title">Testnet, devnet and the community cluster</h2>
+      <p class="h-lead" id="ts-lead"></p>
+      <ul class="ts-rows" id="ts-rows"></ul>
+      <button type="button" class="h-more" id="ts-more" hidden></button>
+      <p class="h-note">New versions are tried here first, and a stop can be a planned restart. We see when a cluster made no blocks, not why.</p>
+    </section>
+
+    <p class="page-footnote">Stops come from the public reports linked above and the incident feed of <a href="https://status.solana.com/history" target="_blank" rel="noopener">status.solana.com</a>, last compared on {dateText(CHECKED)}. Since 24 April 2026 SONDA watches the clusters itself<span id="ou-watch"></span>. Weeks of congestion, as in January 2022, are not in the list: blocks went on. Open data: <a href="/outages.json">outages.json</a>. Something is missing or wrong? Tell <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>
   </main>
   <Footer />
 </BaseLayout>
@@ -100,8 +109,8 @@ import { CLUSTERS } from '../lib/clusters.js';
 import { fmt } from '../lib/formatters.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
-import { haltedFor, liveState, RESTART_STAKE_PCT } from '../lib/status.js';
-import { archive, longDate, stopsPicture } from '../lib/stops.js';
+import { haltedFor, liveState, RESTART_STAKE_PCT, spanText } from '../lib/status.js';
+import { addSeen, archive, dateText, fetchHalts, longDate, stopsPicture, testLead, testRows } from '../lib/stops.js';
 
 const seen = new Map();
 const w = window;
@@ -140,6 +149,31 @@ function drawLead() {
   share.onclick = () => openShare({ ...stopsPicture(), url: 'https://sonda.network/outages' });
 }
 
+/** Our own records: a stop of mainnet that the archive does not have yet, and the test clusters. */
+let allTests = false;
+async function drawSeen() {
+  const files = Object.fromEntries(await Promise.all(CLUSTERS.map(async c => [c, await fetchHalts(c)])));
+  const main = files['mainnet-beta'], fresh = main ? addSeen(main) : 0;
+  delete files['mainnet-beta'];
+  if (main) document.getElementById('ou-watch').textContent = fresh ? ', and it has seen the latest stop' : ' and has not seen mainnet stop';
+  document.querySelectorAll('.ou-table .is-seen').forEach(tr => tr.remove());
+  if (fresh) {
+    const { rows, minutes, share } = archive();
+    document.querySelector('.ou-table .is-now').insertAdjacentHTML('afterend', rows.slice(0, fresh).map(r => `<tr class="is-seen"><td class="ou-when">${dateText(r.from)}<small>${new Date(r.from).toISOString().slice(11, 16)} - ${new Date(r.to).toISOString().slice(11, 16)}</small></td><td class="ou-long">${spanText(r.minutes)}</td><td class="ou-why">Seen by SONDA. There is no report here yet.</td><td class="ou-ran"><span style="--d:${r.days}"><i></i><b>${fmt(r.days)} days</b></span></td></tr>`).join(''));
+    document.querySelector('.ou-table .is-now .ou-why').textContent = '';
+    document.querySelector('#stops .h-lead').innerHTML = `<b>${rows.length} stops</b> since March 2020, ${Math.round(minutes / 60)} hours altogether: ${share.toFixed(2)}% of the time`;
+  }
+  drawLead();
+  const lead = testLead(files), short = testRows(files, 6), more = document.getElementById('ts-more');
+  document.getElementById('test-stops').hidden = !lead;
+  if (!lead) return;
+  document.getElementById('ts-lead').innerHTML = lead;
+  document.getElementById('ts-rows').innerHTML = allTests ? testRows(files).html : short.html;
+  more.hidden = short.total <= 6;
+  more.textContent = allTests ? 'Show the latest' : `Show all ${short.total}`;
+  more.onclick = () => { allTests = !allTests; drawSeen(); };
+}
+
 async function look(cluster) {
   try { seen.set(cluster, await fetchSummary(cluster)); } catch (e) { console.warn('[SONDA]', cluster, e); }
   drawCard(cluster);
@@ -154,7 +188,9 @@ document.addEventListener('DOMContentLoaded', () => {
   w.sondaSetClusterBanner?.(getCluster());
   mark();
   CLUSTERS.forEach(look);
+  drawSeen();
   startAutoRefresh(() => CLUSTERS.forEach(look), { intervalMs: 60000 });
+  startAutoRefresh(drawSeen, { intervalMs: 900000 });
 });
 window.addEventListener('sonda:cluster-change', () => { w.sondaSetClusterBanner?.(getCluster()); mark(); look(getCluster()); });
 </script>

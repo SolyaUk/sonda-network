@@ -19,6 +19,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [record.json](https://data.sonda.network/epochs/mainnet-beta/record.json): outages and changes of commission of every validator
 - [outages.json](https://data.sonda.network/epochs/mainnet-beta/outages.json): validators of one provider that went dark together, and how steady every place is (mainnet only)
 - [Stops of mainnet](https://sonda.network/outages.json): every outage of Solana mainnet since 2020 with its length, cause and the public report
+- [halts.json](https://data.sonda.network/epochs/testnet/halts.json): times since 24 April 2026 when a cluster made no blocks (testnet, devnet and alpenglow-community have them)
 - [index.json](https://data.sonda.network/epochs/mainnet-beta/index.json): the full snapshots that are kept, one per epoch, with checksums; a file named there is at https://data.sonda.network/epochs/mainnet-beta/ and then its name
 
 ## Pages
