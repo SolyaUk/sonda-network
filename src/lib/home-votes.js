@@ -15,7 +15,7 @@ import { circleFlagSvg, slugOf } from './validator-table.js';
 import { notAdmitted, votesOf, votesScope } from './votes.js';
 import { stakeOwner } from './clusters.js';
 import { flagImage, loadImage, openShare, SHARE_ICON } from './share.js';
-import { countryName, inSentence } from './places.js';
+import { countryHref, countryName, inSentence } from './places.js';
 
 const pct1 = (v) => (!v ? '0%' : v >= 99.95 ? '100%' : v < 0.05 ? '<0.1%' : `${Number(v).toFixed(1)}%`);
 
@@ -50,7 +50,7 @@ function placeOf(dim, key) {
   if (dim === 'by_country') {
     if (!/^[A-Z]{2}$/.test(key)) return { marker: '', label: 'Unresolved', href: null, hint: '' };
     const name = countryName(key);
-    return { marker: circleFlagSvg(key.toLowerCase()), label: name, href: `/validators?cluster=${c}&country=${key}`, hint: `Open the validators of ${inSentence(key)}` };
+    return { marker: circleFlagSvg(key.toLowerCase()), label: name, href: countryHref(key, state.cluster), hint: `Open the validators of ${inSentence(key)}` };
   }
   if (dim === 'by_provider') {
     const src = providerLogoUrl(state.summary, key, '');
@@ -172,7 +172,9 @@ function drawMissed() {
     </${count ? 'a' : 'div'}>`).join('');
   box.querySelector('[data-part="lost"]').textContent = lost != null ? `${lost < 0.005 ? 'Under 0.01' : lost.toFixed(2)}% of all votes lost, weighted by stake` : '';
   box.querySelector('[data-part="scope"]').textContent = votesScope(state.summary, full ? 'previous' : 'now');
-  box.querySelector('[data-part="link"]').href = `/validators?cluster=${encodeURIComponent(state.cluster)}&sort=missed-desc`;
+  const link = box.querySelector('[data-part="link"]'), own = state.cluster === 'mainnet-beta';   // mainnet has a page about them
+  link.href = own ? '/missed-votes' : `/validators?cluster=${encodeURIComponent(state.cluster)}&sort=missed-desc`;
+  link.innerHTML = `${own ? 'Look up any validator' : 'See who misses the most'} &rarr;`;
 }
 
 /**

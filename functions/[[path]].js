@@ -2,3 +2,4 @@
 import { answer } from '../src/lib/words-page.js';
 
 export const onRequestGet = answer;
+export const onRequestHead = answer;   // checkers of links ask this first

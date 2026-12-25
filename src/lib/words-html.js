@@ -4,8 +4,9 @@
  * .md and .csv; the page of the Jito pool draws the same slots again when its data change.
  */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const bold = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<b>$1</b>');
-const bare = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1');
+const LINK = /\u0001([^\u0001-\u0003]*)\u0002([^\u0001-\u0003]*)\u0003/g;   // a word and where it leads (link() of words.js)
+const bold = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<b>$1</b>').replace(LINK, '<a href="$2">$1</a>');
+const bare = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1').replace(LINK, '$1');
 /** Sentences as HTML, the figures in bold. */
 export const say = (sentences) => sentences.map(bold).join(' ');
 const plain = (sentences) => sentences.map(bare).join(' ');

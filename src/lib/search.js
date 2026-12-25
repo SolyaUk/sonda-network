@@ -12,7 +12,7 @@ import { fetchInfrastructure, fetchSummary, getCluster } from './data.js';
 import { loadIfAny } from './load.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText } from './clusters.js';
 import { cardName, readCards, solShort, townOf } from './cards.js';
-import { cityParts, countryName, flagMark, inSentence, providerMark } from './places.js';
+import { cityParts, countryHref, countryName, flagMark, inSentence, providerMark } from './places.js';
 import { logoHtml, slugOf } from './validator-table.js';
 import { clientColor, CLIENT_NAMES, fmt, plural } from './formatters.js';
 import { duration, eventSize, fetchOutages, share } from './outages.js';
@@ -125,7 +125,7 @@ function build() {
   for (const [cc, s] of sums('country', x => x.country_code)) {
     const name = countryName(cc);
     if (name === 'Unresolved') continue;
-    out.push({ group: 'places', main: plain(name), codes: [cc.toLowerCase(), ...(ALSO[cc] || '').split(' ')], more: ALSO[cc] || '', weight: s.pct + 0.01, id: `l/${cc}`, name, face: () => flagMark(cc), note: `Country, ${plural(s.n, 'validator')}`, figure: ofStake(s.pct), href: link(`/validators?country=${cc}`, cluster),
+    out.push({ group: 'places', main: plain(name), codes: [cc.toLowerCase(), ...(ALSO[cc] || '').split(' ')], more: ALSO[cc] || '', weight: s.pct + 0.01, id: `l/${cc}`, name, face: () => flagMark(cc), note: `Country, ${plural(s.n, 'validator')}`, figure: ofStake(s.pct), href: countryHref(cc, cluster),
       extra: [extra(`Datacenters in ${inSentence(cc)}`, 'Providers with validators there', `/datacenters?country=${cc}`, 'datacenters'), extra(`Where to run a node in ${inSentence(cc)}`, 'Its places compared', `/where?q=${encodeURIComponent(name)}`, 'where')] });
   }
   for (const e of outages?.events || []) {

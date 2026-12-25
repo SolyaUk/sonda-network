@@ -1,0 +1,210 @@
+---
+// One place, a country or a city that is counted like one: /in/germany/. The list is in data/places.js.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import StatusStrip from '../../components/StatusStrip.astro';
+import ClusterBanner from '../../components/ClusterBanner.astro';
+import Footer from '../../components/Footer.astro';
+import Words from '../../components/Words.astro';
+import '../../styles/page.css';
+import '../../styles/chart.css';
+import '../../styles/share.css';
+import '../../styles/page-head.css';
+import '../../styles/world-map.css';
+import '../../styles/group.css';
+import '../../styles/jito-stake-pool.css';
+import '../../styles/place.css';
+import { PLACES } from '../../data/places.js';
+import { countryName, inSentence, placePath } from '../../lib/countries.js';
+
+export const getStaticPaths = () => PLACES.map(cc => ({ params: { place: placePath(cc).split('/')[2] }, props: { cc } }));
+const { cc } = Astro.props, here = inSentence(cc), file = placePath(cc).slice(1, -1);
+---
+
+<BaseLayout words={file} ogImage={`/og/${file}.jpg`} first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators', 'epochs/mainnet-beta/trends', 'epochs/mainnet-beta/outages']} title={`Solana validators in ${here}: stake, cities, hosts | SONDA`} description={`Every Solana validator in ${here}: city, host, stake, fees and time online. The share of all stake since May 2024, and which places there are steady.`}>
+  <Header activePage="datacenters" part="in" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp pl" id="pl" data-cc={cc} data-name={countryName(cc)} data-here={here}>
+    <a href="/" class="back-link">&larr; Back to overview</a>
+    <section class="page-hero"><h1 class="page-title pl-title"><span id="pl-flag" aria-hidden="true"></span>Solana validators in {here}</h1></section>
+    <p class="jp-lead" id="pl-lead" data-words="lead">Loading the validators…</p>
+
+    <div class="jp-body" id="pl-body" hidden>
+      <section class="v-card v-among pl-facts" id="pl-facts"></section>
+      <section class="jp-card" id="cities">
+        <div class="jp-head"><h2 class="jp-title" id="pl-where-title">Where they stand</h2></div>
+        <div class="gp-body">
+          <div><div class="gp-rows" id="pl-cities"></div><button type="button" class="h-more" id="pl-cities-more" hidden></button></div>
+          <div class="gp-map" id="pl-map" hidden></div>
+        </div>
+      </section>
+      <section class="pl-two" id="pl-two">
+        <div class="jp-card" id="share">
+          <div class="jp-head"><h2 class="jp-title">Share of all Solana stake</h2><button type="button" class="share-btn" id="pl-share"></button></div>
+          <div id="pl-chart"></div>
+        </div>
+        <div class="jp-card" id="hosts">
+          <h2 class="jp-title">Who hosts them</h2>
+          <ul class="pl-hosts" id="pl-hosts"></ul>
+        </div>
+      </section>
+      <section class="jp-card" id="places" hidden>
+        <h2 class="jp-title">Places for a node in {here}</h2>
+        <p class="jp-say">What a newcomer would share with others there, and how steady each place has been.</p>
+        <div class="pl-scroll"><table class="jp-table pl-places"><thead><tr><th>Place</th><th data-tip="How much of all stake is at the same provider or in the same country">Shared risk</th><th data-tip="How long the median validator was offline in 90 days">Offline, 90 days</th><th data-tip="How many times several validators went offline there at the same time">Down together</th><th>Validators</th></tr></thead><tbody id="pl-places"></tbody></table></div>
+        <p class="pl-note"><a id="pl-where" href="/where">Compare with all other places</a></p>
+      </section>
+      <section class="jp-card" id="list">
+        <div class="jp-head"><h2 class="jp-title">Validators by stake</h2><a class="pl-all" id="pl-all" href="/validators">Filter and sort them</a></div>
+        <div class="pl-scroll"><table class="jp-table pl-table"><thead><tr><th>#</th><th>Validator</th><th>Host</th><th>Stake</th><th>Commission</th><th data-tip="Share of the last 90 days">Online</th></tr></thead><tbody id="pl-rows"></tbody></table></div>
+        <button type="button" class="h-more" id="pl-more"></button>
+      </section>
+      <nav class="jp-card" id="others" aria-label="Other places">
+        <h2 class="jp-title">Other places</h2>
+        <div class="pl-others" id="pl-others">{PLACES.filter(x => x !== cc).map(x => <a href={placePath(x)}>{countryName(x)}</a>)}</div>
+      </nav>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../../lib/data.js';
+import { countryName, placePath } from '../../lib/countries.js';
+import { PLACES } from '../../data/places.js';
+import { fetchPast, fetchTrends, forgetHistory, joinPast, longDate, timesOf } from '../../lib/history.js';
+import { fmt, fmtShare, pct, plural } from '../../lib/formatters.js';
+import { esc } from '../../lib/ui.js';
+import { startAutoRefresh } from '../../lib/refresh.js';
+import { loadIfAny } from '../../lib/load.js';
+import { flagMark, providerMark } from '../../lib/places.js';
+import { fmtStakeSol, logoHtml, slugOf, tableAvailability } from '../../lib/validator-table.js';
+import { groupFactsHtml } from '../../lib/group-facts.js';
+import { placeMap, placeRowsHtml } from '../../lib/group-places.js';
+import { ENOUGH, joinPlaces, STEADY, togetherIn } from '../../lib/places-table.js';
+import { duration, fetchOutages, forgetOutages } from '../../lib/outages.js';
+import { riskText } from '../../lib/network-value.js';
+import { lineChart, paintLine } from '../../lib/line-chart.js';
+import { wordsOf } from '../../lib/words.js';
+import { slotsOf } from '../../lib/words-html.js';
+import { openShare, SHARE_ICON } from '../../lib/share.js';
+
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', { cc, name, here } = $('pl').dataset;
+const s = { sum: null, cards: null, records: [], mine: [], line: null, places: [], shown: 25, chart: null, drawn: '' }, map = placeMap($('pl-map'));
+const place = (r) => r.geolocation?.metro || r.geolocation?.city || '', host = (r) => r.geolocation?.provider || r.geolocation?.asn_name || '';
+const stakeOf = (list) => list.reduce((a, r) => a + (r.activated_stake_lamports || 0), 0);
+// a city is named where there is more than one
+const town = (c) => c && c !== name && s.towns > 1;
+
+function words() {
+  const w = s.months && wordsOf(location.pathname.replace(/\/?$/, '/'), { summary: s.sum, cards: s.cards, months: s.months });
+  if (!w) return;
+  const slots = slotsOf(w);
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+}
+
+function facts() { $('pl-facts').innerHTML = groupFactsHtml({ mine: s.mine, records: s.records, avail: tableAvailability(s.records) }); }
+
+const CITIES = 8;   // rows before "Show all"
+function cities() {
+  const by = new Map(), all = stakeOf(s.records) || 1;
+  for (const r of s.mine) { const k = place(r) || name, x = by.get(k) || { city: k, cc, count: 0, delinquent: 0, stake: 0, hosts: new Set() }; x.count++; x.stake += r.activated_stake_lamports || 0; if (r.delinquent) x.delinquent++; x.hosts.add(host(r)); by.set(k, x); }
+  const rows = [...by.values()].map(x => ({ ...x, pct: (100 * x.stake) / all, tip: `${x.city}\n${plural(x.count, 'validator')} at ${plural(x.hosts.size, 'provider')}, ${fmtStakeSol(x.stake)} SOL` })).sort((a, b) => b.pct - a.pct || b.count - a.count);
+  // one city needs no list of cities: its hosts stand next to the map instead
+  const one = rows.length === 1, list = $('pl-hosts');
+  $('pl-where-title').textContent = one ? 'Who hosts them' : 'Where they stand';
+  $('hosts').hidden = one; $('pl-two').classList.toggle('is-one', one);
+  if (one) $('pl-cities').replaceChildren(list); else { if (list.parentElement !== $('hosts')) $('hosts').append(list); $('pl-cities').innerHTML = placeRowsHtml(rows, { still: true, shown: CITIES }); }
+  $('pl-cities-more').hidden = rows.length <= CITIES || $('pl-cities').classList.contains('is-expanded');
+  $('pl-cities-more').textContent = `Show all ${fmt(rows.length)}`;
+  map.draw(s.mine, stakeOf(s.records));
+}
+
+function chart() {
+  const t = s.line, key = `${t?.epochs.length}/${t?.epochs[0]}`;
+  $('share').hidden = !t;
+  if (!t || s.drawn === key) return;
+  s.chart?.destroy(); s.drawn = key;
+  const x = t.by.country[cc], times = timesOf(t.dates);
+  s.chart = lineChart($('pl-chart'), { times, height: s.hosts > 6 && !$('hosts').hidden ? 320 : 250, area: true, title: `Share of all Solana stake in ${here}`, fmt: (v) => `${Number(v.toFixed(1))}%`, when: (i) => `${longDate(Date.parse(t.dates[i]))}, epoch ${t.epochs[i]}`,
+    series: [{ key: cc, name, color: 'var(--cluster-accent)', values: x.stake_pct }], rows: (i) => [{ name: 'of all stake', text: fmtShare(x.stake_pct[i] || 0), color: 'var(--cluster-accent)', strong: true }, { name: 'validators', text: fmt(x.validators[i] || 0) }] });
+}
+
+function hosts() {
+  const by = new Map(), total = stakeOf(s.mine) || 1;
+  for (const r of s.mine) { const k = host(r); if (!k) continue; const x = by.get(k) || { n: 0, stake: 0 }; x.n++; x.stake += r.activated_stake_lamports || 0; by.set(k, x); }
+  const rows = [...by].map(([k, x]) => ({ k, n: x.n, pct: (100 * x.stake) / total })).sort((a, b) => b.pct - a.pct), top = Math.max(...rows.map(r => r.pct), 1);
+  s.hosts = rows.length;
+  $('pl-hosts').innerHTML = rows.slice(0, 8).map(r => `<li><a href="/datacenter?provider=${slugOf(r.k)}&cluster=${M}">${providerMark(r.k, s.sum)}<span>${esc(r.k)}</span></a><div aria-hidden="true"><i style="width:${((100 * r.pct) / top).toFixed(1)}%"></i></div><b>${fmtShare(r.pct)}</b><small>${plural(r.n, 'validator')}</small></li>`).join('')
+    + (rows.length > 8 ? `<li class="is-rest">and ${fmt(rows.length - 8)} more with ${fmtShare(rows.slice(8).reduce((a, r) => a + r.pct, 0))} of the stake here</li>` : '');
+}
+
+function places() {
+  const average = s.sum.metrics.validators.decentralization?.shared_fate?.pct ?? null, rows = s.places.filter(r => r.country_code === cc && r.watched >= ENOUGH).sort((a, b) => (a.shared_fate_pct ?? 100) - (b.shared_fate_pct ?? 100) || b.validators - a.validators);
+  $('places').hidden = !rows.length;
+  $('pl-where').href = `/where?q=${encodeURIComponent(name)}`;
+  $('pl-places').innerHTML = rows.map(r => {
+    const t = togetherIn(r), low = average != null && r.shared_fate_pct != null && r.shared_fate_pct < average;
+    return `<tr><td><a class="jp-name" href="/datacenter?provider=${slugOf(r.provider)}&cluster=${M}">${providerMark(r.provider, s.sum)}<span>${esc(r.provider)}${town(r.city) ? `<small>${esc(r.city)}</small>` : ''}</span></a></td>
+      <td data-label="Shared risk">${r.shared_fate_pct == null ? '<span class="pl-dim">too new</span>' : `<b class="${low ? 'is-good' : 'is-warn'}">${riskText(r.shared_fate_pct)}</b>`}</td>
+      <td data-label="Offline, 90 days">${r.offline_90d_min == null ? '<span class="pl-dim">too new</span>' : `<b class="${r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`}</td>
+      <td data-label="Down together">${!t ? '<span class="pl-dim">too new</span>' : `<b class="${t.events ? 'is-warn' : 'is-good'}">${t.events ? plural(t.events, 'time') : 'never'}</b> <span class="pl-dim">since ${t.long ? 'Dec 2024' : 'May 2026'}</span>`}</td>
+      <td data-label="Validators">${fmt(r.validators)}</td></tr>`;
+  }).join('');
+}
+
+function table() {
+  const rows = s.mine.slice(0, s.shown);
+  $('pl-all').href = `/validators?cluster=${M}&country=${cc}`;
+  $('pl-rows').innerHTML = rows.map((r, i) => `<tr data-href="/validator?id=${encodeURIComponent(r.vote_account)}&cluster=${M}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="/validator?id=${encodeURIComponent(r.vote_account)}&cluster=${M}">${logoHtml(r, 26)}<span>${esc(r.name || `${r.vote_account.slice(0, 4)}...${r.vote_account.slice(-4)}`)}</span></a></td>
+    <td data-label="Host">${esc(host(r))}${town(place(r)) ? `<small>${esc(place(r))}</small>` : ''}</td><td data-label="Stake">${fmtStakeSol(r.activated_stake_lamports || 0)} SOL</td><td data-label="Commission">${r.commission == null ? '\u2013' : pct(r.commission, 0)}</td>
+    <td data-label="Online, 90 days">${r.delinquent ? '<b class="is-bad">offline now</b>' : r.uptime?.online_90d_pct == null ? '\u2013' : pct(r.uptime.online_90d_pct, r.uptime.online_90d_pct > 99.9 && r.uptime.online_90d_pct < 100 ? 2 : 1)}</td></tr>`).join('');
+  $('pl-more').hidden = s.shown >= s.mine.length;
+  $('pl-more').textContent = `Show all ${fmt(s.mine.length)}`;
+}
+
+function others() {
+  const by = s.sum.metrics.validators.stake_by_country || {};
+  $('pl-others').innerHTML = PLACES.filter(x => x !== cc).map(x => [x, by[x] || 0]).sort((a, b) => b[1] - a[1]).map(([x, v]) => `<a href="${placePath(x)}">${flagMark(x)}<span>${esc(countryName(x))}</span><b>${fmtShare(v)}</b></a>`).join('');
+}
+
+const GONE = 'The list of validators is not available at the moment. Please come later.';
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // the page is about mainnet on every cluster
+  const [sum, vals, cards, months] = await Promise.all([fetchSummary(M).catch(() => null), fetchValidators(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null), import('../../data/past-months.json').then(m => m.default).catch(() => null)]);
+  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  const records = (vals?.records || []).filter(r => r.vote_account && (r.activated_stake_lamports || 0) > 0);
+  if (!sum || !records.length) { if (!s.sum) { $('pl-lead').textContent = GONE; delete $('pl-lead').dataset.words; } return; }
+  Object.assign(s, { sum, cards, months, records, mine: records.filter(r => r.geolocation?.country_code === cc).sort((a, b) => b.activated_stake_lamports - a.activated_stake_lamports) });
+  s.towns = new Set(s.mine.map(place)).size;
+  $('pl-flag').innerHTML = flagMark(cc);
+  $('pl-body').hidden = false;
+  words(); facts(); hosts(); cities(); table(); others();
+  if (s.trends && s.trends.epochs[s.trends.epochs.length - 1] < sum.epoch) { forgetHistory(); forgetOutages(); }
+  const [trends, past, outages] = await Promise.all([fetchTrends(M).catch(() => null), fetchPast(M).catch(() => null), fetchOutages(M)]);
+  s.trends = trends; const whole = trends && ((past && joinPast(past, trends)) || trends);
+  s.line = whole?.by.country[cc] ? whole : null; chart();
+  s.places = outages ? joinPlaces(outages, records, sum) : []; places();
+}
+
+$('pl-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('pl-share').addEventListener('click', () => {
+  const t = s.line, v = t.by.country[cc].stake_pct, now = s.sum.metrics.validators.stake_by_country?.[cc] ?? v[v.length - 1], top = v.indexOf(Math.max(...v)), first = new Date(`${t.dates[0]}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  openShare({ title: `Solana validators in ${here}`, subtitle: `${plural(s.mine.length, 'validator')} with ${fmtShare(now)} of all stake now, ${fmtShare(v[0] || 0)} in ${first}`, file: `solana-${$('pl').dataset.name.toLowerCase().replace(/[^a-z]+/g, '-')}`, url: `https://sonda.network${placePath(cc)}`, text: `${plural(s.mine.length, 'Solana validator')} in ${here} hold${s.mine.length === 1 ? 's' : ''} ${fmtShare(now)} of all stake. In ${first} it was ${fmtShare(v[0] || 0)}.`,
+    draw: (p, { w, h, pad }) => paintLine(p, { times: timesOf(t.dates), values: v, color: 'cluster-accent', fmt: (x) => `${Number(x.toFixed(1))}%`, marks: [...(top > 10 && top < v.length - 30 ? [{ i: top, text: fmtShare(v[top]) }] : []), { i: v.length - 1, text: fmtShare(now) }] }, { x: pad, y: 190, w: w - 2 * pad, h: h - 190 - 60 }) });
+});
+$('pl-cities-more').addEventListener('click', (e) => { $('pl-cities').classList.add('is-expanded'); e.currentTarget.hidden = true; });
+$('pl-more').addEventListener('click', () => { s.shown = Infinity; table(); });
+$('pl-rows').addEventListener('click', (e) => { const r = e.target.closest('tr[data-href]'); if (r && !e.target.closest('a')) location.href = r.dataset.href; });
+window.addEventListener('sonda:cluster-change', () => { load(); });
+
+bootstrapCluster();
+load();
+startAutoRefresh(load, { intervalMs: 120000 });
+</script>

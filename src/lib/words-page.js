@@ -53,8 +53,9 @@ async function ofValidator(id, env) {
 }
 
 export async function answer(ctx) {
-  const { request, env, next } = ctx, url = new URL(request.url), file = url.pathname.match(/^\/([a-z-]+)\.(json|md|csv)$/);
+  const { request, env, next } = ctx, url = new URL(request.url), file = url.pathname.match(/^\/((?:in\/)?[a-z-]+)\.(json|md|csv)$/);
   if (file && FILES.has(file[1])) return fileAnswer(FILES.get(file[1]), file[2], ctx);
+  if (request.method === 'HEAD') return next();   // there is no page to write into
   const shell = await next(), path = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`, cluster = url.searchParams.get('cluster');
   if (!WORDS[path] || shell.status !== 200 || !shell.headers.get('content-type')?.includes('text/html') || (cluster && cluster !== 'mainnet-beta')) return shell;
   try {

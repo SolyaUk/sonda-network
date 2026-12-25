@@ -2,3 +2,4 @@
 import { liveSitemap } from '../src/lib/link-preview.js';
 
 export const onRequestGet = liveSitemap;
+export const onRequestHead = liveSitemap;

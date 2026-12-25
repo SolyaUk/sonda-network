@@ -1260,8 +1260,9 @@ import { openShare, SHARE_ICON } from '../lib/share.js';
 import { drawFacts, factsOf } from '../lib/home-facts.js';
 import { initFollow } from '../lib/follow.js';
 import { drawFollowing, initFollowing } from '../lib/following.js';
-import { cityParts, countryName, flagMark, inSentence, providerMark } from '../lib/places.js';
+import { cityParts, countryHref, countryName, flagMark, inSentence, providerMark } from '../lib/places.js';
 import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
+import { proofCounts } from '../lib/place-proof.js';
 
 // ───────── Constants ─────────
 
@@ -2917,7 +2918,7 @@ function renderGeo(d: any) {
         const w = Math.round((size([cc as string, count]) / maxC) * 100);
         const stake = v.stake_by_country?.[cc as string];
         const name = countryName(cc as string);
-        return `<a class="geo-row geo-link" href="/validators?cluster=${getCluster()}&country=${escapeHtml(cc as string)}" data-tip="${escapeHtml(`${name}: ${plural(count, 'validator')}\nOpen the validators of ${inSentence(cc as string)}`)}">
+        return `<a class="geo-row geo-link" href="${escapeHtml(countryHref(cc as string, getCluster()))}" data-tip="${escapeHtml(`${name}: ${plural(count, 'validator')}\nOpen the validators of ${inSentence(cc as string)}`)}">
           <div class="geo-country">${circleFlagSvg(String(cc).toLowerCase())}<span class="geo-cc">${escapeHtml(name)}</span></div>
           <div class="geo-bar-wrap"><div class="geo-bar normal" style="width:${w}%"></div></div>
           <div class="geo-count">${fmt(count)}</div>
@@ -2966,8 +2967,8 @@ function renderLocationCheck(c: any) {
   if (!el) return;
   el.hidden = !(c?.proven > 0);
   if (el.hidden) return;
-  const tip = 'A city is proven when probes in at least two networks there reach the node within 2 ms and no other answer contradicts it';
-  el.innerHTML = `Databases say where a node is, and ping checks it: <b data-tip="${tip}">${fmt(c.proven)} of ${fmt(c.online)}</b> locations are proven so far${c.corrected > 0 ? `, <b>${fmt(c.corrected)}</b> of them were wrong in the databases` : ''}.`;
+  const by = proofCounts(c.basis), proven = by.proven || c.proven, tip = by.lines.length ? by.lines.join('\n') : 'A city is proven when probes in at least two networks there reach the node within 2 ms and no other answer contradicts it';
+  el.innerHTML = `Databases say where a node is, and we check it by ping: <b data-tip="${escapeHtml(tip)}">${fmt(proven)} of ${fmt(c.online)}</b> locations are proven so far${c.corrected > 0 ? `, <b>${fmt(c.corrected)}</b> of them were wrong in the databases` : ''}.`;
 }
 
 // Provider list and count grouped by ASN NUMBER from validators.json records.

@@ -8,13 +8,14 @@
  *   node tools/past-months.mjs [past.json]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { PLACES } from '../src/data/places.js';
 import { pastLines } from '../src/lib/past-lines.js';
 
 const from = process.argv[2], url = 'https://data.sonda.network/epochs/mainnet-beta/past.json';
 const past = from ? JSON.parse(readFileSync(from, 'utf8')) : await (await fetch(url)).json();
 const at = past.dates.map((d, i) => (i && past.dates[i - 1].slice(0, 7) === d.slice(0, 7) ? -1 : i)).filter(i => i >= 0);
 const pick = (xs) => at.map(i => xs[i] ?? null), LEAST = 0.3;
-const shares = (by) => Object.fromEntries(Object.entries(by).filter(([key]) => key !== 'Unknown').map(([key, x]) => [key, pick(x.stake_pct).map(v => Math.round((v || 0) * 10) / 10)]).filter(([, xs]) => xs.some(v => v >= LEAST)));
+const shares = (by) => Object.fromEntries(Object.entries(by).filter(([key]) => key !== 'Unknown').map(([key, x]) => [key, pick(x.stake_pct).map(v => Math.round((v || 0) * 10) / 10)]).filter(([key, xs]) => PLACES.includes(key) || xs.some(v => v >= LEAST)));
 // the two largest hosts of one epoch together: the epoch when they had the most
 const hosts = Object.entries(past.by.provider).filter(([key]) => key !== 'Unknown').map(([, x]) => x.stake_pct);
 const two = past.dates.map((_, i) => { const v = hosts.map(x => x[i] || 0).sort((a, b) => b - a); return v[0] + v[1]; }), most = Math.max(...two);

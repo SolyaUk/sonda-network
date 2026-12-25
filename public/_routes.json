@@ -22,6 +22,7 @@
     "/where.json",
     "/where.md",
     "/where.csv",
+    "/in/*",
     "/history",
     "/history/",
     "/history.json",
@@ -74,7 +75,12 @@
     "/staking-rewards.csv",
     "/overview.json",
     "/overview.md",
-    "/overview.csv"
+    "/overview.csv",
+    "/missed-votes",
+    "/missed-votes/",
+    "/missed-votes.json",
+    "/missed-votes.md",
+    "/missed-votes.csv"
   ],
   "exclude": []
 }

@@ -5,7 +5,7 @@
 import { providerLogoUrl } from './data.js';
 import { esc } from './ui.js';
 import { circleFlagSvg, slugOf } from './validator-table.js';
-import { countryName, inSentence } from './countries.js';
+import { countryName, inSentence, placePath } from './countries.js';
 
 export { countryName, inSentence };
 
@@ -22,13 +22,16 @@ export function cityParts(key) {
   return at > 0 ? [key.slice(0, at), key.slice(at + 2)] : [String(key), ''];
 }
 
+/** Validators of a country: on mainnet its own page, where there is one, else the list with a filter. */
+export const countryHref = (cc, cluster) => (cluster === 'mainnet-beta' && placePath(cc) ? `${placePath(cc)}?cluster=${cluster}` : `/validators?cluster=${encodeURIComponent(cluster)}&country=${cc}`);
+
 /** dim: country | city | provider | client. href is null when there is nothing to open. */
 export function placeMark(dim, key, { summary = null, cluster = '' } = {}) {
   const c = encodeURIComponent(cluster);
   if (dim === 'country') {
     const label = countryName(key);
     return label === 'Unresolved' ? { marker: '', label, href: null, hint: '' }
-      : { marker: flagMark(key), label, href: `/validators?cluster=${c}&country=${key}`, hint: `Open the validators of ${inSentence(key)}` };
+      : { marker: flagMark(key), label, href: countryHref(key, cluster), hint: `Open the validators of ${inSentence(key)}` };
   }
   if (dim === 'provider') return { marker: providerMark(key, summary), label: key, href: `/datacenter?provider=${slugOf(key)}&cluster=${c}`, hint: 'Open the provider page' };
   if (dim === 'city') {
