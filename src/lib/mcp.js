@@ -323,9 +323,9 @@ const TOOLS = [
     },
   },
   {
-    name: 'how_to_join',
-    title: 'Join a Solana cluster with a new node',
-    description: 'What a new Solana node needs to start right now: the shred version, the genesis hash, entrypoints that answer, which nodes give a fresh snapshot and how far it is behind the chain, and ready options for agave-validator or Firedancer. Tells too which of the known validators named by the documentation of Agave still give a snapshot. Use it for questions about snapshots, entrypoints, the shred version, known validators, or a node that says "Unable to find any RPC peers".',
+    name: 'join_cluster',
+    title: 'Start a node: snapshot, shred version, entrypoints',
+    description: 'What a new or restarted node needs to join a Solana cluster right now: the shred version, the genesis hash, which entrypoints answer, who gives a fresh snapshot, whether the known validators named in the Agave docs still do, and ready options for agave-validator or Firedancer. Checked every ten minutes. Use it for "where do I get a testnet snapshot", "what is the shred version of devnet" or the errors "Unable to find any RPC peers" and "Giving up, did not get newer snapshots from the cluster".',
     inputSchema: { type: 'object', properties: { cluster: CLUSTER, software: { type: 'string', enum: ['agave', 'firedancer'], default: 'agave', description: 'What the options are for. Jito, JitoBAM, Harmonic and Rakurai take those of agave.' }, near: { type: 'string', enum: Object.keys(PARTS), description: 'Where the server stands, to take the snapshot from nodes near it.' } } },
     async run({ software, near }, ctx) {
       const d = await ctx.read(`${joinFile(ctx.cluster)}.json`, 120), ids = picksOf(d, PARTS[near]), best = bestOf(d), entries = entriesOf(d), answering = entries.filter(e => e.up !== false).length, name = ctx.cluster === CLUSTERS[0] ? 'mainnet' : ctx.cluster === CLUSTERS[3] ? 'the community cluster' : ctx.cluster;

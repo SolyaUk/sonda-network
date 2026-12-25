@@ -17,7 +17,7 @@ export const TABLES = [
   ['jito-stake-pool', 'The next scoring of the Jito stake pool'],
   ['endpoints', 'Endpoints of Jito, BAM, Harmonic and Solana'],
   ['upgrades', 'The next features and how much of the stake is ready'],
-  ['join', 'The four clusters: shred version, entrypoints, nodes with a fresh snapshot'],
+  ['join', 'The four clusters: snapshots, shred version, entrypoints, known validators'],
 ];
 
 export const FILES = [

@@ -61,7 +61,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Which software runs Solana](https://sonda.network/clients/): every client by stake and validators since May 2024, the share of Firedancer code and of Agave code
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
-- [How to join a Solana cluster](https://sonda.network/join/): the shred version of mainnet, testnet, devnet and the community cluster, entrypoints that answer, who gives a fresh snapshot, which known validators of the documentation still work, ready options for Agave and Firedancer
+- [Where to get a Solana snapshot, and how to join a cluster](https://sonda.network/join/): who gives a fresh snapshot of mainnet, testnet, devnet and the community cluster right now, the shred version, entrypoints that answer, which known validators of the Agave docs still work, ready options for Agave and Firedancer, what "Unable to find any RPC peers" means
 - [Next upgrades](https://sonda.network/upgrades/): the queue of features for mainnet in plain words, how much of the stake is ready for each, which versions they need, the next release
 - [What stakers really got](https://sonda.network/staking-rewards/): how much of the possible reward each validator passed on in the last 30 epochs, measured on chain, with a calculator
 - [Missed votes](https://sonda.network/missed-votes/): how many votes every validator missed in this epoch and in the last one, how many missed none, what a missed vote costs (mainnet)

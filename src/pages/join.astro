@@ -15,14 +15,14 @@ import '../styles/data-page.css';
 import '../styles/join.css';
 ---
 
-<BaseLayout words="join" ogImage="/og/join.jpg" first={['current/~/snapshots', 'current/~/network_summary']} title="Solana shred version, entrypoints and snapshots now | SONDA" description="What a new node needs to join Solana mainnet, testnet or devnet right now: the shred version, entrypoints that answer, who gives a fresh snapshot, ready lines.">
+<BaseLayout words="join" ogImage="/og/join.jpg" first={['current/~/snapshots', 'current/~/network_summary']} title="Solana snapshots and shred version, checked live | SONDA" description="Which nodes give a Solana snapshot right now, how fresh it is, and the shred version and entrypoints of mainnet, testnet, devnet and community cluster.">
   <Header activePage="where" part="join" />
   <StatusStrip />
   <ClusterBanner />
 
   <main class="page-main jp jo">
     <a href="/where" class="back-link">&larr; Where to run a node</a>
-    <section class="page-hero"><h1 class="page-title">How to join a Solana cluster</h1></section>
+    <section class="page-hero"><h1 class="page-title">Where to get a Solana snapshot</h1></section>
     <p class="jp-lead" id="jo-lead" data-words="lead">Loading what the clusters look like now…</p>
 
     <div class="jo-clusters" id="jo-clusters" role="group" aria-label="Which cluster to join" hidden></div>

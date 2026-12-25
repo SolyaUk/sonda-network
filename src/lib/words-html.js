@@ -5,8 +5,9 @@
  */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LINK = /\u0001([^\u0001-\u0003]*)\u0002([^\u0001-\u0003]*)\u0003/g;   // a word and where it leads (link() of words.js)
-const bold = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<b>$1</b>').replace(LINK, '<a href="$2">$1</a>');
-const bare = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1').replace(LINK, '$1');
+const CODE = /\u0004([^\u0004\u0005]*)\u0005/g;   // an option or a key (code() of words.js)
+const bold = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<b>$1</b>').replace(LINK, '<a href="$2">$1</a>').replace(CODE, '<code>$1</code>');
+const bare = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1').replace(LINK, '$1').replace(CODE, '$1');
 /** Sentences as HTML, the figures in bold. */
 export const say = (sentences) => sentences.map(bold).join(' ');
 const plain = (sentences) => sentences.map(bare).join(' ');
@@ -36,7 +37,7 @@ export function slotsOf(w) {
 const cell = (t) => String(t).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').replace(/</g, '&lt;');
 export function markdown(w) {
   const { columns, name } = w.table, rows = w.table.all || w.table.rows;
-  const text = (a) => plain(a).replace(/</g, '&lt;');   // a name with a tag in it stays a name
+  const text = (a) => plain(a.map(t => t.replace(CODE, '`$1`'))).replace(/</g, '&lt;');   // a name with a tag in it stays a name
   return `# ${w.title}\n\n${text(w.lead)}\n\n${w.asks.map(([q, a]) => `## ${q}\n\n${text(a)}\n\n`).join('')}## ${w.table.all ? `${w.title}, all ${rows.length}` : name}\n\n| ${columns.map(c => cell(c[1])).join(' | ')} |\n|${columns.map(() => '---').join('|')}|\n${rows.map(r => `| ${columns.map(c => cell(show(c, r))).join(' | ')} |`).join('\n')}\n\n${w.table.history ? `Every epoch since ${w.table.since}: https://sonda.network/${w.file}.csv\n` : ''}Source: ${source(w)}\nHow it is counted: https://sonda.network/methodology/\n`;
 }
 
