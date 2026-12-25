@@ -64,7 +64,7 @@ import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText } from '../lib/clusters.js';
 import { continentOf, countryName } from '../lib/countries.js';
 import { fmt, plural } from '../lib/formatters.js';
-import { copyButtonHtml, esc } from '../lib/ui.js';
+import { copyButtonHtml, esc, safeUrl } from '../lib/ui.js';
 import { loadIfAny } from '../lib/load.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { initFollow } from '../lib/follow.js';
@@ -155,7 +155,7 @@ function givers(d) {
   const from = new Map(d.sources.map(x => [x.identity, x])), inDocs = d.docs?.validators || [];
   $('jo-named-box').hidden = !named;
   if (named) {
-    $('jo-named-title').innerHTML = `Named by the <a href="${esc(d.docs.url || DOCS)}" target="_blank" rel="noopener">documentation of Agave</a>: ${named.give === named.all ? `all ${fmt(named.all)} give one` : named.give ? `${fmt(named.give)} of ${fmt(named.all)} ${named.give === 1 ? 'gives' : 'give'} one` : `none of the ${fmt(named.all)} gives one`}`;
+    $('jo-named-title').innerHTML = `Named by the <a href="${esc(safeUrl(d.docs.url) || DOCS)}" target="_blank" rel="noopener">documentation of Agave</a>: ${named.give === named.all ? `all ${fmt(named.all)} give one` : named.give ? `${fmt(named.give)} of ${fmt(named.all)} ${named.give === 1 ? 'gives' : 'give'} one` : `none of the ${fmt(named.all)} gives one`}`;
     $('jo-named').innerHTML = [...inDocs].sort((a, b) => Number(!!b.gives) - Number(!!a.gives)).map(v => { const x = from.get(v.identity); return x ? rowHtml(x, d, ids, v.operator) : idleHtml(v, d); }).join('');
   }
   const others = d.sources.filter(x => !x.in_docs && (!s.near || continentOf(x.country_code) === s.near)), first = [...others.filter(x => ids.includes(x.identity)), ...others.filter(x => !ids.includes(x.identity))], shown = s.all ? first : first.slice(0, FEW);
