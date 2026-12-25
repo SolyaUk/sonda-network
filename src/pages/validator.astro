@@ -7,6 +7,8 @@ import '../styles/history.css';
 import '../styles/network.css';
 import '../styles/share.css';
 import '../styles/jito-outlook.css';
+import '../styles/world-map.css';
+import '../styles/validator.css';
 import Footer from '../components/Footer.astro';
 ---
 
@@ -24,6 +26,7 @@ import Footer from '../components/Footer.astro';
 
     <div id="v-content" style="display:none">
       <section class="v-header-card">
+        <div class="v-head-map" id="v-head-map"></div>
         <div class="v-head-row">
           <div class="v-icon-wrap" id="v-icon"></div>
           <div class="v-head-main">
@@ -57,43 +60,8 @@ import Footer from '../components/Footer.astro';
         <div class="v-name-note" id="v-name-note" role="note" hidden></div>
       </section>
 
-      <section class="v-quick-stats">
-        <div class="qs-card">
-          <div class="qs-label">STAKE<span id="qs-stake-meter"></span></div>
-          <div class="qs-val mono" id="qs-stake">—</div>
-          <div class="qs-sub" id="qs-stake-pct">— of network</div>
-        </div>
-        <div class="qs-card">
-          <div class="qs-label">COMMISSION</div>
-          <div class="qs-val mono" id="qs-commission">—</div>
-          <div class="qs-sub">vote commission</div>
-        </div>
-        <div class="qs-card">
-          <div class="qs-label">MEV COMMISSION</div>
-          <div class="qs-val mono" id="qs-mev">—</div>
-          <div class="qs-sub">Jito tips</div>
-        </div>
-        <div class="qs-card">
-          <div class="qs-label">SKIP RATE</div>
-          <div class="qs-val mono" id="qs-skip">—</div>
-          <div class="qs-sub">current epoch</div>
-        </div>
-        <div class="qs-card" id="qs-missed-card" hidden>
-          <div class="qs-label">MISSED VOTES</div>
-          <div class="qs-val mono" id="qs-missed">&mdash;</div>
-          <div class="qs-sub" id="qs-missed-sub">current epoch</div>
-        </div>
-        <div class="qs-card" id="qs-credits-card">
-          <div class="qs-label">CREDITS</div>
-          <div class="qs-val mono" id="qs-credits">—</div>
-          <div class="qs-sub" id="qs-credits-sub">current epoch</div>
-        </div>
-        <div class="qs-card" id="qs-age-card" hidden>
-          <div class="qs-label" id="qs-age-label">AGE</div>
-          <div class="qs-val mono" id="qs-age"></div>
-          <div class="qs-sub" id="qs-age-sub"></div>
-        </div>
-      </section>
+      <!-- the main figures, each with a chart of all validators of the cluster -->
+      <section class="v-card v-among" id="v-among"></section>
 
       <section class="v-cards-grid">
         <!-- What it does for the network (analyzer 3.16.0): hidden on snapshots without it -->
@@ -102,40 +70,25 @@ import Footer from '../components/Footer.astro';
           <h2 class="v-card-title is-who" id="v-network-title"></h2>
           <div id="v-network"></div>
         </div>
-        <!-- Location history: our record of every epoch, before April 2026 the archives of Jito and SFDP -->
-        <div class="v-card span-4" id="v-history-card" style="display:none">
-          <div class="v-card-head"><span class="v-card-tag">HISTORY</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
+        <!-- Where it is and where it has been: our record of every epoch, before April 2026 the archives of Jito and SFDP -->
+        <div class="v-card span-4" id="v-history-card">
+          <div class="v-card-head"><span class="v-card-tag">PLACE</span><div class="v-card-from" id="v-history-from" hidden><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
           <h2 class="v-card-title is-who" id="v-history-title"></h2>
           <div id="v-history"></div>
+          <div class="v-place" id="v-place"></div>
+          <div class="v-loc-alts" id="v-loc-alts" style="display:none"></div>
+        </div>
+        <!-- How it makes blocks and votes now -->
+        <div class="v-card span-4" id="v-works-card" style="display:none">
+          <div class="v-card-head"><span class="v-card-tag">PERFORMANCE</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-works"></button></div></div>
+          <h2 class="v-card-title is-who" id="v-works-title"></h2>
+          <div id="v-works"></div>
         </div>
         <!-- Stake, missed rewards and fees of up to 512 epochs, from the chain (mainnet) -->
         <div class="v-card span-4" id="v-epochs-card" style="display:none">
           <div class="v-card-head"><span class="v-card-tag">EPOCHS</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-epochs"></button></div></div>
           <h2 class="v-card-title is-who" id="v-epochs-title"></h2>
           <div id="v-epochs"></div>
-        </div>
-        <div class="v-card span-2">
-          <div class="v-card-tag">LOCATION</div>
-          <h2 class="v-card-title">Where this validator runs</h2>
-          <div class="v-loc-row" id="v-loc-row"></div>
-          <div class="v-loc-meta" id="v-loc-meta"></div>
-          <div class="v-loc-alts" id="v-loc-alts" style="display:none"></div>
-        </div>
-        <div class="v-card span-2">
-          <div class="v-card-tag">INFRASTRUCTURE</div>
-          <h2 class="v-card-title">Network layers and software</h2>
-          <div class="v-infra-grid" id="v-infra-grid"></div>
-        </div>
-        <div class="v-card span-2" id="v-perf-card">
-          <div class="v-card-tag">PERFORMANCE</div>
-          <h2 class="v-card-title">How this validator is running</h2>
-          <div class="v-perf-grid" id="v-perf-grid"></div>
-        </div>
-        <!-- Votes (analyzer 3.13.7): hidden on snapshots without them -->
-        <div class="v-card span-2" id="v-votes-card" style="display:none">
-          <div class="v-card-head"><span class="v-card-tag">VOTING</span><span class="v-card-scope mono" id="v-votes-scope"></span></div>
-          <h2 class="v-card-title">How this validator votes</h2>
-          <div class="v-votes-grid" id="v-votes-grid"></div>
         </div>
         <!-- Performance pools (mainnet): one tile per pool that ranks this validator or stakes to it -->
         <div class="v-card span-4" id="v-pools-card" style="display:none">
@@ -215,16 +168,6 @@ import Footer from '../components/Footer.astro';
   .vpill-rakurai { background: rgba(234, 179, 8, 0.15); color: var(--accent-amber); border: 1px solid rgba(234, 179, 8, 0.4); }
   .vpill-sfdp { background: rgba(34, 197, 94, 0.15); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.4); }
 
-  /* SFDP state pills inside infrastructure cell. Approved is green; others are distinct
-     colors but not red-flag colors — they describe state, not problems. */
-  .vsfdp { display: inline-block; font-size: 0.85rem; padding: 0.18rem 0.55rem; border-radius: 5px; font-weight: 600; }
-  .vsfdp-approved { background: rgba(34, 197, 94, 0.12); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.35); }
-  .vsfdp-review { background: rgba(59, 130, 246, 0.12); color: var(--accent-blue); border: 1px solid rgba(59, 130, 246, 0.3); }
-  .vsfdp-reject { background: rgba(249, 115, 22, 0.12); color: var(--accent-orange, #f97316); border: 1px solid rgba(249, 115, 22, 0.3); }
-  .vsfdp-retired { background: rgba(107, 114, 128, 0.15); color: var(--text-muted); border: 1px solid rgba(107, 114, 128, 0.3); }
-  .vsfdp-other { background: rgba(107, 114, 128, 0.15); color: var(--text-secondary); border: 1px solid rgba(107, 114, 128, 0.3); }
-  .vsfdp-never { background: transparent; color: var(--text-muted); border: 1px dashed rgba(107, 114, 128, 0.35); font-weight: 400; }
-
   /* Custom fast tooltip — shows on hover with 80ms delay. Native title="" is ~1.5s. */
   /* Tooltips: shared engine in src/lib/tooltip.js + .sonda-tip in global.css */
   /* where it stands and what it runs: the row of the list, opened */
@@ -232,6 +175,7 @@ import Footer from '../components/Footer.astro';
   .v-line:empty { display: none; }
   .v-line > * { display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; color: inherit; text-decoration: none; }
   .v-line a:hover { color: var(--cluster-accent); }
+  #v-line-mark { display: inline-flex; flex-shrink: 0; }
   .v-line .v-line-client { font-family: var(--font-mono); font-size: 0.8rem; }
   .v-keys-block { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; }
   .v-keys-block .v-key-label { min-width: 0; }
@@ -259,38 +203,11 @@ import Footer from '../components/Footer.astro';
   .v-website .ext-ico { width: 12px; height: 12px; flex-shrink: 0; }
   .v-website:hover { text-decoration: underline; }
 
-  .v-quick-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin-bottom: 1.3rem; }
-  .qs-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1.1rem 1rem; }
-  .qs-label { font-size: 0.6rem; letter-spacing: 0.1em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.45rem; }
-  .qs-val { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
-  .qs-val[data-tip], .qs-sub[data-tip], .v-perf-cell-val[data-tip] { cursor: help; }
-  .qs-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem; }
-  .qs-val.is-good, .v-perf-cell-val.is-good { color: var(--status-good); }
-  .qs-val.is-poor, .v-perf-cell-val.is-poor { color: var(--status-critical); }
-  .qs-label .stake-meter { margin: -0.5rem 0 -0.1rem 0.6rem; }
-
   .v-cards-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1.3rem; }
   .v-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.35rem 1.3rem; }
   .v-card.span-2 { grid-column: span 2; }
   .v-card-tag { display: inline-block; background: var(--bg-card-hover); color: var(--cluster-accent); border-radius: 5px; padding: 0.15rem 0.55rem; font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.65rem; }
   .v-card-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); margin: 0 0 0.9rem; }
-
-  .v-loc-row { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 0.85rem; flex-wrap: wrap; }
-  .v-loc-flag { width: 36px; height: 44px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .v-loc-text { flex: 1; min-width: 0; }
-  .v-loc-city { font-size: 1.2rem; font-weight: 600; color: var(--text-primary); }
-  .v-loc-country { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.15rem; }
-  .v-loc-country:empty { display: none; }
-  .v-loc-prov, .v-loc-asn { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; color: var(--cluster-accent); text-decoration: none; }
-  #v-prov-mark, #v-line-mark { display: inline-flex; flex-shrink: 0; }
-  .v-loc-prov > span:last-child { overflow-wrap: anywhere; }
-  .v-loc-prov:hover, .v-loc-asn:hover { text-decoration: underline; }
-  .v-loc-asn .ext-ico { width: 11px; height: 11px; flex-shrink: 0; }
-  .v-loc-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.6rem 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border); font-size: 0.85rem; }
-  .v-loc-meta-item { display: flex; flex-direction: column; gap: 0.15rem; }
-  .v-loc-meta-label { font-size: 0.65rem; letter-spacing: 0.05em; color: var(--text-muted); text-transform: uppercase; }
-  .v-loc-meta-val { color: var(--text-primary); }
-  .v-loc-meta-val[data-tip] { cursor: help; }
 
   /* Geo confidence pill styles */
   .gc-pill { display: inline-block; font-size: 0.78rem; padding: 0.08rem 0.45rem; border-radius: 4px; font-weight: 600; text-transform: capitalize; }
@@ -320,44 +237,7 @@ import Footer from '../components/Footer.astro';
   .v-loc-alt-main { color: var(--text-primary); }
   .v-loc-alt-source { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
 
-  .v-infra-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.7rem; }
-  .v-infra-cell { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem 0.75rem; }
-  .v-infra-cell-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.3rem; }
-  .v-infra-cell-val { font-size: 0.88rem; color: var(--text-primary); font-weight: 500; }
-  .v-infra-cell-val .yes { color: var(--status-good); }
-  .v-infra-cell-val .no { color: var(--text-muted); }
-  .v-infra-cell-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
-
-  /* its own slots in the first row, the three figures of IBRL in the second */
-  .v-perf-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.8rem; }
-  .v-perf-cell { grid-column: span 3; }
-  .v-perf-cell.is-ibrl { grid-column: span 2; }
-  .v-perf-cell:not(.is-ibrl):nth-child(odd):not(:has(+ .v-perf-cell:not(.is-ibrl))) { grid-column: 1 / -1; }
-  .v-perf-cell { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.85rem 0.8rem; }
-  .v-perf-cell-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.35rem; }
-  .v-perf-cell-val { font-family: var(--font-mono); font-size: 1.1rem; color: var(--text-primary); font-weight: 600; }
-  .v-perf-cell-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem; }
-
-  /* Voting card: missed votes | share in certificates | breaks in voting */
   .v-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
-  .v-card-scope { font-size: 0.65rem; color: var(--text-muted); padding-top: 0.2rem; }
-  .v-votes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
-  .v-votes-grid > :only-child, .v-votes-grid > :nth-child(2):not(:last-child) { grid-column: 1 / -1; }
-  .v-votes-grid > :nth-child(2):not(:last-child) { order: 1; }
-  .v-vote-cell { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.85rem 0.8rem; min-width: 0; }
-  .v-vote-cell .v-perf-cell-label { cursor: help; display: inline-block; }
-  .v-vote-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.5rem; }
-  .v-vote-big b { font-family: var(--font-mono); font-size: 1.35rem; font-weight: 600; color: var(--text-primary); line-height: 1.25; }
-  .v-vote-big span { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-secondary); }
-  .v-vote-big.is-good b { color: var(--status-good); }
-  .v-vote-big.is-bad b { color: var(--status-critical); }
-  .v-vote-big.is-text b { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.55; }
-  .v-vote-note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.5; margin-top: 0.35rem; }
-  .v-vote-outs { list-style: none; margin: 0.1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.28rem; }
-  .v-vote-outs li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 0.6rem; font-size: 0.76rem; align-items: baseline; }
-  .v-vote-outs span { color: var(--text-secondary); }
-  .v-vote-outs i { font-style: normal; color: var(--text-muted); }
-  .v-vote-outs b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); text-align: right; }
 
   /* Performance pools card: full width, one tile per pool */
   .v-card.span-4 { grid-column: 1 / -1; }
@@ -370,7 +250,7 @@ import Footer from '../components/Footer.astro';
   .v-pool { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 0.9rem 0.85rem; display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
   .v-pool-head { display: flex; align-items: center; gap: 0.5rem; min-height: 22px; }
   /* the head stays one line at every tile width: the name never wraps, the kind gives way with an ellipsis (full text in its tooltip) */
-  .v-pool-name { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 600; font-size: 0.9rem; color: var(--text-primary); text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+  .v-pool-name { display: inline-flex; align-items: center; min-height: 26px; gap: 0.45rem; font-weight: 600; font-size: 0.9rem; color: var(--text-primary); text-decoration: none; white-space: nowrap; flex-shrink: 0; }
   .v-pool-name:hover { color: var(--cluster-accent); }
   .v-pool-name .ext-ico { width: 11px; height: 11px; flex-shrink: 0; margin-left: -0.15rem; color: var(--text-muted); }
   .v-pool-name:hover .ext-ico { color: inherit; }
@@ -380,6 +260,10 @@ import Footer from '../components/Footer.astro';
   .v-pool-rank { display: flex; align-items: baseline; gap: 0.4rem; font-family: var(--font-mono); }
   .v-pool-rank b { font-size: 1.35rem; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
   .v-pool-rank span { font-size: 0.75rem; color: var(--text-muted); }
+  /* where the rank stands: the places that get stake are green, the mark is this validator */
+  .v-pool-scale { position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-muted) 26%, transparent); margin: 0.2rem 0 0.3rem; cursor: help; }
+  .v-pool-scale s { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: color-mix(in srgb, var(--status-good) 55%, transparent); }
+  .v-pool-scale i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--bg-card-hover); background: var(--text-primary); }
   .v-pool-pill { align-self: flex-start; font-size: 0.64rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.12rem 0.45rem; border-radius: 4px; border: 1px dashed var(--border); color: var(--text-muted); }
   .v-pool.is-in .v-pool-pill { border-style: solid; color: var(--status-good); border-color: color-mix(in srgb, var(--status-good) 40%, transparent); background: color-mix(in srgb, var(--status-good) 6%, transparent); }
   .v-pool.is-leaving .v-pool-pill { color: var(--status-warning); border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); }
@@ -404,12 +288,9 @@ import Footer from '../components/Footer.astro';
   .v-pool.is-stale :is(.v-pool-name, .v-pool-rank b, .v-pool-stake, .v-pool-kv b, .v-pool-pill) { color: var(--text-muted); }
 
   @media (max-width: 900px) {
-    .v-quick-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .v-cards-grid { grid-template-columns: minmax(0, 1fr); }
     .v-card.span-2 { grid-column: span 1; }
   }
-  /* the two cards side by side are as good as one: performance has nothing to show next to it */
-  .v-cards-grid.no-votes #v-perf-card { grid-column: 1 / -1; }
   @media (max-width: 600px) {
     .page-main { padding: 0.85rem 1rem 3rem; }
     .v-header-card { padding: 1rem; }
@@ -432,10 +313,6 @@ import Footer from '../components/Footer.astro';
     .v-keys-block { grid-column: 1 / -1; grid-row: 5; flex-direction: column; gap: 0.4rem; }
     .v-keys-block .v-key-label { min-width: 58px; }
     .v-also { grid-column: 1 / -1; grid-row: 6; justify-content: flex-start; margin: 0; }
-    .v-loc-meta, .v-infra-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .v-perf-cell.is-ibrl { grid-column: span 3; }
-    .v-perf-cell:not(.is-ibrl) + .v-perf-cell.is-ibrl, .v-perf-cell.is-ibrl:first-child { grid-column: 1 / -1; }
-    .v-loc-meta-val { overflow-wrap: anywhere; }
     .v-key-row { flex-wrap: nowrap; }
     /* Unnamed validator: the identity stays on one line and is cut at the end to whatever
        the name column allows (a wide status pill leaves less room than a narrow one). Its
@@ -445,33 +322,35 @@ import Footer from '../components/Footer.astro';
     .v-name-id-short { display: none; }
     .v-name-id ~ .copy-btn { display: none; }
   }
-  @media (max-width: 350px) { .v-name { font-size: 1rem; } .v-loc-meta-val { font-size: 0.8rem; letter-spacing: -0.01em; } }
+  @media (max-width: 350px) { .v-name { font-size: 1rem; } }
 </style>
 
 <script>
-import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fmtStakeShort, isValidatorRecord, isInGossip, R2_BASE } from '../lib/data.js';
+import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, isValidatorRecord, isInGossip, R2_BASE } from '../lib/data.js';
 import { logoNote } from '../lib/sources.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.js';
 import { whyHidden } from '../lib/names.js';
-import { pinFlagSvg, circleFlagSvg, ageInfo, computePerfBands, computeStakeTiers, creditsFollowStake, logoHtml, perfBandClass, slugOf, stakeMeterHtml, stakeTier } from '../lib/validator-table.js';
+import { pinFlagSvg, circleFlagSvg, logoHtml, slugOf } from '../lib/validator-table.js';
 import { followButton, initFollow } from '../lib/follow.js';
 import { providerMark } from '../lib/places.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { poolsPicture } from '../lib/pools-picture.js';
-import { votesOf, fmtMissed, missedTip, votingCellsHtml, votesScope } from '../lib/votes.js';
-import { ibrlCells } from '../lib/ibrl.js';
-import { historyPicture, renderValidatorHistory } from '../lib/validator-history.js';
+import { amongHtml } from '../lib/among.js';
+import { renderWorks, worksPicture } from '../lib/works-card.js';
+import { citiesOf, mapStrip } from '../lib/world-map.js';
+import { coordsOf, historyPicture, placeMapHtml, renderValidatorHistory } from '../lib/validator-history.js';
 import { epochsPicture, renderEpochs } from '../lib/validator-epochs.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
 import { validatorTitle } from '../lib/cards.js';
-import { outlookHtml } from '../lib/jito-outlook.js';
+import { dayText } from '../lib/history.js';
+import { fillWay, outlookHtml } from '../lib/jito-outlook.js';
 import { esc, EXT_ICON, safeUrl } from '../lib/ui.js';
 
 let lastSnapshotTs = null;
 let lastRecordSig = null;
-import { fmt, fmtCompact, shortenIdentity, clientColor, bamRegionCode, displayClient, plural } from '../lib/formatters.js';
+import { shortenIdentity, clientColor, bamRegionCode, displayClient, plural } from '../lib/formatters.js';
 
 const params = new URLSearchParams(window.location.search);
 const validatorId = params.get('id');
@@ -493,32 +372,35 @@ function renderPoolsCard(r) {
   grid.innerHTML = pools.map(poolTileHtml).join('');
   grid.shared = pools;
   if (poolsFor !== r.vote_account) { poolsFor = r.vote_account; nameCard('pools', r, 'mainnet-beta', (name) => `How performance pools rank ${name}`, poolsPicture); }
-  document.getElementById('v-jito-outlook').innerHTML = POOLS_ENABLED ? outlookHtml(r, latestSummary) : '';
+  const outlook = document.getElementById('v-jito-outlook');
+  outlook.innerHTML = POOLS_ENABLED ? outlookHtml(r, latestSummary) : '';
+  fillWay(outlook, r).catch(() => {});
 }
 
-// Voting card: only for records that carry votes (analyzer 3.13.7 and newer, every cluster).
-function renderVotesCard(r) {
-  const card = document.getElementById('v-votes-card');
-  if (!card) return;
-  const cells = votingCellsHtml(r, latestSummary);
-  card.style.display = cells ? 'block' : 'none';
-  document.querySelector('.v-cards-grid')?.classList.toggle('no-votes', !cells);
-  document.getElementById('v-votes-grid').innerHTML = cells;
-  document.getElementById('v-votes-scope').textContent = votesScope(latestSummary, r.votes?.epoch != null ? 'now' : 'previous');
+// Blocks and votes: drawn with the record and again when the summary brings the totals.
+let worksFor = null;
+function renderWorksCard(r, cluster) {
+  const shown = renderWorks(document.getElementById('v-works'), r, allRecordsForRank, latestSummary);
+  document.getElementById('v-works-card').style.display = shown ? 'block' : 'none';
+  if (shown && worksFor !== `${cluster}/${r.vote_account}`) { worksFor = `${cluster}/${r.vote_account}`; nameCard('works', r, cluster, (name) => `Blocks and votes of ${name}`, (el, x) => worksPicture(el, x, cluster)); }
 }
 
-// Location history: drawn once per page, the files behind it change once per epoch. It waits
-// for the summary, which knows the providers behind the networks.
+// Where it has been: drawn once per page, the files behind it change once per epoch. It waits for
+// the summary, which knows the providers behind the networks. Without a history the card still
+// says where the validator is.
 let summaryReady = Promise.resolve();
 let historyFor = null;
 async function renderHistoryCard(r, cluster) {
   const key = `${cluster}/${r.vote_account || r.identity_pubkey}`;
   if (historyFor === key) return;
   historyFor = key;
+  const title = document.getElementById('v-history-title'), name = nameOf(r), el = document.getElementById('v-history');
+  title.innerHTML = `${logoHtml(r, 30)}<span>${esc(`Where ${name} ${isInGossip(r) ? 'is' : 'was'}`)}</span>`;
   await summaryReady;
-  const shown = await renderValidatorHistory(document.getElementById('v-history'), r, cluster, latestSummary).catch(() => false);
-  document.getElementById('v-history-card').style.display = shown ? 'block' : 'none';
-  if (shown) nameCard('history', r, cluster, (name) => `Where ${name} has been`, historyPicture);
+  const shown = await renderValidatorHistory(el, r, cluster, latestSummary, allRecordsForRank).catch((e) => console.warn('[SONDA] places:', e));
+  document.getElementById('v-history-from').hidden = !shown;
+  if (shown) nameCard('history', r, cluster, (who) => `Where ${who} has been`, historyPicture);
+  else el.innerHTML = placeMapHtml(r, allRecordsForRank);
 }
 // Epoch by epoch: one file per validator, written once per epoch, only on mainnet.
 let epochsFor = null;
@@ -550,9 +432,7 @@ const recordSig = r => [rowSignature(r), r.epoch_credits ?? '', r.votes?.possibl
 
 /** The logo of the provider is named in the summary, which may come after the record. */
 function renderProviderMark(r) {
-  const el = document.getElementById('v-prov-mark'), g = r.geolocation;
-  if (el && g) el.innerHTML = providerMark(g.provider || g.asn_name, latestSummary);
-  const line = document.getElementById('v-line-mark');
+  const g = r.geolocation, line = document.getElementById('v-line-mark');
   if (line && g) line.innerHTML = providerMark(g.provider || g.asn_name, latestSummary);
 }
 
@@ -575,7 +455,7 @@ async function loadValidator() {
     if (!s) return;
     latestSummary = s;
     if (window.sondaUpdateStrip) window.sondaUpdateStrip(s);
-    if (currentRecord && getCluster() === cluster) { renderVotesCard(currentRecord); renderPoolsCard(currentRecord); renderProviderMark(currentRecord); }
+    if (currentRecord && getCluster() === cluster) { renderWorksCard(currentRecord, cluster); renderPoolsCard(currentRecord); renderProviderMark(currentRecord); }
   }).catch(() => {});
 
   if (!validatorId) {
@@ -647,15 +527,23 @@ function showNotFoundPage(id, cluster, title, message, linkedClusters) {
   `;
 }
 
-/** SFDP state styling — Approved is green, others are distinct colors but not red-flag colors. */
-function sfdpStatePill(state) {
-  if (!state) return '<span class="vsfdp vsfdp-never">Never in SFDP</span>';
-  const lower = state.toLowerCase();
-  if (lower === 'approved') return `<span class="vsfdp vsfdp-approved">${esc(state)}</span>`;
-  if (lower.includes('review') || lower.includes('pending')) return `<span class="vsfdp vsfdp-review">${esc(state)}</span>`;
-  if (lower.includes('reject')) return `<span class="vsfdp vsfdp-reject">${esc(state)}</span>`;
-  if (lower.includes('retire') || lower.includes('expired')) return `<span class="vsfdp vsfdp-retired">${esc(state)}</span>`;
-  return `<span class="vsfdp vsfdp-other">${esc(state)}</span>`;
+/**
+ * What the validator is connected to, as marks under the name. What the cluster has and this
+ * validator does not is said too, but quietly.
+ */
+function connectionsHtml(r) {
+  const out = [], add = (cls, text, more, tip) => out.push(`<span class="vpill ${cls}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${esc(text)}${more ? `<small>${esc(more)}</small>` : ''}</span>`);
+  if (r.is_superminority) add('vpill-sm', 'Superminority', '', 'One of the largest validators that together hold a third of the stake');
+  if (!isInGossip(r)) { add('vpill-gossip', 'No gossip', '', 'Vote account has stake but the node is not visible in gossip: no IP, version or client data this cycle'); return out.join(''); }
+  if (r.dz_connected) add('vpill-dz', 'DoubleZero', r.dz_device_name || '', `Connected to DoubleZero, a private fiber network for validators${r.dz_location ? `, in ${r.dz_location}` : ''}`);
+  else if (clusterHas('dz')) add('vpill-off', 'no DoubleZero', '', 'Not connected to DoubleZero, a private fiber network for validators');
+  if (r.dz_multicast_publisher) add('vpill-mc', 'Multicast', '', 'Sends the pieces of its blocks (shreds) to many validators at once over DoubleZero');
+  if (r.bam_node) add('vpill-bam', 'BAM', bamRegionCode(r.bam_region || r.bam_node) || '', `Connected to BAM of Jito, where separate nodes put blocks together\n${r.bam_node}`);
+  else if (clusterHas('bam')) add('vpill-off', 'no BAM', '', 'Not connected to BAM of Jito');
+  if (r.is_rakurai) add('vpill-rakurai', 'Rakurai');
+  if (r.sfdp_state) add(r.sfdp_state === 'Approved' ? 'vpill-sfdp' : 'vpill-off', 'SFDP', r.sfdp_state === 'Approved' ? '' : r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2'), `Solana Foundation Delegation Program: ${r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}`);
+  else if (clusterHas('sfdp')) add('vpill-off', 'not in SFDP', '', 'Not in the Solana Foundation Delegation Program');
+  return out.join('');
 }
 
 /** Whether a given infrastructure field is meaningful in the current cluster — based on whether
@@ -707,17 +595,7 @@ function renderValidator(r, cluster, opts = {}) {
     document.getElementById('v-bls-full').textContent = r.bls_pubkey;
   }
 
-  // Badges near name — quick visual summary of what's active
-  const badges = [];
-  if (r.delinquent) badges.push('<span class="vpill vpill-delinq">Delinquent</span>');
-  if (r.is_superminority) badges.push('<span class="vpill vpill-sm">SM</span>');
-  if (r.dz_connected) badges.push('<span class="vpill vpill-dz">DZ</span>');
-  if (r.dz_multicast_publisher) badges.push('<span class="vpill vpill-mc">DZ Multicast</span>');
-  if (r.bam_node) badges.push('<span class="vpill vpill-bam">BAM</span>');
-  if (r.is_rakurai) badges.push('<span class="vpill vpill-rakurai">Rakurai</span>');
-  if (r.sfdp_state === 'Approved') badges.push('<span class="vpill vpill-sfdp">SFDP</span>');
-  if (!isInGossip(r)) badges.push('<span class="vpill vpill-gossip" data-tip="Vote account has stake but the node is not visible in gossip: no IP, version or client data this cycle">No gossip</span>');
-  document.getElementById('v-name-badges').innerHTML = badges.join('');
+  document.getElementById('v-name-badges').innerHTML = connectionsHtml(r);
 
   const statusPill = r.delinquent
     ? '<span class="v-status-pill v-status-delinquent" data-tip="Delinquent right now: the last vote is more than 128 slots (about a minute) behind the tip in this snapshot">Delinquent</span>'
@@ -727,131 +605,12 @@ function renderValidator(r, cluster, opts = {}) {
   document.getElementById('v-head-side').innerHTML = statusPill + followButton(r, { wide: true }) + website;
   headLine(r, cluster);
 
-  // the same marks as in the list: how large among all of the cluster, best and weakest fifth
-  const tiers = computeStakeTiers(allRecordsForRank), bands = computePerfBands(allRecordsForRank);
-  document.getElementById('qs-stake').textContent = `${fmtStakeShort(r.activated_stake_lamports)} SOL`;
-  document.getElementById('qs-stake-meter').innerHTML = stakeMeterHtml(r, tiers, 'is-small');
-  document.getElementById('qs-stake-pct').textContent = r.stake_percentage != null ? `${r.stake_percentage.toFixed(3)}% of all, ${stakeTier(r, tiers).hint}` : '— of network';
-  document.getElementById('qs-commission').textContent = r.commission != null ? `${r.commission}%` : '—';
-  document.getElementById('qs-mev').textContent = r.mev_commission != null ? `${+(r.mev_commission / 100).toFixed(2)}%` : '—';
-  document.getElementById('qs-skip').textContent = r.skip_rate != null ? `${r.skip_rate.toFixed(2)}%` : '—';
-  document.getElementById('qs-skip').className = `qs-val mono${perfBandClass(bands, 'skip', r.skip_rate)}`;
-  // Under Alpenglow epoch credits scale with stake (creditsFollowStake) and run into the
-  // trillions: the page then shows the compact figure (full number in the tooltip) and says
-  // that credits do not compare validators, instead of ranking the validator by them.
-  const creditsByStake = creditsFollowStake(allRecordsForRank);
-  const CREDITS_BY_STAKE_TIP = 'On this cluster credits scale with stake, so they do not compare validators';
-  const creditsFull = r.epoch_credits != null ? fmt(r.epoch_credits) : '';
-  const creditsText = r.epoch_credits == null ? '\u2014' : (creditsByStake ? fmtCompact(r.epoch_credits) : creditsFull);
-  const creditsEl = document.getElementById('qs-credits');
-  creditsEl.textContent = creditsText;
-  if (creditsByStake && creditsFull) creditsEl.setAttribute('data-tip', creditsFull); else creditsEl.removeAttribute('data-tip');
-  const creditsSub = document.getElementById('qs-credits-sub');
-  creditsSub.textContent = creditsByStake ? 'current epoch \u00b7 scale with stake' : 'current epoch';
-  if (creditsByStake) creditsSub.setAttribute('data-tip', CREDITS_BY_STAKE_TIP); else creditsSub.removeAttribute('data-tip');
-  // Missed votes compare validators of any size, so where credits do not they take the tile.
-  const voted = votesOf(r);
-  document.getElementById('qs-missed-card').hidden = !voted;
-  document.getElementById('qs-credits-card').hidden = !!voted && creditsByStake;
-  if (voted) {
-    const missedEl = document.getElementById('qs-missed');
-    missedEl.textContent = fmtMissed(voted.pct);
-    missedEl.className = `qs-val mono${perfBandClass(bands, 'missed', voted.pct)}`;
-    missedEl.setAttribute('data-tip', missedTip(r));
-    document.getElementById('qs-missed-sub').textContent = !voted.admitted ? 'not admitted this epoch' : !voted.possible ? 'not measured' : voted.full ? `last full epoch, ${voted.epoch}` : 'current epoch';
-  }
-
-  // Validator age (analyzer v3.13): exact for the methods in EXACT_AGE_METHODS, a lower
-  // bound ("66+") otherwise; the card is hidden when the backend has no age for this vote account.
-  const age = ageInfo(r);
-  const ageCard = document.getElementById('qs-age-card');
-  if (ageCard) {
-    ageCard.hidden = !age;
-    if (age) {
-      document.getElementById('qs-age').textContent = age.value;
-      document.getElementById('qs-age-sub').textContent = age.never
-        ? 'epochs voted, no vote credits yet'
-        : age.exact
-          ? `epochs voted${age.first != null ? `, first in epoch ${age.first}` : ''}`
-          : 'epochs or more, earlier history not available';
-      document.getElementById('qs-age-label').setAttribute('data-tip', age.tip);
-    }
-  }
-
-  const geo = r.geolocation || {};
-  const inGossip = isInGossip(r);
-  const cc = (geo.country_code || '??').toLowerCase();
-  const flagOk = cc !== '??' && cc.length === 2 && inGossip;
-  document.getElementById('v-loc-row').innerHTML = `
-    <span class="v-loc-flag">
-      ${flagOk ? pinFlagSvg(cc, { extraClass: 'is-big', tip: geo.country || cc.toUpperCase() }) : '<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--text-muted)">?</span>'}
-    </span>
-    <div class="v-loc-text">
-      <div class="v-loc-city">${esc(inGossip ? (geo.city_exact || geo.city || 'Unknown city') : 'Not in gossip')}</div>
-      <div class="v-loc-country">${esc(inGossip ? [geo.city_exact ? `${geo.city} area` : '', geo.region, geo.country || geo.country_code || 'Unknown'].filter((x, i, a) => x && a.indexOf(x) === i && (x !== geo.city || i === 0)).join(', ') || geo.country || '' : 'No IP is visible for this node this cycle')}</div>
-    </div>`;
-
-  // Geo Confidence is a string ("high"/"medium"/"low"), not a number. Render as-is with color.
-  let confidenceHtml = '';
-  if (geo.confidence) {
-    const lvl = String(geo.confidence).toLowerCase();
-    const cls = lvl === 'high' ? 'gc-high' : lvl === 'medium' ? 'gc-medium' : lvl === 'low' ? 'gc-low' : 'gc-other';
-    confidenceHtml = `<div class="v-loc-meta-item"><span class="v-loc-meta-label">Geo Confidence</span><span class="v-loc-meta-val"><span class="gc-pill ${cls}">${esc(geo.confidence)}</span>${geo.discrepancy ? ' <span class="gc-disc" data-tip="Geo sources disagree, see alternatives below">discrepancy flagged</span>' : ''}</span></div>`;
-  }
-
-  document.getElementById('v-loc-meta').innerHTML = `
-    <div class="v-loc-meta-item"><span class="v-loc-meta-label">IP Address</span><span class="v-loc-meta-val" style="font-family:var(--font-mono)">${esc(r.ip_address || '—')}</span></div>
-    <div class="v-loc-meta-item"><span class="v-loc-meta-label">Network Provider</span><span class="v-loc-meta-val">${geo.asn_name ? `<a class="v-loc-prov" href="/datacenter?provider=${slugOf(geo.provider || geo.asn_name)}&cluster=${getCluster()}" data-tip="Open this provider on SONDA"><span id="v-prov-mark">${providerMark(geo.provider || geo.asn_name, latestSummary)}</span><span>${esc(geo.provider || geo.asn_name)}</span></a>` : '—'}</span></div>
-    <div class="v-loc-meta-item"><span class="v-loc-meta-label">ASN</span><span class="v-loc-meta-val" style="font-family:var(--font-mono)">${/^AS\d+$/.test(geo.asn || '') ? `<a class="v-loc-asn" href="https://bgp.tools/as/${geo.asn.slice(2)}" target="_blank" rel="noopener" data-tip="${esc(geo.asn_name || geo.asn)}: the network on bgp.tools, opens in a new tab">${esc(geo.asn)}${EXT_ICON}</a>` : esc(geo.asn || '—')}</span></div>
-    <div class="v-loc-meta-item"><span class="v-loc-meta-label">Coordinates</span><span class="v-loc-meta-val" style="font-family:var(--font-mono);font-size:0.78rem">${(geo.latitude != null && geo.longitude != null) ? geo.latitude.toFixed(2) + ', ' + geo.longitude.toFixed(2) : '—'}</span></div>
-    ${confidenceHtml}
-    ${geo.primary_source ? `<div class="v-loc-meta-item"><span class="v-loc-meta-label">Primary Source</span>${geoSourceHtml(geo)}</div>` : ''}`;
-
-  // Discrepancy alternatives — render after main location card when sources disagree
-  renderGeoAlternatives(geo);
-
-  // Build infrastructure cells based on what is meaningful in this cluster
-  const cells = [];
-  if (clusterHas('dz')) {
-    const dzVal = r.dz_connected ? '<span class="yes">Yes</span>' : '<span class="no">No</span>';
-    const dzSub = r.dz_connected ? [r.dz_device_name, r.dz_connection_type].filter(Boolean).join(' · ') : '';
-    cells.push(`<div class="v-infra-cell"><div class="v-infra-cell-label" data-tip="DoubleZero: private low-latency network underlay for validators">DoubleZero</div><div class="v-infra-cell-val">${dzVal}</div>${dzSub ? `<div class="v-infra-cell-sub">${esc(dzSub)}</div>` : ''}</div>`);
-  }
-  if (clusterHas('mc')) {
-    const mcVal = r.dz_multicast_publisher ? '<span class="yes">Yes</span>' : '<span class="no">No</span>';
-    cells.push(`<div class="v-infra-cell"><div class="v-infra-cell-label" data-tip="Publishes shreds via DZ multicast group">DZ Multicast</div><div class="v-infra-cell-val">${mcVal}</div></div>`);
-  }
-  if (clusterHas('bam')) {
-    const bamVal = r.bam_node ? `<span class="yes" data-tip="Jito BAM node: ${esc(r.bam_node)}">${esc(bamRegionCode(r.bam_region || r.bam_node) || r.bam_node)}</span>` : '<span class="no">No</span>';
-    cells.push(`<div class="v-infra-cell"><div class="v-infra-cell-label" data-tip="Jito BAM (Block Assembly Marketplace): decentralized block production">Jito BAM</div><div class="v-infra-cell-val">${bamVal}</div></div>`);
-  }
-  // Note: 'Rakurai' is intentionally NOT shown as a separate Yes/No cell — the Version
-  // cell below already displays r.client_type colored, which carries the same information.
-  if (clusterHas('sfdp')) {
-    cells.push(`<div class="v-infra-cell"><div class="v-infra-cell-label" data-tip="Solana Foundation Delegation Program status">SFDP</div><div class="v-infra-cell-val">${sfdpStatePill(r.sfdp_state)}</div></div>`);
-  }
-  const cColor = clientColor(r.client_type);
-  const clientInfo = inGossip ? displayClient(r.client_type, r.client_id_raw) : { label: '', tip: null };
-  cells.push(`<div class="v-infra-cell"><div class="v-infra-cell-label">Version</div><div class="v-infra-cell-val">${esc(inGossip ? (r.version || '—') : '—')}</div>${clientInfo.label ? `<div class="v-infra-cell-sub ink" style="--c:${cColor};font-weight:600"${clientInfo.tip ? ` data-tip="${esc(clientInfo.tip)}"` : ''}>${esc(clientInfo.label)}</div>` : ''}</div>`);
-  if (r.bls_pubkey) {
-    cells.push('<div class="v-infra-cell"><div class="v-infra-cell-label" data-tip="BLS pubkey: required for Alpenglow consensus participation">BLS Pubkey</div><div class="v-infra-cell-val"><span class="yes">Registered</span></div></div>');
-  }
-  document.getElementById('v-infra-grid').innerHTML = cells.join('');
-
-  // Performance cells — only those that have data in the cluster
-  const hasSlot = allRecordsForRank.some(x => x.slot_duration_median != null);
-  const hasVlat = allRecordsForRank.some(x => x.median_vote_latency != null);
-  const perfCells = [];
-  perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Percentage of leader slots skipped in the current epoch. Lower is better">Skip Rate</div><div class="v-perf-cell-val${perfBandClass(bands, 'skip', r.skip_rate)}">${r.skip_rate != null ? r.skip_rate.toFixed(2) + '%' : '—'}</div></div>`);
-  // where credits scale with stake they say how large a validator is, not how well it works
-  if (!creditsByStake) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Vote credits earned in the current epoch. Higher is better">Epoch Credits</div><div class="v-perf-cell-val">${creditsText}</div></div>`);
-  if (hasSlot) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median slot duration in milliseconds">Slot Duration</div><div class="v-perf-cell-val${perfBandClass(bands, 'slot', r.slot_duration_median)}">${r.slot_duration_median != null ? r.slot_duration_median.toFixed(0) + 'ms' : '—'}</div><div class="v-perf-cell-sub">median</div></div>`);
-  if (hasVlat) perfCells.push(`<div class="v-perf-cell"><div class="v-perf-cell-label" data-tip="Median vote latency in slots. Lower is better">Vote Latency</div><div class="v-perf-cell-val">${r.median_vote_latency != null ? r.median_vote_latency.toFixed(2) : '—'}</div><div class="v-perf-cell-sub">median (slots)</div></div>`);
-  perfCells.push(...ibrlCells(r, (label, val, sub, tip) => `<div class="v-perf-cell is-ibrl"><div class="v-perf-cell-label" data-tip="${esc(tip)}">${label}</div><div class="v-perf-cell-val${label === 'IBRL Score' ? perfBandClass(bands, 'ibrl', r.ibrl?.ibrl_score) : ''}">${val}</div><div class="v-perf-cell-sub">${sub}</div></div>`));
-  document.getElementById('v-perf-grid').innerHTML = perfCells.join('');
+  document.getElementById('v-among').innerHTML = amongHtml(r, allRecordsForRank, cluster);
+  renderHeadMap(r);
+  renderPlace(r, cluster);
 
   currentRecord = r;
-  renderVotesCard(r);
+  renderWorksCard(r, cluster);
   renderPoolsCard(r);
   renderNetwork(r, cluster);
   renderHistoryCard(r, cluster);
@@ -865,20 +624,40 @@ function renderValidator(r, cluster, opts = {}) {
   // Copy buttons: shared handler in src/lib/ui.js (data-copy)
 }
 
-// Where the location comes from. geolocation.measured (analyzer 3.13.8): the node was pinged
-// from many cities, and the answer from this one came too fast for any other. measured.from
-// (3.14.1) is the city of the closest probe, which may be a neighbour of the published one;
-// older measurements do not name it.
-function geoSourceHtml(geo) {
-  const m = geo.measured;
-  if (m?.rtt_ms == null) return `<span class="v-loc-meta-val">${esc(geo.primary_source)}</span>`;
-  const from = `${m.rtt_ms} ms${m.from ? ` from ${m.from}` : ''}`;
-  const text = geo.primary_source === 'ping' ? `Measured by ping, ${from}` : `${geo.primary_source}, ${m.networks === 1 ? 'supported' : 'confirmed'} by ping, ${from}`;
+/** The world behind the header: where all the stake is, and the place of this validator in it. */
+let headMapFor = '';
+function renderHeadMap(r) {
+  const at = isInGossip(r) ? coordsOf(r) : null, key = `${getCluster()}|${at?.lat}|${at?.lon}`;
+  if (headMapFor === key) return;
+  headMapFor = key;
+  document.getElementById('v-head-map').innerHTML = at ? mapStrip(citiesOf(allRecordsForRank), null, { w: 560, h: 236, pin: at }) : '';
+}
+
+/** Where it is now: the place, the address, the network, and how all this is known. */
+function renderPlace(r, cluster) {
+  const el = document.getElementById('v-place'), g = r.geolocation || {}, seen = isInGossip(r);
+  const cell = (label, body, cls = '') => `<div class="vp${cls}"><div class="nv-label">${label}</div>${body}</div>`;
+  if (!seen) { el.innerHTML = cell('Now', '<div class="vp-main v-loc-city">Not in gossip</div><p class="v-loc-country">No IP is visible for this node this cycle</p>', ' is-wide'); renderGeoAlternatives(null); return; }
+  const area = [g.city_exact ? `${g.city} area` : '', g.region, g.country || g.country_code].filter((x, i, a) => x && a.indexOf(x) === i && x !== (g.city_exact || g.city)).join(', ');
+  const provider = g.provider || g.asn_name, asn = /^AS\d+$/.test(g.asn || '') ? `<a class="vp-link" href="https://bgp.tools/as/${g.asn.slice(2)}" target="_blank" rel="noopener" data-tip="${esc(g.asn_name || g.asn)}: the network on bgp.tools, opens in a new tab">${esc(g.asn)}${EXT_ICON}</a>` : esc(g.asn || '');
+  el.innerHTML = cell('Now', `<div class="vp-main">${/^[A-Z]{2}$/.test(g.country_code || '') ? circleFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span class="v-loc-city">${esc(g.city_exact || g.city || 'Unknown city')}</span></div><p class="v-loc-country">${esc(area)}</p>`)
+    + cell('Address', `<div class="vp-main mono">${esc(r.ip_address || '\u2014')}</div><p>${provider ? `<a class="vp-link" href="/datacenter?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page">${esc(provider)}</a>${asn ? `, ${asn}` : ''}` : asn || 'Provider not known'}</p>`)
+    + cell('How the place is known', knownHtml(g), ' is-known');
+  renderGeoAlternatives(g);
+}
+
+// geolocation.measured (analyzer 3.13.8): the node was pinged from many cities, and the answer to
+// this one came too fast for any other. measured.from (3.14.1) is the city of the closest probe,
+// which may be a neighbour of the published one; older measurements do not name it.
+function knownHtml(g) {
+  const m = g.measured, sure = String(g.confidence || '').toLowerCase();
+  const pill = sure ? `<span class="gc-pill gc-${['high', 'medium', 'low'].includes(sure) ? sure : 'other'}">${esc(sure[0].toUpperCase() + sure.slice(1))} confidence</span>` : '';
+  const says = !g.primary_source ? '' : g.primary_source === 'ping' ? 'The databases of IP addresses were wrong about it, so the place is the one that ping proves. ' : `The database ${esc(g.primary_source)} puts it here${g.discrepancy ? ', others disagree' : ''}. `;
+  if (m?.rtt_ms == null) return `<div class="vp-main">${pill || 'Not known'}</div><p>${says}Not checked by ping yet.</p>`;
   // light in fiber goes 102 km there and back in a millisecond
-  const tip = [`The node answers a probe in ${m.from || 'this city or next to it'} in ${m.rtt_ms} ms, so it is within ${Math.max(1, Math.ceil(m.rtt_ms * 102))} km of it`,
-    m.networks === 1 ? 'One network reached it within 2 ms: there are too few probes around for a second witness' : m.networks ? `${plural(m.networks, 'network')} reached it within 2 ms` : '',
-    m.checked ? `Checked on ${m.checked}` : ''].filter(Boolean).join('\n');
-  return `<span class="v-loc-meta-val" data-tip="${esc(tip)}">${esc(text)}</span>`;
+  const km = Math.max(1, Math.ceil(m.rtt_ms * 102));
+  return `<div class="vp-main"><span class="vp-ping" aria-hidden="true"><i></i><b>${m.rtt_ms} ms</b><i class="is-node"></i></span>${pill}</div>
+    <p>${says}${m.from ? `A probe in ${esc(m.from)}` : 'A probe next to it'} gets an answer in ${m.rtt_ms} ms, so the node is within ${km} km of it${m.networks > 1 ? `, and ${plural(m.networks, 'network')} say the same` : ''}.${m.checked ? ` Checked on ${dayText(Date.parse(`${m.checked}T00:00:00Z`))}.` : ''}</p>`;
 }
 
 function renderGeoAlternatives(geo) {

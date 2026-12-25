@@ -14,6 +14,7 @@ import { dayText, fetchMoves, timesOf } from './history.js';
 import { flagImage, loadImage, nameOf } from './share.js';
 import { CLUSTER_SHORT } from './clusters.js';
 import { setTipCard } from './tooltip.js';
+import { citiesOf, wayMap } from './world-map.js';
 
 const DAY = 86400000;
 const SHOWN = 6;
@@ -55,8 +56,9 @@ export function oldStays(entries, summary) {
     if (!r || r.key !== key) { r = { key, provider, country_code: x.country_code, from: x.from_epoch, n: 0, cities: {} }; runs.push(r); }
     r.to = x.to_epoch; r.n += n;
     if (city) r.cities[city] = (r.cities[city] || 0) + n;
+    if (x.latitude != null && x.longitude != null) r.at = { lat: x.latitude, lon: x.longitude };
   }
-  const join = (a, b) => { const cities = { ...a.cities }; for (const [c, k] of Object.entries(b.cities)) cities[c] = (cities[c] || 0) + k; return { ...a, to: b.to, n: a.n + b.n, cities }; };
+  const join = (a, b) => { const cities = { ...a.cities }; for (const [c, k] of Object.entries(b.cities)) cities[c] = (cities[c] || 0) + k; return { ...a, to: b.to, n: a.n + b.n, cities, at: b.at || a.at }; };
   for (let again = true; again;) {
     again = false;
     for (let i = 1; i < runs.length - 1; i++) {
@@ -68,7 +70,7 @@ export function oldStays(entries, summary) {
     }
     for (let i = 1; i < runs.length; i++) if (runs[i].key === runs[i - 1].key) { runs.splice(i - 1, 2, join(runs[i - 1], runs[i])); again = true; break; }
   }
-  return runs.map(r => ({ provider: r.provider, country_code: r.country_code, city: Object.entries(r.cities).sort((a, b) => b[1] - a[1])[0]?.[0] || '', from: r.from, to: r.to, old: true }));
+  return runs.map(r => ({ provider: r.provider, country_code: r.country_code, city: Object.entries(r.cities).sort((a, b) => b[1] - a[1])[0]?.[0] || '', from: r.from, to: r.to, old: true, at: r.at }));
 }
 
 const monthYear = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -103,6 +105,39 @@ export async function staysOf(record, cluster, summary) {
   return out;
 }
 
+// ---------- where the places are on the map ----------
+/** The coordinates of the snapshot, or null. */
+export function coordsOf(r) {
+  const g = r?.geolocation;
+  return g?.latitude != null && g.longitude != null ? { lat: g.latitude, lon: g.longitude } : null;
+}
+/**
+ * The stays as places of the map: [places, way]. The files of moves name a city without its
+ * coordinates, so they are taken from the validators that are there today; where nobody is, from
+ * the archive, or from the largest city with validators in that country.
+ */
+export function placesOnMap(stays, record, records, color) {
+  const cities = citiesOf(records), known = new Map(cities.map(c => [`${c.city}|${c.cc}`, c])), country = new Map();
+  for (const c of cities) if (!country.has(c.cc)) country.set(c.cc, c);
+  const places = new Map(), way = [];
+  for (const s of stays) {
+    const now = s.to == null, at = (now && s === stays[stays.length - 1] && coordsOf(record)) || known.get(`${s.city}|${s.country_code}`) || s.at || country.get(s.country_code);
+    if (!at) continue;
+    // two providers in one city are one circle
+    const key = `${at.lat.toFixed(1)}|${at.lon.toFixed(1)}`, days = Math.max(1, s.t0 != null && s.t1 != null ? (s.t1 - s.t0) / DAY : (s.to ?? s.from) - s.from + 1);
+    const p = places.get(key) || { key, name: s.city || countryName(s.country_code), lat: at.lat, lon: at.lon, days: 0, stays: [] };
+    p.days += days; p.now = now; p.color = color(s); p.stays.push(stays.indexOf(s)); places.set(key, p);
+    way.push(key);
+  }
+  return { places: [...places.values()], way };
+}
+/** The map of a validator without a history: one pin. */
+export function placeMapHtml(record, records) {
+  const at = coordsOf(record), g = record.geolocation || {};
+  if (!at || record.role !== 'validator') return '';
+  return `<div class="vh-body is-single"><div class="vh-map">${wayMap([{ key: 'now', name: g.city || countryName(g.country_code), ...at, days: 1, now: true, color: 'var(--line-1)' }], ['now'], { w: 1080, h: 230 })}</div></div>`;
+}
+
 function stripHtml(stays, color) {
   const first = stays.find(s => s.t0 != null)?.t0, last = stays[stays.length - 1].t1;
   if (first == null || last == null || last - first < 30 * DAY) return '';
@@ -122,7 +157,7 @@ function whenText(s) {
 }
 
 /** Fills the card; false when there is nothing to show. */
-export async function renderValidatorHistory(el, record, cluster, summary) {
+export async function renderValidatorHistory(el, record, cluster, summary, records = []) {
   const stays = await staysOf(record, cluster, summary);
   // a cluster that has just begun has one place and nothing to tell
   if (!stays.length || (stays.length === 1 && Date.now() - (stays[0].t0 ?? 0) < 5 * DAY)) return false;
@@ -144,14 +179,27 @@ export async function renderValidatorHistory(el, record, cluster, summary) {
       <span class="tc-foot">${whenText(s)}, <b>${long(s)}</b></span></span>`;
   const rows = [...stays].reverse();
   const countries = new Set(stays.map(s => s.country_code)).size;
+  const { places, way } = placesOnMap(stays, record, records, color), map = places.length ? wayMap(places, way) : '';
+  // the strip, the rows and the map show the same stays: pointing at one lights up the others
+  const light = (i, on) => {
+    el.querySelector(`.vh-row[data-i="${i}"]`)?.classList.toggle('is-lit', on);
+    el.querySelector(`.vh-strip i[data-i="${i}"]`)?.classList.toggle('is-lit', on);
+    const at = places.find(p => p.stays.includes(Number(i)));
+    if (at) el.querySelector(`.vh-map [data-place="${CSS.escape(at.key)}"]`)?.classList.toggle('is-lit', on);
+  };
   const draw = (all) => {
-    el.innerHTML = `${stripHtml(stays, color)}<div class="vh-rows">${(all ? rows : rows.slice(0, SHOWN)).map(row).join('')}</div>${rows.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${rows.length}`}</button>` : ''}
+    el.innerHTML = `${stripHtml(stays, color)}<div class="vh-body"><div class="vh-list"><div class="vh-rows">${(all ? rows : rows.slice(0, SHOWN)).map(row).join('')}</div>${rows.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${rows.length}`}</button>` : ''}</div>${map ? `<div class="vh-map">${map}</div>` : ''}</div>
       <p class="h-note">${stays.length === 1 ? 'It has not moved in the time we know.' : `${plural(stays.length, 'stay')} in ${plural(countries, 'country', 'countries')}.`}${stays.some(s => s.old) ? ' Until April 2026 from the archives of Jito and SFDP, by provider and country.' : ''} Short switches to a spare server are left out.</p>`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
-    el.querySelectorAll('.vh-strip i').forEach(piece => {
+    el.querySelectorAll('.vh-strip i, .vh-row').forEach(piece => {
       const i = piece.dataset.i;
-      setTipCard(piece, () => card(stays[i]));
-      for (const [type, on] of [['mouseenter', true], ['mouseleave', false]]) piece.addEventListener(type, () => el.querySelector(`.vh-row[data-i="${i}"]`)?.classList.toggle('is-lit', on));
+      if (piece.matches('i')) setTipCard(piece, () => card(stays[i]));
+      for (const [type, on] of [['mouseenter', true], ['mouseleave', false]]) piece.addEventListener(type, () => light(i, on));
+    });
+    el.querySelectorAll('.vh-map [data-place]').forEach(spot => {
+      const at = places.find(p => p.key === spot.dataset.place), last = stays[at.stays[at.stays.length - 1]];
+      setTipCard(spot, () => (at.stays.length === 1 ? card(last) : `<span class="tc has-colour" style="--c:${at.color}"><span class="tc-line">${flagMark(last.country_code)}<span>${esc(at.name)}</span></span><span class="tc-foot">${plural(at.stays.length, 'stay')}, <b>${span(at.days * DAY)}</b> in all</span></span>`));
+      for (const [type, on] of [['mouseenter', true], ['mouseleave', false]]) spot.addEventListener(type, () => at.stays.forEach(i => light(i, on)));
     });
   };
   draw(false);

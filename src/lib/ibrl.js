@@ -7,8 +7,8 @@
 import { fmt } from './formatters.js';
 
 // From ibrl.wtf/methodology: the schedule, and the line up to which the slot time scores 100
-const SCHEDULE_MS = 200;
-const LINE_MS = 203.5;
+export const SCHEDULE_MS = 200;
+export const LINE_MS = 203.5;
 export const IBRL_POOR = 75;   // the source paints scores below this amber and red
 
 /** Removes scores of the retired per-block method from freshly fetched records. */
@@ -34,16 +34,4 @@ export function ibrlTip(r) {
     `Epoch ${i.epoch}: ${i.avg_slot_time_ms != null ? `average slot ${i.avg_slot_time_ms.toFixed(1)} ms` : 'no slot time'}${i.skipped_slots ? `, ${fmt(i.skipped_slots)} of ${fmt(i.blocks + i.skipped_slots)} slots skipped` : ''}`,
     i.low_sample ? `Only ${fmt(i.windows)} leader windows measured, so take it with care` : '',
   ].filter(Boolean).join('\n');
-}
-
-/** Cells of the Performance card on the validator page; '' without a current score. */
-export function ibrlCells(r, cell) {
-  const i = r?.ibrl;
-  if (!i) return [];
-  const ms = (v) => (v != null ? `${v.toFixed(1)}ms` : '\u2014');
-  return [
-    cell('IBRL Score', fmtIbrl(i.ibrl_score), i.ibrl_score == null ? 'too few leader windows' : `epoch ${i.epoch}`, IBRL_TIP),
-    cell('Average Slot', ms(i.avg_slot_time_ms), `schedule ${SCHEDULE_MS} ms`, `How long the validator holds a leader slot on average, from the first shred of its window to the last block. A window faster than the schedule counts as ${SCHEDULE_MS} ms. Measured by the RPC nodes of ibrl.wtf`),
-    cell('Slow Windows', i.windows ? `${fmt(i.slow_windows)}<small> of ${fmt(i.windows)}</small>` : '\u2014', 'four slots over 790 ms', 'Leader windows of four slots that took more than 790 ms, 10 ms per slot above the schedule'),
-  ];
 }

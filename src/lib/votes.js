@@ -59,7 +59,7 @@ export function fmtMissed(pct) {
  * Why an admitted validator has no figure. Votes are counted over stretches of about 20
  * seconds without its own leader slots: a large one may have none of them so far.
  */
-function notMeasured(r) {
+export function notMeasured(r) {
   return (r?.stake_percentage ?? 0) >= 0.5
     ? 'No stretch without its own leader slots so far, and in those votes cannot be told from leader rewards'
     : 'Its stake is so small that a vote earns less than a lamport, so there is nothing to count';
@@ -77,68 +77,17 @@ export function missedTip(r) {
 }
 
 // ---------- validator page ----------
-const clock = (ts) => {
+/** "24 Dec, 14:51 UTC" of a time in seconds */
+export const clock = (ts) => {
   const d = new Date(ts * 1000);
   return `${dayText(d)}, ${d.toISOString().slice(11, 16)} UTC`;
 };
-function lasted(sec) {
+export function lasted(sec) {
   if (sec < 60) return `${Math.round(sec)} s`;
   const min = Math.round(sec / 60);
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);
   return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
-}
-
-/** The three cells of the "Voting" card, or '' when the record carries no votes. */
-export function votingCellsHtml(r, summary) {
-  const v = r?.votes;
-  if (!isObj(v)) return '';
-  const p = isObj(v.previous) ? v.previous : null;
-  const now = v.epoch != null ? v : null;      // absent for a validator known from the last epoch only
-  if (!now && !p) return '';
-  const cell = (label, tip, body) => `<div class="v-vote-cell"><div class="v-perf-cell-label" data-tip="${esc(tip)}">${label}</div>${body}</div>`;
-  const big = (value, sub = '', cls = '') => `<div class="v-vote-big${cls}"><b>${value}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-  const note = (t) => `<div class="v-vote-note">${t}</div>`;
-
-  // missed votes: this epoch in the large figure, the last full one below it
-  const missedOf = (e) => {
-    if (e.admitted === false) return big('Not admitted', '', ' is-text') + note('When the voting set of this epoch was formed, the vote account had no 0.8 SOL for the epoch ticket or no BLS key. Such a validator cannot vote, whatever its server does.');
-    if (!e.possible) return big('Not measured', '', ' is-text') + note(`${notMeasured(r)}.`);
-    const n = e.missed_own ?? 0, pct = e.missed_own_pct;
-    const tone = pct == null ? '' : n === 0 ? ' is-good' : pct >= 1 ? ' is-bad' : '';
-    return big(fmt(n), `of ${fmt(e.possible)} votes${n > 0 && pct != null ? ` \u00b7 ${fmtMissed(pct)}` : ''}`, tone);
-  };
-  let missed = missedOf(now || p);
-  if (now && p) {
-    missed += note(p.admitted === false ? `Epoch ${p.epoch}: not admitted`
-      : !p.possible ? `Epoch ${p.epoch}: not measured`
-        : `Epoch ${p.epoch}: ${p.missed_own ? `missed ${fmt(p.missed_own)} of ${fmt(p.possible)}, ${fmtMissed(p.missed_own_pct)}` : `no missed votes of ${fmt(p.possible)}`}`);
-  }
-
-  const missedCell = cell('Missed votes', 'Votes that earned no reward, exact, from on-chain data\nVotes that many validators lost together are left out: those are the leader\'s doing', missed);
-  // outside the voting set there is nothing to sign and nothing to break
-  const last = now?.admitted === false && p?.admitted !== true ? null : now?.admitted === false ? p : now || p;
-  if (!last || last.admitted === false) return missedCell;
-
-  // share in the certificates: the epoch so far, or the last one while there are few samples
-  const src = last.finality_pct != null ? last : p?.finality_pct != null ? p : null;
-  const silent = (src?.missed_own_pct ?? 0) >= 50;
-  const finality = (src ? big(`${src.finality_pct.toFixed(1)}%`, src === now || !now ? 'of certificates' : `in epoch ${p.epoch}`) : big('\u2014', 'too few samples yet'))
-    + note(silent ? 'Its votes did not come, so there was nothing to put into the certificates.'
-      : 'A certificate closes as soon as enough stake has signed, and votes from far away often come a moment later. A low share is a matter of distance: the vote is still paid for.');
-
-  // breaks in voting: the last five over the last epoch and this one
-  const outs = [...(Array.isArray(p?.outages) ? p.outages : []), ...(Array.isArray(now?.outages) ? now.outages : [])].slice(-5).reverse();
-  const m = summary?.metrics?.votes;
-  const upd = Date.parse(m?.updated ?? '') / 1000;
-  const since = Date.parse((p ? m?.previous?.since : null) ?? m?.now?.since ?? '') / 1000;
-  const outages = outs.length
-    ? `<ul class="v-vote-outs">${outs.map(([from, to, n]) => `<li><span>${clock(from)}</span><i>${Number.isFinite(upd) && upd - to < 90 && r.delinquent ? 'not over yet, ' : ''}${lasted(Math.max(0, to - from))}</i><b>${plural(n, 'vote')}</b></li>`).join('')}</ul>`
-    : big('None', '', ' is-text') + note(`No break in voting seen${Number.isFinite(since) ? ` since ${clock(since)}` : ' in this epoch'}.`);
-
-  return missedCell
-    + cell('Signed certificates', 'How often the vote of this validator is in the certificate that makes the latest block final', finality)
-    + cell('Breaks in voting', 'The last five breaks, seen with a step of 20 seconds, and the votes lost in each', outages);
 }
 
 /** "epoch 1123", with the time the watch began when it missed a part of the epoch. */

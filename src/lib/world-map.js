@@ -123,14 +123,15 @@ function ringIn(ring, shown, b, px) {
 }
 /**
  * Names of cities, the largest first: right, left, below or above the circle, only where there
- * is room. size = height of the letters in pixels, taken = boxes that are not free.
+ * is room. size = height of the letters in pixels, taken = boxes that are not free, bare = names
+ * without shares.
  */
-function namesIn(shown, b, px, { count, size = 11, taken = [] }) {
+function namesIn(shown, b, px, { count, size = 11, taken = [], bare = false }) {
   const k = size / 11, busy = [...taken, ...shown.slice(0, 14).map(({ x, y, r }) => { const q = Math.min(r, 9 * k) * px; return [x - q, y - q, x + q, y + q]; })], out = [];
   for (const { c, x, y, r } of shown) {
-    if (out.length >= count || (c.pct < 0.3 && out.length > 3)) break;
+    if (out.length >= count || (!bare && c.pct < 0.3 && out.length > 3)) break;
     if (x < b[0] || x > b[0] + b[2] || y < b[1] || y > b[1] + b[3]) continue;
-    const share = `${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}%`, w = (c.city.length * 6.3 + share.length * 6.6 + 8) * k * px, hh = 13 * k * px, g = (r + 5 * k) * px, up = (r + 11 * k) * px;
+    const share = bare ? '' : `${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}%`, w = (c.city.length * 6.3 + share.length * 6.6 + 8) * k * px, hh = 13 * k * px, g = (r + 5 * k) * px, up = (r + 11 * k) * px;
     const spot = [[x + g, y, 'start'], [x - g, y, 'end'], [x, y + up, 'middle'], [x, y - up, 'middle']].find(([tx, ty, a]) => {
       const x0 = a === 'start' ? tx : a === 'end' ? tx - w : tx - w / 2, q = [x0, ty - hh / 2, x0 + w, ty + hh / 2];
       return q[0] > b[0] + 2 * px && q[2] < b[0] + b[2] - 2 * px && q[1] > b[1] && q[3] < b[1] + b[3] && !busy.some(z => q[0] < z[2] && q[2] > z[0] && q[1] < z[3] && q[3] > z[1]) && (busy.push(q), true);
@@ -211,15 +212,44 @@ export function worldMap(el, options) {
 /**
  * A strip of the map as a drawing for a small card: land, circles of the cities and the ring, no
  * names and nothing to click. With a ring it stands around its city, otherwise it is the band of
- * the world where people live.
+ * the world where people live. pin = { lat, lon }: one place that stands out from the rest.
  */
-export function mapStrip(cities, ring, { w = 280, h = 58 } = {}) {
+export function mapStrip(cities, ring, { w = 280, h = 58, pin = null } = {}) {
   const px = ring ? 1.3 : WORLD[2] / w, [cx, cy] = ring ? project(ring.lon, ring.lat) : [WORLD[0] + WORLD[2] / 2, project(0, 27)[1]];
   const b = [cx - (w * px) / 2, cy - (h * px) / 2, w * px, h * px], every = everyFor(px, 2), top = Math.max(20, cities[0]?.pct || 0);
   const land = Object.values(landIn(b, every)).flat().map(([x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join('');
   const spots = cities.filter(c => c.pct >= 0.05 || !ring).slice(0, 60).map(c => { const [x, y] = project(c.lon, c.lat); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${((1.1 + 6.4 * Math.sqrt(c.pct / top)) * px).toFixed(2)}"/>`; }).join('');
   const around = ring ? `<path class="wm-around" d="M${ringAround(ring, ring.km).map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}Z"/>` : '';
-  return `<svg viewBox="${b.map(v => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * every * 0.55).toFixed(2)}"/>${around}<g class="wm-spots">${spots}</g></svg>`;
+  return `<svg viewBox="${b.map(v => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * every * 0.55).toFixed(2)}"/>${around}<g class="wm-spots">${spots}</g>${pin ? pinOf(project(pin.lon, pin.lat), px) : ''}</svg>`;
+}
+const pinOf = ([x, y], px, color = '') => `<g class="wm-pin"${color ? ` style="--c:${color}"` : ''}>${[17, 10, 4.6].map(r => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * px).toFixed(2)}"/>`).join('')}</g>`;
+
+/**
+ * The way of one validator over the map: a circle for every place, the longer it stayed the
+ * larger, an arc for every move, the place of now as a pin. A drawing: the words stand next to it.
+ *   places  [{ key, name, lat, lon, days, color, now }]
+ *   way     keys of the places in the order of the stays
+ */
+export function wayMap(places, way, { w = 460, h = 260 } = {}) {
+  const at = new Map(places.map(p => [p.key, project(p.lon, p.lat)])), xs = [...at.values()].map(p => p[0]), ys = [...at.values()].map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  // as close as the grid of dots allows, and never wider than the world
+  const W = Math.min(WORLD[2] + 30, Math.max(w * 0.62, (x1 - x0) * 1.32, (y1 - y0) * 1.5 * (w / h))), H = (W * h) / w, px = W / w;
+  const cx = Math.min(WORLD[0] + WORLD[2] - W / 2 + 15, Math.max(WORLD[0] + W / 2 - 15, (x0 + x1) / 2)), b = [cx - W / 2, (y0 + y1) / 2 - H / 2, W, H];
+  const land = Object.values(landIn(b, everyFor(px, 3.6))).flat().map(([x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join('');
+  const long = Math.max(...places.map(p => p.days)), r = (p) => (p.now ? 6 : 3 + 7 * Math.sqrt(p.days / long)) * px;
+  const seen = new Set(), arcs = [];
+  for (let i = 1; i < way.length; i++) {
+    const [p, q] = [way[i - 1], way[i]].map(k => at.get(k)), id = [way[i - 1], way[i]].sort().join('|');
+    if (!p || !q || way[i - 1] === way[i] || seen.has(id)) continue;
+    seen.add(id);
+    const dx = q[0] - p[0], dy = q[1] - p[1], bend = 0.2 * (dx >= 0 ? 1 : -1);
+    arcs.push(`<path d="M${p[0].toFixed(1)} ${p[1].toFixed(1)}Q${(p[0] + dx / 2 + dy * bend).toFixed(1)} ${(p[1] + dy / 2 - dx * bend).toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}"/>`);
+  }
+  const shown = [...places].sort((a, c) => (c.now ? 1 : 0) - (a.now ? 1 : 0) || c.days - a.days).map(p => ({ c: { ...p, city: p.name }, x: at.get(p.key)[0], y: at.get(p.key)[1], r: p.now ? 11 : r(p) / px }));
+  const names = namesIn(shown, b, px, { count: 9, bare: true }).map(n => `<text x="${n.x.toFixed(1)}" y="${n.y.toFixed(1)}" text-anchor="${n.anchor}" dominant-baseline="central" font-size="${(11 * px).toFixed(2)}" stroke-width="${(3 * px).toFixed(2)}">${esc(n.c.name)}</text>`).join('');
+  const spots = [...shown].reverse().map(({ c, x, y }) => (c.now ? `<g data-place="${esc(c.key)}" data-tip="${esc(c.name)}">${pinOf([x, y], px, c.color)}</g>` : `<g data-place="${esc(c.key)}" data-tip="${esc(c.name)}"><circle class="wm-stay" style="--c:${c.color}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r(c).toFixed(2)}"/></g>`)).join('');
+  return `<svg viewBox="${b.map(v => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * everyFor(px, 3.6) * 0.5).toFixed(2)}"/><g class="wm-way" stroke-width="${(1.5 * px).toFixed(2)}">${arcs.join('')}</g>${spots}<g class="wm-names">${names}</g></svg>`;
 }
 
 /** Kilometres in words: to 5, never less than 10. */

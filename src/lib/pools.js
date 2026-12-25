@@ -252,9 +252,12 @@ export function poolInfo(r, pool, summary) {
     const regions = Object.entries(meta.regions || {}).filter(([, n]) => n > 0).map(([k, n]) => `${fmt(n)} in ${JAG_REGION[k] || k}`);
     if (regions.length) poolFacts.push(`Validators of the pool: ${regions.join(', ')}`);
   }
+  // where the rank stands among the places that get stake; xSHIN gives them to the eligible only
+  const at = pool.key === 'shinobi' ? (e.rank_eligible ?? null) : rank, of = pool.key === 'shinobi' ? meta.total_eligible : total, places = pool.key === 'jagpool' ? of : meta.places;
+  const scale = at != null && of > 1 && places > 0 && at <= of ? { at, of, places: Math.min(places, of) } : null;
   // the StakeWiz location penalty travels on the SOL Strategies entry
   const penalty = pool.key === 'solstrategies' && typeof e.location_penalty === 'number' ? e.location_penalty : null;
-  return { pool, entry: e, rank, total, area, member, leaving: isLeaving(e, pool.key), losing: pool.key === 'jito' && jitoVerdict(r) === 'loses', outlook: pool.key === 'jito' ? outlookLine(r, summary) : '', stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
+  return { pool, entry: e, rank, total, area, scale, member, leaving: isLeaving(e, pool.key), losing: pool.key === 'jito' && jitoVerdict(r) === 'loses', outlook: pool.key === 'jito' ? outlookLine(r, summary) : '', stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
 }
 
 const capFirst = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
@@ -277,6 +280,13 @@ export function penaltyParts(entry) {
     ['network and city', c.asncity_concentration_score],
     ['TPU address', c.tpu_ip_concentration_score],
   ].filter(([, v]) => typeof v === 'number' && Math.abs(v) >= 0.005);
+}
+
+/** The rank as a mark on a line, green up to the last place that gets stake. */
+function scaleHtml(s) {
+  if (!s) return '';
+  const pos = (n) => ((100 * (n - 0.5)) / s.of).toFixed(1), tip = `Number ${fmt(s.at)} of ${fmt(s.of)}\n${s.places < s.of ? `The places with stake end at ${fmt(s.places)}` : 'All of them get stake'}`;
+  return `<div class="v-pool-scale" data-tip="${esc(tip)}" role="img" aria-label="${esc(tip.replace('\n', '. '))}"><s style="width:${((100 * s.places) / s.of).toFixed(1)}%"></s><i style="left:clamp(4px, ${pos(s.at)}%, calc(100% - 4px))"></i></div>`;
 }
 
 /**
@@ -310,6 +320,7 @@ export function poolTileHtml(info) {
   return `<div class="v-pool ${state}${info.leaving ? ' is-leaving' : ''}${info.stale ? ' is-stale' : ''}">
     <div class="v-pool-head"><a class="v-pool-name" href="${pool.url}" target="_blank" rel="noopener" data-tip="Pool website, opens in a new tab">${poolLogoHtml(pool, '', true)}${pool.wide ? '' : esc(pool.name)}${EXT_ICON}</a><span class="v-pool-kind" data-tip-ellipsis>${esc(pool.kind)}</span></div>
     <div class="v-pool-rank">${rank}</div>
+    ${scaleHtml(info.scale)}
     <span class="v-pool-pill">${esc(info.status)}</span>
     <div class="v-pool-stake">${stake}</div>
     ${rows.length ? `<div class="v-pool-rows">${rows.join('')}</div>` : ''}
