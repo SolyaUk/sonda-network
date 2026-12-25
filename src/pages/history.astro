@@ -59,7 +59,7 @@ import '../styles/share.css';
         <div class="h-flow" id="h-flow"></div>
         <div class="mv-bar">
           <span id="mv-count"></span>
-          <label class="mv-check"><input type="checkbox" id="mv-back" /><span id="mv-back-text"></span></label>
+          <label class="mv-check" data-tip="A node goes to a spare server for an update or after a failure and comes back: most of these moves are such trips"><input type="checkbox" id="mv-back" /><span id="mv-back-text"></span></label>
         </div>
         <div class="mv-list" id="mv-list"></div>
         <button type="button" class="h-more" id="mv-more" hidden></button>
@@ -221,7 +221,7 @@ function drawMoves() {
   $('mv-count').innerHTML = `<b>${fmt(list.length)}</b> ${list.length === 1 ? 'move' : 'moves'} since ${since}${known ? `, from or to ${esc(name)}` : ''}`;
   $('mv-back').checked = s.back;
   $('mv-back').closest('label').hidden = backs === 0;
-  $('mv-back-text').textContent = `also ${fmt(backs)} ${backs === 1 ? 'return' : 'returns'} to a place used before`;
+  $('mv-back-text').textContent = `also ${fmt(backs)} ${backs === 1 ? 'return' : 'returns'} to the previous place`;
   $('mv-list').innerHTML = movesHtml(list.slice(0, s.shown), { summary: s.summary, cluster: s.cluster, people: s.people });
   $('mv-more').hidden = list.length <= s.shown;
   $('mv-more').textContent = `Show ${Math.min(MORE, list.length - s.shown)} more`;
