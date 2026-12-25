@@ -23,7 +23,7 @@ export function movesHtml(moves, { summary = null, cluster = '', people = new Ma
       <span class="mv-when" data-tip="Epoch ${m.epoch}${m.back ? '\nBack in a place it had used before' : ''}">${dayText(m.time)}${m.back ? ' <span class="mv-back">back</span>' : ''}</span>
       ${r ? `<a class="mv-who" href="${esc(validatorHref(r, cluster))}">${who}</a>` : `<span class="mv-who" data-tip="No longer in the validator set">${who}</span>`}
       ${side(m.a, m.b, summary, ' is-from')}<span class="mv-arrow" role="img" aria-label="moved to">${ARROW}</span>${side(m.b, m.a, summary)}
-      <span class="mv-stake" data-tip="Share of stake at the time of the move">${m.stake < 0.005 ? '<0.01' : m.stake.toFixed(2)}%</span>
+      <span class="mv-stake" data-tip="Share of stake at the time of the move">${m.stake < 0.005 ? '&lt;0.01' : m.stake.toFixed(2)}%<i> of stake</i></span>
     </div>`;
   }).join('');
 }

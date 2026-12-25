@@ -15,7 +15,7 @@ import { circleFlagSvg, slugOf } from './validator-table.js';
 import { notAdmitted, votesOf, votesScope } from './votes.js';
 import { stakeOwner } from './clusters.js';
 import { flagImage, loadImage, openShare, SHARE_ICON } from './share.js';
-import { countryName } from './places.js';
+import { countryName, inSentence } from './places.js';
 
 const pct1 = (v) => (!v ? '0%' : v >= 99.95 ? '100%' : v < 0.05 ? '<0.1%' : `${Number(v).toFixed(1)}%`);
 
@@ -50,7 +50,7 @@ function placeOf(dim, key) {
   if (dim === 'by_country') {
     if (!/^[A-Z]{2}$/.test(key)) return { marker: '', label: 'Unresolved', href: null, hint: '' };
     const name = countryName(key);
-    return { marker: circleFlagSvg(key.toLowerCase()), label: name, href: `/validators?cluster=${c}&country=${key}`, hint: `Open the validators of ${name}` };
+    return { marker: circleFlagSvg(key.toLowerCase()), label: name, href: `/validators?cluster=${c}&country=${key}`, hint: `Open the validators of ${inSentence(key)}` };
   }
   if (dim === 'by_provider') {
     const src = providerLogoUrl(state.summary, key, '');

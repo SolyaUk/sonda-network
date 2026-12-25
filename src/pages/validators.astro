@@ -499,7 +499,7 @@ function poolRowsHtml() {
       `{head}${pool.full}`,
       `${fmt(n)} of ${fmt(base.length)} validators ${pool.many}`,
       whole != null ? `In the whole cluster: ${fmt(whole)}` : '',
-      meta.joining || meta.leaving ? `${fmt(meta.joining || 0)} of them joining, ${fmt(meta.leaving || 0)} more leaving` : '',
+      [meta.joining ? `${fmt(meta.joining)} of them joining` : '', meta.leaving ? `${fmt(meta.leaving)} more leaving` : ''].filter(Boolean).join(', '),
       meta.pool_stake_sol != null ? `Pool stake: ${fmtCompact(meta.pool_stake_sol)} SOL` : '',
       stale ? `{warn}${stale}` : '',
     ].filter(Boolean).join('\n');

@@ -21,23 +21,23 @@ function niceStep(max, ticks) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
 }
 
-/** First days of months, or every seventh day when the period is short. */
+/** First days of months, the year in place of January, or every seventh day when the period is short. */
 function timeTicks(t0, t1, room) {
-  const out = [];
+  const out = [], month = (m) => (new Date(m).getUTCMonth() ? monthText(m) : String(new Date(m).getUTCFullYear()));
   if (t1 - t0 > 420 * DAY) {
-    // quarters, the year in place of January
-    for (let d = new Date(t0), m = Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3 + 3, 1); m <= t1; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 3, 1)) out.push([m, new Date(m).getUTCMonth() ? monthText(m) : String(new Date(m).getUTCFullYear())]);
+    // quarters
+    for (let d = new Date(t0), m = Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3 + 3, 1); m <= t1; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 3, 1)) out.push([m, month(m)]);
     const every = Math.max(1, Math.ceil(out.length / Math.max(2, Math.floor(room / 62)))), year = Math.max(0, out.findIndex(([, text]) => /^\d/.test(text)));
     return out.filter((_, i) => (i - year) % Math.min(every, 4) === 0);
   }
   if (t1 - t0 > 75 * DAY) {
     const d = new Date(t0);
-    for (let m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); m <= t1; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 1, 1)) out.push([m, monthText(m)]);
+    for (let m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); m <= t1; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 1, 1)) out.push([m, month(m)]);
   } else {
-    for (let t = Math.ceil(t0 / DAY) * DAY; t <= t1; t += 7 * DAY) out.push([t, dayText(t, t1)]);
+    for (let t = Math.ceil(t0 / DAY) * DAY; t <= t1; t += 7 * DAY) out.push([t, dayText(t, t)]);   // a few weeks: no need to say the year
   }
-  const every = Math.max(1, Math.ceil(out.length / Math.max(2, Math.floor(room / 62))));
-  return out.filter((_, i) => i % every === 0);
+  const every = Math.max(1, Math.ceil(out.length / Math.max(2, Math.floor(room / 62)))), year = Math.max(0, out.findIndex(([, text]) => /^\d{4}$/.test(text)));
+  return out.filter((_, i) => (i - year) % every === 0);
 }
 
 /** Path of one line; a gap in the values lifts the pen. */

@@ -82,6 +82,7 @@
 .mv:hover { background: var(--bg-card-hover); }
 .mv-when, .mv-stake { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; }
 .mv-stake { text-align: right; color: var(--text-primary); }
+.mv-stake i { display: none; font-style: normal; }
 .mv-who { display: flex; align-items: center; gap: 0.55rem; min-width: 0; font-size: 0.84rem; font-weight: 500; color: var(--text-primary); text-decoration: none; }
 .mv-who:hover span:last-child { text-decoration: underline; }
 .mv-who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -105,6 +106,7 @@
   .mv-who { grid-column: 1 / 3; grid-row: 1; }
   .mv-when { grid-column: 3; grid-row: 1; text-align: right; }
   .mv-stake { grid-column: 1 / -1; grid-row: 3; text-align: left; color: var(--text-muted); }
+  .mv-stake i { display: inline; }
   .mv > .mv-place { grid-row: 2; align-items: start; }
   .mv > .mv-arrow { grid-row: 2; }
 }

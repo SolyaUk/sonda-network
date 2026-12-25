@@ -1379,7 +1379,7 @@ import { startAutoRefresh } from '../lib/refresh.js';
 import { CONTINENTS, citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { drawFacts, factsOf, initFacts } from '../lib/home-facts.js';
-import { cityParts, countryName, flagMark, providerMark } from '../lib/places.js';
+import { cityParts, countryName, flagMark, inSentence, providerMark } from '../lib/places.js';
 import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 
 // ───────── Constants ─────────
@@ -2839,8 +2839,7 @@ function renderInfra(d: any) {
 
 // Build top-N donut items from a {label: count} distribution.
 // Filters out '??' (unknown country) and 'OFFLINE' from non-rpc data; keeps them but renamed for rpc.
-// Shortens overly-long ASN/provider names so they fit cleanly in donut legends.
-// Curated mapping for known long names; fallback truncation with ellipsis for the rest.
+// Short forms of known long names; the legend cuts the rest where it has no more room and shows them whole on hover.
 const LABEL_SHORT: Record<string, string> = {
   'GOOGLE-CLOUD-PLATFORM': 'Google Cloud',
   'AMAZON-02': 'Amazon AWS',
@@ -2897,11 +2896,7 @@ const LABEL_SHORT: Record<string, string> = {
   'Interserver, Inc': 'Interserver',
   'Limestone Networks, Inc.': 'Limestone',
 };
-function shortenLabel(name: string, max = 17): string {
-  if (LABEL_SHORT[name]) return LABEL_SHORT[name];
-  if (name.length > max) return name.slice(0, max - 1) + '…';
-  return name;
-}
+const shortenLabel = (name: string): string => LABEL_SHORT[name] || name;
 
 // kind says what the keys are, so that the legend can show a flag or a logo and the full name.
 type DonutKind = 'provider' | 'country' | 'city';
@@ -3115,7 +3110,7 @@ function renderGeo(d: any) {
         const w = Math.round((size([cc as string, count]) / maxC) * 100);
         const stake = v.stake_by_country?.[cc as string];
         const name = countryName(cc as string);
-        return `<a class="geo-row geo-link" href="/validators?cluster=${getCluster()}&country=${escapeHtml(cc as string)}" data-tip="${escapeHtml(`${name}: ${plural(count, 'validator')}\nOpen the validators of ${name}`)}">
+        return `<a class="geo-row geo-link" href="/validators?cluster=${getCluster()}&country=${escapeHtml(cc as string)}" data-tip="${escapeHtml(`${name}: ${plural(count, 'validator')}\nOpen the validators of ${inSentence(cc as string)}`)}">
           <div class="geo-country">${circleFlagSvg(String(cc).toLowerCase())}<span class="geo-cc">${escapeHtml(name)}</span></div>
           <div class="geo-bar-wrap"><div class="geo-bar normal" style="width:${w}%"></div></div>
           <div class="geo-count">${fmt(count)}</div>
@@ -3199,7 +3194,7 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
     geoAsns.innerHTML = top.map(e => {
       const cls = e.stake_pct > 25 ? 'crit' : e.stake_pct > 15 ? 'warn' : 'normal';
       const w = Math.round((e.stake_pct / maxA) * 100);
-      const label = shortenLabel(e.name, 22);
+      const label = shortenLabel(e.name);
       const info = provInfo.get(e.name);
       const asn = e.asn !== e.name ? e.asn : (info?.primary_asn || '');
       const src = providerLogoUrl(d, e.name, asn);

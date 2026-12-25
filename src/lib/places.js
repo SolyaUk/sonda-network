@@ -18,6 +18,12 @@ export function countryName(cc) {
   } catch { return cc; }
 }
 
+/** For a sentence: "the Netherlands", "the United States", "Germany" */
+export function inSentence(cc) {
+  const name = countryName(cc);
+  return /^(United |Netherlands|Philippines|Bahamas|Maldives|Seychelles|Dominican Republic|Isle of Man|Cayman Islands|Faroe Islands)/.test(name) ? `the ${name}` : name;
+}
+
 export const flagMark = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? circleFlagSvg(cc.toLowerCase()) : '');
 
 export function providerMark(name, summary) {
@@ -37,7 +43,7 @@ export function placeMark(dim, key, { summary = null, cluster = '' } = {}) {
   if (dim === 'country') {
     const label = countryName(key);
     return label === 'Unresolved' ? { marker: '', label, href: null, hint: '' }
-      : { marker: flagMark(key), label, href: `/validators?cluster=${c}&country=${key}`, hint: `Open the validators of ${label}` };
+      : { marker: flagMark(key), label, href: `/validators?cluster=${c}&country=${key}`, hint: `Open the validators of ${inSentence(key)}` };
   }
   if (dim === 'provider') return { marker: providerMark(key, summary), label: key, href: `/datacenter?provider=${slugOf(key)}&cluster=${c}`, hint: 'Open the provider page' };
   if (dim === 'city') {

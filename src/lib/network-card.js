@@ -8,7 +8,7 @@ import { providerOf } from './data.js';
 import { loadIfAny } from './load.js';
 import { plural } from './formatters.js';
 import { esc } from './ui.js';
-import { countryName } from './places.js';
+import { countryName, inSentence } from './places.js';
 import { dayText, fetchMoves } from './history.js';
 import { oldEpochTime } from './validator-history.js';
 import { nameOf } from './share.js';
@@ -161,7 +161,7 @@ export function networkPicture(el, r) {
         const y = top + 176, scale = Math.max(60, s.pct, net || 0);
         p.box(x, y, cw, 12, 6, 'bg-card-hover'); p.box(x, y, Math.max(12, (cw * s.pct) / scale), 12, 6, good ? 'status-good' : 'status-warning');
         if (net != null) p.box(x + (cw * net) / scale - 1.5, y - 7, 3, 26, 1.5, 'text-primary');
-        [[`At ${providerOf(r)}`, s.provider_pct], [`In ${countryName(r.geolocation?.country_code)}`, s.country_pct], ['Average of the network', net]].forEach(([t, v], i) => {
+        [[`At ${providerOf(r)}`, s.provider_pct], [`In ${inSentence(r.geolocation?.country_code)}`, s.country_pct], ['Average of the network', net]].forEach(([t, v], i) => {
           if (v == null) return;
           p.text(t, x, y + 56 + i * 36, { size: 20, fill: 'text-secondary', max: cw - 76 }); p.text(riskText(v), x + cw, y + 56 + i * 36, { size: 19, weight: 600, face: 'mono', align: 'right' });
         });

@@ -4,6 +4,7 @@
  * every source in every snapshot and takes the fields of a stale one away (`hidden`), so the
  * site has nothing old to show; here it says what is missing and since when.
  */
+import { dayText } from './history.js';
 import { esc } from './ui.js';
 
 const FIELDS = {   // key: name of the source, what disappears with it
@@ -11,7 +12,7 @@ const FIELDS = {   // key: name of the source, what disappears with it
   trillium: ['Trillium', 'slot times, commission on MEV and SFDP states are'],
   bam: ['Jito BAM', 'connections to BAM are'],
 };
-const since = (s) => (s.epoch != null ? `epoch ${s.epoch}` : s.changed ? new Date(s.changed).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : 'a while ago');
+const since = (s) => (s.epoch != null ? `epoch ${s.epoch}` : s.changed ? dayText(s.changed) : 'a while ago');
 
 /** Sentences for the line under the header, one per source with fields taken away. */
 export function missingFigures(summary) {
@@ -44,6 +45,5 @@ export async function logoNote(r, base) {
   index ??= fetch(`${base}/assets/validators/index.json`).then(x => (x.ok ? x.json() : null)).catch(() => null);
   const d = await index, bad = d?.failed?.[r.vote_account];
   if (!bad || bad.url !== r.icon_url) return '';   // the address is new: it is asked within a day
-  const day = new Date(d.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  return `<span class="v-logo-note" data-tip="${esc(`We ask for ${bad.url.slice(0, 90)} once a week, a new address within a day\nOperators change it with solana validator-info publish --icon-url`)}">Its logo does not load: ${esc(plain(bad.why))} <i>(${day})</i></span>`;
+  return `<span class="v-logo-note" data-tip="${esc(`We ask for ${bad.url.slice(0, 90)} once a week, a new address within a day\nOperators change it with solana validator-info publish --icon-url`)}">Its logo does not load: ${esc(plain(bad.why))} <i>(${dayText(d.updated)})</i></span>`;
 }

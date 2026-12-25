@@ -107,7 +107,7 @@ function stripHtml(stays, color) {
   if (first == null || last == null || last - first < 30 * DAY) return '';
   const pos = (t) => (100 * (t - first)) / (last - first);
   const years = [];
-  for (let y = new Date(first).getUTCFullYear() + 1; Date.UTC(y, 0, 1) < last; y++) years.push(`<span style="left:${pos(Date.UTC(y, 0, 1)).toFixed(2)}%">${y}</span>`);
+  for (let y = new Date(first).getUTCFullYear() + 1; Date.UTC(y, 0, 1) < last; y++) years.push(`<span style="left:min(${pos(Date.UTC(y, 0, 1)).toFixed(2)}%, 100% - 1.2em)">${y}</span>`);   // a year that has just begun stays inside
   return `<div class="vh-strip">${stays.map((s, i) => (s.t0 == null ? '' : `<i data-i="${i}" style="left:${pos(s.t0).toFixed(2)}%;width:${Math.max(0.35, pos(s.t1) - pos(s.t0)).toFixed(2)}%;--c:${color(s)}" data-tip="${esc(`${placeText(s)}\n${whenText(s)}`)}"></i>`)).join('')}</div><div class="vh-years">${years.join('')}</div>`;
 }
 const placeText = (s) => `${s.provider}, ${s.city ? `${s.city}, ` : ''}${countryName(s.country_code)}`;

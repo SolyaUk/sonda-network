@@ -14,6 +14,7 @@
  */
 import { fmt, plural } from './formatters.js';
 import { esc } from './ui.js';
+import { dayText } from './history.js';
 
 const isObj = (v) => !!v && typeof v === 'object';
 
@@ -78,7 +79,7 @@ export function missedTip(r) {
 // ---------- validator page ----------
 const clock = (ts) => {
   const d = new Date(ts * 1000);
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}, ${d.toISOString().slice(11, 16)} UTC`;
+  return `${dayText(d)}, ${d.toISOString().slice(11, 16)} UTC`;
 };
 function lasted(sec) {
   if (sec < 60) return `${Math.round(sec)} s`;
