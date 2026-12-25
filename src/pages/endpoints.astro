@@ -55,7 +55,7 @@ function draw() {
   const cities = [...rows.reduce((m, r) => (r.city ? m.set(r.city, (m.get(r.city) || 0) + 1) : m), new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (city && !cities.some(([c]) => c === city)) pick('');
   // the minute that changes nothing leaves the page alone: focus, tips and a selection stay
-  const now = JSON.stringify([getCluster(), city, history?.meta?.updated, !!summary, rows.map(r => [r.key, r.up, r.city, r.host])]);
+  const now = JSON.stringify([getCluster(), city, history?.meta?.updated, !!summary, rows.map(r => [r.key, r.up, r.city, r.host, r.nodes])]);
   if (now === drawn) return;
   drawn = now;
   $('ep-lead').innerHTML = endpointsLead(rows, history);

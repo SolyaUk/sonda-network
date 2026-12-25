@@ -35,15 +35,16 @@ export function endpointRows(infra, history) {
   for (const r of infra?.records || []) {
     const e = r.endpoint;
     if (!e || e.shared || !SERVICES.some(([k]) => k === `${e.provider}/${e.service}`)) continue;
-    const key = `${e.provider}/${e.service}/${e.label}`, x = now.get(key) || { up: null, geo: r.geolocation || {} };
+    const key = `${e.provider}/${e.service}/${e.label}`, x = now.get(key) || { up: null, geo: r.geolocation || {}, nodes: 0 };
     // it answers when one of its addresses does
     if (e.reachable != null) x.up = x.up || e.reachable;
+    x.nodes++;
     now.set(key, x);
   }
   const past = new Map((history?.endpoints || []).map(h => [`${h.provider}/${h.service}/${h.region}`, h]));
   return [...new Set([...now.keys(), ...past.keys()])].map(key => {
     const [provider, service, region] = key.split('/'), n = now.get(key), h = past.get(key) || null, g = n?.geo || {};
-    return { key, group: `${provider}/${service}`, region, up: n ? n.up : h?.down_since ? false : null, city: g.city || (service === 'entrypoint' ? '' : title(region)), cc: g.country_code || '', host: g.provider || g.asn_name || '', past: h, label: service === 'entrypoint' ? title(region) : '' };
+    return { key, group: `${provider}/${service}`, region, up: n ? n.up : h?.down_since ? false : null, city: g.city || (service === 'entrypoint' ? '' : title(region)), cc: g.country_code || '', host: g.provider || g.asn_name || '', past: h, nodes: n?.nodes || 1, label: service === 'entrypoint' ? title(region) : '' };
   }).filter(r => SERVICES.some(([k]) => k === r.group));
 }
 
@@ -63,11 +64,12 @@ function stripHtml(h, dates, bam) {
 }
 
 function rowHtml(r, dates, summary, cluster, byService = false) {
+  const note = [r.label, r.nodes > 1 ? plural(r.nodes, 'node') : ''].filter(Boolean).join(', ');
   const h = r.past, last = h?.outages?.[h.outages.length - 1], state = r.up === false ? 'down' : r.up ? 'up' : 'unknown';
   const since = h ? `Since ${dayText(Date.parse(`${h.since}T00:00:00Z`))}: ${pct(h.up_pct)}, no answer for ${h.down_min ? lostText(h.down_min) : '0 min'} altogether` : '';
   return `<li class="ep-row is-${state}">
     <span class="ep-dot" role="img" aria-label="${state === 'up' ? 'answers now' : state === 'down' ? 'does not answer now' : 'not known'}" data-tip="${state === 'up' ? 'Answers now' : state === 'down' ? 'Does not answer our checks now' : 'Not known'}"></span>
-    <span class="ep-name">${byService ? `<span>${esc(NAME.get(r.group))}${r.label ? `<small>${esc(r.label)}</small>` : ''}</span>` : `${flagMark(r.cc)}<span>${esc(r.city || r.label)}${r.label && r.city ? `<small>${esc(r.label)}</small>` : ''}</span>`}</span>
+    <span class="ep-name">${byService ? `<span>${esc(NAME.get(r.group))}${note ? `<small>${esc(note)}</small>` : ''}</span>` : `${flagMark(r.cc)}<span>${esc(r.city || r.label)}${note && r.city ? `<small>${esc(note)}</small>` : ''}</span>`}</span>
     ${r.host ? `<a class="ep-host" href="/datacenter?provider=${slugOf(r.host)}&cluster=${encodeURIComponent(cluster)}">${providerMark(r.host, summary)}<span>${esc(r.host)}</span></a>` : '<span class="ep-host"></span>'}
     ${h ? `${stripHtml(h, dates, r.group === 'jito/bam')}
     <b class="ep-pct ${tone(h.up_30d_pct)}" data-label="30 days" data-tip="${esc(`30 days: ${h.down_30d_min ? `no answer for ${lostText(h.down_30d_min)}` : 'not one break'}`)}">${pct(h.up_30d_pct)}</b>
@@ -79,10 +81,11 @@ function rowHtml(r, dates, summary, cluster, byService = false) {
 /** A card per service with its places; or, with a city, one card with every service there. */
 export function endpointCards(rows, history, summary, cluster, city = '') {
   const card = (id, name, what, list) => {
+    const nodes = list.reduce((n, r) => n + r.nodes, 0);
     const judged = list.filter(r => r.up != null), up = judged.filter(r => r.up).length;
     return `<section class="story h-card ep-card" id="${id}">
       <div class="ep-head"><h2 class="story-title">${name}</h2><span class="ep-now ${up < judged.length ? 'is-bad' : ''}">${judged.length ? `${fmt(up)} of ${fmt(judged.length)} answer now` : ''}</span></div>
-      <p class="ep-what">${esc(what)}</p>
+      <p class="ep-what">${esc(what)}${!city && nodes > list.length ? `, ${plural(nodes, 'node')} in ${plural(list.length, 'place')}` : ''}</p>
       ${history ? `<div class="ep-cols" aria-hidden="true"><span>${city ? 'Service' : 'Place'}</span><span>Host</span><span>90 days</span><span>30 d</span><span>90 d</span><span>Last break</span></div>` : ''}
       <ul class="ep-rows${history ? '' : ' is-short'}">${list.map(r => rowHtml(r, history?.dates || [], summary, cluster, !!city)).join('')}</ul>
     </section>`;
