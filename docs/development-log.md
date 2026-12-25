@@ -46,7 +46,7 @@ During the hackathon: 22 commits with about 7,900 added lines across the two rep
 | Method | [Methodology](https://sonda.network/methodology): how every figure is made and what it cannot tell |
 | Reading | Both themes keep the contrast of WCAG AA, controls and pictures have names for screen readers, and nothing is cut off on screens from 320 to 1920 pixels wide |
 | Speed | The first figures come in about half the time: a page asks for its data at once, keeps it for a minute and then loads only what is new; fonts are served with the site; on a phone a tap on a filter is answered more than twice as fast |
-| Links | Every page has a picture of its own in posts and chats; [llms.txt](https://sonda.network/llms.txt) describes pages and data files for AI assistants; numbers on the homepage open the validators behind them |
+| Links | Every page has a picture of its own in posts and chats, and a link to a validator or a provider shows its name and figures there; [llms.txt](https://sonda.network/llms.txt) describes pages and data files for AI assistants; numbers on the homepage open the validators behind them |
 
 ## Roadmap
 

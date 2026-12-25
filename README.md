@@ -54,6 +54,7 @@ Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpengl
 - [Astro 6](https://astro.build/), static shell with client-side rendering from JSON
 - [Tailwind CSS v4](https://tailwindcss.com/) via `@tailwindcss/vite`
 - Cloudflare Pages, auto-deploy from this repository; `public/_headers` sets what a browser may keep
+- One Cloudflare Pages Function for `/validator` and `/datacenter`: programs that draw previews of links run no scripts, so it writes the name and the main figures into the head for them; people get the static page, `public/_routes.json` keeps every other address out of it
 - Fonts Inter, Space Grotesk and JetBrains Mono (SIL Open Font License) from [Fontsource](https://fontsource.org/), served with the site
 - Data fetched in the browser from Cloudflare R2 (`data.sonda.network`)
 
@@ -117,7 +118,9 @@ src/
     refresh.js          in-place auto refresh
     shape.js            lists are drawn as a table or as cards, whichever is seen
     formatters.js       number formatting, client palette, rating thresholds
+    link-preview.js     words of a preview of a link to one validator or one provider
   styles/       global.css and cards.css for every page, the rest by page or component
+functions/      the two pages for which src/lib/link-preview.js answers
 public/og/      pictures of links in posts and chats
 public/llms.txt pages, data files and their main fields, for AI assistants
 tools/previews/ draws them from the parts of the site: python3 tools/previews/make.py
@@ -142,7 +145,7 @@ and the files that change once per epoch from `data.sonda.network/epochs/{cluste
 - `series/<vote account>.json` and `series/axis.json`: stake, performance and commissions of a validator for up to 512 epochs, dates and medians (mainnet)
 - `index.json`: the full snapshots that are kept, one per epoch, with checksums
 
-`rpc.json` (RPC nodes) and `cards.json` (all validators in short rows) are published next to them and are not used by the dashboard yet. The files are produced by the backend in [SolyaUk/sonda](https://github.com/SolyaUk/sonda).
+`cards.json` (all validators in short rows) gives the words for previews of links. `rpc.json` (RPC nodes) is published next to them and is not used by the dashboard yet. The files are produced by the backend in [SolyaUk/sonda](https://github.com/SolyaUk/sonda).
 
 ## Cluster switching
 
