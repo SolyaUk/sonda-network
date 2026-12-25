@@ -38,5 +38,8 @@
 .nv-checks li.is-no svg { color: var(--status-critical); }
 .nv-checks em { display: block; font-style: normal; font-size: 0.72rem; color: var(--text-muted); }
 
+.nv .nv-stake { grid-column: 1 / -1; padding-top: 0.9rem; border-top: 1px solid var(--border); font-size: 0.86rem; }
+.nv-stake b { font-weight: 600; color: var(--text-primary); }
+
 @media (max-width: 960px) { .nv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .nv { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }

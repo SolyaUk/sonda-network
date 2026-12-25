@@ -445,7 +445,9 @@ function applyAndRender(opts = {}) {
     `${filtered.length} validator${filtered.length === 1 ? '' : 's'}`;
   // the stake of a part of the list: of the members of SFDP, of a city, of a client
   const stakeOf = (list) => list.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0), all = stakeOf(allRecords), part = stakeOf(filtered);
-  document.getElementById('result-stake').textContent = filtered.length && filtered.length < allRecords.length && all ? ` with ${fmtStakeSol(part)} SOL, ${fmtShare((100 * part) / all)} of stake` : '';
+  // and of the members of SFDP how much of it is the Foundation's own
+  const given = params.get('sfdp') ? filtered.reduce((s, r) => s + ((r.activated_stake_lamports || 0) * (r.stake_sources?.foundation_pct || 0)) / 100, 0) : 0;
+  document.getElementById('result-stake').textContent = filtered.length && filtered.length < allRecords.length && all ? ` with ${fmtStakeSol(part)} SOL, ${fmtShare((100 * part) / all)} of stake${given ? `, ${fmtStakeSol(given)} SOL of it from the Solana Foundation` : ''}` : '';
   renderNoMatch();
   renderFollowThese();
   renderFilterChips();

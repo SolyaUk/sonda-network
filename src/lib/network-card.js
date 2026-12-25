@@ -129,11 +129,28 @@ function checksCard(r) {
   </div>`;
 }
 
+/**
+ * On whose decisions its stake rests, in one line (mainnet, analyzer 3.27.0): what one decision
+ * gave, one decision can take away. record.stake_sources = { epoch, foundation_pct, pools_pct,
+ * others_pct, largest: [name or null, percent] } for the last full epoch.
+ */
+export function stakeLine(r) {
+  const x = r?.stake_sources, share = (v) => (v < 1 ? 'under 1%' : `${Math.round(v)}%`);
+  if (x?.foundation_pct == null || x.pools_pct == null || x.others_pct == null) return '';
+  const parts = [['Solana Foundation', x.foundation_pct], ['stake pools', x.pools_pct], ['other owners', x.others_pct]].filter(([, v]) => v >= 0.05), [name, most] = x.largest || [];
+  if (!parts.length) return '';
+  return `Its stake: ${parts.map(([n, v]) => `${n} ${share(v)}`).join(', ')}.${most > 50 ? ` More than half of it comes from one ${name ? `source: ${name}` : 'owner'}.` : ''}`;
+}
+function stakeHtml(r) {
+  const line = stakeLine(r);
+  return line ? `<p class="nv-stake" data-tip="Epoch ${r.stake_sources.epoch}, by the keys that control the stake accounts, as Trillium sorts them\nExchanges and companies whose accounts are known stand with the pools">${esc(line).replace('Its stake:', '<b>Its stake:</b>').replace(/(More than half.*)$/, '<b>$1</b>')}</p>` : '';
+}
+
 /** Draws the card; false when the snapshot has none of these figures. */
 export async function renderNetworkCard(el, r, cluster) {
   if (!r.shared_fate && !r.checks) { el.innerHTML = ''; return false; }
   const moves = await fetchMoves(cluster).catch(() => null);
-  el.innerHTML = `<div class="nv">${riskHtml(r)}${onlineHtml(r, commissionHtml(r, cluster, moves))}${checksCard(r)}</div>`;
+  el.innerHTML = `<div class="nv">${riskHtml(r)}${onlineHtml(r, commissionHtml(r, cluster, moves))}${checksCard(r)}${stakeHtml(r)}</div>`;
   el.shared = { cluster, moves, outages: r.uptime && !r.uptime.outages_90d ? [] : null };
   if (r.uptime?.outages_90d) {
     const own = (await fetchRecord(cluster))?.validators?.[r.vote_account], days = el.querySelector('#nv-days');
