@@ -282,7 +282,7 @@ import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fetchInfra
 import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, providerPresence, networkOnlyProviders, netBadgeTip } from '../lib/providers.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
-import { copyButtonHtml, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON } from '../lib/ui.js';
+import { copyButtonHtml, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON, safeUrl } from '../lib/ui.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, perfBandClass, defaultSortFor } from '../lib/validator-table.js';
 import { locationPenaltyOf, medianPenalty, penaltyBadgeHtml } from '../lib/pools.js';
 import { renderProviderPools } from '../lib/provider-pools.js';
@@ -441,9 +441,10 @@ function renderHeader(e) {
     `<button type="button" class="dc-act is-share copy-btn" data-copy="${esc(link)}" data-copy-label="SONDA link to this provider" data-tip="Copy link to this page on SONDA" aria-label="Copy link to this page on SONDA">${LINK_ICON}</button></span>`;
   document.getElementById('dc-sub').innerHTML = `<b>${fmt(e.cities.length)}</b> cit${e.cities.length === 1 ? 'y' : 'ies'}<span class="sep">·</span><b>${fmt(e.countries.length)}</b> countr${e.countries.length === 1 ? 'y' : 'ies'}<span class="sep">·</span><b>${fmt(e.asns.length)}</b> network${e.asns.length === 1 ? '' : 's'}`;
   const tags = e.tags.map(t => `<span class="vbadge vbadge-tag vbadge-tag-${esc(t).replace(/[^a-z-]/gi, '')}" data-tip="${esc(TAG_TIP[t] || t)}">${esc(t)}</span>`);
-  if (e.website) {
-    const host = e.website.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    tags.push(`<a class="dc-site" href="${esc(e.website)}" target="_blank" rel="noopener" data-tip="Provider website, opens in a new tab"><span>${esc(host)}</span>${EXT_ICON}</a>${copyButtonHtml(e.website, 'Copy website URL')}`);
+  const site = safeUrl(e.website);
+  if (site) {
+    const host = site.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    tags.push(`<a class="dc-site" href="${esc(site)}" target="_blank" rel="noopener" data-tip="Provider website, opens in a new tab"><span>${esc(host)}</span>${EXT_ICON}</a>${copyButtonHtml(site, 'Copy website URL')}`);
   }
   document.getElementById('dc-tags').innerHTML = tags.join('');
   // ASN chips: countries the ASN is seen in, node count, copy; a click filters the table

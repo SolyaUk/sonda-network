@@ -48,7 +48,7 @@ export function renderDonut(items, opts = {}) {
     segs.push(`<path d="${pathD}" fill="${color}" data-tip="${esc(title)}"></path>`);
     legendItems.push(`<div class="donut-legend-item">
       <span class="donut-legend-dot" style="background:${color}"></span>
-      <span class="donut-legend-label${it.mark ? ' has-mark' : ''}">${it.mark || ''}<span class="legend-text" data-tip-ellipsis>${it.label}</span><span class="legend-leader"></span></span>
+      <span class="donut-legend-label${it.mark ? ' has-mark' : ''}">${it.mark || ''}<span class="legend-text" data-tip-ellipsis>${esc(it.label)}</span><span class="legend-leader"></span></span>
       <span class="donut-legend-num">${(frac * 100).toFixed(1)}%</span>
     </div>`);
   });

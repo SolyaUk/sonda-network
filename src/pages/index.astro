@@ -1366,7 +1366,7 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 <script>
 import { fetchSummary, fetchValidators, fetchValidatorsCached, fetchMainnetSummaryCached, bootstrapCluster, aggregateByAsn, aggregateByProvider, clientLabel, isValidatorRecord, isInGossip, providerLogoUrl, providerTagsText, getCluster } from '../lib/data.js';
 import { circleFlagSvg, slugOf, creditsFollowStake } from '../lib/validator-table.js';
-import { fmt, pct, flag, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor, inkOn, plural } from '../lib/formatters.js';
+import { fmt, pct, flag, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor, inkOn, plural, shortenIdentity } from '../lib/formatters.js';
 import { renderDonut, PIE_PALETTE } from '../lib/charts.js';
 import { renderVotes, initVotes } from '../lib/home-votes.js';
 import { postQuantumHtml } from '../lib/post-quantum.js';
@@ -2081,29 +2081,14 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
          </div>`
       : '';
   } else {
-    // Devnet — Validators by stake donut (top 7 + Other)
-    const valsSorted = [...records].sort((a, b) => (b.activated_stake_lamports || 0) - (a.activated_stake_lamports || 0));
-    const TOP_N = 7;
-    const top = valsSorted.slice(0, TOP_N);
-    const rest = valsSorted.slice(TOP_N);
-    const totalLamports = valsSorted.reduce((s, v) => s + (v.activated_stake_lamports || 0), 0) || 1;
-    const items: { label: string; value: number; color?: string }[] = top.map((v, i) => ({
-      // Names if present, otherwise 10-char pubkey prefix (was 6, too aggressive)
-      label: v.name || (v.identity_pubkey ? v.identity_pubkey.slice(0, 10) + '…' : 'Unknown'),
-      value: v.activated_stake_lamports || 0,
-      color: pickPalette('stake')[i % pickPalette('stake').length],
-    }));
-    if (rest.length > 0) {
-      const otherStake = rest.reduce((s, v) => s + (v.activated_stake_lamports || 0), 0);
-      items.push({ label: `Other (${rest.length})`, value: otherStake, color: 'var(--text-muted)' });
-    }
-    const donut = renderDonut(items);
+    // devnet: the largest validators by stake
+    const donut = renderDonut(stakeItems(records));
     fourthCard = `<div class="story tint-cluster">
       <div class="story-header">
         <span class="story-tag cluster-tag">Stake distribution</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Stake share by validator. Top ${TOP_N} are shown individually, the rest aggregated as Other.</span>
+          <span class="tooltip-box">Stake share by validator. The largest ${STAKE_TOP} one by one, all the others together.</span>
         </span>
       </div>
       <div class="story-title">Validators by stake</div>
@@ -2223,22 +2208,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
   const versions = stackedParts(groupsOf(records, versionOf, 'version', versionColor), 'alpenglow-community', 8);
 
   // ── Card: Validators by stake (span-2) ── donut top-7 + Other (same as devnet)
-  const TOP_N = 7;
-  const stakeSorted = records
-    .filter(r => isValidatorRecord(r) && !r.delinquent && (r.activated_stake_lamports ?? 0) > 0)
-    .sort((a, b) => (b.activated_stake_lamports ?? 0) - (a.activated_stake_lamports ?? 0));
-  const topStake = stakeSorted.slice(0, TOP_N);
-  const restStake = stakeSorted.slice(TOP_N);
-  const stakeItems = topStake.map((r, i) => ({
-    label: r.name || (r.identity_pubkey ? r.identity_pubkey.slice(0, 4) + '…' + r.identity_pubkey.slice(-4) : 'unknown'),
-    value: r.activated_stake_lamports ?? 0,
-    color: pickPalette('stake')[i % pickPalette('stake').length],
-  }));
-  if (restStake.length > 0) {
-    const otherSum = restStake.reduce((s, r) => s + (r.activated_stake_lamports ?? 0), 0);
-    stakeItems.push({ label: `Other (${restStake.length})`, value: otherSum, color: 'var(--text-muted)' });
-  }
-  const stakeDonut = renderDonut(stakeItems, { size: 130, ringR: 56, innerR: 36 });
+  const stakeDonut = renderDonut(stakeItems(records.filter(r => isValidatorRecord(r) && !r.delinquent)), { size: 130, ringR: 56, innerR: 36 });
 
   // Consensus badge shown on Software card across all clusters (mainnet/testnet/devnet/alpenglow)
   // is appended here for alpenglow consistency.
@@ -2338,7 +2308,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
         <span class="story-tag cluster-tag">Stake distribution</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Stake share by validator. Top ${TOP_N} are shown individually, the rest aggregated as Other.</span>
+          <span class="tooltip-box">Stake share by validator. The largest ${STAKE_TOP} one by one, all the others together.</span>
         </span>
       </div>
       <div class="story-title">Validators by stake</div>
@@ -2574,7 +2544,7 @@ function renderInfra(d: any) {
     return `
     <${tag} class="infra-card ${c.cls}"${to ? ` href="/endpoints?cluster=${encodeURIComponent(cluster)}#${to}"` : ''}${c.tip ? ` data-tip="${escapeHtml(c.tip)}"` : ''}>
       <div class="infra-card-head"><span class="infra-card-name">${escapeHtml(c.name)}</span><span class="infra-card-status-dot ${c.status}"></span></div>
-      <div class="infra-card-main">${c.main}</div>
+      <div class="infra-card-main">${escapeHtml(c.main)}</div>
       <div class="infra-card-sub">${escapeHtml(c.sub)}</div>
     </${tag}>`;
   }).join('');
@@ -2898,14 +2868,25 @@ const LABEL_SHORT: Record<string, string> = {
 };
 const shortenLabel = (name: string): string => LABEL_SHORT[name] || name;
 
+/** The largest validators by stake and all the others together, for a donut. */
+const STAKE_TOP = 7;
+function stakeItems(records: any[]): { label: string; value: number; color: string; title: string }[] {
+  const stake = (r: any) => r.activated_stake_lamports || 0, rows = records.filter(r => stake(r) > 0).sort((a, b) => stake(b) - stake(a));
+  const total = rows.reduce((sum, r) => sum + stake(r), 0) || 1, colors = pickPalette('stake');
+  const item = (label: string, value: number, color: string) => ({ label, value, color, title: `${label}: ${fmtCompact(value / 1e9)} SOL (${((100 * value) / total).toFixed(1)}%)` });
+  const items = rows.slice(0, STAKE_TOP).map((r, i) => item(r.name || (r.identity_pubkey ? shortenIdentity(r.identity_pubkey) : 'Unknown'), stake(r), colors[i % colors.length]));
+  if (rows.length > STAKE_TOP) items.push(item(`Other (${rows.length - STAKE_TOP})`, rows.slice(STAKE_TOP).reduce((sum, r) => sum + stake(r), 0), 'var(--text-muted)'));
+  return items;
+}
+
 // kind says what the keys are, so that the legend can show a flag or a logo and the full name.
 type DonutKind = 'provider' | 'country' | 'city';
 const SHORT_COUNTRY: Record<string, string> = { US: 'USA', GB: 'UK', AE: 'UAE' };   // the legend is narrow
 let donutSummary: any = null;   // knows the logos of providers
 function donutLabel(kind: DonutKind, key: string): { label: string; mark: string } {
-  if (kind === 'country') return { label: escapeHtml(SHORT_COUNTRY[key] || countryName(key)), mark: flagMark(key) };
-  if (kind === 'city') { const [city, cc] = cityParts(key); return { label: escapeHtml(city), mark: flagMark(cc) }; }
-  return { label: escapeHtml(asnLabel(key)), mark: providerMark(asnLabel(key), donutSummary) };
+  if (kind === 'country') return { label: SHORT_COUNTRY[key] || countryName(key), mark: flagMark(key) };
+  if (kind === 'city') { const [city, cc] = cityParts(key); return { label: city, mark: flagMark(cc) }; }
+  return { label: asnLabel(key), mark: providerMark(asnLabel(key), donutSummary) };
 }
 function makeDonutItems(
   dist: Record<string, number>,
