@@ -6,35 +6,28 @@
  * does everyone when anything here fails. The same file gives search engines the list of these
  * pages: they are one file each, so the sitemap made with the site cannot name them.
  */
+import { findCard, pctShort as pct, readCards, shortKey, solShort } from './cards.js';
 import { CLUSTERS, clusterInText, stakeOwner } from './clusters.js';
 
 const SITE = 'https://sonda.network', DATA = 'https://data.sonda.network';
 const PREVIEWS = /bot\b|bot[/;) ]|crawl|spider|preview|facebookexternalhit|facebookcatalog|meta-external|whatsapp|telegram|discord|slack|skype|viber|embed|unfurl|mastodon|pinterest|vkshare|iframely/i;
 
 const slug = (name) => String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const short = (key) => `${key.slice(0, 4)}...${key.slice(-4)}`;
-const sol = (v) => `${v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${Math.round(v / 1e3)}K` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : Math.round(v)} SOL`;
-const pct = (v, digits = 2) => `${+v.toFixed(digits)}%`;
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-
-/** Rows of cards.json as objects. */
-export function readCards(cards) {
-  return (cards?.rows || []).map(row => Object.fromEntries(cards.fields.map((f, i) => [f, row[i]])));
-}
 
 /** Title, text and address of one validator; id is a vote account or an identity. */
 export function validatorPreview(rows, id, cluster) {
-  const r = rows.find(x => x.vote === id || x.identity === id);
+  const r = findCard(rows, id);
   if (!r) return null;
   const where = cluster === 'alpenglow-community' ? 'the community cluster of Solana' : `Solana ${clusterInText(cluster)}`;
-  const facts = [`Stake ${sol(r.stake_sol)}, number ${r.stake_rank} of ${rows.length} on ${where}`];
+  const facts = [`Stake ${solShort(r.stake_sol)} SOL, number ${r.stake_rank} of ${rows.length} on ${where}`];
   if (r.delinquent) facts.push('Not voting now');
   if (r.shared_fate_pct != null) facts.push(`Shares its risk with ${pct(r.shared_fate_pct, 1)} of stake`);
   if (r.online_90d_pct != null) facts.push(`Online ${pct(r.online_90d_pct)} of the last 90 days`);
   if (cluster === 'mainnet-beta' && r.commission_pct != null) facts.push(`Fees: ${pct(r.commission_pct)} of rewards${r.mev_commission_pct != null ? `, ${pct(r.mev_commission_pct)} of MEV` : ''}`);
   if (r.checks_passed != null) facts.push(`Checks passed: ${r.checks_passed} of ${r.checks_passed + (r.checks_failed || 0)}`);
   const place = [r.city, r.provider].filter(Boolean).join(', ');
-  return { title: `${r.name || short(r.vote)}${place ? ` · ${place}` : ''}`, text: `${facts.join('. ')}.`, path: `/validator/?id=${encodeURIComponent(r.vote)}` };
+  return { title: `${r.name || shortKey(r.vote)}${place ? ` · ${place}` : ''}`, text: `${facts.join('. ')}.`, path: `/validator/?id=${encodeURIComponent(r.vote)}` };
 }
 
 /** The same for a hosting provider; slugs are those of the site. */
