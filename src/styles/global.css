@@ -220,6 +220,10 @@ html:not([data-theme]) {
 /* change of a share of stake: growth of a large one is a warning, the opposite is good */
 .chg { font-family: var(--font-mono); color: var(--text-muted); cursor: help; }
 .chg.is-up { color: var(--status-warning); }
+/* what a provider says about itself on its status page, next to its name */
+.note-tag { display: inline-block; width: fit-content; padding: 0.12rem 0.45rem; border: 1px solid color-mix(in srgb, var(--accent-amber) 45%, transparent); border-radius: 5px; background: color-mix(in srgb, var(--accent-amber) 8%, transparent); font-size: 0.7rem; line-height: 1.4; color: var(--accent-amber); text-decoration: none; white-space: nowrap; }
+.note-tag:hover { text-decoration: underline; }
+.note-tag:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
 .chg.is-down { color: var(--status-good); }
 /* a source that has sent nothing new for too long (metrics.sources) */
 .src-group > span.is-stale { border-color: color-mix(in srgb, var(--status-warning) 50%, var(--border)); color: var(--status-warning); }

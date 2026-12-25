@@ -59,6 +59,9 @@
 .wh-place small { display: block; font-size: 0.72rem; color: var(--text-muted); }
 .wh-place:hover b { text-decoration: underline; }
 .wh-prov { overflow-wrap: anywhere; }
+/* under the name of the provider, on a phone under the city */
+.c-place .note-tag { margin: 0.3rem 0 0 calc(50% + 20px + 0.825rem); }
+@media (max-width: 480px) { .c-place .note-tag { margin-left: calc(20px + 0.55rem); } }
 .wh-table .c-place { width: 30%; }
 .wh-table .c-risk { width: 15%; }
 .wh-risk { display: grid; grid-template-columns: 3.4rem minmax(40px, 1fr); gap: 0.5rem; align-items: center; }

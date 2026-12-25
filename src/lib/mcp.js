@@ -17,6 +17,7 @@ import { countryName as country, inSentence, placePath } from './countries.js';
 import { agaveLines, behindMin, behindText, bestOf, entriesOf, firedancerLines, joinFile, namedState, picksOf } from './join.js';
 import { ecef, PROOFS } from './ecef.js';
 import { hideNames } from './names.js';
+import { noteOf, noticesOf } from './notices.js';
 import { plainOf } from './upgrades.js';
 
 const SITE = 'https://sonda.network', DATA = 'https://data.sonda.network';
@@ -213,7 +214,8 @@ const TOOLS = [
       },
     },
     async run(a, ctx) {
-      const d = await ctx.read('epochs/mainnet-beta/outages.json', 600), has = (value, wanted) => plain(value).includes(plain(wanted));
+      const [d, said] = await Promise.all([ctx.read('epochs/mainnet-beta/outages.json', 600), ctx.read('notices.json', 3600).catch(() => null)]), has = (value, wanted) => plain(value).includes(plain(wanted));
+      const notices = noticesOf(said), note = (p) => { const n = noteOf(notices, p.provider); return n ? { text: n.text, since: n.since || undefined, status_page: n.url || undefined } : undefined; };
       const all = d.places.filter(p => p.validators >= a.min_validators
         && (!a.country || isCountry(p.country_code, a.country))
         && (!a.city || has(p.city, a.city)) && (!a.hosting_provider || has(p.provider, a.hosting_provider)));
@@ -226,7 +228,7 @@ const TOOLS = [
         places: all.slice(0, a.limit).map(p => ({
           hosting_provider: p.provider, city: p.city, country: country(p.country_code), validators: p.validators, stake_pct: p.stake_pct,
           stake_sharing_provider_or_country_pct: p.shared_fate_pct, minutes_offline_in_90_days_typical: p.offline_90d_min, never_offline_in_90_days: p.never_offline_90d,
-          shared_outages_in_90_days: p.events_90d, shared_outages_since_december_2024: p.since_2024 ? p.since_2024.events : null, validators_came_in_90_days: p.came_90d, validators_left_in_90_days: p.left_90d, page: page(`/datacenter/?provider=${slug(p.provider)}`),
+          shared_outages_in_90_days: p.events_90d, shared_outages_since_december_2024: p.since_2024 ? p.since_2024.events : null, validators_came_in_90_days: p.came_90d, validators_left_in_90_days: p.left_90d, the_provider_says_now: note(p), page: page(`/datacenter/?provider=${slug(p.provider)}`),
         })),
         note: 'null in shared_outages_since_december_2024: too few validators stood there to tell. The past of a place promises nothing for a new server.',
       };

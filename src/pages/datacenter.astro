@@ -41,6 +41,7 @@ import '../styles/group.css';
         </div>
       </section>
 
+      <div class="dc-notice" id="dc-notice" hidden></div>
       <div class="dc-scope" id="dc-scope" style="display:none"></div>
 
       <!-- the main figures of the validators in view, each next to the network -->
@@ -156,6 +157,10 @@ import '../styles/group.css';
   .dc-asn b { color: var(--text-primary); font-weight: 600; }
   .dc-asn .muted { color: var(--text-muted); }
   /* context strip: how the reader got here (a flag on the list) and how to leave */
+  .dc-notice { margin: -0.4rem 0 1rem; padding: 0.7rem 0.95rem; border: 1px solid color-mix(in srgb, var(--accent-amber) 45%, var(--border)); border-radius: 10px; background: color-mix(in srgb, var(--accent-amber) 7%, var(--bg-card)); font-size: 0.88rem; line-height: 1.5; color: var(--text-primary); }
+  .dc-notice[hidden] { display: none; }
+  .dc-notice p { margin: 0; }
+  .dc-notice a { color: var(--accent-ink); }
   .dc-scope { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: -0.4rem 0 1rem; padding: 0.6rem 0.9rem; border-radius: 10px; background: color-mix(in srgb, var(--cluster-accent) 10%, var(--bg-card)); border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, transparent); font-size: 0.86rem; color: var(--text-primary); }
   .dc-scope .vflag-circle { flex-shrink: 0; }
   .dc-scope b { font-weight: 600; }
@@ -209,6 +214,7 @@ import { placeMap, placeRowsHtml } from '../lib/group-places.js';
 import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { renderProviderHistory } from '../lib/provider-history.js';
 import { fetchOutages, renderProviderOutages } from '../lib/outages.js';
+import { fetchNotices, noteLine, noteOf } from '../lib/notices.js';
 import { providerPicture } from '../lib/places-table.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { providerTitle } from '../lib/cards.js';
@@ -347,6 +353,7 @@ function renderHeader(e) {
     headMapFor = key;
     document.getElementById('dc-head-map').innerHTML = allProviderRecords.length ? mapStrip(citiesOf(dcRecords), null, { w: 560, h: 236, own: citiesOf(allProviderRecords, dcClusterStake) }) : '';
     renderPresence(e, getCluster());
+    fetchNotices().then(list => { if (headMapFor !== key) return; const box = document.getElementById('dc-notice'), html = noteLine(noteOf(list, e.provider)); box.innerHTML = html; box.hidden = !html; });
   }
 }
 

@@ -55,6 +55,7 @@ import { riskText } from '../lib/network-value.js';
 import { fmtMissed } from '../lib/votes.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { xshinScoreHtml, penaltyHtml } from '../lib/provider-pools.js';
+import { fetchNotices, noteOf, noteTag } from '../lib/notices.js';
 import { dayText } from '../lib/history.js';
 import { duration, fetchOutages, forgetOutages, movedIn90, share } from '../lib/outages.js';
 import { drawPlaces, ENOUGH, joinPlaces, STEADY, togetherIn } from '../lib/places-table.js';
@@ -116,7 +117,7 @@ function draw() {
     const few = r.watched < ENOUGH;
     const href = `/validators/?cluster=mainnet-beta&provider=${encodeURIComponent(r.provider)}&city=${encodeURIComponent(r.city)}`;
     return `<tr data-href="${esc(href)}">
-      ${cell('place', 'Place', `<a class="wh-place" href="${esc(href)}">${flagMark(r.country_code)}<span><b>${esc(r.city)}</b>${countryName(r.country_code) === r.city ? '' : `<small>${esc(countryName(r.country_code))}</small>`}</span>${providerMark(r.provider, s.summary)}<span class="wh-prov">${esc(r.provider)}</span></a>`)}
+      ${cell('place', 'Place', `<a class="wh-place" href="${esc(href)}">${flagMark(r.country_code)}<span><b>${esc(r.city)}</b>${countryName(r.country_code) === r.city ? '' : `<small>${esc(countryName(r.country_code))}</small>`}</span>${providerMark(r.provider, s.summary)}<span class="wh-prov">${esc(r.provider)}</span></a>${noteTag(noteOf(s.notices, r.provider))}`)}
       ${cell('risk', 'Shared risk', r.shared_fate_pct == null ? '<span class="wh-dim">too new</span>' : `<span class="wh-risk ${below(r) ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
       ${cell('offline', 'Offline, 90 days', r.offline_90d_min == null ? '<span class="wh-dim">too new</span>' : `<b class="${!few && r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`)}
       ${cell('never', 'Never down', r.watched ? `<b>${r.never_offline_90d}</b> <span class="wh-dim">of ${r.watched}</span>` : '<span class="wh-dim">\u2014</span>')}
@@ -212,8 +213,9 @@ async function load() {
     visible(false, 'Places are compared on mainnet only: on the other clusters operators often restart their nodes themselves, and that says nothing about the place. <a href="/where/?cluster=mainnet-beta">Open mainnet</a>');
     return;
   }
-  const [data, vals] = await Promise.all([fetchOutages(cluster), fetchValidators(cluster).catch(() => null)]);
+  const [data, vals, notices] = await Promise.all([fetchOutages(cluster), fetchValidators(cluster).catch(() => null), fetchNotices()]);
   if (cluster !== getCluster()) return;
+  s.notices = notices;
   if (!data) { visible(false, 'The comparison of places is not available at the moment. <a href="/datacenters/">All datacenters</a>'); return; }
   s.summary = summary; s.average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null;
   if (!vals?.records?.length) { visible(false, 'The list of validators is not available at the moment, please try again in a minute.'); return; }

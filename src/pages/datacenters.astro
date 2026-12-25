@@ -183,6 +183,7 @@ import { entriesText, filterTiles, moreHtml, twoLargest, waitOver } from '../lib
 import { revealByVersion } from '../lib/since.js';
 import { changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 import { inSentence } from '../lib/places.js';
+import { fetchNotices, noteOf, noteTag } from '../lib/notices.js';
 const params = new URLSearchParams(window.location.search);
 let allRecords = [];
 let providers = [];
@@ -281,7 +282,8 @@ function changeOf(e) {
 }
 
 // ----- badges shared by rows and cards -----
-const tagWords = (e) => e.tags.map(t => `<span class="p-tag${t === 'banned' ? ' is-banned' : ''}" data-tip="${esc(tagTip(t))}">${esc(tagName(t))}</span>`).join('');
+let notices = null;
+const tagWords = (e) => e.tags.map(t => `<span class="p-tag${t === 'banned' ? ' is-banned' : ''}" data-tip="${esc(tagTip(t))}">${esc(tagName(t))}</span>`).join('') + noteTag(noteOf(notices, e.provider));
 function levelBadge(e) {
   if (e.level === 'critical') return `<span class="vbadge vbadge-level-critical" data-tip="More than a quarter of all stake is here\nSFDP asks validators to avoid such a provider">Over 25%</span>`;
   if (e.level === 'warning') return `<span class="vbadge vbadge-level-warning" data-tip="Between 15 and 25% of all stake is here\nFrom 25% on SFDP asks validators to avoid a provider">Over 15%</span>`;
@@ -780,8 +782,9 @@ async function loadAndRender(switched = false) {
   document.getElementById('dcs-summary').textContent = 'Loading providers…';
   document.getElementById('dcs-agg').hidden = true;
   try {
-    const [data, summary, infra, trends] = await Promise.all([fetchValidators(cluster), fetchSummary(cluster).catch(() => null), fetchInfrastructure(cluster).catch(() => null), fetchTrends(cluster)]);
+    const [data, summary, infra, trends, said] = await Promise.all([fetchValidators(cluster), fetchSummary(cluster).catch(() => null), fetchInfrastructure(cluster).catch(() => null), fetchTrends(cluster), fetchNotices()]);
     if (getCluster() !== cluster) return;   // another cluster was chosen while this one was loading
+    notices = said;
     monthAgo = sharesThen(trends, 'provider');
     trendsReadAt = Date.now();
     if (summary && window.sondaUpdateStrip) window.sondaUpdateStrip(summary);

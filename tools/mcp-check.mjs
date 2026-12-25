@@ -26,6 +26,7 @@ r = await modern('tools/call', { name: 'find_validators', arguments: { nonsense:
 r = await post({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'validator_details', arguments: { validator: 'x'.repeat(70000) } } }); check('long body 413', r.status === 413);
 const ask = async (name, args) => (await modern('tools/call', { name, arguments: args })).body.result.structuredContent;
 r = await ask('compare_places', { country: 'DE', limit: 50 }); check('DE is Germany only', r.places.length > 3 && r.places.every(p => p.country === 'Germany'), JSON.stringify(r).slice(0, 200));
+r = await ask('compare_places', { hosting_provider: 'Latitude', limit: 50 }); check('what a provider says now is next to its places', Date.now() > Date.UTC(2027, 0, 10) || (r.places.length > 2 && r.places.every(p => /cannot be ordered automatically/.test(p.the_provider_says_now?.text) && p.the_provider_says_now.since === '7 December 2026')), JSON.stringify(r.places[0]));
 r = await ask('find_validators', { country: 'NL', limit: 50 }); check('NL is the Netherlands only', r.validators.length > 9 && r.validators.every(v => v.country === 'Netherlands'));
 r = await ask('find_validators', { country: 'UK', limit: 50 }); check('UK is known', r.validators.length > 9 && r.validators.every(v => v.country === 'United Kingdom'));
 r = await ask('stake_history', { what: 'country', names: ['the United States', 'uk', 'Japan'], step: 'year' }); check('names of countries', r.series.map(x => x.name).join() === 'United States,United Kingdom,Japan', JSON.stringify(r.series).slice(0, 200));
