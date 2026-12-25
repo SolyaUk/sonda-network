@@ -8,7 +8,7 @@
 import { isValidatorRecord, isInGossip, providerOf, providerMeta, providerLogoUrl, providerTagsText, fetchValidators } from './data.js';
 import { applyListFilter } from './ui.js';
 import { CLUSTERS } from './clusters.js';
-import { locationPenaltyOf, medianPenalty, poolIdsOf } from './pools.js';
+import { locationPenaltyOf, medianPenalty, POOLS, poolIdsOf } from './pools.js';
 import { jitoVerdict } from './jito-outlook.js';
 
 /**
@@ -355,7 +355,7 @@ export function sortProviders(list, key, dir) {
     penalty: e => (e.loc_penalty == null ? -Infinity * (dir === 'asc' ? -1 : 1) : e.loc_penalty),
     net: e => e.net_total,
     // validators with a place in a performance pool
-    ...Object.fromEntries(['jito', 'xshin', 'solstrategies', 'jpool'].map(id => [id, e => e.pools?.[id] || 0])),
+    ...Object.fromEntries(POOLS.map(({ id }) => [id, e => e.pools?.[id] || 0])),
   }[key] || (e => e.stake_lamports);
   // Tie-break: performance keys fall back to validator count (a 2-node provider with a
   // great median should not outrank a 100-node one at equal values), the rest to stake.

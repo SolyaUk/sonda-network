@@ -347,6 +347,14 @@ export function poolLogoHtml(pool, cls = '', named = false) {
   return `<span class="plogo ${cls}"><img src="/pools/${pool.logo}" alt="${named ? '' : esc(pool.name)}" width="96" height="96" loading="lazy"></span>`;
 }
 
+/** The mark of a pool for a place as small as an icon; of the wordmark of Jito the first letter fits. */
+export function poolMark(id) {
+  const pool = poolById(id);
+  if (!pool) return '';
+  const img = (file, cls = '') => `<img${cls} src="/pools/${file}" alt="" width="16" height="16" loading="lazy">`;
+  return `<span class="pool-mark${pool.wide ? ' is-word' : ''}">${pool.wide ? img('jito-dark.png', ' class="plogo-dark"') + img('jito-light.png', ' class="plogo-light"') : img(pool.logo)}</span>`;
+}
+
 function chipHtml(info, extra = '') {
   const cls = `vpool${info.member ? (info.losing ? ' is-leaving' : '') : info.leaving ? ' is-leaving' : ' is-out'}${info.stale ? ' is-stale' : ''}${extra}`;
   return `<span class="${cls}" data-tip="${esc(poolTip(info))}" data-tip-rich>${poolLogoHtml(info.pool)}<b>${info.rank != null ? `#${fmt(info.rank)}` : '\u2013'}</b></span>`;

@@ -193,9 +193,12 @@ svg.vpin-unsure .vpin-ring { stroke: var(--accent-amber); stroke-width: 1.5; str
 .sort-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 320px; max-width: calc(100vw - 2rem); max-height: min(70vh, 560px); overflow-y: auto; scrollbar-width: thin; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.4); padding: 0.4rem; display: grid; grid-template-columns: 1fr; gap: 0.2rem; }
 .sort-group { padding: 0.25rem 0.2rem; }
 .sort-group-h { display: flex; align-items: center; gap: 0.4rem; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); padding: 0.25rem 0.4rem; }
-.sort-ico { width: 13px; height: 13px; display: inline-flex; }
-.sort-ico svg { width: 13px; height: 13px; }
-.sort-item { display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; align-items: center; gap: 0.5rem; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 0.35rem 0.45rem; color: var(--text-primary); font-family: inherit; font-size: 0.82rem; cursor: pointer; }
+.sort-ico { width: 16px; height: 16px; display: inline-flex; color: var(--text-muted); }
+.sort-item:hover .sort-ico, .sort-item.is-active .sort-ico, .sort-trigger .sort-ico { color: var(--accent-ink); }
+.pool-mark { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.pool-mark img { width: 16px; height: 16px; border-radius: 50%; object-fit: contain; }
+.pool-mark.is-word img { width: 9.3px; height: 14px; border-radius: 0; object-fit: cover; object-position: left; }
+.sort-item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto 14px; align-items: center; gap: 0.5rem; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 0.35rem 0.45rem; color: var(--text-primary); font-family: inherit; font-size: 0.82rem; cursor: pointer; }
 .sort-item:hover { background: var(--bg-card-hover); }
 .sort-item.is-active { background: color-mix(in srgb, var(--cluster-accent) 14%, transparent); }
 .sort-item-d { color: var(--text-muted); font-size: 0.72rem; }
