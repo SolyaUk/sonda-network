@@ -99,8 +99,8 @@ export function endpointCards(rows, history, summary, cluster, city = '') {
 
 /** The first sentence. */
 export function endpointsLead(rows, history) {
-  const down = rows.filter(r => r.up === false), name = (r) => `${NAME.get(r.group)} in ${r.city || r.label}`;
-  const now = down.length ? `<b class="is-bad">${plural(down.length, 'endpoint')}</b> of ${fmt(rows.length)} ${down.length === 1 ? 'does' : 'do'} not answer now: ${down.slice(0, 3).map(r => esc(name(r))).join(', ')}${down.length > 3 ? ` and ${fmt(down.length - 3)} more` : ''}` : `All <b>${fmt(rows.length)}</b> endpoints answer now`;
+  const judged = rows.filter(r => r.up != null), down = judged.filter(r => !r.up), name = (r) => `${NAME.get(r.group)} in ${r.city || r.label}`;
+  const now = down.length ? `<b class="is-bad">${plural(down.length, 'endpoint')}</b> of ${fmt(judged.length)} ${down.length === 1 ? 'does' : 'do'} not answer now: ${down.slice(0, 3).map(r => esc(name(r))).join(', ')}${down.length > 3 ? ` and ${fmt(down.length - 3)} more` : ''}` : `All <b>${fmt(judged.length)}</b> endpoints answer now`;
   if (!history) return `${now}.`;
   const known = rows.filter(r => r.past?.up_30d_pct != null), calm = known.filter(r => !r.past.down_30d_min).length;
   return `${now}. <b>${fmt(calm)}</b> of ${fmt(known.length)} had no break in the last 30 days.`;

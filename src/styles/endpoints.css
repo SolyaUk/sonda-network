@@ -2,7 +2,7 @@
 .ep-lead { font-size: 1.25rem; margin: 0 0 1.2rem; max-width: 60rem; }
 .ep-lead b.is-bad { color: var(--status-critical); }
 .ep-picks { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
-.ep-picks[hidden], .ep-empty[hidden], .page-footnote[hidden], .page-footnote [hidden] { display: none; }
+.ep-picks[hidden], .page-footnote[hidden], .page-footnote [hidden] { display: none; }
 .ep-picks button { font: inherit; font-size: 0.8rem; line-height: 1; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card); color: var(--text-secondary); cursor: pointer; }
 .ep-picks button:hover { border-color: var(--border-accent); color: var(--text-primary); }
 .ep-picks button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--cluster-accent) 60%, transparent); background: color-mix(in srgb, var(--cluster-accent) 14%, transparent); color: var(--text-primary); }
@@ -47,8 +47,8 @@ a.ep-host:hover span:last-child { text-decoration: underline; }
 .ep-pct.is-bad { color: var(--status-critical); }
 .ep-last { font-size: 0.76rem; text-align: right; color: var(--text-secondary); }
 .ep-never { color: var(--text-muted); }
-.ep-empty { padding: 1.6rem; border: 1px dashed var(--border); border-radius: 12px; }
 .page-footnote p { margin: 0 0 0.5rem; }
+.page-footnote code { white-space: nowrap; }
 
 /* a narrow card: the strip under the name, the figures with their own words */
 @container (max-width: 720px) {
