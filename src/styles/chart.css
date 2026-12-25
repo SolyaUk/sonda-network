@@ -1,7 +1,8 @@
 /* Line chart and sparkline (src/lib/line-chart.js) and the card of shared risk (src/lib/shared-risk.js) */
 /* ---- line chart ---- */
 .lchart { position: relative; min-width: 0; }
-.lchart-plot { width: 100%; touch-action: pan-y; cursor: crosshair; border-radius: 6px; }
+/* contain: a drawn chart must not keep the page wide when the window gets narrower */
+.lchart-plot { width: 100%; contain: inline-size; touch-action: pan-y; cursor: crosshair; border-radius: 6px; }
 .lchart svg { display: block; }
 .lchart text { font-family: var(--font-mono); font-size: 10.5px; fill: var(--text-muted); }
 .lc-grid { stroke: var(--border); stroke-width: 1; }
