@@ -3,7 +3,7 @@
  * every line at that moment. Pointer, touch and arrow keys. Colours come from CSS variables,
  * so a change of theme needs no redraw; a change of width draws it again.
  *
- * lineChart(el, { times, series: [{ key, name, color, values, muted, strong }], fmt, title, height })
+ * lineChart(el, { times, series: [{ key, name, color, values, muted, strong, dashed, dots }], fmt, title, height })
  * returns { destroy, point }. values may hold null: the line is interrupted there.
  * Also: cap (values above it are drawn at the top with a mark), floor of the axis from 0 on,
  * area (the space under the first line is tinted), marks [{ t, text }] (upright lines with a
@@ -81,7 +81,7 @@ export function lineChart(el, opts) {
     const order = [...series].sort((a, b) => (a.strong ? 1 : 0) - (b.strong ? 1 : 0) || (b.muted ? 1 : 0) - (a.muted ? 1 : 0));
     const lines = order.map(s => {
       const last = s.values[s.values.length - 1];
-      return `<g class="lc-line${s.muted ? ' is-muted' : ''}${s.strong ? ' is-strong' : ''}" style="--c:${s.color}"><path d="${linePath(xs, s.values, y)}"/>${cap < Infinity ? s.values.map((v, i) => (v > yMax ? `<path class="lc-over" d="M${(xs[i] - 3.5).toFixed(1)} ${pad.t + 1}l3.5 -6 3.5 6z"/>` : '')).join('') : ''}${last != null ? `<circle cx="${xs[xs.length - 1].toFixed(1)}" cy="${y(last).toFixed(1)}" r="3"/>` : ''}</g>`;
+      return `<g class="lc-line${s.muted ? ' is-muted' : ''}${s.strong ? ' is-strong' : ''}${s.dashed ? ' is-dashed' : ''}" style="--c:${s.color}"><path d="${linePath(xs, s.values, y)}"/>${cap < Infinity ? s.values.map((v, i) => (v > yMax ? `<path class="lc-over" d="M${(xs[i] - 3.5).toFixed(1)} ${pad.t + 1}l3.5 -6 3.5 6z"/>` : '')).join('') : ''}${last != null ? `<circle cx="${xs[xs.length - 1].toFixed(1)}" cy="${y(last).toFixed(1)}" r="3"/>` : ''}${s.dots ? s.values.map((v, i) => (v != null && i > 0 && s.values[i - 1] != null ? `<circle cx="${xs[i].toFixed(1)}" cy="${y(v).toFixed(1)}" r="4"/>` : '')).join('') : ''}</g>`;
     });
     // the space under the first line, run by run
     let area = '';

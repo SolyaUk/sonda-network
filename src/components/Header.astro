@@ -1,10 +1,10 @@
 ---
 import { pqIcon } from '../lib/signatures.js';
-// part: a page that only the phone menu lists by its own name (outages, endpoints)
+// part: a page that only the phone menu lists by its own name (outages, endpoints, jito-pool)
 const { activePage = 'overview', part = activePage } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const MENU = [['overview', '/', 'Overview'], ['validators', '/validators', 'Validators'], ['datacenters', '/datacenters', 'Datacenters'], ['where', '/where', 'Where to run'], ['history', '/history', 'History']];
-const PHONE_MENU = [...MENU.slice(0, 3), ['where', '/where', 'Where to run a node'], MENU[4], ['outages', '/outages', 'Outages'], ['endpoints', '/endpoints', 'Endpoints'], ['methodology', '/methodology', 'Methodology']];
+const PHONE_MENU = [...MENU.slice(0, 3), ['where', '/where', 'Where to run a node'], MENU[4], ['outages', '/outages', 'Outages'], ['endpoints', '/endpoints', 'Endpoints'], ['jito-pool', '/jito-pool', 'Jito pool'], ['methodology', '/methodology', 'Methodology']];
 // for screen readers: the chosen link is this page itself, or the part of the site that the page belongs to
 const current = (href: string, on: boolean) => on ? (href === path ? 'page' : 'true') as 'page' | 'true' : undefined;
 ---

@@ -1,0 +1,249 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/history.css';
+import '../styles/jito-outlook.css';
+import '../styles/share.css';
+import '../styles/jito-pool.css';
+---
+
+<BaseLayout ogImage="/og/jito-pool.jpg" first={['current/~/network_summary', 'current/mainnet-beta/jito']} title="Who keeps a place in the Jito stake pool | SONDA" description="The Jito stake pool scores Solana validators once in ten epochs and gives its stake to the best. Find yours: does it keep its place at the next scoring, and if not, what to change and by when.">
+  <Header activePage="validators" part="jito-pool" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp">
+    <a href="/validators" class="back-link" id="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title">Who keeps a place in the Jito stake pool</h1></section>
+    <p class="jp-lead" id="jp-lead">Loading the forecast…</p>
+
+    <div class="jp-body" id="jp-body" hidden>
+      <section class="jp-top">
+        <div class="jp-card jp-find">
+          <h2 class="jp-title">Find your validator</h2>
+          <div class="sg jp-search"><input type="search" id="jp-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+          <div class="jp-picks" id="jp-picks" hidden></div>
+          <div class="jp-answer" id="jp-answer" aria-live="polite"></div>
+        </div>
+        <div class="jp-card">
+          <div class="jp-head"><h2 class="jp-title" id="jp-seats-title"></h2><button type="button" class="share-btn" id="jp-share"></button></div>
+          <div class="jp-seats" id="jp-seats"></div>
+          <div class="jp-key" id="jp-key"></div>
+        </div>
+      </section>
+      <section class="jp-card" id="price">
+        <h2 class="jp-title">What the last place costs</h2>
+        <p class="jp-say" id="jp-price-say"></p>
+        <p class="jp-cap">Average commission on MEV of the last validator with a place</p>
+        <div class="jp-chart" id="jp-chart"></div>
+      </section>
+      <section class="jp-card" id="line">
+        <div class="jp-head"><h2 class="jp-title" id="jp-table-title"></h2><div class="seg" id="jp-tabs" role="group" aria-label="Which validators"></div></div>
+        <div class="jp-wrap"><table class="jp-table"><thead><tr><th>#</th><th>Validator</th><th data-tip="The highest of the last 30 epochs, as the pool takes it">Commission</th><th data-tip="The average of the last 30 epochs at the time of the scoring">MEV, average</th><th data-tip="Epochs with votes at the time of the scoring">Age</th><th>At the scoring</th></tr></thead><tbody id="jp-rows"></tbody></table></div>
+        <button type="button" class="h-more" id="jp-more" hidden></button>
+      </section>
+      <section class="jp-card jp-how">
+        <h2 class="jp-title">How it is counted</h2>
+        <ul id="jp-how"></ul>
+      </section>
+    </div>
+    <p class="page-footnote" id="jp-note" hidden></p>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { fmt, fmtCompact, nameOf, plural } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { logoHtml } from '../lib/validator-table.js';
+import { followedIn, initFollow } from '../lib/follow.js';
+import { fetchJito, forgetJito, pct, verdictOf, wayText, whyText, changeText } from '../lib/jito.js';
+import { suggest } from '../lib/suggest.js';
+import { lineChart } from '../lib/line-chart.js';
+import { dateText, dayText, longDate } from '../lib/history.js';
+import { setTipCard } from '../lib/tooltip.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+
+const $ = (id) => document.getElementById(id);
+const DAY = 86400000, STEP = 25;
+const s = { d: null, id: new URLSearchParams(location.search).get('id'), tab: 'line', all: false, chart: null };
+
+const rec = (x) => ({ vote_account: x.vote, name: x.name, name_hidden: x.name_hidden, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null });
+const who = (x) => nameOf(rec(x));
+const face = (x, size) => logoHtml(rec(x), size);
+const WORD = { keeps: 'keeps its place', loses: 'loses its place', comes: 'gets a place', out: 'has no place' };
+/** The start of an epoch, counted from the time of the scoring: an epoch takes about a day. */
+const epochTime = (e) => (s.d.scoring_at + (e - s.d.scoring_epoch - 0.5) * 86400) * 1000;
+
+/** "16 hours" until the next epoch, '' when it should have begun already. */
+const untilNext = () => { const h = (epochTime(s.d.epoch + 1) - Date.now()) / 3600000; return h > 1 && h < 30 ? plural(Math.round(h), 'hour') : ''; };
+
+// ---------- the sentence at the top ----------
+function lead() {
+  const d = s.d, f = d.forecast, left = (d.scoring_at * 1000 - Date.now()) / DAY, when = new Date(d.scoring_at * 1000);
+  const clock = `${when.getUTCDate()} ${when.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })}, about ${when.toISOString().slice(11, 16)} UTC`;
+  $('jp-lead').innerHTML = `Once in ten epochs the pool scores its validators and gives its <b>${fmtCompact(d.pool_sol)} SOL</b> to the best of them. The next scoring is in epoch <b>${d.scoring_epoch}</b>, on ${clock}${left > 1 ? ` (in ${plural(Math.round(left), 'day')})` : left > 0 ? ` (in ${plural(Math.max(1, Math.round(left * 24)), 'hour')})` : ''}, ${d.shares_now > d.places ? `and the number of places falls from <b>${fmt(d.shares_now)}</b> to <b>${fmt(d.places)}</b>` : `for <b>${fmt(d.places)}</b> places`}. If everybody stays as they are, <b>${fmt(f.keep)}</b> keep their place, <b>${fmt(f.lose)}</b> lose it and <b>${fmt(f.come)}</b> ${f.come === 1 ? 'comes' : 'come'} in.`;
+}
+
+// ---------- your validator ----------
+function answer() {
+  const d = s.d, x = s.id && d.rows.find(q => q.vote === s.id), el = $('jp-answer');
+  document.querySelectorAll('.jp-seat.is-found').forEach(e => e.classList.remove('is-found'));
+  if (!x) {
+    el.innerHTML = `<p class="jp-hint">${s.id ? 'This vote account is not among the validators of mainnet that the pool could take. ' : ''}Type a name or paste a vote account: the answer says whether it keeps a place, and what to change if it does not.</p>`;
+    return;
+  }
+  document.querySelector(`.jp-seat[data-vote="${CSS.escape(x.vote)}"]`)?.classList.add('is-found');
+  const v = verdictOf(x), last = d.forecast.last_place, far = d.places - x.rank;
+  const title = { keeps: 'Keeps its place', loses: 'Loses its place', comes: 'Gets a place', out: 'Has no place' }[v];
+  const text = x.place
+    ? `Number <b>${fmt(x.rank)}</b> for <b>${fmt(d.places)}</b> places${far === 0 ? ', the last one' : `, ${fmt(far)} ahead of the last one`}, if everybody else stays as they are.${far < 25 ? ' Others lower their commission on MEV too, so it is worth having a reserve.' : ''}`
+    : `${whyText(x, d).replace(/^./, c => c.toUpperCase())}. ${wayText(x, d, untilNext())}`;
+  const row = (name, own, line) => `<tr><td>${name}</td><td><b>${own}</b></td><td>${line}</td></tr>`;
+  el.innerHTML = `<div class="jp-who">${face(x, 44)}<div><a href="/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${esc(who(x))}</a><small>${fmtCompact(x.stake_sol)} SOL of stake${x.pool_sol >= 1 ? `, ${fmtCompact(x.pool_sol)} from the pool` : ''}</small></div></div>
+    <div class="jp-verdict is-${v}">${title}</div><p>${text}</p>
+    ${x.rank == null ? '' : `<table class="jo-table"><thead><tr><th><span class="sr-only">Measure</span></th><th>here</th><th>last place</th></tr></thead><tbody>
+      ${row(`Commission, highest in ${d.rules.window_epochs} epochs`, pct(x.commission_max), pct(last.commission_max))}
+      ${row(`Commission on MEV, average of ${d.rules.window_epochs} epochs`, pct(x.mev_commission_avg), pct(last.mev_commission_avg))}
+      ${row('Age, epochs', fmt(x.age), fmt(last.age))}</tbody></table>`}`;
+}
+function choose(vote, { quiet = false } = {}) {
+  s.id = vote;
+  const u = new URL(location.href);
+  if (vote) u.searchParams.set('id', vote); else u.searchParams.delete('id');
+  history.replaceState(history.state, '', u);
+  answer();
+  if (!quiet) $('jp-answer').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function find(q) {
+  const t = q.toLowerCase();
+  if (!t) return [];
+  const hit = s.d.rows.map(x => { const n = who(x).toLowerCase(); return [n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : x.vote.toLowerCase().startsWith(t) && t.length > 2 ? 3 : 9, x]; }).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || b[1].stake_sol - a[1].stake_sol);
+  return hit.slice(0, 7).map(([, x]) => ({ item: x.vote, html: `${face(x, 24)}<span>${esc(who(x))}</span><small class="is-${verdictOf(x)}">${WORD[verdictOf(x)]}</small>` }));
+}
+function picks() {
+  const mine = followedIn('mainnet-beta').map(([vote]) => s.d.rows.find(x => x.vote === vote)).filter(Boolean).slice(0, 8), el = $('jp-picks');
+  el.hidden = !mine.length;
+  el.innerHTML = mine.length ? `<span>You follow</span>${mine.map(x => `<button type="button" data-vote="${esc(x.vote)}">${face(x, 18)}${esc(who(x))}</button>`).join('')}` : '';
+}
+
+// ---------- the seats ----------
+/** Everybody who has a place or will have one: the places in the order of the ranks, then those without one. */
+function seated() {
+  const place = s.d.rows.filter(x => x.place).sort((a, b) => a.rank - b.rank), lose = s.d.rows.filter(x => verdictOf(x) === 'loses').sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+  return { place, lose };
+}
+function seats() {
+  const { place, lose } = seated(), d = s.d, seat = (x) => `<i class="jp-seat is-${verdictOf(x)}" data-vote="${esc(x.vote)}" data-tip="${esc(who(x))}"></i>`;
+  $('jp-seats-title').textContent = lose.length ? `${fmt(d.shares_now)} validators, ${fmt(d.places)} places` : `${fmt(d.places)} places`;
+  $('jp-seats').innerHTML = `<div class="jp-rows" role="img" aria-label="${place.length} validators with a place">${place.map(seat).join('')}</div>${lose.length ? `<div class="jp-end"><span>the places end here</span></div><div class="jp-rows" role="img" aria-label="${lose.length} validators that lose their place">${lose.map(seat).join('')}</div>` : ''}`;
+  $('jp-key').innerHTML = [['keeps', 'keeps its place', d.forecast.keep], ['comes', 'comes in', d.forecast.come], ['loses', 'loses its place', d.forecast.lose]].filter(([, , n]) => n).map(([k, t, n]) => `<span><i class="jp-seat is-${k}"></i>${t} <b>${fmt(n)}</b></span>`).join('');
+  const by = new Map(d.rows.map(x => [x.vote, x]));
+  $('jp-seats').querySelectorAll('.jp-seat').forEach(e => { const x = by.get(e.dataset.vote); setTipCard(e, () => `<span class="tc"><span class="tc-line">${face(x, 22)}<span>${esc(who(x))}</span></span><span class="tc-foot">${x.rank != null ? `number ${fmt(x.rank)}, ` : ''}<b>${WORD[verdictOf(x)]}</b></span></span>`); });
+}
+
+// ---------- the price of the last place ----------
+function price() {
+  const d = s.d, past = d.history || [], next = [{ epoch: d.scoring_epoch, last_place: d.forecast.last_place }, ...(d.forecast.later || [])], now = past[past.length - 1];
+  const mev = (x) => x?.last_place?.mev_commission_avg ?? null, all = [...past, ...next], times = all.map(x => epochTime(x.epoch)), top = d.forecast.last_place.commission_max;
+  const cuts = past.reduce((a, x) => a + (x.mev_cuts || 0), 0), gone = next.find(x => mev(x) === 0);
+  $('jp-price-say').innerHTML = `The pool sorts by commission first and by the commission on MEV second. With a commission of ${pct(top)}${now ? ` the last place had an average of ${pct(mev(past[0]))} on MEV on ${dayText(epochTime(past[0].epoch))} and has <b>${pct(mev(now))}</b> today` : ''}. At the scoring it will be <b>${pct(mev(next[0]))}</b>${gone && gone !== next[0] ? `, and in epoch ${gone.epoch} already 0%, if nobody changes anything more` : ''}.${cuts ? ` In the last ${plural(past.length, 'epoch')} validators of the pool lowered theirs ${plural(cuts, 'time')}.` : ''}`;
+  s.chart?.destroy();
+  const line = (from, to) => all.map((x, i) => (i >= from && i <= to ? mev(x) : null)), z = past.length - 1;
+  s.chart = lineChart($('jp-chart'), {
+    times, height: 250, title: 'Average commission on MEV of the last validator with a place', fmt: (v) => `${+v.toFixed(2)}%`, area: true,
+    series: [{ key: 'past', name: 'Last place', color: 'var(--line-1)', values: line(0, z), strong: true }, { key: 'next', name: 'Forecast', color: 'var(--line-1)', values: line(Math.max(0, z), all.length - 1), dashed: true, dots: true }],
+    marks: next.map((x, i) => ({ t: times[past.length + i], text: i ? '' : 'scoring' })),
+    when: (i) => `Epoch ${all[i].epoch}, ${dayText(times[i])}`,
+    rows: (i) => { const x = all[i], l = x.last_place; return [{ name: i > z ? 'Forecast of the last place' : 'Last place', text: `${pct(l.mev_commission_avg)} on MEV`, color: 'var(--line-1)', strong: true }, { name: 'its commission', text: pct(l.commission_max) }, { name: 'its age', text: `${fmt(l.age)} epochs` }, ...(x.mev_cuts ? [{ name: 'lowered the MEV commission', text: fmt(x.mev_cuts) }] : [])]; },
+  });
+}
+
+// ---------- the table ----------
+const TABS = [['line', 'Near the line'], ['lose', 'Lose it'], ['all', 'All']];
+function listOf(tab) {
+  const d = s.d, ranked = d.rows.filter(x => x.rank != null);
+  if (tab === 'lose') return d.rows.filter(x => verdictOf(x) === 'loses').sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+  return tab === 'all' ? ranked : ranked.filter(x => x.rank > d.places - 12 && x.rank <= d.places + 12);
+}
+function table() {
+  const d = s.d, list = listOf(s.tab), shown = s.all ? list : list.slice(0, STEP);
+  $('jp-tabs').innerHTML = TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${s.tab === k}">${t}${k === 'line' ? '' : ` ${fmt(listOf(k).length)}`}</button>`).join('');
+  $('jp-table-title').textContent = s.tab === 'lose' ? 'Who would lose a place' : s.tab === 'all' ? 'All validators of the pool' : 'Around the last place';
+  $('jp-rows').innerHTML = shown.map((x, i) => {
+    const v = verdictOf(x), up = (t) => t.replace(/^./, c => c.toUpperCase()), change = x.way ? changeText(x.way, d.rules) : '', late = x.way?.epoch > d.scoring_epoch;
+    const help = x.place ? '' : !x.way ? 'No change helps in the next four scorings' : change ? `${up(change)}${late ? `: a place in epoch ${x.way.epoch}` : ''}` : `A place comes by itself in epoch ${x.way.epoch}`;
+    const end = x.place && shown[i + 1] && !shown[i + 1].place ? ' class="is-end"' : '';
+    return `<tr${end} data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${face(x, 26)}<span>${esc(who(x))}</span></a></td><td data-label="Commission">${pct(x.commission_max)}</td><td data-label="MEV, average">${pct(x.mev_commission_avg)}</td><td data-label="Age">${fmt(x.age)}</td><td class="jp-way"><b class="is-${v}">${up(WORD[v])}</b>${help ? `<small>${esc(help)}</small>` : ''}</td></tr>`;
+  }).join('');
+  const more = $('jp-more');
+  more.hidden = list.length <= STEP;
+  more.textContent = s.all ? 'Show fewer' : `Show all ${fmt(list.length)}`;
+}
+
+function how() {
+  const d = s.d, k = d.rules, t = d.tried, p = d.proof;
+  $('jp-how').innerHTML = [
+    `A validator has to pass every rule: a commission of ${pct(k.commission_max)} or less in all of the last ${k.window_epochs} epochs, ${pct(k.mev_commission_max)} or less on MEV, BAM in ${k.bam_epochs_min} of the last ${k.bam_window} epochs, at least ${pct(k.votes_ratio_min_pct)} of the possible rewards for votes.`,
+    `Those that pass are sorted by the highest commission of ${k.window_epochs} epochs, then by the average commission on MEV, then by age, then by the rewards collected. The first ${fmt(d.places)} get equal shares.`,
+    `A lower commission on MEV changes the average from the next epoch on. A lower commission helps only after ${k.window_epochs} epochs.`,
+    p?.compared ? `SONDA repeats these rules on the same accounts of the chain: for the scoring of epoch ${p.scoring_epoch} ${p.match_pct >= 100 ? `all ${fmt(p.compared)}` : `${p.match_pct}% of ${fmt(p.compared)}`} scores came out the same.` : '',
+    t?.of ? `The same forecast, made ${plural(t.epochs_ahead, 'epoch')} before that scoring, had ${fmt(t.right)} of the ${fmt(t.of)} places right.` : '',
+  ].filter(Boolean).map(x => `<li>${x}</li>`).join('');
+  $('jp-note').innerHTML = `Counted ${dateText(d.checked * 1000)}, ${new Date(d.checked * 1000).toISOString().slice(11, 16)} UTC, again every six hours. More about it in the <a href="/methodology#jito-outlook">methodology</a>. Data: <a href="https://data.sonda.network/current/mainnet-beta/jito.json" target="_blank" rel="noopener">jito.json</a>.`;
+}
+
+// ---------- the picture for a post ----------
+function picture() {
+  const d = s.d, { place, lose } = seated(), f = d.forecast, tone = { keeps: 'status-good', comes: 'line-1', loses: 'status-warning' };
+  return {
+    title: 'Who keeps a place in the Jito stake pool', subtitle: `Scoring of epoch ${d.scoring_epoch}, about ${longDate(d.scoring_at * 1000)}`, file: 'sonda-jito-pool',
+    footer: 'If everybody stays as they are. One square is one validator', text: `The Jito stake pool ${d.shares_now > d.places ? `leaves ${fmt(d.places)} places of ${fmt(d.shares_now)}` : `has ${fmt(d.places)} places`} at the scoring of epoch ${d.scoring_epoch}. Check whether your validator keeps its place:`,
+    url: 'https://sonda.network/jito-pool',
+    draw(p, { w, pad }) {
+      const cols = 42, cell = (w - 2 * pad) / cols, box = (list, y) => { list.forEach((x, i) => p.box(pad + (i % cols) * cell, y + Math.floor(i / cols) * cell, cell - 4, cell - 4, 5, tone[verdictOf(x)] || 'text-muted', verdictOf(x) === 'keeps' ? 0.75 : 1)); return y + Math.ceil(list.length / cols) * cell; };
+      let y = box(place, 186);
+      if (lose.length) { p.text('the places end here', w - pad, y + 24, { size: 17, face: 'mono', fill: 'text-muted', align: 'right' }); p.line([[pad, y + 18], [w - pad - 215, y + 18]], 1.5, 'text-muted'); y = box(lose, y + 38); }
+      let x = pad;
+      for (const [k, t, n] of [['keeps', 'keep their place', f.keep], ['comes', 'come in', f.come], ['loses', 'lose it', f.lose]]) if (n) { p.box(x, y + 26, 20, 20, 5, tone[k]); const a = p.text(fmt(n), x + 32, y + 44, { size: 26, weight: 700, face: 'display' }); x += 32 + a + 10; x += p.text(t, x, y + 43, { size: 21, fill: 'text-secondary' }) + 44; }
+    },
+  };
+}
+
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  const off = (text) => { $('jp-body').hidden = $('jp-note').hidden = true; $('jp-lead').innerHTML = text; };
+  if (cluster !== 'mainnet-beta') { off('The Jito stake pool works on mainnet. <a href="/jito-pool?cluster=mainnet-beta">Open mainnet</a>'); return; }
+  const d = await fetchJito();
+  if (cluster !== getCluster()) return;
+  if (!d) { off('There is no forecast at the moment. The <a href="/validators?cluster=mainnet-beta&sort=jito">list of validators</a> has their ranks in the pool.'); return; }
+  s.d = d;
+  $('jp-body').hidden = $('jp-note').hidden = false;
+  lead(); seats(); picks(); answer(); price(); table(); how();
+}
+
+$('jp-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('jp-share').addEventListener('click', () => openShare(picture()));
+$('jp-seats').addEventListener('click', (e) => { const x = e.target.closest('[data-vote]'); if (x) choose(x.dataset.vote); });
+$('jp-picks').addEventListener('click', (e) => { const x = e.target.closest('[data-vote]'); if (x) choose(x.dataset.vote); });
+$('jp-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; s.tab = b.dataset.tab; s.all = false; table(); $('jp-tabs').querySelector(`[data-tab="${s.tab}"]`)?.focus(); });
+$('jp-more').addEventListener('click', () => { s.all = !s.all; table(); });
+$('jp-rows').addEventListener('click', (e) => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-vote]'); if (tr) choose(tr.dataset.vote); });
+const list = suggest($('jp-q'), { label: 'Validators', find: (q) => (s.d ? find(q) : []), take: (vote) => { $('jp-q').value = ''; choose(vote, { quiet: true }); } });
+document.addEventListener('sonda-follow', () => { if (s.d) picks(); });
+window.addEventListener('sonda:cluster-change', () => { list.close(); load(); });
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(async () => { forgetJito(); await load(); }, { intervalMs: 600000 });
+</script>

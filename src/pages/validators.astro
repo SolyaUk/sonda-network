@@ -75,6 +75,7 @@ import '../styles/ranges.css';
       <button class="filter-clear" id="filter-clear" style="display:none">Clear all filters &times;</button>
     </section>
     <p class="filters-note" id="filters-note" role="status" hidden></p>
+    <p class="filters-note" id="jito-note" hidden></p>
 
     <!-- Active filter / sort indicator -->
     <div class="result-line">
@@ -434,6 +435,9 @@ function renderFilterChips() {
   wrap.querySelectorAll('.chip-x').forEach(x => {
     x.addEventListener('click', e => removeFilterValue(e.target.dataset.key, e.target.dataset.value));
   });
+  const jito = document.getElementById('jito-note'), next = filterState('jito', 'loses') === 'include' && poolMeta(latestSummary, 'jito')?.next;
+  jito.hidden = !next;
+  if (next) jito.innerHTML = `The next scoring of the pool is in ${scoringText(latestSummary)}. <a href="/jito-pool">What has to change to keep a place</a>`;
 }
 
 // Row and card renderers live in src/lib/validator-table.js (shared with /datacenter).
@@ -532,7 +536,8 @@ function poolRowsHtml() {
     const others = new URLSearchParams(params.toString());
     others.delete('jito');
     const n = filterValidators(filterValidators(allRecords, others), new URLSearchParams('jito=loses')).length;
-    const tip = `{head}Next scoring of the Jito pool\n${plural(n, 'validator')} would lose the place if the scores were counted today\nIt comes in ${scoringText(latestSummary)}, with ${fmt(outlook.places)} places\nThe page of a validator says why`;
+    const then = allRecords.some(r => r.pool_ranks?.jito?.next?.at_scoring) ? 'if everybody stays as they are' : 'if the scores were counted today';
+    const tip = `{head}Next scoring of the Jito pool\n${plural(n, 'validator')} would lose the place ${then}\nIt comes in ${scoringText(latestSummary)}, with ${fmt(outlook.places)} places\nThe page of a validator says why`;
     if (n || filterState('jito', 'loses')) rows.splice(1, 0, { key: 'jito', val: 'loses', n, tip, label: '<span class="vagg-sub-of">place at risk</span>', warn: true });
   }
   if (!rows.length) return '';

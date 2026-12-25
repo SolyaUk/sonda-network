@@ -36,18 +36,18 @@ export function changeText(way, rules) {
   return and(out);
 }
 
-/** One or two sentences for a validator without a place: the change, by when, and what it gives. */
-export function wayText(x, d) {
+/** One or two sentences for a validator without a place: the change, by when, and what it gives. left = how long until the next epoch, in words. */
+export function wayText(x, d, left = '') {
   const w = x.way, first = w?.epoch === d.scoring_epoch;
   if (!w) return 'No change made now gives it a place in the next four scorings.';
   const change = changeText(w, d.rules), when = first ? 'at this scoring' : `at the scoring of epoch ${w.epoch}`;
   if (!change) return `Nothing has to be changed: a place comes by itself ${when}.`;
   const best = w.mev_commission_max > 0 && w.rank != null ? ` With 0% on MEV it would be number ${fmt(w.rank)}.` : '';
-  return `To get a place ${when}, ${change} before epoch ${d.epoch + 1} begins.${best}`;
+  return `To get a place ${when}, ${change} before epoch ${d.epoch + 1} begins${left ? `, in about ${left}` : ''}.${best}`;
 }
 
 const REASON = {
-  commission: 'its commission is above the limit of the pool', mev_commission: 'its commission on MEV is above the limit of the pool, or not set',
+  commission: 'its commission is above the limit of the pool', mev_commission: 'its commission on MEV is above the limit of the pool or not set',
   historical_commission: 'its commission was too high at some time in the past', delinquency: 'it collected too few rewards for votes in one of the last epochs',
   running_bam: 'it runs BAM for too few of the last ten epochs', superminority: 'it is in the superminority', blacklisted: 'it is on the blacklist of the pool',
   merkle_root_upload_authority: 'MEV is not paid out through a program that the pool accepts', priority_fee_merkle_root_upload_authority: 'priority fees are not paid out through a program that the pool accepts',

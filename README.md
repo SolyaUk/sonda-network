@@ -44,6 +44,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/history` shares of stake since April 2026 by provider, country, city and client, the shared risk and what moved it, every move of a validator, common outages
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
+- `/jito-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
 - `/methodology` how the numbers are counted: sources, checks and limits
 - `/embed/validator?id=<vote account>` a small live card of one validator for an `<iframe>` on another site; the code to paste is under Share on the page of the validator
 
@@ -82,7 +83,7 @@ npm run preview    # preview the built site locally
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer
   layouts/      BaseLayout: document shell, theme init, shared UI init
-  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, methodology, 404;
+  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-pool, methodology, 404;
                 embed/validator is the card for other sites
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
   lib/
@@ -93,6 +94,9 @@ src/
     sort-menu.js        sort menu
     network-value.js    the order of the list, five checks, shared risk, time online, record of commission
     network-card.js     profile card "What it does for the network"
+    among.js            six figures of a validator, each among all the others
+    works-card.js       its blocks and votes: IBRL, missed slots, missed votes, breaks in voting
+    ticket.js           paid epochs of voting: how much of the ticket for votes is left
     shared-risk.js      shared risk of the network: its line and what moved it
     history.js          trends and moves of a cluster; line-chart.js draws them, moves-list.js lists moves
     provider-history.js, validator-history.js   history of one provider, every place of one validator
@@ -104,6 +108,8 @@ src/
     pools-picture.js    the ranks of a validator in the pools, as a picture
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
+    jito.js             the same for the whole pool, with what has to change (/jito-pool)
+    suggest.js          suggestions under a search field
     share.js            draws a card as a picture and opens a post with it
     embed.js            "Embed" in the Share dialog: the live card of a validator and its code
     cards.js            rows of cards.json and how their figures read in previews and in the live card
@@ -143,7 +149,7 @@ The dashboard reads three files per cluster from `data.sonda.network/current/{cl
 - `validators.json`: one record per validator
 - `infrastructure.json`: DoubleZero devices, Jito, Harmonic and Solana endpoints
 
-and the files that change once per epoch from `data.sonda.network/epochs/{cluster}/`:
+`current/mainnet-beta/jito.json` has the next scoring of the Jito pool for every validator at once. The files that change once per epoch are in `data.sonda.network/epochs/{cluster}/`:
 
 - `trends.json`: shares of stake, concentration and shared risk per epoch
 - `moves.json`: where every validator was and when it moved

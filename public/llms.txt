@@ -12,6 +12,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [validators.json](https://data.sonda.network/current/mainnet-beta/validators.json): one record per validator. geolocation (country, city, metro, provider, asn), activated_stake_lamports, client_type, version, votes.missed_own_pct, uptime.online_90d_pct, commission_record, shared_fate.pct (how much stake shares a provider, a city or a country with this validator), pool_ranks
 - [cards.json](https://data.sonda.network/current/mainnet-beta/cards.json): every validator in one short row (name, place, stake, commissions, shared risk, time online, missed votes); the names of the columns are in "fields"
 - [infrastructure.json](https://data.sonda.network/current/mainnet-beta/infrastructure.json): endpoints of Solana, Jito and Harmonic, devices of DoubleZero
+- [jito.json](https://data.sonda.network/current/mainnet-beta/jito.json): the next scoring of the Jito stake pool, mainnet only. One row per validator ("fields" names the columns): its rank then, whether it has a place, the rules it fails, the smallest change that gives a place ("way"); "forecast" has the totals and the last place. Counted anew every six hours
 
 ## History, one step per epoch
 
@@ -34,6 +35,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [History](https://sonda.network/history/): how the stake moves between providers, countries, cities and clients
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020 (this page has its words and numbers in the HTML)
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
+- [Jito pool](https://sonda.network/jito-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
 - One validator: https://sonda.network/validator/?id=<vote account or identity>
 - One provider: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
 - A small live card of one validator for an iframe of 420 x 160 on another site: https://sonda.network/embed/validator/?id=<vote account>
