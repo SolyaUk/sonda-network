@@ -195,6 +195,8 @@
 .ot-city svg { width: 14px; height: 14px; flex-shrink: 0; }
 .ot-who, .ot-blind { display: block; font-size: 0.76rem; color: var(--text-muted); }
 .ot-blind a { color: var(--accent-blue); }
+.ot-said { display: block; margin-top: 0.1rem; font-size: 0.78rem; color: var(--text-secondary); }
+.ot-said a { color: var(--accent-ink); }
 .ot-stake { font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.7; text-align: right; color: var(--text-primary); }
 @media (max-width: 760px) {
   .ot-row, .ot-list.is-one .ot-row { grid-template-columns: minmax(0, 1fr) auto; }

@@ -105,7 +105,7 @@ import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchTrends, fetchWhole, fi
 import { lineChart, sparkline } from '../lib/line-chart.js';
 import { movesHtml } from '../lib/moves-list.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
-import { eventsHtml, eventsLead, eventsOf, EVENTS_NOTE, fetchOutages, forgetOutages } from '../lib/outages.js';
+import { eventsHtml, eventsLead, eventsOf, EVENTS_NOTE, fetchOutages, fetchPastOutages, forgetOutages, PAST_NOTE, withPast } from '../lib/outages.js';
 
 const $ = (id) => document.getElementById(id);
 const DIMS = { provider: ['provider', 'Stake by provider'], country: ['country', 'Stake by country'], city: ['city', 'Stake by city'], client: ['client', 'Stake by client'] };
@@ -305,8 +305,9 @@ async function drawRisk() {
 // ---- common outages ----
 let allOutages = false;
 async function drawOutages() {
-  const cluster = s.cluster, data = await fetchOutages(cluster);
-  if (cluster !== s.cluster) return;
+  // the whole time that the page shows: also what the chain remembers of before we watched
+  const cluster = s.cluster, all = s.days === 'all', [own, past] = await Promise.all([fetchOutages(cluster), all ? fetchPastOutages(cluster) : null]), data = own && withPast(own, past);
+  if (cluster !== s.cluster || all !== (s.days === 'all')) return;
   $('outages').hidden = !data;
   if (!data) return;
   const from = daysOf() ? Date.parse(s.summary?.timestamp || new Date().toISOString()) / 1000 - daysOf() * 86400 : 0;
@@ -315,7 +316,7 @@ async function drawOutages() {
   $('h-out').innerHTML = list.length ? eventsHtml(list, { summary: s.summary, cluster, limit: allOutages ? 0 : 6 }) : `<p class="h-note">${data.events.length ? 'None with this choice' : 'None'}</p>`;
   $('h-out-more').hidden = list.length <= 6;
   $('h-out-more').textContent = allOutages ? 'Show the latest' : `Show all ${list.length}`;
-  $('h-out-note').textContent = EVENTS_NOTE;
+  $('h-out-note').textContent = `${EVENTS_NOTE}${past ? PAST_NOTE : ''}`;
 }
 
 // ---- page ----

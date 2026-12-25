@@ -131,8 +131,10 @@ const CLIENT_COLORS = {
   // Firedancer family: orange
   'Firedancer':               '#f97316',
   'FireBAM':                  '#fb923c',
+  'FireYuca':                 '#fdba74',
   // Agave family: teal
   'Agave':                    '#14b8a6',
+  'AgaveYuca':                '#2dd4bf',
   'Paladin':                  '#5eead4',  // Agave fork (client id 4), not on any cluster yet
   // Standalone clients: each its own color
   'Rakurai':                  '#eab308',
@@ -140,6 +142,7 @@ const CLIENT_COLORS = {
   // Mithril family (Overclock): lime
   'Mithril':                  '#a3e635',
   'MithrilHarmonic':          '#65a30d',
+  'MithrilYuca':              '#bef264',
   'Sig':                      '#60a5fa',  // Syndica client (client id 7), not on any cluster yet
   'Unknown':                  '#6b7280',
 };

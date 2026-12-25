@@ -12,9 +12,9 @@ import { placeInPools } from './provider-pools.js';
 import { inPool, POOLS } from './pools.js';
 import { duration, eventsOf, share } from './outages.js';
 import { flagImage, loadImage } from './share.js';
-import { ENOUGH, STEADY } from './place-limits.js';
+import { ENOUGH, STEADY, togetherIn } from './place-limits.js';
 
-export { ENOUGH, STEADY };
+export { ENOUGH, STEADY, togetherIn };
 
 const keyOf = (p, c, cc) => `${p}|${c}|${cc}`;
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);

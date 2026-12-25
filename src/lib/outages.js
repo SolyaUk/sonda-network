@@ -6,7 +6,11 @@
  *   places  every provider in a city: how long its median validator was offline in
  *           90 days, how many never were, how much stake shares the risk of a newcomer, and
  *           (1.3) how many validators came and left in 90 days.
- * We see that they went dark together, not why: the texts say that and nothing more.
+ *   past_outages.json, a file of its own, has the same from December 2024 to that day, counted from
+ *           the vote credits: an event is one epoch, about two days, in which the validators of a
+ *           place lost votes together, and minutes_of_votes is how many the one in the middle lost.
+ * announced = what the provider wrote about it itself. We see that they went dark together, not
+ * why: the texts say that and nothing more.
  */
 import { loadIfAny } from './load.js';
 import { fmt, plural } from './formatters.js';
@@ -15,7 +19,7 @@ import { countryName, flagMark, providerMark } from './places.js';
 import { dayText } from './history.js';
 import { slugOf } from './validator-table.js';
 
-let file = null;
+let file = null, old = null;
 /** Only mainnet: on testnet it is mostly the operators themselves who restart their nodes. */
 export function fetchOutages(cluster) {
   if (cluster !== 'mainnet-beta') return Promise.resolve(null);
@@ -26,6 +30,13 @@ export function fetchOutages(cluster) {
   return file;
 }
 export const forgetOutages = () => { file = null; };
+/** Common outages before we watched ourselves, mainnet; the file never changes. null when it cannot be read. */
+export function fetchPastOutages(cluster) {
+  if (cluster !== 'mainnet-beta') return Promise.resolve(null);
+  return (old ??= loadIfAny(`/epochs/${cluster}/past_outages.json`).then(d => { if (!d?.events?.length) { old = null; return null; } return d; }).catch(() => { old = null; return null; }));
+}
+/** Our own events and those of the past, the newest first. */
+export const withPast = (data, past) => ({ ...data, since: past?.meta?.from ? past.meta.from.slice(0, 10) : data.since, events: [...data.events, ...(past?.events || []).map(e => ({ ...e, start: Date.parse(e.from) / 1000 }))] });
 
 const time = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 export const share = (v) => (v == null ? '\u2014' : v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`);
@@ -43,6 +54,7 @@ export const eventsOf = (data, provider) => (data?.events || []).filter(e => e.p
 
 /** The size of an event, or only the part of one provider in it. least: more may have been offline. */
 export function eventSize(e, provider = null) {
+  if (e.minutes_of_votes != null) return { validators: e.validators, of: e.of, stake: e.stake_pct, minutes: Math.round(e.minutes_of_votes), least: false, about: true };
   const c = e.chain, own = provider && c?.networks?.find(n => n.provider === provider);
   if (own) return { validators: own.validators, of: own.of, stake: own.stake_pct, minutes: c.minutes, least: false, about: true };
   if (c) return { validators: c.validators, of: null, stake: c.stake_pct, minutes: c.minutes, least: false, about: true };
@@ -60,6 +72,18 @@ export function movedIn90(p) {
   };
 }
 
+/** Two days of one epoch: "7-9 May", "30 Oct - 1 Nov 2025". */
+function spanOf(a, b) {
+  const p = dayText(a).split(' '), q = dayText(b).split(' ');
+  return p[1] === q[1] && p[2] === q[2] ? `${p[0]}-${q.join(' ')}` : `${p.slice(0, 2).join(' ')} - ${q.join(' ')}`;
+}
+const KINDS = { maintenance: 'It had announced work', repair: 'It wrote about an urgent repair', incident: 'It reported an incident' };
+/** What the provider wrote about it on its own status page. */
+function said(e) {
+  const a = e.announced;
+  return a?.title && /^https:\/\//.test(a.url || '') ? `<span class="ot-said">${KINDS[a.kind] || 'On its status page'}: <a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a></span>` : '';
+}
+
 /** Rows of events. On the page of a provider: its name, and people (vote account -> record) to name the validators. */
 export function eventsHtml(events, { summary = null, cluster = '', provider = null, people = null, limit = 0 } = {}) {
   return (limit ? events.slice(0, limit) : events).map(e => {
@@ -70,12 +94,13 @@ export function eventsHtml(events, { summary = null, cluster = '', provider = nu
     const seen = e.blind_before_min ? ELSEWHERE.find(y => y.provider === e.provider && y.day === new Date(t).toISOString().slice(0, 10)) : null, source = seen ? ` ${esc(seen.text)} (<a href="${seen.url}" target="_blank" rel="noopener">Decrypt</a>).` : '';
     const mine = (v) => { const g = people.get(v)?.geolocation; return (g?.provider || g?.asn_name) === provider; };
     const who = people ? (e.provider === provider ? e.votes : (e.chain?.votes || []).filter(mine)).map(v => people.get(v)?.name || `${v.slice(0, 6)}...`) : [];
-    return `<div class="ot-row">
-      <span class="ot-when" data-tip="UTC">${dayText(t)}, ${time(t)}</span>
+    const old_ = e.minutes_of_votes != null, end = old_ && Date.parse(e.to);
+    return `<div class="ot-row${old_ ? ' is-old' : ''}">
+      ${old_ ? `<span class="ot-when" data-tip="Epoch ${fmt(e.epoch)}: the vote credits do not tell the hour">${spanOf(t, end)}</span>` : `<span class="ot-when" data-tip="UTC">${dayText(t)}, ${time(t)}</span>`}
       ${people ? '' : `<a class="ot-prov" href="/datacenter?provider=${slugOf(e.provider)}&cluster=${encodeURIComponent(cluster)}">${providerMark(e.provider, summary)}<span>${esc(e.provider)}</span></a>`}
-      <span class="ot-what"><b>${fmt(x.validators)}</b> ${x.of ? `of ${fmt(x.of)} ` : ''}validators went offline together for <b>${x.least ? 'at least ' : x.about ? 'about ' : ''}${duration(x.minutes)}</b>${e.chain && provider ? `, ${plural(e.chain.validators, 'validator')} and ${share(e.chain.stake_pct)} of all stake with those of other providers` : ''}
+      <span class="ot-what"><b>${fmt(x.validators)}</b> ${x.of ? `of ${fmt(x.of)} ` : ''}validators ${old_ ? `lost <b>about ${duration(x.minutes)}</b> of votes together` : `went offline together for <b>${x.least ? 'at least ' : x.about ? 'about ' : ''}${duration(x.minutes)}</b>`}${e.chain && provider ? `, ${plural(e.chain.validators, 'validator')} and ${share(e.chain.stake_pct)} of all stake with those of other providers` : ''}
         <span class="ot-cities">${cities}</span>
-        ${who.length ? `<span class="ot-who" data-tip="${esc(who.slice(0, 30).join('\n'))}">${esc(who.slice(0, 4).join(', '))}${who.length > 4 ? ` and ${who.length - 4} more` : ''}</span>` : ''}
+        ${said(e)}${who.length ? `<span class="ot-who" data-tip="${esc(who.slice(0, 30).join('\n'))}">${esc(who.slice(0, 4).join(', '))}${who.length > 4 ? ` and ${who.length - 4} more` : ''}</span>` : ''}
         ${e.chain ? `<span class="ot-blind">SONDA itself saw only the end of it, so the size is counted from the vote credits on the chain.${source}</span>` : e.blind_before_min ? `<span class="ot-blind">SONDA had no data for the ${plural(e.blind_before_min, 'minute')} before: more validators may have been offline, and for longer.${source}</span>` : ''}
       </span>
       <span class="ot-stake" data-tip="${x.least ? 'Stake that was still offline when SONDA had data again' : 'Stake of these validators at the time'}">${share(x.stake)}${x.least ? '+' : ''}</span>
@@ -89,17 +114,18 @@ export function eventsLead(data) {
   if (!n) return `Since ${dayText(Date.parse(`${data.since}T00:00:00Z`))} no group of validators of one provider went offline together`;
   return `Since ${dayText(Date.parse(`${data.since}T00:00:00Z`))} several validators of one provider went offline at the same time on <b>${plural(n, 'occasion')}</b>${big.stake >= 1 ? `. The largest took <b>${big.least ? 'at least ' : ''}${share(big.stake)}</b> of stake offline on ${dayText(big.start * 1000)}` : ''}`;
 }
+export const PAST_NOTE = ' Before 25 May 2026 the vote credits on the chain tell who lost votes together, epoch by epoch, but not at what hour.';
 export const EVENTS_NOTE = 'An outage is counted when at least three validators and a third of a provider in one city, or seven in all its cities, go offline within three minutes. The reason is not visible from outside: it can be the provider, a network in between, or one operator with several servers.';
 
 const FEW = 3;   // validators watched for a month, fewer say little about a place
 
 /** Provider page: how steady its places are and when its validators went dark together. */
 export async function renderProviderOutages(el, { provider, cluster, summary, people, records = null }) {
-  const data = await fetchOutages(cluster), today = records && new Set(records.map(r => `${r.geolocation?.city}|${r.geolocation?.country_code}`));
+  const [own, past] = await Promise.all([fetchOutages(cluster), fetchPastOutages(cluster)]), data = own && withPast(own, past), today = records && new Set(records.map(r => `${r.geolocation?.city}|${r.geolocation?.country_code}`));
   // the file is made at the start of an epoch: a city that everybody has left since then is not shown
-  const places = (data?.places || []).filter(p => p.provider === provider && (!today || today.has(`${p.city}|${p.country_code}`))), events = eventsOf(data, provider);
+  const places = (own?.places || []).filter(p => p.provider === provider && (!today || today.has(`${p.city}|${p.country_code}`))), events = eventsOf(data, provider);
   if (!places.length && !events.length) return false;
-  const known = places.filter(p => p.watched >= FEW), since = dayText(Date.parse(`${data.since}T00:00:00Z`)), SHOWN = 4;
+  const known = places.filter(p => p.watched >= FEW), since = dayText(Date.parse(`${data?.since}T00:00:00Z`)), SHOWN = 4;
   const moves = (p) => { const m = movedIn90(p); return m ? `<small class="wh-moved" data-tip="${esc(m.tip)}">${m.text}</small>` : ''; };
   const rows = known.map(p => `<div class="ot-place"><span>${flagMark(p.country_code)}<span>${esc(p.city)}${moves(p)}</span></span><span><b>${duration(p.offline_90d_min)}</b> offline</span><span><b>${p.never_offline_90d}</b> of ${p.watched} never down</span></div>`).join('');
   const lead = events.length ? `Since ${since} several validators here went offline at the same time on <b>${plural(events.length, 'occasion')}</b>` : `Since ${since} its validators never went offline together`;
@@ -108,7 +134,7 @@ export async function renderProviderOutages(el, { provider, cluster, summary, pe
       <div class="ot-cols${events.length && rows ? '' : ' is-one'}">${events.length ? `<div><div class="ot-list is-one">${eventsHtml(events, { summary, cluster, provider, people, limit: all ? 0 : SHOWN })}</div>
       ${events.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${events.length}`}</button>` : ''}</div>` : ''}
       ${rows ? `<div class="ot-places"><div class="ot-places-h" data-tip="Time offline of the median validator in the last 90 days\nCounted over all that were here for a month or longer in that time, also those that have left since">Median time offline, last 90 days</div>${rows}</div>` : ''}</div>
-      <p class="h-note">${EVENTS_NOTE} <a href="/where">Compare places for a node</a></p>`;
+      <p class="h-note">${EVENTS_NOTE}${past ? PAST_NOTE : ''} <a href="/where">Compare places for a node</a></p>`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
   };
   draw(false);

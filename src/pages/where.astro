@@ -47,7 +47,7 @@ import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { xshinScoreHtml, penaltyHtml } from '../lib/provider-pools.js';
 import { dayText } from '../lib/history.js';
 import { duration, fetchOutages, forgetOutages, movedIn90, share } from '../lib/outages.js';
-import { drawPlaces, ENOUGH, joinPlaces, STEADY } from '../lib/places-table.js';
+import { drawPlaces, ENOUGH, joinPlaces, STEADY, togetherIn } from '../lib/places-table.js';
 import { placesLead } from '../lib/words.js';
 import { say } from '../lib/words-html.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
@@ -62,7 +62,7 @@ const COLUMNS = [
   ['risk', 'Shared risk', 1, 'How much of all stake is at the same provider or in the same country: what a newcomer would share\nThe lower it is, the more your node does for the network', r => r.shared_fate_pct],
   ['offline', 'Offline, 90 days', 1, 'How long the median validator was offline in 90 days\nOne bad server does not change this figure', r => r.offline_90d_min],
   ['never', 'Never down', -1, 'Validators without one outage in 90 days, of all that stood here for a month or longer in that time, also those that have left since', r => (r.watched ? r.never_offline_90d / r.watched : null)],
-  ['events', 'Down together', 1, 'How many times since May 2026 several validators of the provider went offline here at the same time', r => r.events],
+  ['events', 'Down together', 1, 'How many times since December 2024 several validators of the provider went offline here at the same time\nWhere too few stood before May 2026 to judge, only since then', r => { const t = togetherIn(r); return t && t.events + (t.long ? 0 : 0.5); }],
   ['missed', 'Missed votes', 1, 'Average of the validators here, last full epoch', r => r.missed],
   ['xshin', 'xSHIN score', -1, 'How far the place is from the rest of the stake, by the count of the xSHIN pool: median of the validators here\nGreen = enough for the pool by location alone', r => r.pools.xshin],
   ['penalty', 'StakeWiz penalty', -1, 'Points that the StakeWiz score takes off for a crowded network and city: median of the validators here\nSOL Strategies delegates by that score', r => r.pools.penalty],
@@ -72,7 +72,7 @@ const COLUMNS = [
 const PICKS = [
   ['risk', 'Below the average risk', r => below(r)],
   ['steady', `Up to ${STEADY} minutes offline`, r => r.offline_90d_min != null && r.offline_90d_min <= STEADY],
-  ['calm', 'Never down together', r => r.events === 0],
+  ['calm', 'Never down together', r => togetherIn(r)?.events === 0],
 ];
 
 const below = (r) => r.shared_fate_pct != null && s.average != null && r.shared_fate_pct < s.average;
@@ -87,6 +87,14 @@ function shown() {
     .sort((a, b) => { const x = get(a), y = get(b); return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x < y ? -s.dir : x > y ? s.dir : (a.shared_fate_pct ?? 100) - (b.shared_fate_pct ?? 100) || b.validators - a.validators; });
 }
 
+/** How often its validators went dark together, and since when we can tell. */
+function togetherHtml(r) {
+  const t = togetherIn(r);
+  if (!t) return '<span class="wh-dim">too new</span>';
+  const own = r.events ? `${plural(r.events, 'time')} since ${s.since}, ${r.events_90d ? (r.events_90d === r.events ? 'all in the last 90 days' : `${fmt(r.events_90d)} in the last 90 days`) : 'none in the last 90 days'}` : `none since ${s.since}`;
+  const tip = t.long ? `Since December 2024, over ${fmt(t.days)} days\n${own[0].toUpperCase()}${own.slice(1)}` : `Before ${s.since} too few validators stood here to tell\n${own[0].toUpperCase()}${own.slice(1)}`;
+  return `<span data-tip="${esc(tip)}">${t.events ? `<b class="is-warn">${plural(t.events, 'time')}</b>` : `<${t.long ? 'b class="is-good"' : 'span class="wh-dim"'}>never</${t.long ? 'b' : 'span'}>`}<small class="wh-since">since ${t.long ? 'Dec 2024' : esc(s.since)}</small></span>`;
+}
 const movedHtml = (r) => { const m = movedIn90(r); return m ? `<small class="wh-moved" data-tip="${esc(m.tip)}">${m.text}</small>` : ''; };
 
 function draw() {
@@ -101,7 +109,7 @@ function draw() {
       ${cell('risk', 'Shared risk', r.shared_fate_pct == null ? '<span class="wh-dim">too new</span>' : `<span class="wh-risk ${below(r) ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
       ${cell('offline', 'Offline, 90 days', r.offline_90d_min == null ? '<span class="wh-dim">too new</span>' : `<b class="${!few && r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`)}
       ${cell('never', 'Never down', r.watched ? `<b>${r.never_offline_90d}</b> <span class="wh-dim">of ${r.watched}</span>` : '<span class="wh-dim">\u2014</span>')}
-      ${cell('events', 'Down together', r.events == null ? '<span class="wh-dim">too new</span>' : r.events ? `<b class="is-warn" data-tip="${esc(`Since ${s.since}, ${r.events_90d ? (r.events_90d === r.events ? 'all in the last 90 days' : `${fmt(r.events_90d)} in the last 90 days`) : 'none in the last 90 days'}`)}">${plural(r.events, 'time')}</b>` : '<span class="wh-dim">never</span>')}
+      ${cell('events', 'Down together', togetherHtml(r))}
       ${cell('missed', 'Missed votes', r.missed == null ? '<span class="wh-dim">\u2014</span>' : `<b class="${r.missed >= 1 ? 'is-warn' : ''}">${fmtMissed(r.missed)}</b>`)}
       ${cell('xshin', 'xSHIN score', xshinScoreHtml(r.pools))}
       ${cell('penalty', 'StakeWiz penalty', penaltyHtml(r.pools))}
