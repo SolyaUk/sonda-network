@@ -1,0 +1,176 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/history.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/clients.css';
+---
+
+<BaseLayout words="clients" ogImage="/og/clients.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/trends', 'epochs/mainnet-beta/past']} title="Solana validator clients by stake, since May 2024 | SONDA" description="Which software runs Solana: the share of stake on Jito, BAM, Harmonic, Firedancer, Agave and others, now and epoch by epoch since May 2024. CSV included.">
+  <Header activePage="history" part="clients" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp cl">
+    <a href="/history?by=client" class="back-link">&larr; History</a>
+    <section class="page-hero"><h1 class="page-title">Which software runs Solana</h1></section>
+    <p class="jp-lead" id="cl-lead" data-words="lead">Loading the history of the clients…</p>
+
+    <div class="jp-body" id="cl-body" hidden>
+      <section class="jp-card" id="since">
+        <div class="jp-head"><h2 class="jp-title" id="cl-title">Clients by stake</h2><div class="cl-tools"><div class="seg" id="cl-by" role="group" aria-label="Count by"><button type="button" data-by="stake_pct" aria-pressed="true">Stake</button><button type="button" data-by="validators" aria-pressed="false">Validators</button></div><button type="button" class="share-btn" id="cl-share"></button></div></div>
+        <div id="cl-chart"></div>
+        <p class="cl-note" id="cl-note"></p>
+      </section>
+      <section class="cl-two">
+        <div class="jp-card" id="now">
+          <h2 class="jp-title">What they run now</h2>
+          <ul class="cl-now" id="cl-now"></ul>
+        </div>
+        <div class="cl-col">
+          <div class="jp-card" id="firedancer">
+            <h2 class="jp-title">How much of Solana runs Firedancer?</h2>
+            <p class="jp-say" data-words="firedancer"></p>
+            <div class="cl-key"><span><i class="is-fd"></i>Firedancer and what is built on it</span><span><i class="is-both"></i>Frankendancer</span></div>
+            <div id="cl-fd"></div>
+          </div>
+          <div class="jp-card" id="why">
+            <h2 class="jp-title">Why does it matter?</h2>
+            <div id="cl-code"></div>
+            <p class="jp-say cl-why" data-words="why"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { fetchPast, fetchTrends, firstOf, forgetHistory, joinPast, longDate, points, timesOf } from '../lib/history.js';
+import { clientColor, fmt, plural } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { codeOf, CODES, codeShare, stacked } from '../lib/clients.js';
+import { clientLines, pastLines } from '../lib/past-lines.js';
+import { failureOf, SLOWER, STOPS } from '../lib/decentralization.js';
+import { lineChart, niceStep } from '../lib/line-chart.js';
+import { paintStack, stackChart } from '../lib/stack-chart.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta';
+const s = { sum: null, trends: null, past: null, whole: null, by: 'stake_pct', drawn: null, charts: [] };
+const pct = (v) => (v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`), all = () => s.whole || s.trends;
+const first = () => new Date(`${all().dates[0]}T00:00:00Z`), since = () => `${first().toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} ${first().getUTCFullYear()}`;
+const JITOS = 'Jito or JitoBAM', ALPENGLOW = 1064;   // the first epoch of it: for that night the whole network went over to Agave code
+const mark = () => { const i = all().epochs.indexOf(ALPENGLOW); return i < 0 ? [] : [{ t: timesOf(all().dates)[i], text: 'Alpenglow' }]; };
+
+function words() {
+  const w = wordsOf('/clients/', { summary: s.sum, trends: s.trends, past: s.past });
+  if (!w) return;
+  const slots = slotsOf(w);
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+}
+
+/** Every client as a band, those with one code together. Where only the sum of Jito and JitoBAM is known, a striped band stands for both. */
+function bands(by) {
+  const t = all(), n = t.epochs.length, names = stacked(Object.keys(t.by.client).filter(k => t.by.client[k][by].some(v => v > (by === 'validators' ? 0 : 0.05))));
+  const series = names.map(name => ({ key: name, name, color: clientColor(name), values: t.by.client[name][by].map(v => v || 0) })), u = by === 'stake_pct' ? t.unsure : null;
+  if (u) series.splice(names.indexOf('Jito') + 1, 0, { key: 'either', name: JITOS, color: clientColor('Jito'), hatch: [clientColor('Jito'), clientColor('JitoBAM')], values: Array.from({ length: n }, (_, i) => (t.epochs[i] >= u.from_epoch && t.epochs[i] <= u.to_epoch ? u.together_pct[t.epochs[i] - u.from_epoch] : 0)) });
+  return series;
+}
+const groups = (series) => {
+  const out = [], named = (k) => (k === 'either' ? 'agave' : codeOf(k));
+  series.forEach((x, i) => { const code = named(x.key); if (i + 1 === series.length || named(series[i + 1].key) !== code) out.push({ to: x.key, name: CODES[code] || '' }); });
+  // no line over the last kind of code: what is not known lies above it
+  out.forEach((g, i) => { g.edge = !!out[i + 1]?.name; });
+  return out;
+};
+function chart() {
+  const t = all(), series = bands(s.by), stake = s.by === 'stake_pct', most = Math.max(...t.lines.validators);
+  s.charts.push(stackChart($('cl-chart'), { times: timesOf(t.dates), series, groups: groups(series), marks: mark(), fmt: stake ? pct : (v) => fmt(v), max: stake ? 100 : 4 * niceStep(most, 4), unit: stake ? '%' : '', height: innerWidth < 700 ? 320 : 420, title: `Clients by ${stake ? 'stake' : 'validators'} since ${since()}`, when: (i) => `${longDate(Date.parse(t.dates[i]))}, epoch ${fmt(t.epochs[i])}` }));
+  $('cl-title').textContent = `Clients by ${stake ? 'stake' : 'number of validators'} since ${since()}`;
+  $('cl-note').innerHTML = `The thick lines part the code: Firedancer below, Agave above${t.by.client.Frankendancer ? ', Frankendancer between them' : ''}.${stake && t.unsure ? ` From ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.from_epoch)]))} to ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.to_epoch)]))} the chain does not tell Jito from JitoBAM.` : ''}${night()}`;
+}
+
+/** The night of the change to Alpenglow, in words, when the files have it. */
+function night() {
+  const t = all(), i = t.epochs.indexOf(ALPENGLOW), v = i < 0 ? 0 : codeShare(clientLines(t), 'agave', i);
+  return v > 95 ? ` On ${longDate(Date.parse(t.dates[i]))}, the night of the change to Alpenglow, ${v.toFixed(1)}% of the stake ran on Agave code for one epoch.` : '';
+}
+
+function now() {
+  const t = all(), n = t.epochs.length - 1, back = firstOf(timesOf(t.dates), 30), rows = Object.entries(t.by.client).map(([name, x]) => ({ name, pct: x.stake_pct[n] || 0, validators: x.validators[n] || 0, was: x.stake_pct[back] || 0 })).filter(r => r.validators > 0).sort((a, b) => b.pct - a.pct), top = Math.max(...rows.map(r => r.pct), 1);
+  $('cl-now').innerHTML = rows.map(r => {
+    const inner = `<i style="background:${clientColor(r.name)}"></i><span>${esc(r.name === 'Unknown' ? 'Not known' : r.name)}</span>`, d = Math.round(10 * r.pct) / 10 - Math.round(10 * r.was) / 10;
+    return `<li>${r.name === 'Unknown' ? `<span class="cl-name">${inner}</span>` : `<a class="cl-name" href="/validators?cluster=${M}&client=${encodeURIComponent(r.name)}">${inner}</a>`}<b>${pct(r.pct)}</b><div aria-hidden="true"><i style="width:${((100 * r.pct) / top).toFixed(1)}%;background:${clientColor(r.name)}"></i></div><small>${plural(r.validators, 'validator')}${CODES[codeOf(r.name)] ? `, ${CODES[codeOf(r.name)]}` : ''}</small><small data-tip="Share of stake: ${r.was.toFixed(1)}% 30 days ago, ${r.pct.toFixed(1)}% now">${Math.abs(d) < 0.05 ? 'as 30 days ago' : `${points(d)} in 30 days`}</small></li>`;
+  }).join('');
+}
+
+function firedancer() {
+  const t = all(), c = clientLines(t), line = (code) => t.epochs.map((_, i) => codeShare(c, code, i));
+  s.charts.push(lineChart($('cl-fd'), { times: timesOf(t.dates), series: [{ key: 'fd', name: 'Firedancer code', color: clientColor('Firedancer'), values: line('firedancer'), strong: true }, { key: 'both', name: 'Frankendancer', color: clientColor('Frankendancer'), values: line('both') }], marks: mark(), fmt: (v) => `${Number(v.toFixed(1))}%`, title: `Stake on Firedancer and Frankendancer since ${since()}`, height: 210 }));
+}
+
+const SAYS = { ok: 'finality goes on in one round', slow: 'finality gets slower', stop: 'finality stops' };
+function code() {
+  const t = all(), n = t.epochs.length - 1, c = clientLines(t), rows = ['agave', 'firedancer', 'both', 'own'].map(k => [k, codeShare(c, k, n)]).filter(([, v]) => v >= 0.05);
+  $('cl-code').innerHTML = `<div class="cl-zone" aria-hidden="true"><span style="left:${SLOWER}%">${SLOWER}%</span><span style="left:${STOPS}%">${STOPS}%</span></div>${rows.map(([k, v]) => `<div class="cl-f is-${failureOf(v)}"><p><b>${esc(CODES[k])}</b><span>${pct(v)}</span></p><div class="cl-fb"><i style="width:${v.toFixed(1)}%"></i><u style="left:${SLOWER}%"></u><u style="left:${STOPS}%"></u></div><small>if it all goes silent, ${SAYS[failureOf(v)]}</small></div>`).join('')}`;
+}
+
+function draw() {
+  const key = `${!!s.whole}/${all().epochs.length}/${s.by}`;
+  $('cl-body').hidden = false;
+  words();
+  if (s.drawn === key) return;   // the clients are counted once an epoch
+  s.charts.splice(0).forEach(c => c.destroy());
+  s.drawn = key;
+  chart(); now(); firedancer(); code();
+}
+
+$('cl-by').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-by]');
+  if (!b || b.dataset.by === s.by) return;
+  s.by = b.dataset.by;
+  $('cl-by').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  draw();
+});
+$('cl-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('cl-share').addEventListener('click', () => {
+  const t = all(), n = t.epochs.length - 1, series = bands('stake_pct'), c = clientLines(t), fd = codeShare(c, 'firedancer', n), top = Object.entries(c).sort((a, b) => b[1][n] - a[1][n])[0];
+  openShare({ title: 'Which software runs Solana', subtitle: `By stake since ${since()}. Now ${top[0]} has ${pct(top[1][n])}, Firedancer code ${pct(fd)}`, file: 'solana-clients', url: 'https://sonda.network/clients/', text: `Which software runs Solana: ${pct(fd)} of the stake is on Firedancer code now, ${pct(codeShare(c, 'agave', n))} on Agave code.`,
+    draw: (p, { w, h, pad }) => paintStack(p, { times: timesOf(t.dates), series, groups: groups(series), ends: 278 }, { x: pad, y: 172, w: w - pad - 30, h: h - 172 - 44 }) });
+});
+
+const GONE = 'The history of the clients is not available at the moment. Please come later.';
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // the page is about mainnet on every cluster
+  const sum = await fetchSummary(M).catch(() => null);
+  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  if (sum && s.trends && s.trends.epochs[s.trends.epochs.length - 1] < sum.epoch) forgetHistory();
+  const [trends, past] = await Promise.all([fetchTrends(M).catch(() => null), fetchPast(M).catch(() => null)]);
+  if (!trends?.by?.client) { if (!s.trends) { $('cl-lead').textContent = GONE; delete $('cl-lead').dataset.words; } return; }
+  s.sum = sum || s.sum; s.trends = trends; s.whole = past && joinPast(past, trends); s.past ??= past && pastLines(past, []);
+  draw();
+}
+
+window.addEventListener('sonda:cluster-change', () => { load(); });
+
+bootstrapCluster();
+load();
+startAutoRefresh(load, { intervalMs: 300000 });
+</script>

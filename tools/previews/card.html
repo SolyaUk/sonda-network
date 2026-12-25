@@ -34,6 +34,10 @@ import { identiconSvg, PIE_PALETTE } from '/lib/charts.js';
 import { GRID } from '/lib/world-dots.js';
 import { DOTS } from '/lib/world-dots-fine.js';
 import { archive } from '/lib/stops.js';
+import { stacked } from '/lib/clients.js';
+import { joinClients, clientLines } from '/lib/past-lines.js';
+import { clientColor } from '/lib/formatters.js';
+import { smoothWay } from '/lib/decentralization.js';
 
 const PAGES = {
   where: ['Where to run a node', 'Places with Solana validators compared: shared risk, outages, what stake pools think of them.', 'sonda.network/where'],
@@ -48,6 +52,9 @@ const PAGES = {
   upgrades: ['What comes next on Solana', 'The queue of upgrades and how much of the stake is ready for each.', 'sonda.network/upgrades'],
   'inflation-cut': ['When does the inflation cut start?', 'How much of the stake is ready for it, and what changes for stakers.', 'sonda.network/inflation-cut'],
   'post-quantum': ['Is Solana quantum resistant yet?', 'Live readiness of the network for post-quantum signatures.', 'sonda.network/post-quantum'],
+  'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
+  decentralization: ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', 'sonda.network/decentralization'],
+  clients: ['Which software runs Solana', 'Every client by its share of the stake since May 2024.', 'sonda.network/clients'],
   jagpool: ['Validators of JagPool', 'Rank, stake and proven place of every one of them.', 'sonda.network/jagpool'],
   validator: ['Solana\nvalidator', 'Location, time online, fees, missed votes and ranks in stake pools.', 'sonda.network'],
   datacenter: ['Solana hosting provider', 'Its cities, outages, share of stake and all its validators.', 'sonda.network'],
@@ -120,6 +127,23 @@ const DRAW = {
       ${lines.map((v, i) => `<path d="${path(v)}" fill="none" stroke="${LINES[i]}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X1}" cy="${y(v.at(-1))}" r="10" fill="${LINES[i]}" stroke="#09090f" stroke-width="4"/>`).join('')}`,
       `<linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${LINES[0]}" stop-opacity=".28"/><stop offset="1" stop-color="${LINES[0]}" stop-opacity="0"/></linearGradient>`);
   },
+  // the way of the middle of the stake over the sea, and the circle that holds half of it
+  async decentralization() {
+    const a = await json('epochs_mainnet-beta_past.json'), b = await json('epochs_mainnet-beta_trends.json'), centre = [...a.lines.centre, ...b.lines.centre], way = smoothWay(centre).filter(Boolean);
+    const map = land([-15, 24, 43, 66.5], [560, 0, 640, 630]), pts = way.map(([lat, lon]) => map.at(lon, lat)), hub = map.at(8.68, 50.11), last = pts.at(-1), size = Math.ceil(pts.length / 60);
+    const ring = (km) => { const d = km / 6371, r = Math.PI / 180, la = 50.11 * r, lo = 8.68 * r; return range(73, i => { const q = i * 5 * r, y = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(q)); return map.at((lo + Math.atan2(Math.sin(q) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(y))) / r, y / r).map(v => v.toFixed(1)).join(' '); }).join('L'); };
+    show(`<g mask="url(#right)">${map.dots}</g><path d="M${ring(b.lines.half_km.at(-1))}Z" fill="#3b82f6" fill-opacity=".14" stroke="#3b82f6" stroke-width="3" stroke-dasharray="9 8"/><circle cx="${hub[0]}" cy="${hub[1]}" r="7" fill="#f0ede8"/>
+      ${range(Math.ceil(pts.length / size), i => { const part = pts.slice(i * size, i * size + size + 1), k = (i * size) / pts.length; return `<path d="M${part.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#e76624" stroke-opacity="${(0.25 + 0.75 * k).toFixed(2)}" stroke-width="${(3.5 + 4.5 * k).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`; }).join('')}
+      <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="9" fill="#09090f" stroke="#e76624" stroke-width="4"/><circle cx="${last[0]}" cy="${last[1]}" r="15" fill="#e76624" stroke="#f0ede8" stroke-width="4"/>`);
+  },
+  // clients as bands that lie on one another, to the right edge
+  async clients() {
+    const a = await json('epochs_mainnet-beta_past.json'), b = await json('epochs_mainnet-beta_trends.json'), all = joinClients(clientLines(a), clientLines(b), a.epochs.length, b.epochs.length), u = a.meta.unsure, n = a.epochs.length + b.epochs.length;
+    if (u) a.epochs.forEach((e, i) => { if (e >= u.from_epoch && e <= u.to_epoch) { all.Jito[i] = u.together_pct[e - u.from_epoch]; all.JitoBAM[i] = 0; } });
+    // a calm line: the middle of nine epochs, so that one odd night does not cut through the picture
+    const calm = (v) => v.map((_, i) => { const w = v.slice(Math.max(0, i - 4), i + 5).map(q => q || 0).sort((p, q) => p - q); return w[w.length >> 1]; }), X = (i) => 706 + (500 * i) / (n - 1), Y = (v) => 560 - 490 * v / 100, low = new Array(n).fill(0);
+    show(stacked(Object.keys(all)).filter(k => k !== 'Unknown').map(k => { const v = calm(all[k]), under = low.slice(); v.forEach((q, i) => { low[i] += q; }); return `<path d="M${low.map((q, i) => `${X(i).toFixed(1)} ${Y(q).toFixed(1)}`).join('L')}L${under.map((q, i) => `${X(i).toFixed(1)} ${Y(q).toFixed(1)}`).reverse().join('L')}Z" fill="${clientColor(k)}" stroke="#09090f" stroke-width="2"/>`; }).join(''));
+  },
   // days of nine endpoints, drawn: most of them good
   endpoints() {
     const bad = { 1: [30, 31], 4: [12], 6: [30, 31, 38], 7: [5] }, some = { 0: [22], 3: [27, 41], 5: [9], 8: [35] };
@@ -164,6 +188,12 @@ const DRAW = {
     const at = (r, t) => Math.max(0.426, Math.exp(-r * t)), curve = (r) => range(61, i => `${i ? 'L' : 'M'}${(650 + i * 9.6).toFixed(1)} ${(590 - 500 * at(r, i / 60 * 5.6)).toFixed(1)}`).join('');
     show(`${range(5, i => `<path d="M650 ${90 + i * 125}H1200" stroke="rgba(255,255,255,.09)" stroke-width="2"/>`).join('')}<path d="${curve(0.357)}L1226 590L650 590Z" fill="#3b82f6" fill-opacity=".16"/>
       <path d="${curve(0.1625)}" fill="none" stroke="#8c89a3" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/><path d="${curve(0.357)}" fill="none" stroke="#60a5fa" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="650" cy="90" r="13" fill="#fff"/>`);
+  },
+  // a coin cut into what reached the stakers, the commission and what was lost
+  'staking-rewards'() {
+    const cx = 930, cy = 315, r = 190, w = 74, arc = (a, b) => { const p = (t) => [cx + r * Math.sin(t * 2 * Math.PI), cy - r * Math.cos(t * 2 * Math.PI)], [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${b - a > 0.5 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+    show(`<g fill="none" stroke-width="${w}"><path d="${arc(0.006, 0.925)}" stroke="#00a888"/><path d="${arc(0.935, 0.985)}" stroke="#e76624"/></g><g stroke="rgba(255,255,255,.13)" stroke-width="3" fill="none"><circle cx="${cx}" cy="${cy}" r="${r - w / 2 - 14}"/><circle cx="${cx}" cy="${cy}" r="${r + w / 2 + 14}"/></g>
+      <text x="${cx}" y="${cy + 26}" text-anchor="middle" font-family="SG" font-size="76" font-weight="700" fill="#f0ede8">SOL</text>`);
   },
   // rows of a table: a dot for a proven place, bars of what the stake is for
   jagpool() {

@@ -1,0 +1,42 @@
+/* Which software runs Solana (src/pages/clients.astro) */
+.cl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.cl-note { margin: 0.6rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-muted); }
+.cl-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9rem; align-items: stretch; }
+.cl-col { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+.cl-col > :last-child { flex: 1; }
+
+.cl-now { list-style: none; margin: 0; padding: 0; }
+.cl-now li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 1rem; padding: 0.72rem 0 0.78rem; border-top: 1px solid var(--border); }
+.cl-now li:first-child { border-top: 0; padding-top: 0; }
+.cl-name { display: flex; align-items: center; gap: 0.55rem; min-width: 0; font-size: 0.94rem; font-weight: 500; color: var(--text-primary); text-decoration: none; }
+.cl-name i { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+a.cl-name:hover span { text-decoration: underline; }
+.cl-now b { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 600; text-align: right; color: var(--text-primary); }
+.cl-now div { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--text-muted) 14%, transparent); overflow: hidden; }
+.cl-now div i { display: block; height: 100%; min-width: 2px; border-radius: 4px; }
+.cl-now small { font-size: 0.77rem; color: var(--text-muted); }
+.cl-now small:last-child { text-align: right; white-space: nowrap; }
+
+.cl-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0 0 0.7rem; font-size: 0.8rem; color: var(--text-secondary); }
+.cl-key span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.cl-key i { width: 16px; height: 3px; border-radius: 2px; }
+.cl-key .is-fd { background: #f97316; }
+.cl-key .is-both { background: #e879f9; }
+
+.cl-zone { position: relative; height: 1.2rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.cl-zone span { position: absolute; transform: translateX(-50%); }
+.cl-f { padding: 0.15rem 0 0.9rem; }
+.cl-f p { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.35rem; font-size: 0.9rem; color: var(--text-primary); }
+.cl-f p b { font-weight: 500; }
+.cl-f p span { font-family: var(--font-mono); font-weight: 600; }
+.cl-fb { position: relative; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--text-muted) 14%, transparent); }
+.cl-fb i { display: block; height: 100%; border-radius: 4px; background: var(--status-good); }
+.is-slow .cl-fb i { background: var(--status-warning); }
+.is-stop .cl-fb i { background: var(--status-critical); }
+.cl-fb u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text-secondary); }
+.cl-f small { display: block; margin-top: 0.35rem; font-size: 0.79rem; color: var(--text-secondary); }
+.jp-say.cl-why { margin: 0.2rem 0 0; }
+
+@media (max-width: 1000px) { .cl-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .cl-tools { gap: 0.4rem; } .cl-tools .seg button { padding-left: 0.55rem; padding-right: 0.55rem; } }
+@media (forced-colors: active) { .cl-name i, .cl-now div, .cl-now div i, .cl-key i, .cl-fb, .cl-fb i, .cl-fb u { forced-color-adjust: none; } }
