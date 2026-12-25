@@ -51,7 +51,7 @@ a.ep-host:hover span:last-child { text-decoration: underline; }
 .page-footnote code { white-space: nowrap; }
 
 /* a narrow card: the strip under the name, the figures with their own words */
-@container (max-width: 720px) {
+@container (max-width: 780px) {
   .ep-cols { display: none; }
   .ep-row { grid-template-columns: 8px minmax(0, 1fr) minmax(0, 1fr); gap: 0.35rem 0.6rem; padding: 0.6rem 0; }
   .ep-host { justify-content: flex-end; }
