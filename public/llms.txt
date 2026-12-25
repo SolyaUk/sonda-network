@@ -76,3 +76,8 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Methodology](https://sonda.network/methodology/): how the numbers are counted: sources, checks and limits
 - [Collector](https://github.com/SolyaUk/sonda): code of the pipeline, fields of the files in the readme (MIT)
 - [Site](https://github.com/SolyaUk/sonda-network): code of the pages (MIT)
+
+## For assistants
+
+- MCP server: https://sonda.network/mcp (Streamable HTTP, no key, read only). Nine tools: overview of the network, search over validators, one validator, places for a node, next upgrades and who is ready, the Jito stake pool, outages, history of stake since May 2024, endpoints
+- [openapi.json](https://sonda.network/openapi.json): the public files described for programs

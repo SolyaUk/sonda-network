@@ -53,6 +53,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting
 - `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
 - `/data` the open data: every public file and table, with examples; the lists are in `src/data/files.js`
+- `/mcp` SONDA for AI assistants: a server of the Model Context Protocol for programs, and for people the page about it; `/openapi.json` describes the public files
 - `/methodology` how the numbers are counted: sources, checks and limits
 - `/embed` how to put the live card of a validator on another site: find it, look at the card, copy one line; `/embed/validator?id=<vote account>` is the card itself
 
@@ -157,6 +158,7 @@ src/
     words-html.js       the same as HTML, Markdown, CSV and JSON
     words-page.js       the function that writes them into the pages and answers /<page>.md, .json and .csv;
                         data/past-months.json and past-lines.json (tools/past-months.mjs) are what it knows of the time before our own snapshots
+    mcp.js              the MCP server: nine tools that read the public files; node tools/mcp-check.mjs <address> checks it
     link-preview.js     the function of the pages of one validator and one provider, and the sitemap of these pages
     countries.js        names of countries, also inside a sentence
     endpoint-rows.js, place-limits.js   what the pages and their words count the same way

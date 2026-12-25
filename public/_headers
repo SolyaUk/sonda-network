@@ -10,6 +10,10 @@
 # Open data of the site itself: other sites may read it too.
 /outages.json
   Access-Control-Allow-Origin: *
+/openapi.json
+  Access-Control-Allow-Origin: *
+/llms.txt
+  Access-Control-Allow-Origin: *
 
 # Pool logos keep their names and change rarely.
 /pools/*

@@ -54,6 +54,7 @@ const PAGES = {
   'inflation-cut': ['When does the inflation cut start?', 'How much of the stake is ready for it, and what changes for stakers.', 'sonda.network/inflation-cut'],
   'post-quantum': ['Is Solana quantum resistant yet?', 'Live readiness of the network for post-quantum signatures.', 'sonda.network/post-quantum'],
   'missed-votes': ['Missed votes of Solana validators', 'Every validator, this epoch and the last one, counted from the chain.', 'sonda.network/missed-votes'],
+  mcp: ['Ask your assistant about Solana', 'Live data of SONDA in Claude, ChatGPT and Cursor. Free, no key.', 'sonda.network/mcp'],
   data: ['Open data on Solana validators', 'JSON and CSV, no key, a new snapshot every one to two minutes.', 'sonda.network/data'],
   'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
   decentralization: ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', 'sonda.network/decentralization'],
@@ -204,6 +205,13 @@ const DRAW = {
   async 'missed-votes'() {
     const { records } = await json('mainnet-beta_validators.json'), v = records.map(r => r.votes?.previous).filter(x => x && x.admitted !== false && x.missed_own_pct != null).map(x => x.missed_own_pct), steps = [0, 0.01, 0.1, 1, 101], n = steps.map((hi, i) => v.filter(x => (i ? x > steps[i - 1] : x === 0) && x <= hi && (i || x === 0)).length), top = Math.max(...n);
     show(n.map((k, i) => { const y = 92 + i * 96, w = Math.max(16, (330 * k) / top); return `<text x="784" y="${y + 40}" text-anchor="end" font-family="JB" font-size="25" fill="#c4c1d4">${['none', '0.01%', '0.1%', '1%', 'more'][i]}</text><rect x="808" y="${y}" width="${w.toFixed(1)}" height="58" rx="12" fill="${i === 4 ? BAD : i ? '#3b82f6' : GOOD}"/>`; }).join(''));
+  },
+  // a question to an assistant, and an answer with figures and a link
+  mcp() {
+    const bars = [240, 150, 112, 74].map((w, i) => `<rect x="706" y="${318 + i * 38}" width="${w}" height="20" rx="6" fill="${LINES[i]}"/>`).join('');
+    show(`<path d="M758 96h360a26 26 0 0 1 26 26v74a26 26 0 0 1-26 26H784a26 26 0 0 1-26-26V96Z" transform="translate(1902 0) scale(-1 1)" fill="#3b82f6"/>
+      <g font-family="IN" font-size="29" font-weight="500" fill="#fff"><text x="786" y="150">Where does the stake</text><text x="786" y="189">of Solana sit now?</text></g>
+      <path d="M672 262h380a26 26 0 0 1 26 26v234a26 26 0 0 1-26 26H698a26 26 0 0 1-26-26V262Z" fill="#17171f" stroke="rgba(255,255,255,.16)" stroke-width="2"/>${bars}<text x="706" y="510" font-family="JB" font-size="22" fill="#60a5fa">sonda.network</text>`);
   },
   // a row of the open data, as it stands in the file
   data() {

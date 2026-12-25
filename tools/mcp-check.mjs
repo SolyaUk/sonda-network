@@ -1,0 +1,34 @@
+// Checks the MCP server: both generations of the protocol, wrong requests, the search by country.
+// Run: node tools/mcp-check.mjs https://sonda.network/mcp   (or the address of wrangler pages dev)
+const U = process.argv[2] || 'http://127.0.0.1:8788/mcp', V = '2026-07-28', META = { 'io.modelcontextprotocol/protocolVersion': V, 'io.modelcontextprotocol/clientInfo': { name: 'raw', version: '1' }, 'io.modelcontextprotocol/clientCapabilities': {} };
+const post = async (body, headers = {}) => { const r = await fetch(U, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }); const t = await r.text(); return { status: r.status, body: t ? JSON.parse(t) : null, cors: r.headers.get('access-control-allow-origin') }; };
+const modern = (method, params = {}, h = {}) => post({ jsonrpc: '2.0', id: 7, method, params: { ...params, _meta: META } }, { 'MCP-Protocol-Version': V, 'Mcp-Method': method, ...(params.name ? { 'Mcp-Name': params.name } : {}), ...h });
+let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : extra); };
+let r = await modern('server/discover'); check('discover', r.status === 200 && r.body.result.resultType === 'complete' && r.body.result.supportedVersions.includes(V) && r.body.result.ttlMs > 0 && r.body.result._meta['io.modelcontextprotocol/serverInfo'].name === 'sonda', JSON.stringify(r).slice(0, 300));
+r = await modern('tools/list'); check('tools/list', r.status === 200 && r.body.result.tools.length === 9 && r.body.result.cacheScope === 'public'); console.log('     size of tools/list', JSON.stringify(r.body.result.tools).length, 'chars');
+r = await modern('tools/call', { name: 'network_overview', arguments: {} }); check('tools/call', r.status === 200 && r.body.result.structuredContent.source === 'SONDA', JSON.stringify(r).slice(0, 300));
+r = await modern('tools/call', { name: 'network_overview' }, { 'Mcp-Name': '=?base64?' + btoa('network_overview') + '?=' }); check('base64 name', r.status === 200 && !r.body.error);
+r = await modern('tools/call', { name: 'network_overview' }, { 'Mcp-Name': 'other' }); check('name mismatch -32020', r.status === 400 && r.body.error.code === -32020);
+r = await modern('tools/list', {}, { 'Mcp-Method': 'x' }); check('method mismatch -32020', r.status === 400 && r.body.error.code === -32020);
+r = await post({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: META } }); check('no headers -32020', r.status === 400 && r.body.error.code === -32020);
+r = await post({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: { ...META, 'io.modelcontextprotocol/protocolVersion': '1900-01-01' } } }, { 'MCP-Protocol-Version': '1900-01-01', 'Mcp-Method': 'tools/list' }); check('unsupported -32022', r.status === 400 && r.body.error.code === -32022 && r.body.error.data.supported[0] === V && r.body.error.data.requested === '1900-01-01');
+r = await modern('resources/list'); check('unknown method 404 -32601', r.status === 404 && r.body.error.code === -32601);
+r = await modern('tools/call', { name: 'nope' }); check('unknown tool -32602', r.body.error?.code === -32602);
+r = await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, { 'MCP-Protocol-Version': '2025-11-25' }); check('notification 202', r.status === 202 && r.body === null);
+r = await post('{'); check('not json -32700', r.status === 400 && r.body.error.code === -32700);
+r = await post([{ jsonrpc: '2.0', id: 1, method: 'ping' }]); check('batch refused', r.status === 400);
+r = await post({ jsonrpc: '2.0', id: 'a', method: 'ping' }); check('legacy ping', r.status === 200 && r.body.id === 'a' && Object.keys(r.body.result).length === 0);
+r = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { 'MCP-Protocol-Version': '2025-06-18' }); check('legacy list', r.body.result.tools.length === 9 && !r.body.result.resultType);
+r = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { 'MCP-Protocol-Version': '2024-01-01' }); check('legacy unknown version 400', r.status === 400);
+r = await post({ jsonrpc: '2.0', id: 3, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'x', version: '1' } } }); check('initialize with an old version', r.body.result.protocolVersion === '2025-11-25');
+r = await modern('tools/call', { name: 'find_validators', arguments: { limit: 500 } }); check('bad argument is said in words', r.body.result.isError && /1 to 50/.test(r.body.result.content[0].text), JSON.stringify(r.body).slice(0, 200));
+r = await modern('tools/call', { name: 'find_validators', arguments: { nonsense: 1 } }); check('unknown argument', r.body.result.isError);
+r = await post({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'validator_details', arguments: { validator: 'x'.repeat(70000) } } }); check('long body 413', r.status === 413);
+const ask = async (name, args) => (await modern('tools/call', { name, arguments: args })).body.result.structuredContent;
+r = await ask('compare_places', { country: 'DE', limit: 50 }); check('DE is Germany only', r.places.length > 3 && r.places.every(p => p.country === 'Germany'), JSON.stringify(r).slice(0, 200));
+r = await ask('find_validators', { country: 'NL', limit: 50 }); check('NL is the Netherlands only', r.validators.length > 9 && r.validators.every(v => v.country === 'Netherlands'));
+r = await ask('find_validators', { country: 'UK', limit: 50 }); check('UK is known', r.validators.length > 9 && r.validators.every(v => v.country === 'United Kingdom'));
+r = await ask('stake_history', { what: 'country', names: ['the United States', 'uk', 'Japan'], step: 'year' }); check('names of countries', r.series.map(x => x.name).join() === 'United States,United Kingdom,Japan', JSON.stringify(r.series).slice(0, 200));
+r = await ask('stake_history', { what: 'city', names: ['Frankfurt', 'amsterdam'], step: 'year' }); check('names of cities', r.series[0].name.startsWith('Frankfurt') && r.series[1].name.startsWith('Amsterdam'));
+const o = await fetch(U, { method: 'OPTIONS' }); check('OPTIONS 204 + CORS', o.status === 204 && o.headers.get('access-control-allow-origin') === '*'); const d = await fetch(U, { method: 'DELETE' }); check('DELETE 405', d.status === 405 && d.headers.get('allow').includes('POST'));
+console.log(bad ? `${bad} FAILED` : 'all passed');

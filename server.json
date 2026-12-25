@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SolyaUk/sonda",
+  "title": "SONDA: Solana validator network",
+  "description": "Live data on Solana validators: where they run, stake by country and host, upgrades, outages.",
+  "version": "1.0.0",
+  "websiteUrl": "https://sonda.network/mcp/",
+  "repository": { "url": "https://github.com/SolyaUk/sonda-network", "source": "github" },
+  "remotes": [{ "type": "streamable-http", "url": "https://sonda.network/mcp" }]
+}

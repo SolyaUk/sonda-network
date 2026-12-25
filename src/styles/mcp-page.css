@@ -1,0 +1,23 @@
+/* SONDA for AI assistants (src/pages/mcp.astro) */
+.mc-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 0.9rem; align-items: stretch; }
+.mc .mc-top .jp-card { margin-bottom: 0; }
+.mc-tabs { flex-wrap: wrap; margin-bottom: 0.9rem; }
+.mc-h3 { margin: 1.6rem 0 0.4rem; font-family: var(--font-display); font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+.mc-asks { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.mc-asks button { font: inherit; font-size: 0.82rem; line-height: 1.35; text-align: left; padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary); color: var(--text-primary); cursor: pointer; }
+.mc-asks button:hover { border-color: var(--cluster-accent); }
+.mc-asks button[aria-pressed="true"] { border-color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 14%, var(--bg-card)); }
+.mc-asks button:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+.mc-answer { margin-top: 1rem; padding: 0.95rem 1.1rem 1rem; border-radius: 4px 14px 14px 14px; background: color-mix(in srgb, var(--cluster-accent) 8%, var(--bg-secondary)); border: 1px solid color-mix(in srgb, var(--cluster-accent) 30%, var(--border)); font-size: 0.9rem; line-height: 1.6; color: var(--text-primary); }
+.mc-answer[hidden] { display: none; }
+.mc-answer.is-waiting { opacity: 0.55; }
+.mc-answer p { margin: 0; }
+.mc-answer ul { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.86rem; color: var(--text-secondary); }
+.mc-answer a { color: var(--accent-ink); }
+.mc-answer small { display: block; margin-top: 0.6rem; font-size: 0.78rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.mc-answer details { margin-top: 0.6rem; font-size: 0.8rem; color: var(--text-secondary); }
+.mc-answer summary { cursor: pointer; width: fit-content; }
+.mc-answer pre { margin: 0.5rem 0 0; max-height: 20rem; overflow: auto; font-family: var(--font-mono); font-size: 0.72rem; line-height: 1.5; color: var(--text-secondary); }
+.mc-tools b { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: var(--text-primary); }
+@media (max-width: 1000px) { .mc-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .mc-asks button { width: 100%; padding: 0.65rem 0.8rem; } }

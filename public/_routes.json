@@ -80,7 +80,9 @@
     "/missed-votes/",
     "/missed-votes.json",
     "/missed-votes.md",
-    "/missed-votes.csv"
+    "/missed-votes.csv",
+    "/mcp",
+    "/mcp/"
   ],
   "exclude": []
 }

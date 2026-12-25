@@ -49,6 +49,7 @@ export const TOPICS = [
   ['Readiness for upgrades, how it is counted', 'Methodology', '/methodology#upgrades', 'feature set version gossip supermajority'],
   ['Staking rewards, how they are counted', 'Methodology', '/methodology#rewards', 'apy yield inflation commission kept stakers'],
   ['Open data', 'Every file, with examples', '/data', 'api json download files dataset csv export integration python pandas google sheets excel curl'],
+  ['For AI assistants', 'Ask Claude, ChatGPT or Cursor about Solana', '/mcp', 'mcp server model context protocol claude chatgpt cursor api ai agent assistant llm openapi'],
   ['Data sources', 'Where the numbers come from', '/#data-sources', 'providers jito stakewiz sfdp trillium dbip ipinfo ibrl'],
 ];
 
