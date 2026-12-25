@@ -1,5 +1,7 @@
 # sonda.network
 
+[![SONDA, Solana validator network analytics](public/og/home.jpg)](https://sonda.network)
+
 Public dashboard for **SONDA**, the Solana Observatory for Network Decentralization Analysis.
 
 Solana validator network analytics: network snapshots across mainnet, testnet, devnet and the community cluster (post-quantum), verified, mapped and turned into tactical insight for validators.
@@ -15,6 +17,15 @@ It is built around questions that an operator has to answer: where to run a node
 The data is collected and cross-checked by an independent backend (four geolocation sources and pings that prove a city, Solana RPC, DoubleZero, Jito, SFDP and the other sources listed in the site footer), then published as JSON to [data.sonda.network](https://data.sonda.network). This repository is the public dashboard that reads that data.
 
 Built by [Solya validator](https://solya.studio).
+
+## What it looks like
+
+Drawn by the Share buttons of the site on 25 December 2026; the live figures are at [sonda.network](https://sonda.network).
+
+| | |
+|---|---|
+| ![Map: half of all Solana stake sits within 360 km of Frankfurt am Main](docs/pictures/map.jpg) | ![Card of the Solya validator: shared risk, time online, record of commission, five checks](docs/pictures/validator.jpg) |
+| ![Where to run a Solana node: places compared by shared risk, time offline and location score](docs/pictures/places.jpg) | ![Days that Solana mainnet ran before each of its stops since 2020](docs/pictures/outages.jpg) |
 
 ## Audience
 
