@@ -240,6 +240,7 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 .vpools { display: contents; }
 .vpool { display: inline-flex; align-items: center; gap: 0.3rem; font-family: var(--font-mono); font-size: 0.7rem; line-height: 1.35; padding: 0.1rem 0.5rem 0.1rem 0.3rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-primary); white-space: nowrap; cursor: help; }
 .vpool b { font-weight: 600; color: var(--text-primary); }
+.vpool small { font-size: 0.92em; color: var(--text-muted); }
 .plogo { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; flex-shrink: 0; }
 .plogo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 /* the Jito mark is a wordmark: sized by height, white on dark themes and black on light */

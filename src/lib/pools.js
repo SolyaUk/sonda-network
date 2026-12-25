@@ -205,7 +205,7 @@ export function poolInfo(r, pool, summary) {
   // about 1,200 with under 700 of them here): "rank 5 of 1,215" then reads as a wrong count
   // of validators. The total is given only while it stays close to the number matched here.
   const total = pool.key === 'jagpool' ? e.region_validators ?? null : meta.total_ranked != null && (meta.matched == null || meta.total_ranked <= meta.matched * 1.25) ? meta.total_ranked : null;
-  const area = pool.key === 'jagpool' && e.region ? ` in ${e.region}` : '';   // a rank within a region
+  const region = pool.key === 'jagpool' ? e.region || '' : '', area = region ? ` in ${region}` : '';   // a rank within a region
   const stakeSol = typeof e.stake_sol === 'number' ? e.stake_sol : 0;
   const reasons = [];
   const facts = [];
@@ -257,7 +257,7 @@ export function poolInfo(r, pool, summary) {
   const scale = at != null && of > 1 && places > 0 && at <= of ? { at, of, places: Math.min(places, of) } : null;
   // the StakeWiz location penalty travels on the SOL Strategies entry
   const penalty = pool.key === 'solstrategies' && typeof e.location_penalty === 'number' ? e.location_penalty : null;
-  return { pool, entry: e, rank, total, area, scale, member, leaving: isLeaving(e, pool.key), losing: pool.key === 'jito' && jitoVerdict(r) === 'loses', outlook: pool.key === 'jito' ? outlookLine(r, summary) : '', stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
+  return { pool, entry: e, rank, total, region, area, scale, member, leaving: isLeaving(e, pool.key), losing: pool.key === 'jito' && jitoVerdict(r) === 'loses', outlook: pool.key === 'jito' ? outlookLine(r, summary) : '', stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
 }
 
 const capFirst = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
@@ -368,7 +368,7 @@ export function poolMark(id) {
 
 function chipHtml(info, extra = '') {
   const cls = `vpool${info.member ? (info.losing ? ' is-leaving' : '') : info.leaving ? ' is-leaving' : ' is-out'}${info.stale ? ' is-stale' : ''}${extra}`;
-  return `<span class="${cls}" data-tip="${esc(poolTip(info))}" data-tip-rich>${poolLogoHtml(info.pool)}<b>${info.rank != null ? `#${fmt(info.rank)}` : '\u2013'}</b></span>`;
+  return `<span class="${cls}" data-tip="${esc(poolTip(info))}" data-tip-rich>${poolLogoHtml(info.pool)}<b>${info.rank != null ? `#${fmt(info.rank)}` : '\u2013'}</b>${info.region ? `<small>${esc(info.region)}</small>` : ''}</span>`;
 }
 
 /**
