@@ -1,0 +1,182 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/share.css';
+import '../styles/suggest.css';
+import '../styles/network.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/staking-rewards.css';
+import '../styles/missed-votes.css';
+---
+
+<BaseLayout words="missed-votes" ogImage="/og/missed-votes.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators']} title="Missed votes of Solana validators, epoch by epoch | SONDA" description="How many votes each Solana validator has missed since Alpenglow, in this epoch and in the last one, counted from the chain every 20 seconds. Look up any validator.">
+  <Header activePage="validators" part="missed-votes" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp rw mo">
+    <a href="/validators" class="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title">Missed votes of Solana validators</h1></section>
+    <p class="jp-lead" id="mo-lead" data-words="lead">Loading the votes…</p>
+
+    <div class="jp-body" id="mo-body" hidden>
+      <section class="jp-top">
+        <div class="jp-card jp-find" id="find">
+          <div class="jp-head"><h2 class="jp-title">Look up a validator</h2><button type="button" class="share-btn" id="mo-share"></button></div>
+          <div class="sg"><input type="search" id="mo-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+          <div class="jp-picks" id="mo-picks" hidden></div>
+          <div class="jp-answer" id="mo-answer" aria-live="polite"></div>
+        </div>
+        <div class="jp-card" id="bands">
+          <h2 class="jp-title">How many do they miss?</h2>
+          <p class="jp-say" id="mo-when"></p>
+          <ul class="rw-bands mo-bands" id="mo-bands"></ul>
+        </div>
+      </section>
+      <section class="rw-three">
+        <div class="jp-card"><h2 class="jp-title">Why do vote credits no longer show who votes well?</h2><p class="jp-say" data-words="credits"></p><a class="rw-link" href="/methodology#votes">How it is counted</a></div>
+        <div class="jp-card"><h2 class="jp-title">What does a missed vote cost?</h2><p class="jp-say" data-words="cost"></p></div>
+        <div class="jp-card" id="mo-out" hidden><h2 class="jp-title">Who does not vote at all?</h2><p class="jp-say" data-words="out"></p></div>
+      </section>
+      <section class="jp-card" id="list">
+        <div class="jp-head"><h2 class="jp-title">Validators by stake</h2><a class="mo-all" href="/validators?cluster=mainnet-beta">Filter and sort them</a></div>
+        <table class="jp-table mo-table">
+          <thead><tr><th>#</th><th>Validator</th><th id="mo-h-now">Now</th><th id="mo-h-last">Last epoch</th><th data-tip="How often its vote was in the certificates that make blocks final. Far from most of the stake it is seldom there, and that is no fault">In certificates</th><th>Stake</th></tr></thead>
+          <tbody id="mo-rows"></tbody>
+        </table>
+        <button type="button" class="h-more" id="mo-more"></button>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { fmt, fmtShare, pct as percent, plural } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { loadIfAny } from '../lib/load.js';
+import { followedIn, initFollow } from '../lib/follow.js';
+import { fmtStakeSol, logoHtml } from '../lib/validator-table.js';
+import { fmtMissed, missedPct, NOT_ADMITTED_TIP, notMeasured, votesScope } from '../lib/votes.js';
+import { breaksHtml, breaksOf } from '../lib/works-card.js';
+import { RANGES } from '../lib/ranges.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { suggest } from '../lib/suggest.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', STEP = 25;
+const s = { sum: null, rows: [], id: new URLSearchParams(location.search).get('id'), shown: STEP };
+const nameOf = (r) => r.name || `${r.vote_account.slice(0, 4)}...${r.vote_account.slice(-4)}`, href = (r) => `/validator?id=${encodeURIComponent(r.vote_account)}&cluster=${M}`;
+const byId = (id) => s.rows.find(r => r.vote_account === id || r.identity_pubkey === id), chosen = () => (s.id ? byId(s.id) : null);
+/** Votes of one epoch: this one, or the last one. */
+const now = (r) => (r.votes?.epoch != null ? r.votes : null), last = (r) => r.votes?.previous || null;
+
+function words() {
+  const slots = slotsOf(wordsOf('/missed-votes/', { summary: s.sum, cards: s.cards }) || { lead: [], asks: [] });
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+  $('mo-out').hidden = !slots.out;
+}
+
+// ---------- the answer ----------
+/** The share it missed; a few votes are never shown as nothing. */
+const shareOf = (e) => e.missed_own_pct || (e.possible ? (100 * (e.missed_own || 0)) / e.possible : null), said = (e) => (e.missed_own ? fmtMissed(shareOf(e)) : '0');
+const countOf = (e) => (!e ? '' : e.admitted === false ? 'It was not in the voting set.' : !e.possible ? 'It could not be measured.' : e.missed_own ? `${fmt(e.missed_own)} of ${fmt(e.possible)} votes, ${said(e)}.` : `Not one of ${fmt(e.possible)} votes.`);
+function answer() {
+  const r = chosen(), el = $('mo-answer');
+  if (!r) { el.innerHTML = s.id ? '<p class="jp-hint">This account is not among the validators of mainnet.</p>' : '<p class="jp-hint">Type a name, or click a validator in the list.</p>'; return; }
+  const a = now(r), b = last(r), e = a || b, open = a?.epoch, breaks = breaksOf(r, s.sum);
+  const who = `<div class="jp-who">${logoHtml(r, 44)}<div><a href="${href(r)}">${esc(nameOf(r))}</a><small>${fmtStakeSol(r.activated_stake_lamports || 0)} SOL of stake${r.delinquent ? ', <b class="is-bad">offline now</b>' : ''}</small></div></div>`;
+  const big = !e ? '<p>Its votes have not been counted yet.</p>' : e.admitted === false ? `<div class="rw-big"><b class="is-word">Does not vote</b><span>${NOT_ADMITTED_TIP.replace('Not in the voting set of this epoch: when', 'When').replace('the set was formed', 'the voting set of this epoch was formed')}</span></div>`
+    : !e.possible ? `<div class="rw-big"><b class="is-word">Not measured</b><span>${notMeasured(r)}</span></div>`
+      : `<div class="rw-big ${!e.missed_own ? 'is-good' : shareOf(e) >= 1 ? 'is-bad' : ''}"><b>${said(e)}</b><span>${e.missed_own ? `of its votes missed in epoch ${e.epoch}${open === e.epoch ? ' so far' : ''}: ${fmt(e.missed_own)} of ${fmt(e.possible)}` : `votes missed in epoch ${e.epoch}${open === e.epoch ? ' so far' : ''}, out of ${fmt(e.possible)}`}</span></div>`;
+  el.innerHTML = `${who}${big}${a && b ? `<p class="mo-last">Epoch ${b.epoch}: ${countOf(b)}</p>` : ''}${breaks ? `<div class="nv-block mo-breaks">${breaksHtml(breaks)}</div>` : ''}`;
+}
+function address() { const u = new URL(location.href); if (s.id) u.searchParams.set('id', s.id); else u.searchParams.delete('id'); history.replaceState(history.state, '', u); }
+function choose(vote) { s.id = vote; $('mo-q').value = ''; address(); answer(); bands(); }
+function find(q) {
+  const t = q.toLowerCase();
+  if (!t) return [];
+  const fit = (r) => { const n = nameOf(r).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [r.vote_account, r.identity_pubkey].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
+  return s.rows.map(r => [fit(r), r]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || b[1].activated_stake_lamports - a[1].activated_stake_lamports).slice(0, 7).map(([, r]) => ({ item: r.vote_account, html: `${logoHtml(r, 24)}<span>${esc(nameOf(r))}</span><small>${missedPct(r) == null ? '' : `${fmtMissed(missedPct(r))} missed`}</small>` }));
+}
+const box = suggest($('mo-q'), { label: 'Validators', find, take: choose });
+function picks() {
+  const mine = followedIn(M).map(([v]) => byId(v)).filter(Boolean).slice(0, 8), el = $('mo-picks');
+  el.hidden = !mine.length;
+  el.innerHTML = mine.length ? `<span>You follow</span>${mine.map(r => `<button type="button" data-vote="${esc(r.vote_account)}">${logoHtml(r, 18)}${esc(nameOf(r))}</button>`).join('')}` : '';
+}
+
+// ---------- everybody ----------
+// the steps are those of the filter "Missed votes" in the list of validators, so a bar opens the list behind it
+const SAID = ['none', 'up to 0.01%', 'up to 0.1%', 'up to 0.5%', 'up to 1%', 'up to 5%', 'more than 5%'];
+function groups() {
+  const steps = RANGES.find(x => x.key === 'missed').buckets, of = s.sum.metrics.votes.previous?.measured ? last : now, all = s.rows.reduce((a, r) => a + (r.activated_stake_lamports || 0), 0) || 1;
+  return steps.map(({ lo, hi }, i) => { const mine = s.rows.filter(r => { const v = of(r)?.admitted === false ? null : of(r)?.missed_own_pct; return v != null && v >= lo && (i === steps.length - 1 || v <= hi + 0.00009); }); return { lo, hi, name: SAID[i], n: mine.length, pct: (100 * mine.reduce((a, r) => a + (r.activated_stake_lamports || 0), 0)) / all, mine }; });
+}
+function bands() {
+  const list = groups(), top = Math.max(...list.map(b => b.n), 1), r = chosen();
+  $('mo-when').textContent = `Validators by the share of their votes that they missed in ${votesScope(s.sum, s.sum.metrics.votes.previous?.measured ? 'previous' : 'now')}.`;
+  $('mo-bands').innerHTML = list.map(b => { const here = r && b.mine.includes(r), body = `<span>${b.name}</span><div><i style="width:${((100 * b.n) / top).toFixed(1)}%"></i></div><b>${fmt(b.n)}</b><small>${fmtShare(b.pct)} of stake</small>${here ? `<em>${esc(nameOf(r))} is here</em>` : ''}`; return `<li class="${b.lo >= 1 ? 'is-bad' : ''}${here ? ' is-here' : ''}">${b.n ? `<a href="/validators?cluster=${M}&missed=${b.lo}..${b.hi}" data-tip="Open these validators">${body}</a>` : `<a>${body}</a>`}</li>`; }).join('');
+}
+const cell = (e) => (!e ? '\u2013' : e.admitted === false ? '<span class="mo-dim">not in the set</span>' : !e.possible ? '<span class="mo-dim">not measured</span>' : `<b class="${!e.missed_own ? 'is-good' : shareOf(e) >= 1 ? 'is-bad' : ''}">${e.missed_own ? said(e) : 'none'}</b>`);
+function table() {
+  const m = s.sum.metrics.votes;
+  $('mo-h-now').textContent = m.now ? `Epoch ${m.now.epoch}, so far` : 'Now'; $('mo-h-last').textContent = m.previous ? `Epoch ${m.previous.epoch}` : 'Last epoch';
+  $('mo-rows').innerHTML = s.rows.slice(0, s.shown).map((r, i) => { const a = now(r), b = last(r), sign = a?.finality_pct ?? b?.finality_pct;
+    return `<tr data-vote="${esc(r.vote_account)}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="${href(r)}">${logoHtml(r, 26)}<span>${esc(nameOf(r))}</span></a></td><td data-label="Epoch ${m.now?.epoch ?? ''}">${cell(a)}</td><td data-label="Epoch ${m.previous?.epoch ?? ''}">${cell(b)}</td><td data-label="In certificates">${sign == null ? '\u2013' : percent(sign, sign < 9.95 ? 1 : 0)}</td><td data-label="Stake">${fmtStakeSol(r.activated_stake_lamports || 0)} SOL</td></tr>`; }).join('');
+  $('mo-more').hidden = s.shown >= s.rows.length;
+  $('mo-more').textContent = `Show ${fmt(Math.min(100, s.rows.length - s.shown))} more of ${fmt(s.rows.length)}`;
+}
+
+function picture() {
+  const m = s.sum.metrics.votes, e = m.previous?.measured ? m.previous : m.now, r = chosen(), x = r && (now(r) || last(r)), list = groups(), top = Math.max(...list.map(b => b.n), 1), own = x?.possible;
+  return {
+    title: own ? nameOf(r) : 'Missed votes of Solana validators', subtitle: own ? `Votes missed in epoch ${x.epoch}${m.now?.epoch === x.epoch ? ' so far' : ''}` : `Epoch ${e.epoch}, counted on chain every 20 seconds`, file: 'sonda-missed-votes', footer: 'Votes that many validators lost together are left out',
+    text: own ? `${nameOf(r)} missed ${x.missed_own ? `${fmt(x.missed_own)} of ${fmt(x.possible)} votes` : `none of ${fmt(x.possible)} votes`} in epoch ${x.epoch}${m.now?.epoch === x.epoch ? ' so far' : ''}.` : `${fmt(e.missed_nothing)} of ${fmt(e.measured)} Solana validators did not miss a single vote in epoch ${e.epoch}.`, url: `https://sonda.network/missed-votes${own ? `?id=${r.vote_account}` : ''}`,
+    draw(p, { w: W, pad }) {
+      p.text(own ? said(x) : fmt(e.missed_nothing), pad, 300, { size: 104, weight: 700, face: 'display' });
+      p.text(own ? (x.missed_own ? `${fmt(x.missed_own)} of ${fmt(x.possible)} votes missed` : `missed of ${fmt(x.possible)} votes`) : `of ${fmt(e.measured)} missed nothing`, pad, 352, { size: 28, fill: 'text-secondary', max: 560 });
+      if (own && x === now(r) && last(r)) p.text(`Epoch ${last(r).epoch}: ${countOf(last(r)).replace(/\.$/, '')}`, pad, 396, { size: 22, fill: 'text-muted', max: 580 });
+      p.text(`All validators, epoch ${e.epoch}`, 690, 218, { size: 19, fill: 'text-muted' });
+      list.forEach((b, i) => { const y = 260 + i * 42; p.text(b.name, 690, y, { size: 19, fill: 'text-secondary' }); p.box(850, y - 15, Math.max(3, (210 * b.n) / top), 18, 4, b.lo >= 1 ? 'status-critical' : 'cluster-accent'); p.text(fmt(b.n), W - pad, y, { size: 19, weight: 600, face: 'mono', align: 'right' }); });
+    },
+  };
+}
+
+const GONE = 'The votes are not available at the moment. Please come later.';
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // the page is about mainnet on every cluster
+  const [sum, vals, cards] = await Promise.all([fetchSummary(M).catch(() => null), fetchValidators(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null)]);
+  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  const rows = (vals?.records || []).filter(r => r.vote_account && (r.activated_stake_lamports || 0) > 0 && r.votes), m = sum?.metrics?.votes;
+  if (!rows.length || !(m?.previous?.measured || m?.now?.measured)) { if (!s.sum) { $('mo-lead').textContent = GONE; delete $('mo-lead').dataset.words; } return; }
+  Object.assign(s, { sum, cards, rows: rows.sort((a, b) => b.activated_stake_lamports - a.activated_stake_lamports) });
+  $('mo-body').hidden = false;
+  words(); answer(); bands(); table(); picks();
+}
+
+$('mo-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('mo-share').addEventListener('click', () => { if (s.sum) openShare(picture()); });
+$('mo-picks').addEventListener('click', (e) => { const b = e.target.closest('[data-vote]'); if (b) choose(b.dataset.vote); });
+$('mo-more').addEventListener('click', () => { s.shown = Math.min(s.rows.length, s.shown + 100); table(); });
+$('mo-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) { choose(r.dataset.vote); $('find').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
+document.addEventListener('sonda-follow', picks);
+window.addEventListener('sonda:cluster-change', () => { box.close(); load(); });
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(load, { intervalMs: 120000 });
+</script>

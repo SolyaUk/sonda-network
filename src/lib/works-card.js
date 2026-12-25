@@ -67,14 +67,18 @@ function votesFacts(r, records, summary) {
   if (now && last) out.rows.push([`Epoch ${last.epoch}`, countText(last), 'Missed votes of the last full epoch']);
   const mid = median(records.map(missedPct));
   if (mid != null) out.rows.push(['Median validator', fmtMissed(mid), 'Missed votes of the validator in the middle, last full epoch']);
-  // outside the voting set there is nothing to break
-  if (!(now?.admitted === false && last?.admitted !== true) && e.admitted !== false) {
-    const m = summary?.metrics?.votes, upd = Date.parse(m?.updated ?? '') / 1000, since = Date.parse((last ? m?.previous?.since : null) ?? m?.now?.since ?? '') / 1000;
-    // the backend keeps the last five breaks of an epoch
-    const kept = [last?.outages, now?.outages].filter(Array.isArray);
-    out.breaks = { more: kept.some(x => x.length >= 5), since: Number.isFinite(since) ? since : null, until: Number.isFinite(upd) ? upd : null, list: kept.flat(), down: !!r.delinquent };
-  }
+  out.breaks = breaksOf(r, summary);
   return out;
+}
+
+/** When it was silent in this epoch and the last one; null outside the voting set, where there is nothing to break. */
+export function breaksOf(r, summary) {
+  const v = isObj(r.votes) ? r.votes : null, last = isObj(v?.previous) ? v.previous : null, now = v?.epoch != null ? v : null, e = now || last;
+  if (!e || e.admitted === false) return null;
+  const m = summary?.metrics?.votes, upd = Date.parse(m?.updated ?? '') / 1000, since = Date.parse((last ? m?.previous?.since : null) ?? m?.now?.since ?? '') / 1000;
+  // the backend keeps the last five breaks of an epoch
+  const kept = [last?.outages, now?.outages].filter(Array.isArray);
+  return { more: kept.some(x => x.length >= 5), since: Number.isFinite(since) ? since : null, until: Number.isFinite(upd) ? upd : null, list: kept.flat(), down: !!r.delinquent };
 }
 
 /** How often its vote is in the certificates, next to the continents; null before anything is known. */
@@ -112,7 +116,7 @@ export function breakCells({ since, until, list }) {
   const step = (until - since) / CELLS;
   return Array.from({ length: CELLS }, (_, i) => { const a = since + i * step, b = a + step; return { a, b, votes: list.filter(([from, to]) => to > a && from < b) }; });
 }
-function breaksHtml(x) {
+export function breaksHtml(x) {
   if (!x) return '';
   const cells = breakCells(x), last = x.list.slice(-3).reverse(), n = x.list.length;
   return `<div class="nv-label nv-second" data-tip="Seen with a step of 20 seconds">Breaks in voting</div>

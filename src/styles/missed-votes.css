@@ -1,0 +1,23 @@
+/* Missed votes (src/pages/missed-votes.astro) */
+.mo .is-good { color: var(--status-good); }
+.mo .is-bad { color: var(--status-critical); }
+.mo .rw-big.is-good b { color: var(--status-good); }
+.mo .rw-big.is-bad b { color: var(--status-critical); }
+.mo .rw-big b.is-word { font-size: 1.7rem; }
+.mo .rw-big span { color: var(--text-secondary); }
+.mo-last { margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+.mo-breaks { margin-top: 1.1rem; }
+.mo-dim { font-family: var(--font-body); font-size: 0.8rem; color: var(--text-muted); }
+.mo-all { font-size: 0.82rem; color: var(--accent-ink); }
+.rw-bands.mo-bands li { display: block; padding: 0; }
+.mo-bands a { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) 2.8rem 6.8rem; align-items: center; gap: 0.1rem 0.7rem; padding: 0.56rem 0; color: inherit; text-decoration: none; }
+.mo-bands a[href]:hover > span { text-decoration: underline; }
+.mo-bands em { grid-column: 2 / -1; font-style: normal; font-size: 0.78rem; color: var(--accent-ink); }
+.mo-bands .is-bad i { background: var(--status-critical); }
+.mo-bands li.is-bad { color: var(--text-secondary); }
+.mo-table td b { font-weight: 600; }
+@media (max-width: 760px) {
+  .jp-table.mo-table tbody tr { grid-template-columns: 2rem repeat(2, minmax(0, 1fr)); }
+  .jp-table.mo-table td:nth-child(5) { grid-column: 2; }
+}
+@media (max-width: 480px) { .mo-bands a { grid-template-columns: 6.4rem minmax(0, 1fr) 2.4rem; } .mo-bands small { grid-column: 2 / -1; text-align: left; } }
