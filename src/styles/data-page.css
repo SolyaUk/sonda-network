@@ -1,0 +1,42 @@
+/* Open data (src/pages/data.astro) */
+.od { display: flex; flex-direction: column; }
+.od-way { list-style: none; margin: 0 0 0.9rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 2.6rem; }
+.od-way li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.15rem 0.7rem; font-size: 0.8rem; line-height: 1.45; color: var(--text-muted); }
+.od-way svg { grid-row: 1 / span 2; color: var(--cluster-accent); }
+.od-way b { font-family: var(--font-display); font-size: 0.98rem; font-weight: 600; color: var(--text-primary); }
+.od-way li:not(:last-child)::after { content: ''; position: absolute; right: -1.55rem; top: 50%; width: 9px; height: 9px; margin-top: -5px; border: solid var(--text-muted); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
+.od .jp-card { margin-bottom: 0.9rem; }
+
+.od-code { position: relative; }
+.od-code[hidden] { display: none; }
+.od-code pre { margin: 0; padding: 0.95rem 5.2rem 0.95rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.65; color: var(--text-primary); }
+.od-code pre:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+.od-code code { font: inherit; color: inherit; background: none; padding: 0; }
+.od-copy { position: absolute; top: 0.6rem; right: 0.6rem; font: inherit; font-size: 0.78rem; line-height: 1; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); color: var(--text-primary); cursor: pointer; }
+.od-copy:hover { border-color: var(--cluster-accent); }
+.od-copy.is-done { border-color: var(--status-good); color: var(--status-good); }
+.od-copy:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+.od-code p { margin: 0.6rem 0 0; font-size: 0.82rem; color: var(--text-muted); }
+
+.od-list { list-style: none; margin: 0; padding: 0; }
+.od-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem 1.2rem; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; line-height: 1.5; color: var(--text-secondary); }
+.od-list li > span { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: 0.1rem 1.2rem; min-width: 0; }
+.od-list li > span > a { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-ink); overflow-wrap: anywhere; }
+.od-list i { font-style: normal; }
+.od-list time { flex: none; font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+.od-list nav { flex: none; display: flex; gap: 0.35rem; }
+.od-list nav a { font-family: var(--font-mono); font-size: 0.74rem; line-height: 1; padding: 0.42rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); text-decoration: none; }
+.od-list nav a:hover { border-color: var(--cluster-accent); }
+.od-group { margin-top: 1.3rem; }
+.od-group h3 { margin: 0; font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
+.od-group small { display: block; margin: 0.1rem 0 0.5rem; font-size: 0.78rem; color: var(--text-muted); }
+.od-more { margin: 1.1rem 0 0; font-size: 0.84rem; color: var(--text-secondary); }
+.od-more a, .od .jp-say a { color: var(--accent-ink); }
+.od-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+.od-two .od-code { margin: 0.2rem 0 0.9rem; }
+.od-two pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 1000px) { .od-way { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 2.6rem; } .od-way li:nth-child(2)::after { content: none; } .od-two { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 760px) { .od-list li > span { grid-template-columns: minmax(0, 1fr); } .od-list li { align-items: flex-start; } }
+@media (max-width: 560px) { .od-way { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .od-way li::after { content: none !important; } .od-list li:has(nav) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.8rem; } .od-list li:has(nav) > span { display: contents; } .od-list li:has(nav) i { grid-column: 1 / -1; grid-row: 2; } .od-list nav { grid-column: 2; grid-row: 1; } .od-list nav a { padding: 0.55rem 0.7rem; } .od-code pre { padding-top: 3.2rem; padding-right: 1rem; } }
+@media (max-width: 370px) { .od-list nav { grid-column: 1 / -1; grid-row: 3; } .od-two .od-code pre { font-size: 0.7rem; } }

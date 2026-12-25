@@ -1,0 +1,153 @@
+---
+// Open data: every public file, how to take it in one line, how to name the source. The list is in data/files.js.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/page.css';
+import '../styles/history.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/data-page.css';
+import { FILES, TABLES } from '../data/files.js';
+import { FIDELITY } from '../data/cited.js';
+
+const DATA = 'https://data.sonda.network', SITE = 'https://sonda.network', NOW = 'mainnet-beta';
+const link = (path) => `${DATA}/${path.replace('~', NOW).replace('/series/<vote account>', '/series/axis').replace('/providers/<name>', '/providers/axis')}.json`;
+// the open data in the words of schema.org, for search engines of datasets
+const DATASET = {
+  '@context': 'https://schema.org', '@type': 'Dataset', name: 'SONDA: state and history of the Solana validator network',
+  description: 'Where every Solana validator runs (country, city, provider, network), what it runs, how it votes and performs, how much stake shares its risk, its outages, moves and commissions, for mainnet, testnet, devnet and the Alpenglow community cluster. Updated every one to two minutes, with history by epoch, on mainnet since May 2024.',
+  url: `${SITE}/data/`, isAccessibleForFree: true, temporalCoverage: '2024-05-09/..',
+  keywords: ['Solana', 'validators', 'decentralization', 'data centers', 'hosting providers', 'stake', 'network outages'],
+  creator: { '@type': 'Organization', name: 'Solya', url: 'https://solya.studio' },
+  distribution: [
+    ...TABLES.map(([name, what]) => ({ '@type': 'DataDownload', name: what, encodingFormat: 'text/csv', contentUrl: `${SITE}/${name}.csv` })),
+    ...FILES.flatMap(([, , list]) => list).filter(([path]) => !path.includes('<')).map(([path, what]) => ({ '@type': 'DataDownload', name: what, encodingFormat: 'application/json', contentUrl: link(path) })),
+  ],
+};
+const CODE = [
+  ['sheet', 'Google Sheets', '=IMPORTDATA("https://sonda.network/datacenters.csv")', 'Paste it into a cell. The sheet asks for new figures about once an hour.'],
+  ['python', 'Python', `import pandas as pd
+
+url = "https://sonda.network/validators.csv"
+validators = pd.read_csv(url, storage_options={"User-Agent": "pandas"})
+print(validators.groupby("city").stake_sol.sum().nlargest(5))`, 'The five cities with the most stake. Requests that call themselves Python-urllib are turned away by Cloudflare, hence the User-Agent.'],
+  ['js', 'JavaScript', `const page = await fetch("https://sonda.network/datacenters.json").then(r => r.json());
+console.log(page.as_of, page.rows[0]);`, 'It works on any website: files of the pages may be read from everywhere.'],
+  ['shell', 'Shell', `curl -s --compressed https://data.sonda.network/current/mainnet-beta/network_summary.json |
+  jq '.metrics.validators.stake_by_country'`, 'A file in full, here the share of stake by country.'],
+];
+const ICONS = {
+  chain: '<path d="M4 7h11l3-3H7zM4 13.5h11l3-3H7zM18 17H7l-3 3h11z"/>', collector: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8v3l2 1.5"/>',
+  files: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', use: '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/>',
+};
+const STEPS = [
+  ['chain', 'Solana', 'Four clusters: accounts, gossip, blocks'], ['collector', 'Collector', 'Counts votes, checks places by ping, once a minute'],
+  ['files', 'Public files', 'JSON and CSV, history by epoch'], ['use', 'You', 'This site, your script, an AI assistant'],
+];
+---
+
+<BaseLayout ogImage="/og/data.jpg" title="Solana validator data: free JSON and CSV, no key | SONDA" description="Every Solana validator in open files: place, hosting provider, stake, fees, time online, missed votes. A new snapshot every one to two minutes.">
+  <Header activePage="methodology" part="data" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp od">
+    <a href="/" class="back-link">&larr; Back to overview</a>
+    <section class="page-hero"><h1 class="page-title">Open data on Solana validators</h1></section>
+    <p class="jp-lead">Every figure on SONDA comes from public files. There is no key and no sign-up. A new snapshot of mainnet comes every one to two minutes, and the history goes epoch by epoch since May 2024.</p>
+
+    <ol class="jp-card od-way">
+      {STEPS.map(([icon, name, what]) => <li><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" set:html={ICONS[icon]} /><b>{name}</b><span>{what}</span></li>)}
+    </ol>
+
+    <section class="jp-card" id="start">
+      <div class="jp-head"><h2 class="jp-title">Take it in one step</h2>
+        <div class="seg" id="od-tabs" role="group" aria-label="Where to take it">{CODE.map(([id, name], i) => <button type="button" data-tab={id} aria-pressed={i ? 'false' : 'true'}>{name}</button>)}</div>
+      </div>
+      {CODE.map(([id, , code, note], i) => <div class="od-code" data-code={id} hidden={i > 0}><pre tabindex="0"><code>{code}</code></pre><button type="button" class="od-copy" data-copy={code} data-copy-label="the code">Copy</button><p>{note}</p></div>)}
+    </section>
+
+    <section class="jp-card" id="tables">
+      <h2 class="jp-title">Tables of the pages</h2>
+      <p class="jp-say">The same address as the page with another ending. Mainnet, not older than five minutes.</p>
+      <ul class="od-list">
+        {TABLES.map(([name, what]) => <li><span><a href={`/${name === 'overview' ? '' : `${name}/`}`}>/{name}</a><i>{what}</i></span><nav aria-label={`Files of /${name}`}>{['csv', 'json', 'md'].map(x => <a href={`/${name}.${x}`}>{x}</a>)}</nav></li>)}
+      </ul>
+    </section>
+
+    <section class="jp-card" id="files">
+      <h2 class="jp-title">All files in full</h2>
+      <p class="jp-say">On <b>data.sonda.network</b>. The links open the files of <span id="od-cluster">mainnet</span>; for another cluster choose it at the top.</p>
+      {FILES.map(([name, when, list]) => <div class="od-group"><h3>{name}</h3><small>{when}</small>
+        <ul class="od-list">{list.map(([path, what]) => <li><span><a href={link(path)} data-path={path} target="_blank" rel="noopener">{path.split('/').slice(path.includes('<') ? -2 : -1).join('/')}.json</a><i>{what}</i></span><time data-age={path.includes('<') ? null : path}></time></li>)}</ul></div>)}
+      <p class="od-more">What the fields mean: <a href="https://github.com/SolyaUk/sonda#output-format" target="_blank" rel="noopener">readme of the collector</a>. How the numbers are counted: <a href="/methodology">methodology</a>.</p>
+    </section>
+
+    <section class="od-two">
+      <div class="jp-card" id="source">
+        <h2 class="jp-title">How to name the source</h2>
+        <p class="jp-say">Name SONDA, link to the site and give the time of the snapshot: the field "timestamp" of a file, "as_of" of a table.</p>
+        <div class="od-code"><pre tabindex="0"><code id="od-cite">SONDA, https://sonda.network</code></pre><button type="button" class="od-copy" id="od-cite-copy" data-copy="SONDA, https://sonda.network">Copy</button></div>
+        <p class="jp-say">SONDA is cited in <a href={FIDELITY.url} target="_blank" rel="noopener">"{FIDELITY.title}"</a> by {FIDELITY.by}, {FIDELITY.when}.</p>
+      </div>
+      <div class="jp-card" id="ai">
+        <h2 class="jp-title">For AI assistants</h2>
+        <p class="jp-say">Give the assistant this address. It lists every page and file with the main fields, in plain text.</p>
+        <div class="od-code"><pre tabindex="0"><code>https://sonda.network/llms.txt</code></pre><button type="button" class="od-copy" data-copy="https://sonda.network/llms.txt">Copy</button></div>
+        <p class="jp-say">Something is missing or wrong? Write to us on <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">X</a>, in <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener">Telegram</a> or open an <a href="https://github.com/SolyaUk/sonda/issues" target="_blank" rel="noopener">issue</a>.</p>
+      </div>
+    </section>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(DATASET)} />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster, R2_BASE } from '../lib/data.js';
+import { clusterInText } from '../lib/clusters.js';
+import { spanText } from '../lib/status.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+
+const $ = (id) => document.getElementById(id);
+$('od-tabs').addEventListener('click', (e) => {
+  const to = e.target.closest('[data-tab]')?.dataset.tab;
+  if (!to) return;
+  $('od-tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === to)));
+  document.querySelectorAll('[data-code]').forEach(b => { b.hidden = b.dataset.code !== to; });
+});
+
+const pathOf = (a) => a.dataset.path.replace('~', getCluster()).replace('series/<vote account>', 'series/axis').replace('providers/<name>', 'providers/axis');
+/** How long ago every file was written; asked only once the list is seen. */
+let seen = false;
+async function ages() {
+  if (!seen) return;
+  const cluster = getCluster();
+  await Promise.all([...document.querySelectorAll('[data-age]')].map(async e => {
+    const at = await fetch(`${R2_BASE}/${e.dataset.age.replace('~', cluster)}.json`, { method: 'HEAD' }).then(r => (r.ok ? Date.parse(r.headers.get('last-modified') || '') : null)).catch(() => null);
+    if (cluster !== getCluster()) return;
+    const min = at ? Math.max(0, (Date.now() - at) / 60000) : null;
+    e.textContent = min == null || Number.isNaN(min) ? '' : min < 1 ? 'just now' : `${spanText(min)} ago`;
+    if (at) e.dateTime = new Date(at).toISOString();
+  }));
+}
+async function draw() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  $('od-cluster').textContent = clusterInText(cluster);
+  document.querySelectorAll('[data-path]').forEach(a => { a.href = `${R2_BASE}/${pathOf(a)}.json`; });
+  ages();
+  const s = await fetchSummary(cluster).catch(() => null);
+  if (!s || cluster !== getCluster()) return;
+  window.sondaUpdateStrip?.(s);
+  const cite = `SONDA, https://sonda.network, ${new Date(s.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${s.timestamp.slice(11, 16)} UTC`;
+  $('od-cite').textContent = cite; $('od-cite-copy').dataset.copy = cite;
+}
+new IntersectionObserver((list, me) => { if (list.some(e => e.isIntersecting)) { me.disconnect(); seen = true; ages(); } }, { rootMargin: '200px' }).observe($('files'));
+window.addEventListener('sonda:cluster-change', () => { draw(); });
+
+bootstrapCluster();
+draw();
+startAutoRefresh(draw, { intervalMs: 120000 });
+</script>

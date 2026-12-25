@@ -13,16 +13,6 @@ const TOC = [
   ['upgrades', 'Readiness for upgrades'], ['post-quantum', 'Post-quantum signatures'], ['data', 'Open data'],
 ];
 const REPO = 'https://github.com/SolyaUk/sonda';
-// the open data in the words of schema.org, for search engines of datasets
-const FILES = [['current/mainnet-beta/network_summary', 'State of the network'], ['current/mainnet-beta/validators', 'One record per validator'], ['current/mainnet-beta/infrastructure', 'Endpoints and DoubleZero devices'], ['epochs/mainnet-beta/trends', 'Shares and concentration by epoch'], ['epochs/mainnet-beta/past', 'The same from May 2024 to April 2026'], ['epochs/mainnet-beta/moves', 'Places and moves of validators'], ['epochs/mainnet-beta/record', 'Outages and changes of commission'], ['epochs/mainnet-beta/outages', 'Common outages and steadiness of places'], ['epochs/mainnet-beta/endpoints', 'Availability of public endpoints day by day']];
-const DATASET = {
-  '@context': 'https://schema.org', '@type': 'Dataset', name: 'SONDA: state and history of the Solana validator network',
-  description: 'Where every Solana validator runs (country, city, provider, network), what it runs, how it votes and performs, how much stake shares its risk, its outages, moves and commissions, for mainnet, testnet, devnet and the Alpenglow community cluster. Updated every one to two minutes, with history by epoch, on mainnet since May 2024.',
-  url: 'https://sonda.network/methodology/#data', isAccessibleForFree: true, temporalCoverage: '2024-05-09/..',
-  keywords: ['Solana', 'validators', 'decentralization', 'data centers', 'hosting providers', 'stake', 'network outages'],
-  creator: { '@type': 'Organization', name: 'Solya', url: 'https://solya.studio' },
-  distribution: FILES.map(([path, name]) => ({ '@type': 'DataDownload', name, encodingFormat: 'application/json', contentUrl: `https://data.sonda.network/${path}.json` })),
-};
 ---
 
 <BaseLayout ogImage="/og/methodology.jpg" first={['current/~/network_summary']} title="How SONDA measures the Solana validator network: methodology" description="How SONDA counts its numbers: locations of Solana validators, decentralization, missed votes, finality, performance and stake pools. Sources, checks and limits.">
@@ -61,12 +51,16 @@ const DATASET = {
           <p>Every address is looked up in DB-IP, IPinfo and GeoJS, and in ip-api too when they name different countries. We publish the answer of DB-IP, or of IPinfo where DB-IP has none. Confidence is high when at least two databases answer and name the same country, medium when they name two countries, low in all other cases. When they name different countries, the page of the validator shows what each of them said.</p>
           <h3>Proof by ping</h3>
           <p>Light in fiber goes about 100 km there and back in a millisecond, so no answer can come sooner than the distance allows. A detour makes an answer later, never earlier. That is why a fast answer proves that a server is near, while a slow one proves nothing.</p>
-          <p>We ask probes of <a href="https://globalping.io/" target="_blank" rel="noopener">Globalping</a> near the place that the databases name, and if they are not close, probes all over the world. A location is proven when probes of two different networks in one city get an answer within 2 ms and no other answer contradicts them. Six packets are sent and the fastest one counts; nodes that ignore ping are asked by TCP on their gossip port. In a few cities there are probes of only one network. There an answer within 0.5 ms is shown as supported by one network and is not counted as proven.</p>
+          <p>We ask probes of <a href="https://globalping.io/" target="_blank" rel="noopener">Globalping</a> near the place that the databases name, and if they are not close, probes all over the world. A location is proven when probes of two different networks in one city get an answer within 2 ms and no other answer contradicts them. Six packets are sent and the fastest one counts; nodes that ignore ping are asked by TCP on their gossip port. In a few cities there are probes of only one network. There one answer within 0.5 ms has to be enough, and the page of the validator names a single network.</p>
           <p>A proven location wins over every database. If they had named another place, more than 60 km away, their version stays on the page of the validator. Every address is measured again once a week. We tried the method on an invented world: with 3% of probes listed in a wrong place, 30,000 attempts gave no false proof; with 10% there were three.</p>
+          <div data-has="basis" hidden>
+            <h3 id="proof">Nodes that do not answer</h3>
+            <p>A node may ignore ping and still give its place away. Addresses are routed in blocks of 256 at least, so a whole block stands in one place: when its neighbours in the block are proven, the node is where they are. Of 446 addresses proven by ping whose neighbours were proven too, 442 stood in the city that the neighbours named, and the other four in a town 55 km from it. Then we look at the way to the node: when the last routers before it are named after a city and it answers within a millisecond after them, seen from two networks, it is in that city. If the node never answers at all, its routers can only confirm the city that databases name. And some providers say it themselves: Amazon and Google publish the region of every address, others have a data center in one city of a country only. What is left rests on the databases, and the page of the validator says so.</p>
+          </div>
           <h3>Cities and providers</h3>
           <p>A large city, its suburbs and its data center towns are one place: Eschborn and Offenbach count as Frankfurt am Main. The page of a validator keeps the name from the database. A provider is the company that a server is rented from, with all its networks together. The registry of providers, with more than 140 networks, is checked by hand.</p>
           <p>The map on the homepage adds up the stake city by city, from the largest city outward, and names the distance at which half of all stake is reached.</p>
-          <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>Servers that answer nothing, most of Amazon and Google among them, keep the location from the databases.</li><li>Ping proves a city, not a building or a district.</li><li>A provider is not always the owner of the building: many rent space in the same data centers.</li></ul></div>
+          <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>Servers that answer nothing and whose neighbours answer nothing keep the location from the databases.</li><li>Ping proves a city, not a building or a district.</li><li>A provider is not always the owner of the building: many rent space in the same data centers.</li></ul></div>
         </section>
 
         <section id="decentralization">
@@ -182,6 +176,10 @@ const DATASET = {
           <div data-file="outages" hidden>
             <h3 id="outages">Common outages</h3>
             <p>Since 25 May 2026 we also know for every minute which validators were delinquent. A common outage is a moment when at least three validators of one provider, a third of all that it has in a city, or at least seven in all its cities, were delinquent at the same time after they had gone offline within three minutes of each other. Moments when the whole network stumbled do not count, nor do servers that stayed off for more than a day. Waves less than an hour apart are one event.</p>
+            <div data-file="past_outages" hidden>
+              <p>For mainnet the list goes back to 9 December 2024. The chain itself kept that record: until Alpenglow every slot that a validator voted on brought it credits, so for each epoch, about two days, they tell how many minutes of votes a validator lost. There an outage is an epoch in which at least three operators in one place, and at least half of those who had a validator there, lost votes together, and the chance of a coincidence is less than one in a million. Operators are counted, not servers: one who restarts ten of his own does not make an outage of the place. When all places are mixed at random, the method finds nothing. The hour of such an outage is not known, only the epoch.</p>
+              <p>Where a provider has written about an outage itself, there is a link to its words: work announced beforehand, an incident or a repair.</p>
+            </div>
             <p>Days when the whole of mainnet stopped are another matter: they are listed on the page of <a href="/outages">outages</a>, from the public reports, since the launch in 2020.</p>
             <p>How steady a place is, we judge by the median validator: how many minutes it was offline in the last 90 days. One bad server does not change that number. Only validators that have been in the place for at least 30 days are asked.</p>
             <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>The reason of a common outage is not visible from outside. It can be the provider, a network in between, or one operator with several servers.</li><li>Outages shorter than a minute can be missed, and when SONDA itself was not running, the event says so. That is how it was on 12 August 2026: we had no data for the first half an hour<span data-has="no-chain">, so our record has only the last minutes of the outage and less stake than was offline at its height</span><span data-has="chain" hidden>. The size of such an outage is counted from the vote credits on the chain: until Alpenglow every slot that a validator voted on brought it credits, so they tell who was silent and for how long</span>.</li></ul></div>
@@ -239,27 +237,7 @@ const DATASET = {
 
         <section id="data">
           <h2><a href="#data">Open data</a></h2>
-          <p>The site has no data of its own: it reads the same public files that anyone can read. Replace the cluster with <code>mainnet-beta</code>, <code>testnet</code>, <code>devnet</code> or <code>alpenglow-community</code>.</p>
-          <div class="md-table"><table>
-            <thead><tr><th>File on data.sonda.network</th><th>What is in it</th></tr></thead>
-            <tbody>
-              <tr><td><a href="https://data.sonda.network/current/mainnet-beta/network_summary.json" target="_blank" rel="noopener"><code>/current/&lt;cluster&gt;/network_summary.json</code></a></td><td>Status of the cluster and all totals</td></tr>
-              <tr><td><a href="https://data.sonda.network/current/mainnet-beta/validators.json" target="_blank" rel="noopener"><code>/current/&lt;cluster&gt;/validators.json</code></a></td><td>One record per validator</td></tr>
-              <tr><td><a href="https://data.sonda.network/current/mainnet-beta/infrastructure.json" target="_blank" rel="noopener"><code>/current/&lt;cluster&gt;/infrastructure.json</code></a></td><td>Endpoints and DoubleZero devices</td></tr>
-              <tr><td><a href="https://data.sonda.network/epochs/mainnet-beta/trends.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/trends.json</code></a></td><td>Shares and concentration, epoch by epoch</td></tr>
-              <tr><td><a href="https://data.sonda.network/epochs/mainnet-beta/moves.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/moves.json</code></a></td><td>Places and moves of every validator</td></tr>
-              <tr><td><a href="https://data.sonda.network/epochs/mainnet-beta/record.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/record.json</code></a></td><td>Outages and changes of commission of every validator</td></tr>
-              <tr data-file="past" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/past.json" target="_blank" rel="noopener"><code>/epochs/mainnet-beta/past.json</code></a></td><td>The same as trends.json for the epochs from May 2024 to April 2026</td></tr>
-              <tr data-file="providers/axis" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/providers/axis.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/providers/&lt;name&gt;.json</code></a></td><td>One provider epoch by epoch: stake, validators, who came and left, time offline; dates and the list of files are in axis.json</td></tr>
-              <tr data-file="outages" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/outages.json</code></a></td><td>Common outages of a provider, and how steady every place is</td></tr>
-              <tr data-file="halts" hidden><td><a href="https://data.sonda.network/epochs/testnet/halts.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/halts.json</code></a></td><td>Times when a whole cluster made no blocks</td></tr>
-              <tr data-file="endpoints" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/endpoints.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/endpoints.json</code></a></td><td>Availability and breaks of every public endpoint, day by day</td></tr>
-              <tr data-file="series/axis" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/series/axis.json" target="_blank" rel="noopener"><code>/epochs/mainnet-beta/series/&lt;vote account&gt;.json</code></a></td><td>Stake, performance and fees of one validator for up to 512 epochs; axis.json has the dates and the median validator</td></tr>
-              <tr data-file="index" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/index.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/index.json</code></a></td><td>List of the full snapshots that are kept next to it, one per epoch, with checksums</td></tr>
-            </tbody>
-          </table></div>
-          <p>The fields are described in the <a href={`${REPO}#output-format`} target="_blank" rel="noopener">readme of the collector</a>. When you use the data, please name SONDA as the source.</p>
-          <script is:inline type="application/ld+json" set:html={JSON.stringify(DATASET)} />
+          <p>The site has no data of its own: it reads the same public files that anyone can read. All of them, with examples for a spreadsheet, Python and the shell, are on the page of <a href="/data">open data</a>. The fields are described in the <a href={`${REPO}#output-format`} target="_blank" rel="noopener">readme of the collector</a>. When you use the data, please name SONDA as the source.</p>
           <p>Found a mistake, a node in a wrong city, a provider with a wrong name? Tell us in <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener">Telegram</a>, on <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">X</a> or open an <a href={`${REPO}/issues`} target="_blank" rel="noopener">issue</a>.</p>
         </section>
       </div>
@@ -273,6 +251,7 @@ import { bootstrapCluster, fetchSummary, getCluster, R2_BASE } from '../lib/data
 import { clusterInText } from '../lib/clusters.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
 import { revealByVersion } from '../lib/since.js';
+import { proofCounts } from '../lib/place-proof.js';
 
 const show = (what, on) => document.querySelectorAll(`[data-has="${what}"]`).forEach(e => { e.hidden = !on; });
 // parts about a file of epochs/<cluster>/ wait for that file
@@ -294,9 +273,10 @@ async function drawNow() {
   window.sondaUpdateStrip?.(s);
   revealByVersion(s.analyzer_version);
   if (s.metrics?.pools) show('jagpool', s.metrics.pools.pools?.jagpool?.places > 0);
-  const g = s.metrics?.validators?.location_check, el = document.getElementById('md-geo');
+  const g = s.metrics?.validators?.location_check, el = document.getElementById('md-geo'), by = proofCounts(g?.basis), rest = by.proven - (g?.basis?.ping?.validators || 0);
   el.hidden = !g;
-  if (g) el.innerHTML = `Now on ${clusterInText(cluster)}: <b>${fmt(g.proven)}</b> of ${plural(g.online, 'location')} proven by ping, with ${pct(g.proven_stake_pct, 1)} of stake${g.corrected ? `. The databases were wrong about <b>${fmt(g.corrected)}</b> of them` : ''}.`;
+  show('basis', by.lines.length > 0);
+  if (g) el.innerHTML = `Now on ${clusterInText(cluster)}: <b>${fmt(g.basis?.ping?.validators ?? g.proven)}</b> of ${plural(g.online, 'location')} proven by ping, with ${pct(g.basis?.ping?.stake_pct ?? g.proven_stake_pct, 1)} of stake${rest > 0 ? `, and <b>${fmt(rest)}</b> by what stands around the node or by the provider` : ''}${g.corrected ? `. The databases were wrong about <b>${fmt(g.corrected)}</b> of them` : ''}.`;
 }
 bootstrapCluster();
 drawNow();
