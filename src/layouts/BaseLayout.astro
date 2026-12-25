@@ -30,6 +30,10 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+  <script is:inline>
+    // the default Pages domain shows the same site: one address for people and for search engines
+    if (location.hostname === 'sonda-network.pages.dev') location.replace(`https://sonda.network${location.pathname}${location.search}${location.hash}`);
+  </script>
   <script is:inline define:vars={{ base: R2_BASE, clusters: CLUSTERS, first }}>
     // Storage can be closed: all cookies blocked, some browsers inside apps. A choice then lasts until the page is left.
     try { localStorage.getItem('sonda-theme'); } catch (e) {

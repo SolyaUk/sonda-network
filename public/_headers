@@ -1,7 +1,7 @@
-# Cloudflare Pages response headers. The same site also answers on the default Pages domain:
-# that copy stays out of search engines, sonda.network is the only address to index.
-https://sonda-network.pages.dev/*
-  X-Robots-Tag: noindex
+# Cloudflare Pages response headers. The same site also answers on the default Pages domain, and
+# search engines found that copy first. It has no noindex: that would take it out of search and
+# leave nothing in its place. Every page names sonda.network as its address and sends visitors
+# there (BaseLayout.astro), so the place in search moves along.
 
 # Names under /_astro carry a hash of the content: a browser may keep these files for good.
 /_astro/*
