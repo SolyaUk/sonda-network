@@ -45,6 +45,7 @@ export function joinPlaces(data, records, summary) {
     shared_fate_pct: risk.get(`${place.provider}|${place.country_code}`) ?? null,
     continent: continent[place.country_code] || '', validators: rs.length, stake_pct: (100 * rs.reduce((x, r) => x + (r.activated_stake_lamports || 0), 0)) / total,
     pools: placeInPools(rs, summary),
+    lat: mean(rs.map(r => r.geolocation.latitude).filter(v => v != null)), lon: mean(rs.map(r => r.geolocation.longitude).filter(v => v != null)),
     missed: mean(rs.map(missedPct).filter(v => v != null)), ibrl: mean(rs.map(r => r.ibrl?.ibrl_score).filter(v => v != null)),
   }));
 }

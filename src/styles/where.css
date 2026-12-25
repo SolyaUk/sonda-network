@@ -2,6 +2,24 @@
 .wh-lead { font-family: var(--font-display); font-size: 1.12rem; line-height: 1.5; font-weight: 500; color: var(--text-primary); max-width: 60rem; margin: 0 0 1.3rem; }
 .wh-lead b { font-weight: 600; color: var(--cluster-accent); }
 .wh-lead a, .wh-empty a { color: var(--cluster-accent); }
+/* the answer in words, and the places on the map next to it */
+.wh-hero { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 1.3rem; }
+.wh-hero .wh-lead { margin: 0; }
+.wh-mapbox[hidden] { display: none; }
+@media (min-width: 1000px) { .wh-hero:has(.wh-mapbox:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 2.4rem; align-items: center; } }
+@media (max-width: 999px) { .wh-mapbox { margin-top: 1rem; } }
+.wh-map .wm-cities circle { cursor: pointer; }
+.wh-map .wm-cities .is-good { fill: color-mix(in srgb, var(--status-good) 42%, transparent); stroke: var(--status-good); }
+.wh-map .wm-cities .is-warn { fill: color-mix(in srgb, var(--status-warning) 38%, transparent); stroke: var(--status-warning); }
+.wh-map .wm-cities .is-off { opacity: 0.22; }
+.wh-map .wm-cities circle:hover, .wh-map .wm-cities .is-in { stroke: var(--text-primary); stroke-width: 2; opacity: 1; }
+.wh-key { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2rem 1.1rem; margin: 0.35rem 0 0; font-size: 0.76rem; color: var(--text-muted); }
+@media (max-width: 999px) { .wh-key { justify-content: flex-start; } }
+.wh-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.wh-key i { width: 9px; height: 9px; border-radius: 50%; }
+.wh-key .is-good i { background: var(--status-good); }
+.wh-key .is-warn i { background: var(--status-warning); }
+@media (forced-colors: active) { .wh-map circle, .wh-key i { forced-color-adjust: none; } }
 .wh-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-bottom: 0.7rem; }
 .wh-bar[hidden], .wh-count[hidden], .wh-wrap[hidden], .wh-empty[hidden] { display: none; }
 #wh-q { flex: 0 1 260px; min-width: 200px; font: inherit; font-size: 0.88rem; color: var(--text-primary); background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; padding: 0.6rem 0.8rem; }

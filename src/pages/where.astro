@@ -7,6 +7,7 @@ import Footer from '../components/Footer.astro';
 import Words from '../components/Words.astro';
 import '../styles/page.css';
 import '../styles/vtable.css';
+import '../styles/world-map.css';
 import '../styles/where.css';
 import '../styles/provider-pools.css';
 import '../styles/share.css';
@@ -19,8 +20,16 @@ import '../styles/share.css';
 
   <main class="page-main">
     <a href="/datacenters" class="back-link" id="back-link">&larr; All datacenters</a>
-    <section class="page-hero"><h1 class="page-title">Where to run a Solana node</h1></section>
-    <p class="wh-lead" id="wh-lead" data-words="lead">Loading places…</p>
+    <div class="wh-hero">
+      <div>
+        <section class="page-hero"><h1 class="page-title">Where to run a Solana node</h1></section>
+        <p class="wh-lead" id="wh-lead" data-words="lead">Loading places…</p>
+      </div>
+      <div class="wh-mapbox" id="wh-mapbox" hidden>
+        <div class="wh-map" id="wh-map"></div>
+        <p class="wh-key"><span class="is-good"><i></i>shared risk below the average</span><span class="is-warn"><i></i>above it</span><span>size: validators</span></p>
+      </div>
+    </div>
 
     <div class="wh-bar" id="wh-bar" hidden>
       <input type="search" class="filter-search" id="wh-q" placeholder="City, country or provider" aria-label="Search a place" autocomplete="off" />
@@ -28,6 +37,7 @@ import '../styles/share.css';
     </div>
     <div class="wh-over"><p class="wh-count" id="wh-count" hidden></p><button type="button" class="share-btn" id="wh-share" hidden></button></div>
     <div class="wh-wrap" id="wh-wrap" hidden><table class="wh-table"><thead id="wh-head"></thead><tbody id="wh-body"></tbody></table></div>
+    <button type="button" class="h-more" id="wh-more" hidden></button>
     <div class="wh-empty" id="wh-empty" hidden></div>
     <p class="page-footnote" id="wh-note" hidden></p>
     <Words />
@@ -51,10 +61,11 @@ import { drawPlaces, ENOUGH, joinPlaces, STEADY, togetherIn } from '../lib/place
 import { placesLead } from '../lib/words.js';
 import { say } from '../lib/words-html.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
+import { worldMap } from '../lib/world-map.js';
 
 const $ = (id) => document.getElementById(id);
 const CONTINENTS = { EU: 'Europe', AS: 'Asia', NA: 'North America', SA: 'South America', OC: 'Oceania', AF: 'Africa' };
-const s = { data: null, rows: [], since: '', average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false };
+const s = { data: null, rows: [], since: '', average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false, all: false }, FIRST = 20;
 
 // column: key, title, direction of the first click, tooltip, value
 const COLUMNS = [
@@ -101,7 +112,7 @@ function draw() {
   const list = shown(), top = 60;
   $('wh-head').innerHTML = `<tr>${COLUMNS.map(([key, title, dir, tip]) => `<th class="c-${key}${key === s.sort ? ' is-active' : ''}" aria-sort="${key === s.sort ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}" data-dir="${dir}" data-tip="${esc(tip)}">${title}<span aria-hidden="true">${key === s.sort ? (s.dir > 0 ? '\u2191' : '\u2193') : '\u2195'}</span></button></th>`).join('')}</tr>`;
   const cell = (key, title, html, cls = '') => `<td class="c-${key}${cls}" data-label="${title}">${html}</td>`;
-  $('wh-body').innerHTML = list.map(r => {
+  $('wh-body').innerHTML = (s.all ? list : list.slice(0, FIRST)).map(r => {
     const few = r.watched < ENOUGH;
     const href = `/validators?cluster=mainnet-beta&provider=${encodeURIComponent(r.provider)}&city=${encodeURIComponent(r.city)}`;
     return `<tr data-href="${esc(href)}">
@@ -121,12 +132,36 @@ function draw() {
   $('wh-count').innerHTML = `<b>${plural(list.length, 'place')}</b><label class="wh-small"><input type="checkbox" id="wh-few"${s.small ? ' checked' : ''} /> also ${fmt(few)} places with one or two validators, too few to judge</label>`;
   $('wh-few').addEventListener('change', (e) => { s.small = e.target.checked; write(); draw(); });
   $('wh-empty').hidden = list.length > 0;
+  $('wh-more').hidden = list.length <= FIRST;
+  $('wh-more').textContent = s.all ? `Show the first ${FIRST}` : `Show all ${plural(list.length, 'place')}`;
   $('wh-share').hidden = !list.length;
   $('wh-empty').textContent = 'No place fits all of this. Take one filter off.';
   const near = s.rows.filter(r => s.small || r.watched >= ENOUGH), have = Object.keys(CONTINENTS).filter(k => near.some(r => r.continent === k));
   $('wh-picks').innerHTML = [...PICKS.map(([key, name, f]) => [key, name, near.filter(f).length]), ...have.map(k => [k, CONTINENTS[k], near.filter(r => r.continent === k).length])]
     .map(([key, name, n], i) => `${i === PICKS.length ? '<span class="wh-gap"></span>' : ''}<button type="button" class="pool-pick" data-pick="${key}" aria-pressed="${s.picks.has(key)}">${name}<b>${n}</b></button>`).join('');
   $('wh-picks').querySelectorAll('.pool-pick').forEach(b => b.classList.toggle('is-selected', s.picks.has(b.dataset.pick)));
+  drawMap();
+}
+
+/** The places on the map: a circle is a city, green where a provider with less than the average risk is; a click shows it in the table. */
+let map = null;
+function drawMap() {
+  const fits = new Set(shown()), near = s.rows.filter(r => r.lat != null && r.city && (s.small || r.watched >= ENOUGH)), all = near.reduce((a, r) => a + r.validators, 0) || 1, by = new Map();
+  for (const r of near) { const k = `${r.city}|${r.country_code}`; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
+  const cities = [...by].map(([key, rows]) => {
+    const list = [...rows].sort((a, b) => (a.shared_fate_pct ?? 101) - (b.shared_fate_pct ?? 101)), best = list[0], count = rows.reduce((a, r) => a + r.validators, 0);
+    return { key, city: best.city, cc: best.country_code, continent: best.continent, lat: best.lat, lon: best.lon, count, providers: rows.length, stake: 0, pct: (100 * count) / all, best, list, fits: rows.some(r => fits.has(r)) };
+  }).sort((a, b) => b.pct - a.pct);
+  const zoom = [...s.picks].filter(k => CONTINENTS[k]), one = s.q.trim().toLowerCase();
+  $('wh-mapbox').hidden = !cities.length;
+  if (!cities.length) return;
+  const options = {
+    cities, names: 9, say: (c) => (c.best.shared_fate_pct == null ? '' : riskText(c.best.shared_fate_pct)), view: zoom.length === 1 ? zoom[0] : 'world',
+    tip: (c) => `${c.list.slice(0, 5).map(r => `${r.provider}: ${r.shared_fate_pct == null ? 'too new to tell' : `${riskText(r.shared_fate_pct)} shared risk`}${r.offline_90d_min == null ? '' : `, ${duration(r.offline_90d_min)} offline in 90 days`}`).join('\n')}${c.list.length > 5 ? `\nand ${plural(c.list.length - 5, 'other')}` : ''}`,
+    attrs: (c) => `data-city="${esc(c.city)}" class="${below(c.best) ? 'is-good' : 'is-warn'}${c.fits ? '' : ' is-off'}${one && one === c.city.toLowerCase() ? ' is-in' : ''}"`,
+    label: `Map of ${plural(cities.length, 'city', 'cities')} where Solana validators run, by shared risk`,
+  };
+  if (map) map.update(options); else map = worldMap($('wh-map'), options);
 }
 
 function lead() {
@@ -162,7 +197,7 @@ function picture() {
 }
 
 function visible(on, text = '') {
-  if (!on) $('wh-share').hidden = true;
+  if (!on) $('wh-share').hidden = $('wh-mapbox').hidden = $('wh-more').hidden = true;
   ['wh-bar', 'wh-count', 'wh-wrap', 'wh-note'].forEach(id => { $(id).hidden = !on; });
   if (!on) { $('wh-lead').innerHTML = text; delete $('wh-lead').dataset.words; }
 }
@@ -190,9 +225,11 @@ async function load() {
 }
 
 $('wh-head').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; if (s.sort === b.dataset.sort) s.dir = -s.dir; else { s.sort = b.dataset.sort; s.dir = Number(b.dataset.dir); } write(); draw(); });
+$('wh-more').addEventListener('click', () => { s.all = !s.all; draw(); if (!s.all) $('wh-wrap').scrollIntoView({ block: 'nearest' }); });
 $('wh-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
 $('wh-share').addEventListener('click', () => openShare(picture()));
 $('wh-picks').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; const k = b.dataset.pick; if (s.picks.has(k)) s.picks.delete(k); else s.picks.add(k); write(); draw(); $('wh-picks').querySelector(`[data-pick="${k}"]`)?.focus(); });
+$('wh-map').addEventListener('click', (e) => { const c = e.target.closest('[data-city]'); if (!c) return; s.q = s.q.trim() === c.dataset.city ? '' : c.dataset.city; $('wh-q').value = s.q; write(); draw(); });
 $('wh-q').addEventListener('input', (e) => { s.q = e.target.value; write(); draw(); });
 $('wh-body').addEventListener('click', (e) => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-href]'); if (tr) location.href = tr.dataset.href; });
 window.addEventListener('sonda:cluster-change', load);
