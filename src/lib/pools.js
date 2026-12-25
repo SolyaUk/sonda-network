@@ -363,7 +363,7 @@ export function poolCountChips(counts, total, { losing = 0, sortKey = null } = {
   if (!POOLS_ENABLED || !counts) return '';
   return [...POOLS].sort((a, b) => (b.id === sortKey) - (a.id === sortKey)).filter(p => counts[p.id] || p.id === sortKey).map(p => {
     const n = counts[p.id] || 0;
-    const tip = `{head}${p.full}\n${fmt(n)} of ${plural(total, 'validator')} here ${p.many}${p.id === 'jito' && losing ? `\n{warn}${fmt(losing)} of them would lose it at the next scoring` : ''}`;
+    const tip = `{head}${p.full}\n${fmt(n)} of ${plural(total, 'validator')} here ${p.many}${p.id === 'jito' && losing ? `\n{warn}${n === 1 ? 'It' : `${fmt(losing)} of them`} would lose it at the next scoring` : ''}`;
     return `<span class="vpool${n ? '' : ' is-out'}${p.id === sortKey ? ' is-sorted' : ''}" data-tip="${esc(tip)}" data-tip-rich>${poolLogoHtml(p)}<b>${fmt(n)}</b></span>`;
   }).join('');
 }

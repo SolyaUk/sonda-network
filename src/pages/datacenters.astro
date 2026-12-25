@@ -607,7 +607,7 @@ function renderCards(all, filtered) {
       : [['bam_nodes', 'BAM nodes'], ['jito', 'Jito endpoints'], ['harmonic', 'Harmonic'], ['dz_devices', 'DZ devices'], ['solana', 'Official RPC']];
     for (const [k, label] of defs) {
       const cur = cntIn(fNet, e => (e.net?.[k] || 0) > 0);
-      if (all.some(e => (e.net?.[k] || 0) > 0)) netRows.push({ key: 'net', val: k, label, fill: 'cluster', cur, tip: `Providers hosting ${label.toLowerCase()}` });
+      if (all.some(e => (e.net?.[k] || 0) > 0)) netRows.push({ key: 'net', val: k, label, fill: 'cluster', cur, tip: `Providers hosting ${k === 'harmonic' ? 'Harmonic endpoints' : /^(BAM|DZ|Jito)/.test(label) ? label : label[0].toLowerCase() + label.slice(1)}` });
     }
   }
   const tagSet = [...new Set(all.flatMap(e => e.tags))];

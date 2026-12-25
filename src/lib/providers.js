@@ -67,7 +67,7 @@ export function netFieldOfRole(role) {
  * Exact per-provider (and per-city) network infrastructure from infrastructure.json records:
  * each record carries role + geolocation.provider/city (backend 2026-09-24). Returns
  * { byProvider: Map(name -> net), byProviderCity: Map(name -> Map("City|CC" -> net)) }.
- * asnToProvider fills in records whose provider is missing.
+ * asnToProvider fills in records whose provider is missing; a node of nobody we could name is left out.
  */
 /** Display name of an infrastructure node: endpoint label, record name, or its address (time servers). */
 export function infraNodeName(r) {
@@ -80,6 +80,7 @@ function bumpNames(e, field, r) {
   if (!e.names) e.names = {};
   (e.names[field] = e.names[field] || []).push(n);
 }
+const known = (name) => (name && name !== 'Unknown' && name !== 'N/A' ? name : null);
 export function networkInfraFromRecords(records, asnToProvider = new Map()) {
   const byProvider = new Map();
   const byProviderCity = new Map();
@@ -87,7 +88,7 @@ export function networkInfraFromRecords(records, asnToProvider = new Map()) {
     const field = netFieldOfRole(r.role);
     if (!field) continue;
     const g = r.geolocation || {};
-    const name = g.provider || (g.asn ? asnToProvider.get(g.asn) : null) || g.asn_name || null;
+    const name = known(g.provider) || asnToProvider.get(g.asn) || known(g.asn_name);
     if (!name) continue;
     const e = byProvider.get(name) || emptyNet();
     e[field]++; if (field !== 'bam_nodes' && field !== 'harmonic' && field !== 'dz_devices' && field !== 'solana') e.jito++;
@@ -105,7 +106,9 @@ export function networkInfraFromRecords(records, asnToProvider = new Map()) {
 
 /** Tooltip text for a network badge: the generic line plus the node names, one per line. */
 export function netBadgeTip(net, field, generic, max = 12) {
-  const names = net?.names?.[field] || [];
+  const times = new Map();   // two nodes of one name are told once: "ams (2)"
+  for (const n of net?.names?.[field] || []) times.set(n, (times.get(n) || 0) + 1);
+  const names = [...times].map(([n, k]) => (k > 1 ? `${n} (${k})` : n));
   if (!names.length) return generic;
   const shown = names.slice(0, max);
   return `${generic}\n${shown.join('\n')}${names.length > max ? `\n+${names.length - max} more` : ''}`;
@@ -115,7 +118,7 @@ export function networkInfraByProvider(summary, asnToProvider) {
   const m = summary?.metrics || {};
   const out = new Map();
   const bump = (name, field, n) => {
-    if (!name || !n) return;
+    if (!known(name) || !n) return;
     const e = out.get(name) || emptyNet();
     e[field] += n; out.set(name, e);
   };
