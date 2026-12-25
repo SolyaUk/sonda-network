@@ -456,7 +456,7 @@ import '../styles/facts.css';
       </section>
 
       <!-- ABOUT + ROADMAP -->
-      <section class="section" id="about" style="scroll-margin-top: 110px;">
+      <section class="section" id="about">
         <div class="about-roadmap-card">
           <div class="about-roadmap-grid">
 
@@ -1378,7 +1378,7 @@ import { revealByVersion } from '../lib/since.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { CONTINENTS, citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
-import { drawFacts, factsOf, initFacts } from '../lib/home-facts.js';
+import { drawFacts, factsOf } from '../lib/home-facts.js';
 import { cityParts, countryName, flagMark, inSentence, providerMark } from '../lib/places.js';
 import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 
@@ -3627,7 +3627,6 @@ window.addEventListener('sonda:cluster-change', (e: Event) => {
 
 document.addEventListener('DOMContentLoaded', () => {
   initVotes();
-  initFacts(document.getElementById('facts')!);
   loadAll(currentCluster);
   startAutoRefresh(() => loadAll(currentCluster), { intervalMs: 30000 });   // not while the tab is hidden
   setupMobileTooltips();

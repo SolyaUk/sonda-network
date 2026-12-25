@@ -48,13 +48,3 @@ export function drawFacts(el, facts) {
   el.dataset.n = String(facts.length);
   if (el.lastHtml !== html) { el.innerHTML = html; el.lastHtml = html; }
 }
-
-/** A link to a section that was folded away opens it first. */
-export function initFacts(el) {
-  el.addEventListener('click', (e) => {
-    const href = e.target.closest('.fact')?.getAttribute('href');
-    if (!href?.startsWith('#')) return;
-    const folded = document.getElementById(href.slice(1))?.closest('.is-collapsed');
-    folded?.querySelector('.section-title')?.click();
-  });
-}

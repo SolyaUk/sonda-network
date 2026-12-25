@@ -338,6 +338,8 @@ $('mv-back').addEventListener('change', (e) => { s.back = e.target.checked; s.sh
 $('mv-more').addEventListener('click', () => { s.shown += MORE; drawMoves(); });
 window.addEventListener('sonda:cluster-change', () => { Object.assign(s, { focus: null, all: false, shown: PAGE, people: new Map() }); writeUrl(); load(); });
 
+// a link to a section stops under the bar, which has two rows on a phone
+new ResizeObserver(() => document.documentElement.style.setProperty('--page-bar', `${$('h-bar').offsetHeight}px`)).observe($('h-bar'));
 bootstrapCluster();
 readUrl();
 load();

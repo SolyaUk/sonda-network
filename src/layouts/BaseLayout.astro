@@ -96,12 +96,14 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
   <script>
     // Shared tooltip engine for every page (data-tip attributes and (i) info boxes).
     import { initTooltips } from '../lib/tooltip.js';
+    import { initAnchors } from '../lib/anchors.js';
     import { initCopyButtons, initStickyOffset, initCollapsibleSections, initSearchClear } from '../lib/ui.js';
     initTooltips();
     initCopyButtons();
     initStickyOffset();
     initCollapsibleSections();
-  initSearchClear();
+    initSearchClear();
+    initAnchors();
 
     // Back-to-top button: long lists (the full mainnet table) are a long way back up.
     const toTop = document.createElement('button');

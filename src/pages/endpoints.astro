@@ -40,7 +40,7 @@ import { esc } from '../lib/ui.js';
 import { endpointCards, endpointRows, endpointsLead } from '../lib/endpoints.js';
 
 const $ = (id) => document.getElementById(id);
-let target = location.hash.slice(1), drawn = '';
+let drawn = '';
 let rows = [], history = null, summary = null, city = new URLSearchParams(location.search).get('region') || '';
 
 function pick(name) {
@@ -87,9 +87,6 @@ async function load() {
   $('ep-json').href = `${R2_BASE}/epochs/${cluster}/endpoints.json`;
   if (rows.length) {
     draw();
-    // a link to one service: its card exists only now
-    if (target) document.getElementById(target)?.scrollIntoView();
-    target = '';
     return;
   }
   $('ep-lead').textContent = infra ? `No public endpoints are known on ${clusterInText(cluster)}.` : 'The data did not load. The page tries again every minute.';
