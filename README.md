@@ -18,6 +18,8 @@ The data is collected and cross-checked by an independent backend (four geolocat
 
 Built by [Solya validator](https://solya.studio).
 
+Cited in [The State of Solana: Network Health and Resilience](https://www.fcatalyst.com/trends-and-signals/the-state-of-solana-network-health-and-resilience) by the Fidelity Center for Applied Technology, October 2026.
+
 ## What it looks like
 
 Drawn by the Share buttons of the site on 25 December 2026; the live figures are at [sonda.network](https://sonda.network).
@@ -39,9 +41,9 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, a map to pick continents and cities, ranges of stake, shared risk, commissions, age and missed votes, sorting, live refresh; on mainnet also ranks in five stake pools (Jito, xSHIN, SOL Strategies, JPool, JagPool) and who would lose a place at the next scoring of the Jito pool
 - `/validator?id=<vote account>` validator profile: what it does for the network, the places it has been in (on mainnet from archives back to 2021), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool, stake, missed vote rewards and fees epoch by epoch since May 2024
 - `/datacenters` network providers with locations, hosted validators, infrastructure, performance, places in the pools and the change of their share of stake in 30 days
-- `/datacenter?provider=<slug>` one provider: how it has changed, common outages, how the pools see it city by city, cities, networks, validators
+- `/datacenter?provider=<slug>` one provider: its stake and validators since May 2024, who came and who left month by month, time offline next to the network, common outages, how the pools see it city by city, cities, networks, validators
 - `/where` places for a node, a provider in a city, compared: shared risk of a newcomer, time offline in 90 days, common outages, location scores of the pools
-- `/history` shares of stake since April 2026 by provider, country, city and client, the shared risk and what moved it, every move of a validator, common outages
+- `/history` shares of stake by provider, country, city and client, on mainnet since May 2024; how many validators there are and how much the largest places hold; the shared risk and what moved it, every move of a validator since April 2026, common outages
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
@@ -137,7 +139,8 @@ src/
     formatters.js       number formatting, client palette, rating thresholds
     words.js            what a page says: sentences with the answer, questions people ask, a table; only strings and numbers
     words-html.js       the same as HTML, Markdown, CSV and JSON
-    words-page.js       the function that writes them into seven pages and answers /<page>.md, .json and .csv
+    words-page.js       the function that writes them into seven pages and answers /<page>.md, .json and .csv;
+                        data/past-months.json (tools/past-months.mjs) are the months before our own snapshots for it
     link-preview.js     the function of the pages of one validator and one provider, and the sitemap of these pages
     countries.js        names of countries, also inside a sentence
     endpoint-rows.js, place-limits.js   what the pages and their words count the same way
@@ -159,6 +162,8 @@ The dashboard reads three files per cluster from `data.sonda.network/current/{cl
 `current/mainnet-beta/jito.json` has the next scoring of the Jito pool for every validator at once. The files that change once per epoch are in `data.sonda.network/epochs/{cluster}/`:
 
 - `trends.json`: shares of stake, concentration and shared risk per epoch
+- `past.json`: the same for mainnet from May 2024 to our first own snapshot in April 2026, found from the addresses that the chain keeps
+- `providers/<slug>.json` and `providers/axis.json`: one provider epoch by epoch, and the whole network to compare with
 - `moves.json`: where every validator was and when it moved
 - `record.json`: outages and changes of commission of every validator
 - `outages.json`: validators of one provider that went offline together, and how steady every place is

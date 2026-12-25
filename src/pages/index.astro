@@ -482,6 +482,10 @@ import '../styles/follow.css';
                 Mainnet and the community cluster are updated every minute or two, testnet and devnet every five minutes. The code and the data are free to use, just name SONDA as the source. <a href="/methodology" class="link">How the numbers are counted</a>
               </p>
 
+              <p class="about-text about-cited">
+                SONDA is cited in <a href="https://www.fcatalyst.com/trends-and-signals/the-state-of-solana-network-health-and-resilience" target="_blank" rel="noopener" class="link">The State of Solana: Network Health and Resilience</a> by the Fidelity Center for Applied Technology, October 2026.
+              </p>
+
               <div class="about-clusters" id="about-clusters">
                 <div class="about-cluster-row" data-cluster-color="mainnet-beta">
                   <span class="about-cluster-tag">MAINNET</span>
@@ -989,42 +993,30 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 }
 
 /* PATH */
-.path-list { display: flex; flex-direction: column; gap: 0.85rem; }
-.path-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; }
-.path-item-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem; }
-.path-name { font-size: 0.95rem; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.path-met-badge {
-  font-family: var(--font-mono); font-size: 0.62rem; font-weight: 600;
-  background: rgba(34,197,94,0.15); color: var(--status-good);
-  padding: 0.18rem 0.5rem; border-radius: 4px;
-  text-transform: uppercase; letter-spacing: 0.06em;
-  display: inline-flex; align-items: center; gap: 0.3rem;
-}
-.path-current { font-family: var(--font-mono); font-size: 1rem; font-weight: 700; }
+.path-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.path-item { display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.25rem 1.2rem; min-width: 0; }
+.path-name { font-size: 0.9rem; color: var(--text-secondary); }
+.path-current { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; line-height: 1.2; margin-top: 0.15rem; }
 .path-current.warn { color: var(--status-warning); }
 .path-current.crit { color: var(--status-critical); }
 .path-current.good { color: var(--status-good); }
-.path-bar-container { position: relative; height: 10px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 5px; overflow: visible; margin: 0.6rem 0 0.4rem; }
-.path-bar-target { position: absolute; height: 100%; background: rgba(34,197,94,0.18); border-right: 2px solid var(--status-good); border-radius: 5px 0 0 5px; left: 0; top: 0; }
-.path-bar-current { position: absolute; height: 100%; border-radius: 5px; left: 0; top: 0; transition: width 0.4s; opacity: 0.75; }
-.path-bar-current.warn { background: var(--status-warning); }
-.path-bar-current.crit { background: var(--status-critical); }
-.path-bar-current.good { background: var(--status-good); opacity: 0.55; }
-/* v2.6: bright green vertical tick marker on target threshold. Sits above .path-bar-current
-   so it's visible regardless of bar color. Slight glow to draw the eye. */
-.path-bar-target-tick {
-  position: absolute;
-  top: -3px; bottom: -3px;
-  width: 3px;
-  background: var(--status-good);
-  border-radius: 1.5px;
-  transform: translateX(-1.5px);
-  box-shadow: 0 0 6px 1px rgba(34,197,94,0.55);
-  pointer-events: none;
-  z-index: 2;
-}
-.path-explainer { font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.4rem; }
-.path-target-line { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
+/* the parts of the sum, the darkest is the largest; the tick is the target */
+.path-bar { position: relative; display: flex; gap: 2px; height: 12px; margin: 1.25rem 0 0.9rem; border-radius: 6px; background: color-mix(in srgb, var(--text-muted) 20%, transparent); }
+.path-bar i { height: 100%; background: var(--status-good); }
+.path-bar i.warn { background: var(--status-warning); }
+.path-bar i.crit { background: var(--status-critical); }
+.path-bar i:first-child { border-radius: 6px 0 0 6px; }
+.path-bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--bg-card); text-decoration: none; }
+.path-bar u span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 2px; font-family: var(--font-mono); font-size: 0.68rem; line-height: 1; color: var(--text-secondary); }
+.path-parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.84rem; color: var(--text-primary); }
+.path-parts li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.path-parts span:not(.dc-logo) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.path-parts .dc-logo { width: 18px; height: 18px; font-size: 0.55rem; flex: none; }
+.path-parts svg { flex: none; width: 16px; height: 16px; }
+.path-parts b { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; }
+.path-explainer { font-size: 0.82rem; line-height: 1.5; color: var(--text-secondary); margin: auto 0 0; padding-top: 0.9rem; }
+.path-explainer b { color: var(--text-primary); font-weight: 600; }
+@media (max-width: 900px) { .path-list { grid-template-columns: minmax(0, 1fr); } }
 
 /* GEO bar list */
 .geo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
@@ -1141,6 +1133,7 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 .about-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.25rem; }
 .about-logo { width: 36px; height: 36px; border-radius: 8px; }
 .about-block .about-text { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.7; margin: 0; }
+.about-block .about-cited { padding-left: 0.9rem; border-left: 3px solid var(--cluster-accent); }
 
 /* About — 3 cluster rows (mainnet / testnet / devnet) in their own colors.
    Grid layout aligns all rows: tag column, validators column, countries column,
@@ -2884,68 +2877,21 @@ function renderPath(d: any) {
     return;
   }
 
-  const topAsnEntries = Object.entries(stakeByAsn).filter(([k]) => k !== 'OFFLINE').sort((a, b) => (b[1] as number) - (a[1] as number));
-  const topAsn = topAsnEntries[0];
-  const topAsnName = topAsn ? asnLabel(topAsn[0]) : '--';
-  const topAsnPct = topAsn ? Number(topAsn[1]) : 0;
-
-  const topCountries = Object.entries(stakeByCountry).filter(([k]) => k !== 'OFFLINE').sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 3);
-  const top3CountryPct = topCountries.reduce((acc, [, val]) => acc + Number(val), 0);
-  const inWords = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] || '');
-  const top3CountryNames = inWords(topCountries.map(([cc]) => inSentence(cc)));
-
-  const topCities = Object.entries(stakeByCity).filter(([k]) => k !== 'OFFLINE').sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 2);
-  const top2CityPct = topCities.reduce((acc, [, val]) => acc + Number(val), 0);
-  const top2CityNames = inWords(topCities.map(([c]) => cityParts(c)[0]));
-
+  const largest = (by: Record<string, any>, n: number) => Object.entries(by).filter(([k]) => k !== 'OFFLINE').map(([k, val]) => [k, Number(val)] as [string, number]).sort((a, b) => b[1] - a[1]).slice(0, n);
+  // the limit of SFDP is about one provider; for countries and cities the targets are our own
   const items = [
-    {
-      name: `${topAsnName} concentration`, current: topAsnPct, target: 25,
-      severity: topAsnPct > 25 ? 'crit' : topAsnPct > 15 ? 'warn' : 'good',
-      explainer: topAsnPct > 25
-        ? `${(topAsnPct - 25).toFixed(1)}% of all stake would have to move from ${topAsnName} to other providers.`
-        : `Within the target.`,
-      target_label: 'SFDP requirement: under 25%',
-    },
-    {
-      name: `Top 3 countries combined`, current: top3CountryPct, target: 50,
-      severity: top3CountryPct > 50 ? 'warn' : 'good',
-      explainer: top3CountryPct > 50
-        ? `${(top3CountryPct - 50).toFixed(1)}% of all stake would have to move from ${top3CountryNames} to other countries.`
-        : `Within the target.`,
-      target_label: 'Target: under 50%',
-    },
-    {
-      name: `Top 2 cities combined`, current: top2CityPct, target: 25,
-      severity: top2CityPct > 25 ? 'crit' : top2CityPct > 15 ? 'warn' : 'good',
-      explainer: top2CityPct > 25
-        ? `${(top2CityPct - 25).toFixed(1)}% of all stake would have to move out of ${top2CityNames}.`
-        : `Within the target.`,
-      target_label: 'Target: under 25%',
-    },
+    { name: 'The largest provider', target: 25, of: ', the limit of SFDP', to: 'to other providers', parts: largest(stakeByAsn, 1).map(([k, val]) => [providerMark(asnLabel(k), d), asnLabel(k), val] as const), crit: 25, warn: 15 },
+    { name: 'The three largest countries', target: 50, of: '', to: 'to other countries', parts: largest(stakeByCountry, 3).map(([cc, val]) => [flagMark(cc), countryName(cc), val] as const), crit: 101, warn: 50 },
+    { name: 'The two largest cities', target: 25, of: '', to: 'to other cities', parts: largest(stakeByCity, 2).map(([key, val]) => { const [city, cc] = cityParts(key); return [flagMark(cc), city, val] as const; }), crit: 25, warn: 15 },
   ];
-
-  list.innerHTML = items.map(item => {
-    const currentW = Math.min(item.current, 100);
-    const targetW = Math.min(item.target, 100);
-    // v2.6: badge "within target" shows whenever current ≤ target, not only severity==='good'.
-    // This makes the warn-but-still-within state read clearly.
-    const withinTarget = item.current <= item.target;
-    const metBadge = withinTarget ? `<span class="path-met-badge">✓ within target</span>` : '';
-    // v2.6: bright vertical tick at the exact target percentage on the bar.
-    const tickMarker = `<div class="path-bar-target-tick" style="left:${targetW}%"></div>`;
+  list.innerHTML = items.filter(x => x.parts.length).map(x => {
+    const sum = x.parts.reduce((a, p) => a + p[2], 0), over = sum - x.target, tone = sum > x.crit ? 'crit' : sum > x.warn ? 'warn' : 'good', mine = x.parts.map(([, name, val]) => `${name} ${val.toFixed(1)}%`).join(', ');
     return `<div class="path-item">
-      <div class="path-item-header">
-        <span class="path-name">${escapeHtml(item.name)}${metBadge}</span>
-        <span class="path-current ${item.severity}">${item.current.toFixed(1)}%</span>
-      </div>
-      <div class="path-bar-container">
-        <div class="path-bar-target" style="width:${targetW}%"></div>
-        <div class="path-bar-current ${item.severity}" style="width:${currentW}%"></div>
-        ${tickMarker}
-      </div>
-      <div class="path-explainer">${escapeHtml(item.explainer)}</div>
-      <div class="path-target-line">${escapeHtml(item.target_label)}</div>
+      <div class="path-name">${x.name}</div>
+      <div class="path-current ${tone}">${sum.toFixed(1)}%</div>
+      <div class="path-bar" role="img" aria-label="${escapeHtml(`${mine}. The target is under ${x.target}%`)}">${x.parts.map(([, , val], i) => `<i style="width:${val.toFixed(2)}%;opacity:${1 - i * 0.27}" class="${tone}"></i>`).join('')}<u style="left:${x.target}%"><span>${x.target}%</span></u></div>
+      <ul class="path-parts">${x.parts.map(([mark, name, val]) => `<li>${mark}<span>${escapeHtml(name)}</span><b>${val.toFixed(1)}%</b></li>`).join('')}</ul>
+      <p class="path-explainer">${over > 0 ? `To get under ${x.target}%${x.of}, <b>${over.toFixed(1)}%</b> of all stake has to move ${x.to}.` : `Under ${x.target}%${x.of}.`}</p>
     </div>`;
   }).join('');
 }

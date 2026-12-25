@@ -7,7 +7,7 @@
 import { fmt, plural } from './formatters.js';
 import { esc } from './ui.js';
 import { citiesOf, continentsOf, halfAround, kmText, mapStrip } from './world-map.js';
-import { compareForNetwork, neverDown, neverRaised, takesNothing } from './network-value.js';
+import { compareForNetwork, neverRaised, noOutage, takesNothing } from './network-value.js';
 import { linePath } from './line-chart.js';
 import { logoHtml } from './validator-table.js';
 import { riskTrend } from './shared-risk.js';
@@ -55,11 +55,11 @@ export function factsOf(summary, records, trends, cluster) {
   const f = m.votes?.now?.finality || m.votes?.previous?.finality, top = f?.by_continent && Object.entries(f.by_continent).sort((a, b) => b[1].signed_pct - a[1].signed_pct)[0];
   if (top) add('finality', 'Finality', `${esc(top[0])} holds ${pct(top[1].stake_pct)} of stake and makes <b>${pct(top[1].signed_pct)}</b> of the signatures`, '#votes-section', barsPic([['stake', top[1].stake_pct, 'is-stake'], ['signatures', top[1].signed_pct, 'is-signed']]));
 
-  const watched = records.filter(r => r.uptime), quiet = watched.filter(neverDown);
+  const watched = records.filter(r => r.uptime), quiet = watched.filter(noOutage);
   if (records.some(r => r.commission_record)) {
     const best = quiet.filter(r => takesNothing(r) && neverRaised(r));
-    if (best.length) add('pick', 'For delegators', `<b>${plural(best.length, 'validator')}</b> of ${fmt(records.length)} take no fees, were never down and never raised their fees`, `/validators?cluster=${c}&fees=none&outages=none&raised=never`, facesPic(best));
-  } else if (watched.length && quiet.length) add('pick', 'Online', `<b>${plural(quiet.length, 'validator')}</b> of ${fmt(watched.length)} had not one outage since we began to watch in May`, `/validators?cluster=${c}&outages=none`, facesPic(quiet));
+    if (best.length) add('pick', 'For delegators', `<b>${plural(best.length, 'validator')}</b> of ${fmt(records.length)} take no fees, never raised them and had no outage in 90 days`, `/validators?cluster=${c}&fees=none&outages=none&raised=never`, facesPic(best));
+  } else if (watched.length && quiet.length) add('pick', 'Online', `<b>${plural(quiet.length, 'validator')}</b> of ${fmt(watched.length)} had not one outage in 90 days`, `/validators?cluster=${c}&outages=none`, facesPic(quiet));
   return out.slice(0, SHOWN);
 }
 

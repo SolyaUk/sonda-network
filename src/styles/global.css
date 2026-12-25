@@ -216,14 +216,14 @@ html:not([data-theme]) {
 .src-groups { display: grid; grid-template-columns: 1.3fr 0.8fr 1.9fr; gap: 0.9rem 1.4rem; align-items: start; }
 .src-group { display: flex; flex-wrap: wrap; gap: 0.3rem; align-content: flex-start; min-width: 0; }
 .src-group-l { flex-basis: 100%; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 0.1rem; }
-.src-group > span:not(.src-group-l) { display: inline-flex; align-items: center; font-size: 0.72rem; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.55rem; background: var(--bg-primary); cursor: help; white-space: nowrap; }
+.src-group > :is(span:not(.src-group-l), a) { display: inline-flex; align-items: center; font-size: 0.72rem; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.55rem; background: var(--bg-primary); cursor: help; white-space: nowrap; }
 /* change of a share of stake: growth of a large one is a warning, the opposite is good */
 .chg { font-family: var(--font-mono); color: var(--text-muted); cursor: help; }
 .chg.is-up { color: var(--status-warning); }
 .chg.is-down { color: var(--status-good); }
 /* a source that has sent nothing new for too long (metrics.sources) */
 .src-group > span.is-stale { border-color: color-mix(in srgb, var(--status-warning) 50%, var(--border)); color: var(--status-warning); }
-.src-group > span:not(.src-group-l):hover { border-color: color-mix(in srgb, var(--cluster-accent) 55%, transparent); color: var(--text-primary); }
+.src-group > :is(span:not(.src-group-l), a):hover { border-color: color-mix(in srgb, var(--cluster-accent) 55%, transparent); color: var(--text-primary); }
 @media (max-width: 1000px) { .src-groups { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .src-groups { grid-template-columns: 1fr; } }
 .footer-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
@@ -293,6 +293,15 @@ html:not([data-theme]) {
 .to-top.is-visible { opacity: 1; visibility: visible; transform: none; }
 .to-top:hover { color: var(--text-primary); border-color: var(--border-accent); }
 
+/* what can be copied of one row, under its copy button (src/lib/ui.js) */
+.copy-menu { position: absolute; z-index: 940; min-width: 15rem; max-width: calc(100vw - 1rem); padding: 0.3rem; background: var(--bg-secondary); border: 1px solid var(--border-accent); border-radius: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
+.copy-menu[hidden] { display: none; }
+.copy-menu button { display: flex; align-items: baseline; justify-content: space-between; gap: 1.4rem; width: 100%; padding: 0.45rem 0.65rem; font: inherit; font-size: 0.82rem; text-align: left; color: var(--text-primary); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.copy-menu button:is(:hover, :focus-visible) { background: var(--bg-card-hover); outline: none; }
+.copy-menu span { white-space: nowrap; }
+.copy-menu b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 400; color: var(--text-muted); }
+@media (hover: none) { .copy-menu button { padding: 0.7rem 0.65rem; } }
+
 /* Copy-to-clipboard button (src/lib/ui.js); muted until the row is hovered */
 .copy-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -347,10 +356,10 @@ html:not([data-theme]) {
 /* High contrast of the system paints every background alike: what speaks by its fill keeps the color of
    its own, the tick of an average takes the color of the text, what is chosen has a frame */
 @media (forced-colors: active) {
-  .bar-row-track, .vagg-track, .p-share, .stacked-bar-inner, .fin-bars, .perf-bar, .geo-bar-wrap, .path-bar-container,
+  .bar-row-track, .vagg-track, .p-share, .stacked-bar-inner, .fin-bars, .perf-bar, .geo-bar-wrap, .path-bar, .path-bar i,
   .strip-bar-wrap, .academic-scale, .restart-bar, .h-side i, .h-row i, .mv-arrow i, .ou-ran i, .stake-meter, .vchecks i, .wh-track, .nv-track, .nv-days, .vh-strip, .ou-bar,
   .fin-legend i, .ve-key i, .donut-legend-dot, .stacked-legend-dot, .perf-bar-legend-dot, .infra-card-status-dot, .ep-dot, .pq-dot,
   .strip-live-dot, .cluster-banner-dot, .toggle-thumb, .ou-name::before, .ou-state::before, .fact-pic i, .fp-bar span, .vh-row i, .pq-col i, .sr-dot, .jp-seat { forced-color-adjust: none; }
-  .academic-scale-pin, .wh-track u, .nv-track u, .nv-tick, .ou-bar u { forced-color-adjust: none; background: CanvasText !important; }
+  .academic-scale-pin, .wh-track u, .nv-track u, .path-bar u, .nv-tick, .ou-bar u { forced-color-adjust: none; background: CanvasText !important; }
   :is([aria-pressed="true"], [aria-selected="true"], [aria-current]):not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -1px; }
 }
