@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
+import Roadmap from '../components/Roadmap.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/home-votes.css';
 import '../styles/chart.css';
@@ -525,99 +526,7 @@ import '../styles/facts.css';
                 </a>
               </div>
 
-              <div class="phases-list">
-
-                <div class="phase-block done">
-                  <div class="phase-block-head">
-                    <div class="phase-block-title-group">
-                      <span class="phase-name">Phase 0</span>
-                      <span class="phase-status-tag good">Done</span>
-                    </div>
-                    <span class="phase-date mono">2023–Mar 2026</span>
-                  </div>
-                  <div class="phase-block-bar">
-                    <div class="phase-block-bar-fill" style="width:100%; background: var(--status-good);"></div>
-                  </div>
-                  <div class="phase-block-desc">
-                    <strong>Backend pipeline.</strong> Validator analyzer with multi-source geolocation cross-verification, R2 distribution, automated snapshots, Telegram bot for live network events.
-                  </div>
-                </div>
-
-                <div class="phase-block done">
-                  <div class="phase-block-head">
-                    <div class="phase-block-title-group">
-                      <span class="phase-name">Phase 1</span>
-                      <span class="phase-status-tag good">Done</span>
-                    </div>
-                    <span class="phase-date mono">Apr–May 2026</span>
-                  </div>
-                  <div class="phase-block-bar">
-                    <div class="phase-block-bar-fill" style="width:100%; background: var(--status-good);"></div>
-                  </div>
-                  <div class="phase-block-desc">
-                    <strong>sonda.network launched.</strong> Live homepage on four clusters. Cluster switching, decentralization metrics, live infrastructure status, geographic distribution, Path to better decentralization, About + Roadmap. Twitter @SondaNetwork. Hosted on sonda.network.
-                  </div>
-                </div>
-
-                <div class="phase-block done">
-                  <div class="phase-block-head">
-                    <div class="phase-block-title-group">
-                      <span class="phase-name">Phase 2</span>
-                      <span class="phase-status-tag good">Done</span>
-                    </div>
-                    <span class="phase-date mono">May–Dec 2026</span>
-                  </div>
-                  <div class="phase-block-bar">
-                    <div class="phase-block-bar-fill" style="width:100%; background: var(--status-good);"></div>
-                  </div>
-                  <div class="phase-block-desc">
-                    <strong>Per-page deep dives.</strong> Validators table with include and exclude filters, sorting and live refresh; validator profiles; validator age; performance pool ranks; datacenters by provider with locations, infrastructure and performance; cluster status and chain vitals; missed votes and finality under Alpenglow; post-quantum transactions of the community cluster; what every validator does for the network, with pictures to share; outlook for the Jito pool and how the pools see every place; a map with regions and ranges; methodology.
-                  </div>
-                </div>
-
-                <div class="phase-block active">
-                  <div class="phase-block-head">
-                    <div class="phase-block-title-group">
-                      <span class="phase-name">Phase 3</span>
-                      <span class="phase-status-tag info">In progress</span>
-                    </div>
-                    <span class="phase-date mono">Dec 2026 →</span>
-                  </div>
-                  <div class="phase-block-bar"><div class="phase-block-bar-fill" style="width:70%; background: var(--accent-blue);"></div></div>
-                  <div class="phase-block-desc">
-                    <strong>Historical analytics.</strong> Done: location history since 2021, every move of a validator since April 2026, decentralization trends over time, time online and the record of commission, common outages, every stop of mainnet since 2020 and of the test clusters since April, places for a node compared, stake, performance and fees of a validator epoch by epoch since May 2024, availability of public endpoints day by day. Next: the same charts for datacenters.
-                  </div>
-                </div>
-
-                <div class="phase-block">
-                  <div class="phase-block-head">
-                    <div class="phase-block-title-group">
-                      <span class="phase-name">Phase 4</span>
-                      <span class="phase-status-tag muted">Planned</span>
-                    </div>
-                    <span class="phase-date mono">—</span>
-                  </div>
-                  <div class="phase-block-bar"><div class="phase-block-bar-fill" style="width:0%;"></div></div>
-                  <div class="phase-block-desc">
-                    <strong>Open data and discoverability.</strong> Public API access, JSON exports, attribution program for downstream tools, provider and location pages built for search engines and AI assistants.
-                  </div>
-                </div>
-
-                <div class="phase-block">
-                  <div class="phase-block-head">
-                    <div class="phase-block-title-group">
-                      <span class="phase-name">Phase 5</span>
-                      <span class="phase-status-tag muted">Vision</span>
-                    </div>
-                    <span class="phase-date mono">—</span>
-                  </div>
-                  <div class="phase-block-bar"><div class="phase-block-bar-fill" style="width:0%;"></div></div>
-                  <div class="phase-block-desc">
-                    <strong>Synthetic scores and beyond.</strong> Validator Score and Datacenter Score composite metrics combining performance, reliability, and infrastructure adoption. Validator and DC ratings derived from these. Custom alerts, watchlists, internationalization, more embeddable widgets: the first one, a live card of a validator, is under Share on its page.
-                  </div>
-                </div>
-
-              </div>
+              <Roadmap />
             </div>
 
           </div>
@@ -1315,34 +1224,6 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 
 .tg-cta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--accent-ink); text-decoration: none; padding: 0.35rem 0.7rem; border-radius: 6px; background: color-mix(in srgb, var(--cluster-accent) 12%, transparent); transition: background 0.15s; }
 .tg-cta:hover { background: color-mix(in srgb, var(--cluster-accent) 20%, transparent); }
-
-/* Roadmap phase blocks (Variant C) */
-.phases-list { display: flex; flex-direction: column; gap: 0.6rem; }
-.phase-block {
-  background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px;
-  padding: 0.85rem 1rem; transition: border-color 0.15s;
-  display: flex; flex-direction: column; gap: 0.5rem;
-}
-.phase-block:hover { border-color: var(--border-accent); }
-.phase-block.active { border-color: rgba(59,130,246,0.35); background: linear-gradient(135deg, rgba(59,130,246,0.04), var(--bg-secondary)); }
-
-.phase-block-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
-.phase-block-title-group { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-.phase-name { font-size: 0.92rem; font-weight: 600; color: var(--text-primary); }
-.phase-status-tag {
-  font-family: var(--font-mono); font-size: 0.6rem; font-weight: 600;
-  padding: 0.15rem 0.45rem; border-radius: 4px;
-  text-transform: uppercase; letter-spacing: 0.07em;
-}
-.phase-status-tag.good { background: rgba(34,197,94,0.15); color: var(--status-good); }
-.phase-status-tag.info { background: rgba(59,130,246,0.15); color: var(--blue-ink); }
-.phase-status-tag.muted { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); }
-.phase-date { font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.03em; }
-
-.phase-block-bar { height: 6px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
-.phase-block-bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s; min-width: 0; }
-.phase-block-desc { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.55; }
-.phase-block-desc strong { color: var(--text-primary); font-weight: 600; }
 
 /* Helpers */
 .link { color: var(--cluster-accent); }

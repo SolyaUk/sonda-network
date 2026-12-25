@@ -1,0 +1,66 @@
+---
+/**
+ * The roadmap of the homepage. What is done is a link to the place where it can be seen,
+ * so the list is also a way around the site.
+ */
+interface Phase { name: string; when: string; state: 'done' | 'now' | 'ahead'; tag: string; text: string; done?: [string, string][]; next?: string[] }
+
+const PHASES: Phase[] = [
+  { name: 'First scripts', when: '2023 to March 2026', state: 'done', tag: 'Done',
+    text: 'Written to find a better home for the Solya validator: they compared datacenters by how validators do there. They grew into a pipeline that checks where every node runs.' },
+  { name: 'The site', when: 'April to May 2026', state: 'done', tag: 'Done',
+    text: 'sonda.network opens with four clusters: how decentralized each of them is, and how the services that validators depend on are doing.' },
+  { name: 'Every validator and datacenter', when: 'May to December 2026', state: 'done', tag: 'Done',
+    text: 'Lists with filters, a page for each of them, and an answer to what a validator does for the network.',
+    done: [['Validators', '/validators'], ['Datacenters', '/datacenters'], ['Map', '/#geography'], ['Shared risk', '/#sr-card'], ['Votes and finality', '/#votes-section'], ['Methodology', '/methodology']] },
+  { name: 'History', when: 'since December 2026', state: 'now', tag: 'In progress',
+    text: 'Who moved, what stopped, and what a validator did in every epoch.',
+    done: [['Places and moves', '/history'], ['Outages', '/outages'], ['Endpoints', '/endpoints'], ['Where to run a node', '/where']],
+    next: ['Epoch by epoch for providers', 'How to join a cluster'] },
+  { name: 'Open data', when: '', state: 'ahead', tag: 'Planned',
+    text: 'The data is open as files today. Next comes what makes it easy to use elsewhere.',
+    next: ['Public API', 'Downloads', 'Credits for tools built on SONDA', 'Pages for search engines and AI'] },
+  { name: 'Validator Score and Datacenter Score', when: '', state: 'ahead', tag: 'Vision',
+    text: 'One score for a validator and one for a datacenter, with public weights: anyone will be able to repeat the count.',
+    next: ['Ratings', 'A stake pool that delegates by the score', 'Alerts', 'More languages'] },
+];
+---
+
+<ol class="road">
+  {PHASES.map(p => <li class={`road-step is-${p.state}`}>
+    <span class="road-dot" aria-hidden="true">{p.state === 'done' && <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}</span>
+    <div class="road-head"><h3 class="road-name">{p.name}</h3><span class="road-tag">{p.tag}</span>{p.when && <span class="road-when">{p.when}</span>}</div>
+    <p class="road-text">{p.text}</p>
+    {(p.done || p.next) && <ul class="road-items">
+      {(p.done || []).map(([name, href]) => <li><a href={href}>{name}</a></li>)}
+      {(p.next || []).map(name => <li class="is-next">{name}</li>)}
+    </ul>}
+  </li>)}
+</ol>
+
+<style>
+.road { list-style: none; margin: 0; padding: 0; }
+.road-step { position: relative; padding: 0 0 1.35rem 2rem; }
+.road-step:last-child { padding-bottom: 0; }
+/* the line runs from dot to dot, dashed where nothing is done yet */
+.road-step:not(:last-child)::before { content: ''; position: absolute; left: 8px; top: 22px; bottom: -2px; border-left: 2px solid color-mix(in srgb, var(--status-good) 45%, transparent); }
+.road-step.is-now:not(:last-child)::before, .road-step.is-ahead:not(:last-child)::before { border-left: 2px dashed var(--border-accent); }
+.road-dot { position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid var(--border-accent); background: var(--bg-card); }
+.is-done .road-dot { border: 0; background: var(--status-good); color: var(--bg-card); }
+.is-now .road-dot { border-color: var(--accent-blue); background: radial-gradient(circle, var(--accent-blue) 0 38%, transparent 42%), var(--bg-card); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-blue) 18%, transparent); }
+.road-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
+.road-name { font-family: var(--font-display); font-size: 1rem; font-weight: 600; color: var(--text-primary); margin: 0; }
+.road-tag { font-family: var(--font-mono); font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); }
+.is-done .road-tag { color: var(--status-good); }
+.is-now .road-tag { color: var(--blue-ink); }
+.road-when { margin-left: auto; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.road-text { margin: 0.25rem 0 0; font-size: 0.86rem; line-height: 1.55; color: var(--text-secondary); }
+.road-items { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.55rem 0 0; padding: 0; font-size: 0.78rem; }
+.road-items a, .road-items .is-next { display: inline-block; padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; line-height: 1.35; }
+.road-items a { background: var(--bg-secondary); color: var(--text-primary); text-decoration: none; }
+.road-items a:hover { border-color: color-mix(in srgb, var(--cluster-accent) 55%, transparent); color: var(--accent-ink); }
+.road-items a:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+.road-items .is-next { border-style: dashed; border-color: var(--border-accent); color: var(--text-secondary); }
+@media (max-width: 480px) { .road-when { margin-left: 0; width: 100%; } }
+@media (forced-colors: active) { .road-dot, .road-step::before { forced-color-adjust: none; } }
+</style>

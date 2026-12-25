@@ -12,7 +12,7 @@ Live at **[sonda.network](https://sonda.network)**.
 
 SONDA maps the Solana network: where validators run, who hosts them, how concentrated stake is by country, city and network provider, how validators perform, and how live infrastructure (DoubleZero, Jito BAM, Solana RPC, Harmonic) is doing.
 
-It is built around questions that an operator has to answer: where to run a node, which places are steady, what a move would change, which pools would delegate there. The list of validators starts with those who make the network harder to stop, not with the largest. There is no overall score: every figure is a fact that can be checked, and the [methodology](https://sonda.network/methodology) says how it is made.
+It is built around questions that an operator has to answer: where to run a node, which places are steady, what a move would change, which pools would delegate there. The list of validators starts with those who make the network harder to stop, not with the largest. Every figure is a fact that can be checked, and the [methodology](https://sonda.network/methodology) says how it is made. An overall score for validators and datacenters, with public weights, is on the [roadmap](https://sonda.network/#about).
 
 The data is collected and cross-checked by an independent backend (four geolocation sources and pings that prove a city, Solana RPC, DoubleZero, Jito, SFDP and the other sources listed in the site footer), then published as JSON to [data.sonda.network](https://data.sonda.network). This repository is the public dashboard that reads that data.
 
@@ -171,14 +171,14 @@ The theme follows the system until it is switched in the header; the choice is s
 
 ## Roadmap
 
-| Phase | Status | What |
+| Step | Status | What |
 |---|---|---|
-| 0 | Done | Backend pipeline: multi-source geolocation, R2 distribution, automated snapshots, Telegram bot for network events |
-| 1 | Done | Public dashboard launched on four clusters |
-| 2 | Done | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals, votes and finality under Alpenglow, what a validator does for the network, methodology, a map with regions and ranges |
-| 3 | In progress | Historical analytics: location history since 2021, trends of decentralization, common outages, every stop of mainnet since 2020 and of the test clusters since April, places for a node, a validator epoch by epoch since May 2024, public endpoints day by day. Next: the same charts for datacenters |
-| 4 | Planned | Open data and discoverability: public API, JSON exports, attribution program, provider and location pages |
-| 5 | Vision | Validator Score and Datacenter Score, alerts, watchlists, internationalization, more embeddable widgets (the first one, a live card of a validator, is out) |
+| First scripts | Done, 2023 to March 2026 | Compared datacenters by how validators do there; grew into a pipeline that checks where every node runs |
+| The site | Done, April to May 2026 | Four clusters: how decentralized each of them is and how the services around are doing |
+| Every validator and datacenter | Done, May to December 2026 | Lists with filters, a page for each of them, ranks in five stake pools, missed votes and finality, shared risk, a map, the methodology, a live card for other sites |
+| History | In progress | Places and moves, outages, endpoints, places for a node compared, a validator epoch by epoch. Next: the same charts for providers, a guide to joining a cluster |
+| Open data | Planned | A public API, downloads, credits for tools built on SONDA, pages for search engines and AI assistants |
+| Validator Score and Datacenter Score | Vision | One score for a validator and one for a datacenter, with public weights; ratings and a stake pool that delegates by the score; alerts, more languages |
 
 ## Links
 

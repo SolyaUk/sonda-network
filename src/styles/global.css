@@ -337,7 +337,7 @@ html:not([data-theme]) {
 /* High contrast of the system paints every background alike: what speaks by its fill keeps the color of
    its own, the tick of an average takes the color of the text, what is chosen has a frame */
 @media (forced-colors: active) {
-  .bar-row-track, .vagg-track, .p-share, .stacked-bar-inner, .fin-bars, .perf-bar, .geo-bar-wrap, .path-bar-container, .phase-block-bar,
+  .bar-row-track, .vagg-track, .p-share, .stacked-bar-inner, .fin-bars, .perf-bar, .geo-bar-wrap, .path-bar-container,
   .strip-bar-wrap, .academic-scale, .restart-bar, .h-side i, .h-row i, .mv-arrow i, .ou-ran i, .stake-meter, .vchecks i, .wh-track, .nv-track, .nv-days, .vh-strip, .ou-bar,
   .fin-legend i, .ve-key i, .donut-legend-dot, .stacked-legend-dot, .perf-bar-legend-dot, .infra-card-status-dot, .updated-dot, .ep-dot, .pq-dot,
   .strip-live-dot, .cluster-banner-dot, .toggle-thumb, .ou-name::before, .ou-state::before { forced-color-adjust: none; }
