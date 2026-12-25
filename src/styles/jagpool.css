@@ -77,5 +77,6 @@
   .jg-spots small { grid-column: 2 / -1; text-align: left; }
   .jg-spots li > div { grid-column: 2 / -1; grid-row: 2; }
 }
+@media (max-width: 360px) { .jp-table.jg-table tbody tr { grid-template-columns: 2.2rem minmax(0, 1fr) 2.7rem 6.3rem; } .jp-table.jg-table td.jg-since { grid-column: 1 / 3; } }
 @media (max-width: 400px) { .jg-key li { grid-template-columns: 11px minmax(0, 1fr) 3.2rem; } .jg-key small { grid-column: 2 / -1; grid-row: 2; text-align: left; } }
 @media (forced-colors: active) { .jg-bar i, .jg-key i, .jg-two i, .jg-mini i, .jg-spots i, .jg-place small.is-sure::before { forced-color-adjust: none; } }
