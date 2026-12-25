@@ -8,6 +8,7 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()]
   },
-  // /validator and /datacenter show the one named in the address, without it there is nothing
-  integrations: [sitemap({ filter: (page) => !/\/(validator|datacenter)\/$/.test(page) })]
+  // /validator and /datacenter show the one named in the address, without it there is nothing;
+  // /jagpool is not linked anywhere yet: the pool looks at it first
+  integrations: [sitemap({ filter: (page) => !/\/(validator|datacenter|jagpool)\/$/.test(page) })]
 });

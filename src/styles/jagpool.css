@@ -1,0 +1,66 @@
+/* Validators of JagPool (src/pages/jagpool.astro) */
+.jg-h1 { display: flex; align-items: center; gap: 0.8rem; }
+.jg-h1 img { flex: none; border-radius: 50%; }
+.gp-row.is-still, .gp-row.is-still:hover { background: none; cursor: default; }
+.jg .gp-map .wm-cities circle { cursor: help; }
+@media (min-width: 561px) { .jg .gp-row { grid-template-columns: minmax(0, 1.7fr) minmax(3rem, 1fr) 3.4rem 7.4rem; } }
+.jg .gp-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+
+.jg-bar { display: flex; gap: 2px; height: 26px; border-radius: 6px; overflow: hidden; }
+.jg-bar i { display: block; height: 100%; min-width: 3px; cursor: help; }
+.jg-key { list-style: none; margin: 1rem 0 0; padding: 0; }
+.jg-key li { display: grid; grid-template-columns: 11px minmax(0, 1fr) 3.4rem 6rem; align-items: center; gap: 0.6rem; padding: 0.42rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--text-secondary); }
+.jg-key li:first-child { border-top: 0; }
+.jg-key i { width: 11px; height: 11px; border-radius: 3px; }
+.jg-key b { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 600; text-align: right; color: var(--text-primary); }
+.jg-key small { font-family: var(--font-mono); font-size: 0.74rem; text-align: right; color: var(--text-muted); }
+
+.jg-two { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.jg-two li { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr) 3.6rem; align-items: center; gap: 0.7rem; padding: 0.5rem 0; font-size: 0.88rem; color: var(--text-secondary); }
+.jg-two div { height: 14px; border-radius: 4px; }
+.jg-two i { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--text-muted) 55%, transparent); }
+.jg-two .is-own i { background: var(--status-good); }
+.jg-two .is-own span { color: var(--text-primary); font-weight: 500; }
+.jg-two b { font-family: var(--font-mono); font-size: 1rem; font-weight: 600; text-align: right; color: var(--text-primary); }
+
+.jg-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.jg-counts b { display: block; font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; line-height: 1.2; color: var(--text-primary); }
+.jg-counts span { font-size: 0.8rem; color: var(--text-muted); }
+
+.jp-table.jg-table td:nth-child(2) { width: 27%; }
+.jg-table .jg-place { font-family: var(--font-body); font-size: 0.84rem; white-space: normal; width: 34%; }
+.jg-city { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; color: var(--text-secondary); }
+.jg-city svg { flex: none; width: 17px; height: 17px; }
+.jg-city b { font-weight: 500; color: var(--text-primary); }
+.jg-place small { display: inline-block; margin: 0.15rem 0.9rem 0 0; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.jg-place small.is-sure::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 0.4rem; border-radius: 50%; background: var(--status-good); }
+.jg-place small[data-tip] { cursor: help; }
+.jg-sol { width: 24%; }
+.jg-sol b { display: block; font-weight: 600; }
+.jg-mini { display: flex; gap: 1px; height: 7px; margin-top: 0.3rem; border-radius: 2px; overflow: hidden; cursor: help; }
+.jg-mini i { display: block; height: 100%; min-width: 2px; }
+
+.jg-spots { list-style: none; margin: 0; padding: 0; }
+.jg-spots li { display: grid; grid-template-columns: 18px minmax(0, 1.1fr) minmax(0, 1fr) minmax(4rem, 1.3fr) 3.2rem minmax(11rem, auto); align-items: center; gap: 0.7rem; padding: 0.5rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--text-secondary); }
+.jg-spots li:first-child { border-top: 0; }
+.jg-spots svg { width: 18px; height: 18px; }
+.jg-spots b { font-weight: 500; color: var(--text-primary); }
+.jg-spots div { height: 7px; border-radius: 3.5px; background: color-mix(in srgb, var(--text-muted) 20%, transparent); overflow: hidden; }
+.jg-spots i { display: block; height: 100%; border-radius: 3.5px; background: var(--cluster-accent); }
+.jg-spots em { font-style: normal; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; text-align: right; color: var(--text-primary); }
+.jg-spots small { font-size: 0.78rem; text-align: right; color: var(--text-muted); }
+
+@media (max-width: 1000px) { .jg .gp-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .jp-table.jg-table tbody tr { grid-template-columns: 2rem minmax(0, 0.7fr) minmax(0, 2fr); }
+  .jp-table.jg-table td:nth-child(2), .jp-table.jg-table .jg-place { grid-column: 2 / -1; width: auto; }
+  .jp-table.jg-table td:nth-child(4) { grid-column: 2; }
+  .jp-table.jg-table .jg-sol { grid-column: 3; width: auto; }
+  .jg-spots li { grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 3.2rem; gap: 0.3rem 0.6rem; }
+  .jg-spots div { grid-column: 2 / 4; }
+  .jg-spots em { grid-column: 4; grid-row: 1; }
+  .jg-spots small { grid-column: 2 / -1; text-align: left; }
+  .jg-spots li > div { grid-column: 2 / -1; grid-row: 2; }
+}
+@media (max-width: 400px) { .jg-key li { grid-template-columns: 11px minmax(0, 1fr) 3.2rem; } .jg-key small { grid-column: 2 / -1; grid-row: 2; text-align: left; } }
+@media (forced-colors: active) { .jg-bar i, .jg-key i, .jg-two i, .jg-mini i, .jg-spots i, .jg-place small.is-sure::before { forced-color-adjust: none; } }

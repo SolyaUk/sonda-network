@@ -182,7 +182,7 @@ export function worldMap(el, options) {
     const g = ringIn(o.ring, shown, b, px), say = g && wide >= 560;
     ring.innerHTML = g ? `<path d="M${g.pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}Z"/>` : '';
     spots.innerHTML = shown.map(({ c, x, y, r }) => {
-      const tip = `${c.city}, ${countryName(c.cc)}\n${plural(c.count, 'validator')} at ${plural(c.providers, 'provider')}, ${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}% of stake`;
+      const tip = `${c.city}, ${countryName(c.cc)}\n${plural(c.count, 'validator')} at ${plural(c.providers, 'provider')}, ${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}% ${o.of || 'of stake'}`;
       const dot = `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(r * px).toFixed(3)}" data-tip="${esc(tip)}" ${o.attrs?.(c) || ''}/>`;
       return o.hrefOf ? `<a href="${esc(o.hrefOf(c))}" aria-label="${esc(tip.replace('\n', ': '))}">${dot}</a>` : dot;
     }).join('');
@@ -270,7 +270,7 @@ export const kmText = (v) => `${fmt(v < 100 ? Math.max(10, Math.round(v / 5) * 5
  * place where the view has to fit; the land runs on to the edges of the picture.
  */
 export async function mapPicture(p, { cities, view, ring }, room, { w, h }) {
-  const b = boxOf(view, room.w / room.h, ring), px = b[2] / room.w;
+  const b = boxOf(view, room.w / room.h, ring, cities), px = b[2] / room.w;
   if (wantsFine(px, 6.5)) await askFine();
   const all = [b[0] - room.x * px, b[1] - room.y * px, w * px, h * px], { ctx } = p;
   const X = (x) => (x - all[0]) / px, Y = (y) => (y - all[1]) / px, every = everyFor(px, 6.5), size = 19;

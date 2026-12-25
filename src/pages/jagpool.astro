@@ -1,0 +1,187 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/history.css';
+import '../styles/share.css';
+import '../styles/world-map.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/group.css';
+import '../styles/jagpool.css';
+---
+
+<BaseLayout words="jagpool" ogImage="/og/jagpool.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/jagpool']} title="JagPool validators: rank, stake and proven place | SONDA" description="Every validator JagPool stakes with: its rank in the Asia-Pacific or Latin America group, what its stake is given for and proof by ping of where it stands.">
+  <Header activePage="validators" part="jagpool" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp jg">
+    <a href="/validators" class="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title jg-h1"><img src="/pools/jagpool.png" alt="" width="40" height="40" />Validators of JagPool</h1></section>
+    <p class="jp-lead" id="jg-lead" data-words="lead">Loading the validators of the pool…</p>
+
+    <div class="jp-body" id="jg-body" hidden>
+      <section class="jp-card" id="places">
+        <div class="jp-head"><h2 class="jp-title">Where they run</h2><button type="button" class="share-btn" id="jg-share"></button></div>
+        <div class="gp-body">
+          <div><div class="gp-rows" id="jg-cities"></div></div>
+          <div class="gp-map" id="jg-map" hidden></div>
+        </div>
+        <p class="gp-hint">The bars and circles are the stake from the pool.</p>
+      </section>
+      <section class="jp-top">
+        <div class="jp-card" id="stake">
+          <h2 class="jp-title">What is the stake given for?</h2>
+          <div id="jg-parts"><p class="jp-say" data-words="parts"></p></div>
+        </div>
+        <div class="jp-card" id="risk">
+          <h2 class="jp-title">How spread out is this stake?</h2>
+          <p class="jp-say" data-words="risk"></p>
+          <div id="jg-risk"></div>
+        </div>
+      </section>
+      <section class="jp-card" id="ranks">
+        <div class="jp-head"><h2 class="jp-title">Ranks</h2><div class="seg" id="jg-tabs" role="group" aria-label="Which group"></div></div>
+        <p class="jp-cap" id="jg-cap"></p>
+        <table class="jp-table jg-table">
+          <thead><tr><th>#</th><th>Validator</th><th>Place</th><th data-tip="The performance score of the pool itself">Score</th><th>Stake from the pool</th></tr></thead>
+          <tbody id="jg-rows"></tbody>
+        </table>
+        <button type="button" class="h-more" id="jg-more" hidden></button>
+      </section>
+      <section class="jp-card" id="new" hidden>
+        <h2 class="jp-title">Where could a new node stand?</h2>
+        <p class="jp-say">Places in Asia, Oceania and Latin America where validators run already. The bar is how much of all stake shares the provider or the country with a node there; the least comes first.</p>
+        <ul class="jg-spots" id="jg-spots"></ul>
+        <p class="gp-hint"><a href="/where">All places compared</a></p>
+      </section>
+      <section class="jp-card" id="proof">
+        <h2 class="jp-title">How does SONDA know where a validator runs?</h2>
+        <p class="jp-say" data-words="proof"></p>
+        <p class="gp-hint" id="jg-files">The whole table with every ping, not older than five minutes: <a href="/jagpool.json">jagpool.json</a>, <a href="/jagpool.csv">jagpool.csv</a>. More about it in the <a href="/methodology#locations">methodology</a>.</p>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { countryName } from '../lib/countries.js';
+import { fmt, fmtCompact, nameOf, plural } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { loadIfAny } from '../lib/load.js';
+import { initFollow } from '../lib/follow.js';
+import { circleFlagSvg, logoHtml } from '../lib/validator-table.js';
+import { placeMap, placeRowsHtml } from '../lib/group-places.js';
+import { JAG_GROUPS, jagFromFile, jagFromRecords, partColor, partName, partOrder, proofOf, SIGNED } from '../lib/jagpool.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { fetchOutages } from '../lib/outages.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { citiesOf, mapPicture, mapPictureNames } from '../lib/world-map.js';
+
+const $ = (id) => document.getElementById(id);
+const s = { d: null, rows: [], group: null, all: false, map: null }, FEW = 20;
+const rec = (x) => ({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : x.logo || null });
+const solText = (v) => `${v >= 1e4 ? fmtCompact(v) : fmt(Math.round(v))} SOL`;
+const parts = () => Object.entries(s.d.pool.parts).filter(([, v]) => v > 0).sort((a, b) => partOrder(a[0], b[0])).map(([key, v]) => ({ key, v, color: `var(--${partColor(key)})` }));
+
+function words() {
+  const slots = slotsOf(wordsOf('/jagpool/', { jag: s.d }));
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+}
+/** The rows as records of the map: the size of a circle is the stake from the pool. */
+const onMap = () => s.rows.filter(x => x.lat != null).map(x => ({ activated_stake_lamports: (x.stake_sol || 0) * 1e9, geolocation: { city: x.metro || x.city, country_code: x.country_code, provider: x.provider, latitude: x.lat, longitude: x.lon } }));
+
+function places() {
+  const by = new Map(), all = s.rows.reduce((a, x) => a + (x.stake_sol || 0), 0) || 1;
+  for (const x of s.rows) { const city = x.metro || x.city, k = `${city}|${x.country_code}`, c = by.get(k) || { city, cc: x.country_code, count: 0, delinquent: 0, stake: 0, providers: new Map() }; c.count++; c.delinquent += x.delinquent ? 1 : 0; c.stake += x.stake_sol || 0; c.providers.set(x.provider, (c.providers.get(x.provider) || 0) + 1); by.set(k, c); }
+  const rows = [...by.values()].sort((a, b) => b.stake - a.stake).map(c => ({ city: c.city, cc: c.cc, count: c.count, delinquent: c.delinquent, pct: (100 * c.stake) / all, tip: `${c.city}, ${countryName(c.cc)}: ${solText(c.stake)} from the pool\n${[...c.providers].sort((a, b) => b[1] - a[1]).map(([p, n]) => `${p} ${n}`).join(', ')}` }));
+  $('jg-cities').innerHTML = placeRowsHtml(rows, { still: true });
+  (s.map ??= placeMap($('jg-map'), { of: 'of the stake from the pool' })).draw(onMap(), all * 1e9);
+}
+function stake() {
+  const list = parts(), all = list.reduce((a, x) => a + x.v, 0) || 1;
+  $('jg-parts').innerHTML = `<div class="jg-bar" role="img" aria-label="${esc(list.map(x => `${partName(x.key)} ${((100 * x.v) / all).toFixed(1)}%`).join(', '))}">${list.map(x => `<i style="width:${((100 * x.v) / all).toFixed(2)}%;background:${x.color}" data-tip="${esc(`${partName(x.key)}: ${solText(x.v)}`)}"></i>`).join('')}</div>
+    <ul class="jg-key">${list.map(x => `<li><i style="background:${x.color}"></i><span>${esc(partName(x.key))}</span><b>${((100 * x.v) / all).toFixed(1)}%</b><small>${solText(x.v)}</small></li>`).join('')}</ul>`;
+  $('stake').hidden = !list.length;
+  const p = s.d.pool, own = p.shared_fate_pct, net = p.network_shared_fate_pct, top = Math.max(own || 0, net || 0) * 1.1;
+  $('risk').hidden = own == null || net == null;
+  if (own != null && net != null) $('jg-risk').innerHTML = `<ul class="jg-two">${[['JagPool', own, 'is-own'], ['All of Solana', net, '']].map(([t, v, c]) => `<li class="${c}"><span>${t}</span><div><i style="width:${((100 * v) / top).toFixed(1)}%"></i></div><b>${v.toFixed(1)}%</b></li>`).join('')}</ul><div class="jg-counts">${[['country_code', 'country', 'countries'], ['metro', 'city', 'cities'], ['provider', 'provider', 'providers']].map(([k, one, many]) => { const n = new Set(s.rows.map(x => x[k] || x.city).filter(Boolean)).size; return `<div><b>${fmt(n)}</b><span>${n === 1 ? one : many}</span></div>`; }).join('')}</div>`;
+}
+function ranks() {
+  const groups = Object.keys(s.d.pool.groups), g = s.group && groups.includes(s.group) ? s.group : groups[0], list = s.rows.filter(x => x.group === g), shown = s.all ? list : list.slice(0, FEW), most = Math.max(...list.map(x => x.target_sol || 0), 1);
+  $('jg-tabs').innerHTML = groups.map(k => `<button type="button" data-group="${esc(k)}" aria-pressed="${k === g}">${esc(JAG_GROUPS[k] || k)} ${fmt(s.d.pool.groups[k])}</button>`).join('');
+  $('jg-cap').textContent = `The bar is the stake that the pool plans for a validator, by what it is given for.${list.some(x => x.finality_pct != null) ? ' "Signs" is how many of the certificates of finality have its vote, a second proof of the place.' : ''}`;
+  $('jg-rows').innerHTML = shown.map(x => {
+    const proof = proofOf(x), bar = Object.entries(x.parts || {}).filter(([, v]) => v > 0).sort((a, b) => partOrder(a[0], b[0]));
+    return `<tr data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta#v-pools">${logoHtml(rec(x), 26)}<span>${esc(nameOf(rec(x)))}</span></a></td>
+      <td class="jg-place"><span class="jg-city">${x.country_code ? circleFlagSvg(x.country_code.toLowerCase(), { tip: '' }) : ''}<b>${esc(x.metro || x.city || 'Not known')}</b> <span>${esc(x.provider || '')}</span></span><small class="${proof.sure ? 'is-sure' : ''}"${x.checked ? ` data-tip="Checked ${esc(x.checked)}"` : ''}>${esc(proof.text)}</small>${x.finality_pct == null ? '' : `<small class="jg-sign" data-tip="${esc(SIGNED)}">signs ${x.finality_pct.toFixed(1)}%</small>`}</td>
+      <td data-label="Score">${x.score == null ? '\u2013' : x.score.toFixed(2)}</td><td class="jg-sol" data-label="Stake from the pool"><b>${solText(x.stake_sol || 0)}</b><span class="jg-mini" data-tip="${esc(bar.map(([k, v]) => `${partName(k)}: ${solText(v)}`).join('\n') || 'No stake is planned')}">${bar.map(([k, v]) => `<i style="width:${((100 * v) / most).toFixed(2)}%;background:var(--${partColor(k)})"></i>`).join('')}</span></td></tr>`;
+  }).join('');
+  const more = $('jg-more');
+  more.hidden = list.length <= FEW;
+  more.textContent = s.all ? 'Show fewer' : `Show all ${fmt(list.length)}`;
+}
+
+// ---------- places for a new node ----------
+const LATAM = new Set(['MX', 'GT', 'HN', 'SV', 'NI', 'CR', 'PA', 'CU', 'DO', 'PR', 'CO', 'VE', 'EC', 'PE', 'BR', 'BO', 'PY', 'UY', 'AR', 'CL']);
+const NEAR = new Set(['JP', 'KR', 'TW', 'HK', 'MO', 'CN', 'MN', 'SG', 'MY', 'TH', 'VN', 'KH', 'LA', 'PH', 'ID', 'BN', 'MM', 'IN', 'LK', 'BD', 'NP', 'AU', 'NZ', 'FJ', 'GU']);
+async function spots() {
+  const o = await fetchOutages('mainnet-beta').catch(() => null), list = (o?.places || []).filter(p => (LATAM.has(p.country_code) || NEAR.has(p.country_code)) && p.validators > 0 && p.shared_fate_pct != null).sort((a, b) => a.shared_fate_pct - b.shared_fate_pct).slice(0, 10), top = Math.max(...list.map(p => p.shared_fate_pct), 0.1);
+  $('new').hidden = !list.length;
+  $('jg-spots').innerHTML = list.map(p => `<li>${circleFlagSvg(p.country_code.toLowerCase(), { tip: '' })}<b>${esc(p.city)}</b><span>${esc(p.provider)}</span><div><i style="width:${Math.max(2, (100 * p.shared_fate_pct) / top).toFixed(1)}%"></i></div><em>${p.shared_fate_pct.toFixed(1)}%</em><small>${p.watched >= 3 && p.offline_90d_min != null ? (p.offline_90d_min < 1 ? 'never offline in 90 days' : `offline ${p.offline_90d_min < 90 ? `${fmt(p.offline_90d_min)} min` : `${(p.offline_90d_min / 60).toFixed(1)} h`} in 90 days`) : 'too few validators to judge'}</small></li>`).join('');
+}
+
+function picture() {
+  const p = s.d.pool, list = parts(), all = list.reduce((a, x) => a + x.v, 0) || 1, cities = citiesOf(onMap(), p.stake_sol * 1e9);
+  return {
+    title: 'Validators of JagPool', subtitle: `${plural(s.rows.length, 'validator')}, ${solText(p.stake_sol)} of stake from the pool`, file: 'sonda-jagpool', footer: 'The circles are the stake from the pool',
+    text: `Every validator of @JagPool with its rank, stake and proven place.`, url: 'https://sonda.network/jagpool',
+    async draw(q, pic) {
+      const { w, h, pad } = pic, map = await mapPicture(q, { cities, view: 'fit' }, { x: pad, y: 168, w: w - 2 * pad, h: 330 }, pic);
+      mapPictureNames(q, map);
+      // a strip of what the stake is for, under the map
+      let x0 = pad, x1 = pad;
+      for (const x of list) { const v = ((w - 2 * pad) * x.v) / all; q.box(x0, h - 128, Math.max(2, v - 3), 18, 4, partColor(x.key)); x0 += v; }
+      for (const x of list.slice(0, 5)) { q.box(x1, h - 95, 14, 14, 3, partColor(x.key)); x1 += 22 + q.text(`${partName(x.key, true)} ${((100 * x.v) / all).toFixed(0)}%`, x1 + 22, h - 82, { size: 18, fill: 'text-secondary' }) + 26; }
+    },
+  };
+}
+
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // the page is about mainnet on every cluster; all the records (3 MB) are read only when the small file is not there
+  const [sum, file] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/current/mainnet-beta/jagpool.json').catch(() => null)]);
+  if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
+  const d = jagFromFile(file) || jagFromRecords((await fetchValidators('mainnet-beta').catch(() => null))?.records, sum);
+  if (!d) { if (!s.d) { $('jg-lead').textContent = 'The list of the pool is not available at the moment. Please come later.'; delete $('jg-lead').dataset.words; } return; }
+  Object.assign(s, { d, rows: d.rows });
+  $('jg-body').hidden = false;
+  $('jg-files').hidden = document.querySelector('.wd').hidden = !file;   // no file: no table and no links to it
+  words(); places(); stake(); ranks(); spots();
+  if (!file) document.querySelector('.wd').hidden = true;
+}
+
+$('jg-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('jg-share').addEventListener('click', () => { if (s.d) openShare(picture()); });
+$('jg-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (b) { s.group = b.dataset.group; s.all = false; ranks(); } });
+$('jg-more').addEventListener('click', () => { s.all = !s.all; ranks(); });
+$('jg-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) r.querySelector('a')?.click(); });
+window.addEventListener('sonda:cluster-change', load);
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(load, { intervalMs: 300000 });
+</script>
