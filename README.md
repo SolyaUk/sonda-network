@@ -26,14 +26,15 @@ Built by [Solya validator](https://solya.studio).
 
 - `/` overview: chain vitals, what stands out now, live infrastructure, insights, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. On the community cluster also the share and size of post-quantum transactions
 - `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, a map to pick continents and cities, ranges of stake, shared risk, commissions, age and missed votes, sorting, live refresh; on mainnet also ranks in four performance pools (Jito, xSHIN, SOL Strategies, JPool) and who would lose a place at the next scoring of the Jito pool
-- `/validator?id=<vote account>` validator profile: what it does for the network, the places it has been in (on mainnet from archives back to 2021), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool
+- `/validator?id=<vote account>` validator profile: what it does for the network, the places it has been in (on mainnet from archives back to 2021), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool, stake, missed vote rewards and fees epoch by epoch since May 2024
 - `/datacenters` network providers with locations, hosted validators, infrastructure, performance, places in the pools and the change of their share of stake in 30 days
 - `/datacenter?provider=<slug>` one provider: how it has changed, common outages, how the pools see it city by city, cities, networks, validators
 - `/where` places for a node, a provider in a city, compared: shared risk of a newcomer, time offline in 90 days, common outages, location scores of the pools
 - `/history` shares of stake since April 2026 by provider, country, city and client, the shared risk and what moved it, every move of a validator, common outages
+- `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/methodology` how every figure is made, what it rests on and what it cannot tell
 
-Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, two cards of a validator.
+Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, the outages, three cards of a validator.
 
 Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpenglow-community`. All four run the Alpenglow consensus; the community cluster tests protocol changes before testnet gets them, since December 2026 post-quantum transaction signatures.
 
@@ -67,7 +68,7 @@ npm run preview    # preview the built site locally
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer
   layouts/      BaseLayout: document shell, theme init, shared UI init
-  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, methodology, 404
+  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, methodology, 404
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
   lib/
     data.js             cluster bootstrap, records, validator filtering and sorting
@@ -80,8 +81,10 @@ src/
     shared-risk.js      shared risk of the network: its line and what moved it
     history.js          trends and moves of a cluster; line-chart.js draws them, moves-list.js lists moves
     provider-history.js, validator-history.js   history of one provider, every place of one validator
+    validator-epochs.js stake, missed vote rewards and fees of a validator epoch by epoch (mainnet)
     outages.js          common outages and how steady places are
-    stops.js            stops of mainnet in numbers, and their picture (/outages)
+    stops.js            stops of mainnet in numbers, and their picture (/outages); stops of the test clusters
+    endpoints.js        public endpoints now and day by day (/endpoints)
     pools.js            performance pool ranks: status, chips, tooltips, filter and sort helpers (mainnet)
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
@@ -122,9 +125,12 @@ and the files that change once per epoch from `data.sonda.network/epochs/{cluste
 - `moves.json`: where every validator was and when it moved
 - `record.json`: outages and changes of commission of every validator
 - `outages.json`: validators of one provider that went dark together, and how steady every place is
+- `halts.json`: times when the whole cluster made no blocks
+- `endpoints.json`: availability and breaks of every public endpoint, day by day
+- `series/<vote account>.json` and `series/axis.json`: stake, performance and commissions of a validator for up to 512 epochs, dates and medians (mainnet)
 - `index.json`: the full snapshots that are kept, one per epoch, with checksums
 
-`rpc.json` (RPC nodes) is published next to them and is not used by the dashboard yet. The files are produced by the backend in [SolyaUk/sonda](https://github.com/SolyaUk/sonda).
+`rpc.json` (RPC nodes) and `cards.json` (all validators in short rows) are published next to them and are not used by the dashboard yet. The files are produced by the backend in [SolyaUk/sonda](https://github.com/SolyaUk/sonda).
 
 ## Cluster switching
 
@@ -148,7 +154,7 @@ The theme follows the system until it is switched in the header; the choice is s
 | 0 | Done | Backend pipeline: multi-source geolocation, R2 distribution, automated snapshots, Telegram bot for network events |
 | 1 | Done | Public dashboard launched on four clusters |
 | 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals, votes and finality under Alpenglow, what a validator does for the network, methodology, a map with regions and ranges. Next: validator profile redesign |
-| 3 | In progress | Historical analytics: location history since 2021, trends of decentralization, common outages, every stop of mainnet since 2020 and of the test clusters since April, places for a node. Next: per-epoch charts of performance, endpoints monitor |
+| 3 | In progress | Historical analytics: location history since 2021, trends of decentralization, common outages, every stop of mainnet since 2020 and of the test clusters since April, places for a node, a validator epoch by epoch since May 2024, public endpoints day by day. Next: the same charts for datacenters |
 | 4 | Planned | Open data and discoverability: public API, JSON exports, attribution program, provider and location pages |
 | 5 | Vision | Validator Score and Datacenter Score, embeddable widgets, alerts, watchlists, internationalization |
 

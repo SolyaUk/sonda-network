@@ -14,7 +14,7 @@ const TOC = [
 ];
 const REPO = 'https://github.com/SolyaUk/sonda';
 // the open data in the words of schema.org, for search engines of datasets
-const FILES = [['current/mainnet-beta/network_summary', 'State of the network'], ['current/mainnet-beta/validators', 'One record per validator'], ['current/mainnet-beta/infrastructure', 'Endpoints and DoubleZero devices'], ['epochs/mainnet-beta/trends', 'Shares and concentration by epoch'], ['epochs/mainnet-beta/moves', 'Places and moves of validators'], ['epochs/mainnet-beta/record', 'Outages and changes of commission'], ['epochs/mainnet-beta/outages', 'Common outages and steadiness of places']];
+const FILES = [['current/mainnet-beta/network_summary', 'State of the network'], ['current/mainnet-beta/validators', 'One record per validator'], ['current/mainnet-beta/infrastructure', 'Endpoints and DoubleZero devices'], ['epochs/mainnet-beta/trends', 'Shares and concentration by epoch'], ['epochs/mainnet-beta/moves', 'Places and moves of validators'], ['epochs/mainnet-beta/record', 'Outages and changes of commission'], ['epochs/mainnet-beta/outages', 'Common outages and steadiness of places'], ['epochs/mainnet-beta/endpoints', 'Availability of public endpoints day by day']];
 const DATASET = {
   '@context': 'https://schema.org', '@type': 'Dataset', name: 'SONDA: state and history of the Solana validator network',
   description: 'Where every Solana validator runs (country, city, provider, network), what it runs, how it votes and performs, how much stake shares its risk, its outages, moves and commissions, for mainnet, testnet, devnet and the Alpenglow community cluster. Updated every one to two minutes, with history by epoch since April 2026.',
@@ -118,6 +118,10 @@ const DATASET = {
           </table></div>
           <p>In tables a figure is tinted green or red when it is among the best or the worst fifth of the cluster and the difference is large enough to mean something. Missed votes turn red from 1%, IBRL below 75. A provider gets the average of its validators.</p>
           <p>A small provider with one bad server looks worse than a large one with ten. The number of validators next to the average helps to judge.</p>
+          <div data-file="series/axis" hidden>
+            <h3 id="epochs">Epoch by epoch</h3>
+            <p>On mainnet the ValidatorHistory accounts of Jito keep up to 512 epochs of every validator, back to 7 May 2024. From them the page of a validator draws its stake, its fees and the share of possible vote rewards that it missed, next to the validator in the middle of the same epoch. Until epoch 1063 these are vote credits against the best validator of the epoch. From epoch 1064, when mainnet changed to Alpenglow, they are rewards against what its stake and its leader slots could bring, the way the Jito pool counts it. A line on the chart divides the two, because they do not measure the same.</p>
+          </div>
         </section>
 
         <section id="network">
@@ -196,7 +200,7 @@ const DATASET = {
             <li><b>SFDP</b>: the state of a validator in the Solana Foundation Delegation Program.</li>
             <li><b>Age</b>: epochs in which a validator earned vote credits, the way Jito counts it (JIP-25). On testnet from the vote history of svt.one; on devnet and the community cluster it is "at least", because older history is not kept on chain.</li>
             <li><b>Client</b>: the code that a node reports in gossip, named by the public registry of client ids. <b>Outdated</b> and <b>ancient</b> are relative to other validators with the same client.</li>
-            <li><b>Endpoints</b> of Jito, Harmonic and Solana are checked from one server: by a TCP connection, an HTTPS request or an NTP query. Services that only take UDP cannot be checked and are listed as such, not as down.</li>
+            <li><b>Endpoints</b> of Jito, Harmonic and Solana are checked from one server: by a TCP connection, an HTTPS request or an NTP query. Services that only take UDP cannot be checked and are listed as such, not as down. All of them, region by region, are on the page of <a href="/endpoints">endpoints</a>.<span data-file="endpoints" hidden> Their history begins on 25 May 2026. A break is at least two failed checks in a row; a minute in which half of all endpoints are silent at once does not count, nor does time when SONDA itself was not running. We ask from one place in Europe, so a break means that an endpoint did not answer us.</span></li>
           </ul>
         </section>
 
@@ -218,6 +222,9 @@ const DATASET = {
               <tr><td><a href="https://data.sonda.network/epochs/mainnet-beta/moves.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/moves.json</code></a></td><td>Places and moves of every validator</td></tr>
               <tr><td><a href="https://data.sonda.network/epochs/mainnet-beta/record.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/record.json</code></a></td><td>Outages and changes of commission of every validator</td></tr>
               <tr data-file="outages" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/outages.json</code></a></td><td>Common outages of a provider, and how steady every place is</td></tr>
+              <tr data-file="halts" hidden><td><a href="https://data.sonda.network/epochs/testnet/halts.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/halts.json</code></a></td><td>Times when a whole cluster made no blocks</td></tr>
+              <tr data-file="endpoints" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/endpoints.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/endpoints.json</code></a></td><td>Availability and breaks of every public endpoint, day by day</td></tr>
+              <tr data-file="series/axis" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/series/axis.json" target="_blank" rel="noopener"><code>/epochs/mainnet-beta/series/&lt;vote account&gt;.json</code></a></td><td>Stake, performance and fees of one validator for up to 512 epochs; axis.json has the dates and the validator in the middle</td></tr>
               <tr data-file="index" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/index.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/index.json</code></a></td><td>List of the full snapshots that are kept next to it, one per epoch, with checksums</td></tr>
             </tbody>
           </table></div>

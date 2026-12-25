@@ -50,7 +50,7 @@ import '../styles/facts.css';
             <h2 class="section-title">Live infrastructure status</h2>
             <p class="section-desc">Reachability of critical Solana infrastructure endpoints</p>
           </div>
-          <span class="section-links"><a href="/outages" class="section-link">Outages since 2020 →</a><a href="/datacenters?infra=net" class="section-link">Who hosts all this →</a></span>
+          <span class="section-links"><a href="/endpoints" class="section-link">Endpoints day by day →</a><a href="/outages" class="section-link">Outages →</a></span>
         </div>
         <div class="infra-status-grid" id="infra-grid">
           <div class="infra-card sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
@@ -585,9 +585,9 @@ import '../styles/facts.css';
                     </div>
                     <span class="phase-date mono">Dec 2026 →</span>
                   </div>
-                  <div class="phase-block-bar"><div class="phase-block-bar-fill" style="width:40%; background: var(--accent-blue);"></div></div>
+                  <div class="phase-block-bar"><div class="phase-block-bar-fill" style="width:70%; background: var(--accent-blue);"></div></div>
                   <div class="phase-block-desc">
-                    <strong>Historical analytics.</strong> Done: location history since 2021, every move of a validator since April 2026, decentralization trends over time, time online and the record of commission, common outages, every stop of mainnet since 2020 and of the test clusters since April, places for a node compared. Next: per-epoch performance charts for validators and datacenters, endpoints monitor with availability history.
+                    <strong>Historical analytics.</strong> Done: location history since 2021, every move of a validator since April 2026, decentralization trends over time, time online and the record of commission, common outages, every stop of mainnet since 2020 and of the test clusters since April, places for a node compared, stake, performance and fees of a validator epoch by epoch since May 2024, availability of public endpoints day by day. Next: the same charts for datacenters.
                   </div>
                 </div>
 
@@ -897,6 +897,9 @@ a.sfdp-item:focus-visible, a.sfdp-overlap-row:focus-visible { outline: 2px solid
 }
 @media (max-width: 480px) { .infra-status-grid { grid-template-columns: 1fr; } }
 .infra-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.4rem; transition: border-color 0.15s; }
+a.infra-card { color: inherit; text-decoration: none; }
+a.infra-card:hover { background: var(--bg-card-hover); }
+a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
 .infra-card.healthy { border-color: rgba(34,197,94,0.25); }
 .infra-card.degraded { border-color: rgba(249,115,22,0.4); }
 .infra-card.down { border-color: rgba(239,68,68,0.4); }
@@ -2567,12 +2570,17 @@ function renderInfra(d: any) {
   grid.classList.toggle('is-5', cards.length === 5);
   grid.classList.toggle('is-3', cards.length === 3);
 
-  grid.innerHTML = cards.map(c => `
-    <div class="infra-card ${c.cls}"${c.tip ? ` data-tip="${escapeHtml(c.tip)}"` : ''}>
+  // cards about endpoints open their days on /endpoints
+  const DAYS: Record<string, string> = { 'Jito BAM': 'jito-bam', 'Jito block engines': 'jito-block-engine', 'Solana RPC': rc['solana-rpc'] ? 'solana-rpc-official' : 'solana-entrypoint', 'Harmonic': 'harmonic-auction' };
+  grid.innerHTML = cards.map(c => {
+    const to = DAYS[c.name], tag = to ? 'a' : 'div';
+    return `
+    <${tag} class="infra-card ${c.cls}"${to ? ` href="/endpoints?cluster=${encodeURIComponent(cluster)}#${to}"` : ''}${c.tip ? ` data-tip="${escapeHtml(c.tip)}"` : ''}>
       <div class="infra-card-head"><span class="infra-card-name">${escapeHtml(c.name)}</span><span class="infra-card-status-dot ${c.status}"></span></div>
       <div class="infra-card-main">${c.main}</div>
       <div class="infra-card-sub">${escapeHtml(c.sub)}</div>
-    </div>`).join('');
+    </${tag}>`;
+  }).join('');
 
   // DZ summary line (mainnet) / Endpoints distribution (testnet/devnet) — both share the same
   // card slot but differ in inner layout. Both get a 2-line header (label+summary, then stats row)

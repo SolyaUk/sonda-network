@@ -10,6 +10,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 
 - [network_summary.json](https://data.sonda.network/current/mainnet-beta/network_summary.json): state of the cluster and all totals. metrics.validators.stake_by_country, stake_by_city and stake_by_provider are shares of stake; metrics.validators.decentralization has Nakamoto coefficients and concentration; metrics.votes has finality and missed votes
 - [validators.json](https://data.sonda.network/current/mainnet-beta/validators.json): one record per validator. geolocation (country, city, metro, provider, asn), activated_stake_lamports, client_type, version, votes.missed_own_pct, uptime.online_90d_pct, commission_record, shared_fate.pct (how much stake shares a provider, a city or a country with this validator), pool_ranks
+- [cards.json](https://data.sonda.network/current/mainnet-beta/cards.json): every validator in one short row (name, place, stake, commissions, shared risk, time online, missed votes); the names of the columns are in "fields"
 - [infrastructure.json](https://data.sonda.network/current/mainnet-beta/infrastructure.json): endpoints of Solana, Jito and Harmonic, devices of DoubleZero
 
 ## History, one step per epoch
@@ -20,6 +21,8 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [outages.json](https://data.sonda.network/epochs/mainnet-beta/outages.json): validators of one provider that went dark together, and how steady every place is (mainnet only)
 - [Stops of mainnet](https://sonda.network/outages.json): every outage of Solana mainnet since 2020 with its length, cause and the public report
 - [halts.json](https://data.sonda.network/epochs/testnet/halts.json): times since 24 April 2026 when a cluster made no blocks (testnet, devnet and alpenglow-community have them)
+- [endpoints.json](https://data.sonda.network/epochs/mainnet-beta/endpoints.json): how every endpoint of Jito, Harmonic and Solana answered checks once a minute, day by day for 90 days
+- One validator epoch by epoch since May 2024 (stake, performance, commissions): https://data.sonda.network/epochs/mainnet-beta/series/<vote account>.json; dates and medians are in [axis.json](https://data.sonda.network/epochs/mainnet-beta/series/axis.json)
 - [index.json](https://data.sonda.network/epochs/mainnet-beta/index.json): the full snapshots that are kept, one per epoch, with checksums; a file named there is at https://data.sonda.network/epochs/mainnet-beta/ and then its name
 
 ## Pages
@@ -30,6 +33,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Where to run a node](https://sonda.network/where/): places compared by shared risk, time offline and what stake pools make of them
 - [History](https://sonda.network/history/): how the stake moves between providers, countries, cities and clients
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020 (this page has its words and numbers in the HTML)
+- [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
 - One validator: https://sonda.network/validator/?id=<vote account or identity>
 - One provider: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
 

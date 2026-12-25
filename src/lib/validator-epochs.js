@@ -50,7 +50,7 @@ export function epochsLead(d) {
   const a = d.stake[has[0]], z = d.stake[has[has.length - 1]], since = monthYear(d.times[has[0]]), k = z / a, sol = (v) => `${fmtCompact(v)} SOL`;
   const stake = k >= 1.15 ? `Stake grew from ${sol(a)} in ${since} to <b>${sol(z)}</b>` : k <= 0.87 ? `Stake went down from ${sol(a)} in ${since} to <b>${sol(z)}</b>` : `Stake has stayed near <b>${sol(z)}</b> since ${since}`;
   const last = d.missed.map((v, i) => [v, d.middle[i]]).filter(([v]) => v != null).slice(-RECENT), own = mean(last.map(x => x[0])), mid = mean(known(last.map(x => x[1])));
-  const work = last.length < 5 ? '' : `In the last ${plural(last.length, 'epoch')} it missed <b>${missedText(own)}</b> of the possible rewards${mid != null ? `, the validator in the middle ${missedText(mid)}` : ''}`;
+  const work = last.length < 5 ? '' : `In the last ${plural(last.length, 'epoch')} it missed <b>${missedText(own)}</b> of the possible vote rewards${mid != null ? `, the validator in the middle ${missedText(mid)}` : ''}`;
   return { stake, work, own, mid, n: last.length };
 }
 
@@ -75,7 +75,7 @@ export async function renderEpochs(el, record) {
   el.innerHTML = `<p class="h-lead">${lead.stake}. ${lead.work ? `${lead.work}.` : ''}</p>
     ${days > 120 ? `<div class="seg ve-seg" role="group" aria-label="Period">${PERIODS.filter(([n]) => n < days).map(([n, name]) => `<button type="button" data-days="${n}" aria-pressed="${n === period}">${name}</button>`).join('')}</div>` : ''}
     <div class="ve-name">Stake, SOL</div><div class="ve-stake"></div>
-    <div class="ve-name">Rewards missed <span class="ve-key"><i class="is-own"></i>this validator<i></i>validator in the middle</span></div><div class="ve-missed"></div>
+    <div class="ve-name">Vote rewards missed <span class="ve-key"><i class="is-own"></i>this validator<i></i>validator in the middle</span></div><div class="ve-missed"></div>
     ${feesHtml(d)}
     <p class="h-note">From the chain, one point per epoch. Until Alpenglow (epoch ${d.alpenglow}) missed rewards are vote credits against the best validator of the epoch, since then rewards against what its stake and leader slots could bring. Above ${CAP}% the line goes over the top. A triangle on the base line is a change of fees.</p>`;
   function draw() {
@@ -86,7 +86,7 @@ export async function renderEpochs(el, record) {
       const k = i + from;
       return [
         { name: 'Stake', text: d.stake[k] == null ? 'no record' : `${fmt(d.stake[k])} SOL`, color: 'var(--cluster-accent)', strong: true },
-        { name: 'Rewards missed', text: missedText(d.missed[k]), color: 'var(--line-2)', strong: true },
+        { name: 'Vote rewards missed', text: missedText(d.missed[k]), color: 'var(--line-2)', strong: true },
         { name: 'Validator in the middle', text: missedText(d.middle[k]), color: 'var(--text-muted)' },
         ...[['Commission', d.fee], ['Commission on MEV', d.mev]].map(([name, xs]) => {
           const c = at(i).find(x => x.name === name);
@@ -96,7 +96,7 @@ export async function renderEpochs(el, record) {
     };
     const base = { times, rows, when: (i) => `${dateText(times[i])}, epoch ${d.epochs[i + from]}`, onpoint: null };
     const stake = lineChart(el.querySelector('.ve-stake'), { ...base, height: 210, area: true, title: 'Stake by epoch', fmt: (v) => (v ? fmtCompact(v).replace(/\.0+(?=\D)|(\.\d*[1-9])0+(?=\D)/, '$1') : '0'), series: [{ key: 'stake', name: 'Stake', color: 'var(--cluster-accent)', values: cut(d.stake) }], marks: t ? [{ t, text: 'Alpenglow' }] : [], ticks: [...new Set([...fee, ...mev].map(c => c.i - from))].filter(i => i >= 0), onpoint: (i) => missed.point(i) });
-    const missed = lineChart(el.querySelector('.ve-missed'), { ...base, height: 150, cap: CAP, title: 'Rewards missed by epoch', fmt: (v) => `${Number(v.toFixed(2))}%`, series: [{ key: 'own', name: 'This validator', color: 'var(--line-2)', values: cut(d.missed), strong: true }, { key: 'mid', name: 'Validator in the middle', color: 'var(--text-muted)', values: cut(d.middle) }], marks: t ? [{ t, text: '' }] : [], onpoint: (i) => stake.point(i) });
+    const missed = lineChart(el.querySelector('.ve-missed'), { ...base, height: 150, cap: CAP, title: 'Vote rewards missed by epoch', fmt: (v) => `${Number(v.toFixed(2))}%`, series: [{ key: 'own', name: 'This validator', color: 'var(--line-2)', values: cut(d.missed), strong: true }, { key: 'mid', name: 'Validator in the middle', color: 'var(--text-muted)', values: cut(d.middle) }], marks: t ? [{ t, text: '' }] : [], onpoint: (i) => stake.point(i) });
     charts = [stake, missed];
   }
   el.querySelector('.ve-seg')?.addEventListener('click', (e) => {
@@ -122,7 +122,7 @@ export function epochsPicture(el, record) {
     footer: `Jito ValidatorHistory on chain, epochs ${d.epochs[a]} to ${d.epochs[z]}, as of ${dateText(Date.now())}`,
     text: `${plain(lead.stake)}.${lead.work ? ` ${plain(lead.work)}.` : ''}`,
     draw(p, { w, h, pad }) {
-      const facts = [[missedText(lead.own), `rewards missed in ${plural(lead.n, 'epoch')}`], [missedText(lead.mid), 'by the validator in the middle'], [feeText(known(d.fee).pop()), `commission, ${feeText(known(d.mev).pop())} on MEV`]].filter(([v]) => v !== '\u2014'), wide = (w - 2 * pad) / facts.length;
+      const facts = [[missedText(lead.own), `vote rewards missed in ${plural(lead.n, 'epoch')}`], [missedText(lead.mid), 'by the validator in the middle'], [feeText(known(d.fee).pop()), `commission, ${feeText(known(d.mev).pop())} on MEV`]].filter(([v]) => v !== '\u2014'), wide = (w - 2 * pad) / facts.length;
       paintLine(p, { times: d.times.slice(a), values: values.slice(a), color: 'cluster-accent', fmt: (v) => (v ? fmtCompact(v).replace(/\.0+(?=\D)|(\.\d*[1-9])0+(?=\D)/, '$1') : '0'), marks: [{ i: 0, text: `${fmtCompact(values[a])} SOL`, below: below(a) }, { i: z - a, text: `${fmtCompact(values[z])} SOL`, below: below(z) }] }, { x: pad, y: 180, w: w - 2 * pad, h: 320 });
       facts.forEach(([v, name], i) => { p.text(v, pad + i * wide, 566, { size: 32, weight: 600, face: 'mono' }); p.text(name, pad + i * wide, 596, { size: 18, fill: 'text-secondary', max: wide - 20 }); });
     },

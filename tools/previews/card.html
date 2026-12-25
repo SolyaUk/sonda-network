@@ -40,6 +40,7 @@ const PAGES = {
   datacenters: ['Who hosts Solana validators', 'Providers with their stake, cities and outages.', 'sonda.network/datacenters'],
   history: ['How the stake moves', 'Between providers, countries, cities and clients, epoch by epoch.', 'sonda.network/history'],
   validators: ['Every Solana validator', 'First those that make the network harder to stop.', 'sonda.network/validators'],
+  endpoints: ['Do the endpoints answer?', 'Jito, BAM, Harmonic and the public RPC of Solana, day by day and region by region.', 'sonda.network/endpoints'],
   outages: ['Is Solana down?', 'The state of every cluster now, and every stop of mainnet since the launch in 2020.', 'sonda.network/outages'],
   methodology: ['How every figure is made', 'Where the data comes from, how it is checked, and what it cannot tell.', 'sonda.network/methodology'],
   validator: ['One validator, up close', 'What it does for the network, where it has been and how it votes.', 'sonda.network'],
@@ -112,6 +113,11 @@ const DRAW = {
     show(`${range(5, i => `<path d="M${X0} ${Y1 - ((Y1 - Y0) * i) / 4}H1200" stroke="rgba(255,255,255,.08)"/>`).join('')}<path d="${path(lines[0])}L${X1} ${Y1}L${X0} ${Y1}Z" fill="url(#area)"/>
       ${lines.map((v, i) => `<path d="${path(v)}" fill="none" stroke="${LINES[i]}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X1}" cy="${y(v.at(-1))}" r="10" fill="${LINES[i]}" stroke="#09090f" stroke-width="4"/>`).join('')}`,
       `<linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${LINES[0]}" stop-opacity=".28"/><stop offset="1" stop-color="${LINES[0]}" stop-opacity="0"/></linearGradient>`);
+  },
+  // days of nine endpoints, drawn: most of them good
+  endpoints() {
+    const bad = { 1: [30, 31], 4: [12], 6: [30, 31, 38], 7: [5] }, some = { 0: [22], 3: [27, 41], 5: [9], 8: [35] };
+    show(range(9, r => range(44, i => `<rect x="${668 + i * 13}" y="${78 + r * 54}" width="9" height="30" rx="2.5" fill="${bad[r]?.includes(i) ? BAD : some[r]?.includes(i) ? SOME : GOOD}" fill-opacity="${bad[r]?.includes(i) || some[r]?.includes(i) ? 0.95 : (0.42 + 0.22 * noise(r * 44 + i)).toFixed(2)}"/>`).join('')).join(''));
   },
   // how long mainnet ran before every stop; the run of today goes on beyond the edge
   outages() {
