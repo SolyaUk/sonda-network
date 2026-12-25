@@ -82,7 +82,7 @@ import '../styles/ranges.css';
 
     <!-- Active filter / sort indicator -->
     <div class="result-line">
-      <span id="result-count">Loading…</span>
+      <span><span id="result-count">Loading…</span><span id="result-stake"></span></span>
       <button type="button" class="follow-these" id="follow-these" hidden></button>
       <div class="sort-controls">
         <select id="sort-select" class="sort-select" hidden aria-hidden="true">
@@ -240,7 +240,7 @@ import { listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../li
 import { riskAverage, riskText } from '../lib/network-value.js';
 import { scoringText } from '../lib/jito-outlook.js';
 import { followAll, followedIn, initFollow, isFollowed } from '../lib/follow.js';
-import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
+import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor, fmtStakeSol } from '../lib/validator-table.js';
 import { initSortMenu, knownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, signatureMap, changedIdentities, preserveScroll } from '../lib/refresh.js';
 import { drawsCards, drawsTable, onShape } from '../lib/shape.js';
@@ -441,6 +441,9 @@ function applyAndRender(opts = {}) {
   drawList(opts.keepCount ? Math.max(PAGE_SIZE, renderedCount) : PAGE_SIZE);
   document.getElementById('result-count').textContent =
     `${filtered.length} validator${filtered.length === 1 ? '' : 's'}`;
+  // the stake of a part of the list: of the members of SFDP, of a city, of a client
+  const stakeOf = (list) => list.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0), all = stakeOf(allRecords), part = stakeOf(filtered);
+  document.getElementById('result-stake').textContent = filtered.length && filtered.length < allRecords.length && all ? ` with ${fmtStakeSol(part)} SOL, ${fmtShare((100 * part) / all)} of stake` : '';
   renderNoMatch();
   renderFollowThese();
   renderFilterChips();
@@ -1209,6 +1212,7 @@ function initAggBlockToggles() {
 
 async function loadAndRender(switched = false) {
   document.getElementById('result-count').textContent = 'Loading…';
+  document.getElementById('result-stake').textContent = '';
   setNote('');
   const cluster = getCluster();
 
