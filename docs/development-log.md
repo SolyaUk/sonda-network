@@ -41,7 +41,7 @@ During the hackathon: 22 commits with about 7,900 added lines across the two rep
 | Outages | [Every stop of mainnet](https://sonda.network/outages) since the launch in 2020 with its length, cause and report, next to the state of the four clusters now, and the stops of the test clusters since April; the list is open data too |
 | Endpoints | [Block engines, BAM nodes, entrypoints and public RPC](https://sonda.network/endpoints): what answers now and how it was day by day, by service or by region |
 | Epoch by epoch | Stake, missed vote rewards and fees of every mainnet validator since May 2024, next to the validator in the middle |
-| Pools | Outlook for the Jito pool: who would keep a place at the next scoring and why |
+| Pools | Outlook for the Jito pool: who would keep a place at the next scoring and why; JagPool as the fifth pool, with what its stake is made of |
 | Map and ranges | The stake on a map of the world, with a closer view of every continent; continents, cities and ranges of stake, shared risk, commissions, age and missed votes as filters of the list |
 | Method | [Methodology](https://sonda.network/methodology): how every figure is made and what it cannot tell |
 | Reading | Both themes keep the contrast of WCAG AA, controls and pictures have names for screen readers, and nothing is cut off on screens from 320 to 1920 pixels wide |

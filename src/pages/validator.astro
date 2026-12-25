@@ -357,6 +357,11 @@ import Footer from '../components/Footer.astro';
   /* Performance pools card: full width, one tile per pool */
   .v-card.span-4 { grid-column: 1 / -1; }
   .v-pools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.8rem; }
+  @media (min-width: 1160px) {
+    .v-pools-grid:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .v-pools-grid:has(> :nth-child(5)) .v-pool-head { flex-wrap: wrap; row-gap: 0.1rem; }
+    .v-pools-grid:has(> :nth-child(5)) .v-pool-kind { flex-basis: 100%; margin-left: 0; text-align: left; }
+  }
   .v-pool { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 0.9rem 0.85rem; display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
   .v-pool-head { display: flex; align-items: center; gap: 0.5rem; min-height: 22px; }
   /* the head stays one line at every tile width: the name never wraps, the kind gives way with an ellipsis (full text in its tooltip) */

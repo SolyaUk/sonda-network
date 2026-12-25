@@ -1,14 +1,15 @@
 /**
  * Performance pool ranks (analyzer v3.13 step 3, mainnet only): the stake pools that pick
  * validators by performance or by decentralization. A validator record carries
- * pool_ranks: { jito, shinobi, solstrategies, jpool_perf } with only the pools where it is
+ * pool_ranks: { jito, shinobi, solstrategies, jpool_perf, jagpool } with only the pools where it is
  * ranked or holds pool stake; {} when nowhere; null outside mainnet and when the backend's
  * pool cache is unavailable. network_summary.json carries metrics.pools with the totals.
  *
  * Rank 1 is the best in every pool. "Has a place" means the pool pays for the validator by
  * its own selection right now: Jito `in_set` (before analyzer 3.18.0 `eligible` and ranked
  * inside the steward's number of places), xSHIN `status` staked or joining, SOL Strategies `has_stake`, JPool
- * `has_perf_stake`.
+ * `has_perf_stake`, JagPool (analyzer 3.18.1) a stake target above zero. JagPool stakes in two
+ * regions only and ranks each of them apart.
  *
  * Everything here is driven by the data: no pool_ranks on the records means no pool UI.
  */
@@ -28,6 +29,7 @@ export const POOLS = [
   { key: 'shinobi', id: 'xshin', name: 'xSHIN', kind: 'Frontier Pool', full: 'xSHIN (Shinobi Frontier Pool)', url: 'https://xshin.fi/', logo: 'xshin.png', member: 'in the pool', out: 'not in the pool', many: 'with a place' },
   { key: 'solstrategies', id: 'solstrategies', name: 'SOL Strategies', kind: 'StakeWiz', full: 'SOL Strategies (StakeWiz score)', url: 'https://stakewiz.com/', logo: 'solstrategies.png', member: 'has pool stake', out: 'no pool stake', many: 'with pool stake' },
   { key: 'jpool_perf', id: 'jpool', name: 'JPool', kind: 'performance rank', full: 'JPool performance', url: 'https://jpool.one/', logo: 'jpool.svg', member: 'receives performance stake', out: 'no performance stake', many: 'with performance stake' },
+  { key: 'jagpool', id: 'jagpool', name: 'JagPool', kind: 'APAC and LATAM', full: 'JagPool (Asia-Pacific and Latin America)', url: 'https://www.jagpool.xyz/', logo: 'jagpool.png', member: 'gets stake', out: 'no stake planned', many: 'with stake' },
 ];
 const BY_ID = new Map(POOLS.map(p => [p.id, p]));
 export function poolById(id) { return BY_ID.get(id) || null; }
@@ -66,10 +68,11 @@ export function inPool(r, key) {
   if (key === 'jito') return e.eligible === true && (jitoPlaces == null || (typeof e.rank === 'number' && e.rank <= jitoPlaces));
   if (key === 'shinobi') return shinobiStatus(e) ? shinobiStatus(e).place : e.in_pool === true;
   if (key === 'jpool_perf') return e.has_perf_stake === true;
+  if (key === 'jagpool' && typeof e.target_sol === 'number') return e.target_sol > 0;
   return e.has_stake === true;
 }
-/** xSHIN is taking its stake away from this validator: no place any more, but still a chip. */
-const isLeaving = (e, key) => key === 'shinobi' && e?.status === 'leaving';
+/** The pool is taking its stake away from this validator: no place any more, but still a chip. */
+const isLeaving = (e, key) => (key === 'shinobi' && e?.status === 'leaving') || (key === 'jagpool' && e?.has_stake === true && e.target_sol === 0);
 
 /** Ids of the pools the validator holds a place in (accessor for the pool= filter). */
 export function poolIdsOf(r) {
@@ -116,6 +119,8 @@ export function poolStaleReason(key, summary, entry = null) {
   const meta = block?.pools?.[key] || null;
   if (meta?.error) return 'The pool source failed on the last run: these are the numbers of the last good one';
   if (block?.stale) return 'Pool data in this snapshot is more than 4 hours old';
+  const source = key === 'jagpool' ? summary?.metrics?.sources?.jagpool : null;   // it names no epoch: judged by its last change
+  if (source?.stale) return `The pool has published nothing new for more than ${plural(source.max_days || 7, 'day')}`;
   const epoch = summary?.epoch;
   const srcEpoch = meta?.source_epoch ?? entry?.source_epoch;
   const updated = Date.parse(meta?.updated ?? entry?.updated ?? '');
@@ -165,6 +170,10 @@ export function shinobiReasonText(list) {
 
 const solText = (v) => `${fmt(Math.round(v || 0))} SOL`;
 
+// JagPool: its regions, and what the stake it plans for a validator is made of
+const JAG_REGION = { APAC: 'Asia-Pacific', LATAM: 'Latin America' };
+const JAG_PARTS = { perf: 'for performance', goods: 'for community goods', partners: 'for partners', snapshot: 'for serving snapshots', directed: 'directed by jagSOL holders', grant: 'grant', baseline: 'for everyone in the pool', shred: 'for shreds' };
+
 /** An xSHIN score (a share of 1) as a percent: 0.760797 is 76.08%. */
 export function fmtScorePct(v) {
   if (typeof v !== 'number' || Number.isNaN(v)) return '';
@@ -175,7 +184,7 @@ export function fmtScorePct(v) {
  * Everything the site says about one validator in one pool:
  * { pool, entry, rank, total, member, leaving, stakeSol, status, reasons[], why, facts[],
  *   poolFacts[], penalty, penaltyParts[], stale }, or null when the record has no entry.
- * facts are the validator's own numbers in the pool: { label, value, note?, tone? };
+ * facts are the validator's own numbers in the pool: { label, value, note?, tone?, parts? };
  * why explains a missing place when the pool lists no reason; poolFacts are plain sentences
  * about the pool itself.
  */
@@ -188,7 +197,8 @@ export function poolInfo(r, pool, summary) {
   // A pool's own list can hold validators that are no longer in the cluster (StakeWiz ranks
   // about 1,200 with under 700 of them here): "rank 5 of 1,215" then reads as a wrong count
   // of validators. The total is given only while it stays close to the number matched here.
-  const total = meta.total_ranked != null && (meta.matched == null || meta.total_ranked <= meta.matched * 1.25) ? meta.total_ranked : null;
+  const total = pool.key === 'jagpool' ? e.region_validators ?? null : meta.total_ranked != null && (meta.matched == null || meta.total_ranked <= meta.matched * 1.25) ? meta.total_ranked : null;
+  const area = pool.key === 'jagpool' && e.region ? ` in ${e.region}` : '';   // a rank within a region
   const stakeSol = typeof e.stake_sol === 'number' ? e.stake_sol : 0;
   const reasons = [];
   const facts = [];
@@ -228,10 +238,16 @@ export function poolInfo(r, pool, summary) {
   } else if (pool.key === 'jpool_perf') {
     if (typeof e.perf_stake_sol === 'number' && e.perf_stake_sol > 0) facts.push({ label: 'For performance', value: solText(e.perf_stake_sol) });
     if (meta.places != null) poolFacts.push(`${fmt(meta.places)} validators receive performance stake`);
+  } else if (pool.key === 'jagpool') {
+    if (isLeaving(e, pool.key)) status = 'leaving, stake is being withdrawn';
+    if (typeof e.score === 'number') facts.push({ label: 'Performance score', value: e.score.toFixed(2) });
+    if (e.target_sol > 0) facts.push({ label: 'Planned stake', value: solText(e.target_sol), parts: Object.entries(e.parts || {}).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => [JAG_PARTS[k] || k.replace(/_/g, ' '), solText(v)]) });
+    const regions = Object.entries(meta.regions || {}).filter(([, n]) => n > 0).map(([k, n]) => `${fmt(n)} in ${JAG_REGION[k] || k}`);
+    if (regions.length) poolFacts.push(`Validators of the pool: ${regions.join(', ')}`);
   }
   // the StakeWiz location penalty travels on the SOL Strategies entry
   const penalty = pool.key === 'solstrategies' && typeof e.location_penalty === 'number' ? e.location_penalty : null;
-  return { pool, entry: e, rank, total, member, leaving: isLeaving(e, pool.key), losing: pool.key === 'jito' && jitoVerdict(r) === 'loses', outlook: pool.key === 'jito' ? outlookLine(r, summary) : '', stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
+  return { pool, entry: e, rank, total, area, member, leaving: isLeaving(e, pool.key), losing: pool.key === 'jito' && jitoVerdict(r) === 'loses', outlook: pool.key === 'jito' ? outlookLine(r, summary) : '', stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
 }
 
 const capFirst = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
@@ -264,7 +280,7 @@ export function penaltyParts(entry) {
  */
 export function poolTileHtml(info) {
   const { pool } = info;
-  const rank = info.rank != null ? `<b>#${fmt(info.rank)}</b>${info.total != null ? `<span>of ${fmt(info.total)}</span>` : ''}` : '<b>\u2013</b><span>no rank</span>';
+  const rank = info.rank != null ? `<b>#${fmt(info.rank)}</b>${info.total != null ? `<span>of ${fmt(info.total)}${esc(info.area)}</span>` : ''}` : '<b>\u2013</b><span>no rank</span>';
   const stake = info.stakeSol >= 0.5 ? `${solText(info.stakeSol)} <small>pool stake</small>` : '<small>no pool stake</small>';
   const kv = (label, value, cls = '', attrs = '') => `<div class="v-pool-kv${cls}"${attrs}><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
   const rows = [];
@@ -272,6 +288,7 @@ export function poolTileHtml(info) {
   if (info.why) rows.push(`<div class="v-pool-note">${esc(info.why)}</div>`);
   for (const f of info.facts) {
     rows.push(kv(f.label, f.value));
+    for (const [label, v] of f.parts || []) rows.push(kv(label, v, ' is-sub'));
     if (f.note) rows.push(`<div class="v-pool-note is-right${f.tone ? ` is-${f.tone}` : ''}">${esc(capFirst(f.note))}</div>`);
   }
   if (info.penalty != null) {
@@ -298,13 +315,13 @@ export function poolTileHtml(info) {
  */
 export function poolTip(info) {
   const lines = [`{head}${info.pool.full}`];
-  const rankTxt = info.rank != null ? `Rank ${fmt(info.rank)}${info.total != null ? ` of ${fmt(info.total)}` : ''}` : 'No rank';
+  const rankTxt = info.rank != null ? `Rank ${fmt(info.rank)}${info.total != null ? ` of ${fmt(info.total)}${info.area}` : ''}` : 'No rank';
   lines.push(`${info.member ? '{good}' : info.leaving ? '{warn}' : ''}${rankTxt} \u00b7 ${info.status}`);
   for (const t of info.reasons) lines.push(`{bad}${capFirst(t)}`);
   if (info.why) lines.push(`{dim}${info.why}`);
   if (info.outlook) lines.push(info.outlook);
   if (info.stakeSol >= 0.5) lines.push(`Pool stake here: ${solText(info.stakeSol)}`);
-  for (const f of info.facts) lines.push(`${f.tone ? `{${f.tone}}` : ''}${f.label}: ${f.value}${f.note ? ` \u00b7 ${f.note}` : ''}`);
+  for (const f of info.facts) lines.push(`${f.tone ? `{${f.tone}}` : ''}${f.label}: ${f.value}${f.note ? ` \u00b7 ${f.note}` : ''}`, ...(f.parts || []).map(([label, v]) => `{sub}${label}: ${v}`));
   if (info.penalty != null) {
     lines.push(`Location penalty: ${fmtPenalty(info.penalty)}`);
     for (const [label, v] of info.penaltyParts) lines.push(`{sub}${label}: ${fmtPenalty(v)}`);

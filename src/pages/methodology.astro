@@ -181,6 +181,7 @@ const DATASET = {
               <tr><td>xSHIN</td><td>Public files of the Shinobi Frontier Pool. It ranks by one thing, how far a place is from the rest of the stake. The number of validators per provider and per place is limited, so a good score does not always give a place in the pool.</td></tr>
               <tr><td>SOL Strategies</td><td>The Wiz Score of StakeWiz, by which this pool delegates. The location penalty is the part of it that StakeWiz takes off for stake in the same network and city.</td></tr>
               <tr><td>JPool</td><td>Performance ranks of the pool, from svt.one.</td></tr>
+              <tr data-has="jagpool" hidden><td>JagPool</td><td>The public API of the pool. It stakes only in Asia-Pacific and Latin America, so a rank is the place within the region, by the pool's own performance score. The page of a validator also says what its planned stake is made of: performance, community goods, serving snapshots, stake directed by holders of jagSOL.</td></tr>
             </tbody>
           </table></div>
           <p>A validator counts as funded when a pool holds more than 1.5 SOL on it. Pools keep about 1 SOL on accounts that they do not fund.</p>
@@ -244,13 +245,14 @@ import { clusterInText } from '../lib/clusters.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
 import { revealByVersion } from '../lib/since.js';
 
+const show = (what, on) => document.querySelectorAll(`[data-has="${what}"]`).forEach(e => { e.hidden = !on; });
 // parts about a file of epochs/<cluster>/ wait for that file
 for (const name of new Set([...document.querySelectorAll('[data-file]')].map(e => e.dataset.file))) {
   fetch(`${R2_BASE}/epochs/mainnet-beta/${name}.json`, { method: name === 'outages' ? 'GET' : 'HEAD' }).then(async r => {
     if (!r.ok) return;
     document.querySelectorAll(`[data-file="${name}"]`).forEach(e => { e.hidden = false; });
     if (name !== 'outages' || !(await r.json()).events?.some(e => e.chain)) return;
-    document.querySelectorAll('[data-has]').forEach(e => { e.hidden = e.dataset.has !== 'chain'; });
+    show('chain', true);
   }).catch(() => {});
 }
 
@@ -262,6 +264,7 @@ async function drawNow() {
   if (!s || cluster !== getCluster()) return;
   window.sondaUpdateStrip?.(s);
   revealByVersion(s.analyzer_version);
+  if (s.metrics?.pools) show('jagpool', s.metrics.pools.pools?.jagpool?.places > 0);
   const g = s.metrics?.validators?.location_check, el = document.getElementById('md-geo');
   el.hidden = !g;
   if (g) el.innerHTML = `Now on ${clusterInText(cluster)}: <b>${fmt(g.proven)}</b> of ${plural(g.online, 'location')} proven by ping, with ${pct(g.proven_stake_pct, 1)} of stake${g.corrected ? `. The databases were wrong about <b>${fmt(g.corrected)}</b> of them` : ''}.`;
