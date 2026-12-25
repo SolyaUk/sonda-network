@@ -107,10 +107,10 @@ export const PROVIDER_SORT_GROUPS = [
   ] },
 ];
 
-/** True for a "<key>-<asc|desc>" value whose key exists in the groups (URL values are untrusted and may be legacy). */
-export function isKnownSort(value, groups = SORT_GROUPS) {
-  const m = /^([a-z]+)-(asc|desc)$/.exec(String(value || ''));
-  return !!m && !!findItem(m[1], groups);
+/** "<key>-<asc|desc>" of a value from an address, null for a key that no menu has. A key alone ("jagpool") sorts the way its name suggests. */
+export function knownSort(value, groups = SORT_GROUPS) {
+  const m = /^([a-z_]+)(?:-(asc|desc))?$/.exec(String(value || '')), item = m && findItem(m[1], groups)?.item;
+  return item ? `${item.key}-${m[2] || item.dir}` : null;
 }
 
 export function sortLabel(key, dir, groups = SORT_GROUPS) {

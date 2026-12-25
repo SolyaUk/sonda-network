@@ -33,7 +33,7 @@ import '../styles/jito-stake-pool.css';
           <div class="jp-answer" id="jp-answer" aria-live="polite"></div>
         </div>
         <div class="jp-card">
-          <div class="jp-head"><h2 class="jp-title" id="jp-seats-title"></h2><button type="button" class="share-btn" id="jp-share"></button></div>
+          <div class="jp-head"><h2 class="jp-title" id="jp-seats-title">Places in the pool</h2><button type="button" class="share-btn" id="jp-share"></button></div>
           <div class="jp-seats" id="jp-seats"></div>
           <div class="jp-key" id="jp-key"></div>
         </div>
@@ -45,7 +45,7 @@ import '../styles/jito-stake-pool.css';
         <div class="jp-chart" id="jp-chart"></div>
       </section>
       <section class="jp-card" id="line">
-        <div class="jp-head"><h2 class="jp-title" id="jp-table-title"></h2><div class="seg" id="jp-tabs" role="group" aria-label="Which validators"></div></div>
+        <div class="jp-head"><h2 class="jp-title" id="jp-table-title">Around the last place</h2><div class="seg" id="jp-tabs" role="group" aria-label="Which validators"></div></div>
         <div class="jp-wrap"><table class="jp-table"><thead><tr><th>#</th><th>Validator</th><th data-tip="The highest of the last 30 epochs, as the pool takes it">Commission</th><th data-tip="The average of the last 30 epochs at the time of the scoring">MEV, average</th><th data-tip="Epochs with votes at the time of the scoring">Age</th><th>At the scoring</th></tr></thead><tbody id="jp-rows"></tbody></table></div>
         <button type="button" class="h-more" id="jp-more" hidden></button>
       </section>

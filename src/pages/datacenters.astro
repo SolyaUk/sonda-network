@@ -171,7 +171,7 @@ import { fmt, fmtShare, pct, plural } from '../lib/formatters.js';
 import { copyMenuHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { renderDonut, trackHtml } from '../lib/charts.js';
 import { markSortedHeader, circleFlagSvg, pinFlagSvg, fmtStakeSol, slugOf, logoHtml as vLogoHtml, validatorHref, creditsFollowStake, computePerfBands, perfBandClass } from '../lib/validator-table.js';
-import { initSortMenu, PROVIDER_SORT_GROUPS, isKnownSort } from '../lib/sort-menu.js';
+import { initSortMenu, PROVIDER_SORT_GROUPS, knownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
 import { drawsCards, drawsTable, onShape } from '../lib/shape.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
@@ -712,9 +712,9 @@ function syncPerfHead() {
 function initSort() {
   const select = document.getElementById('dcs-sort-select');
   // unknown or retired keys from old links (sort=rank-asc) fall back to the default
-  const fromUrl = params.get('sort');
-  if (isKnownSort(fromUrl, PROVIDER_SORT_GROUPS)) {
-    const opt = document.createElement('option'); opt.value = fromUrl; opt.textContent = fromUrl; select.appendChild(opt); select.value = fromUrl;
+  const fromUrl = params.get('sort'), known = knownSort(fromUrl, PROVIDER_SORT_GROUPS);
+  if (known) {
+    const opt = document.createElement('option'); opt.value = known; opt.textContent = known; select.appendChild(opt); select.value = known;
   } else if (fromUrl) setUrlParam('sort', null);
   sortMenu = initSortMenu(document.getElementById('dcs-sort-menu'), select, { groups: PROVIDER_SORT_GROUPS, defaultValue: 'stake-desc', avail: availability });
   select.addEventListener('change', () => { setUrlParam('sort', select.value); applyAndRender(); });

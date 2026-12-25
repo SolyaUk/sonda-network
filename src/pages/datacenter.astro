@@ -47,7 +47,7 @@ import '../styles/group.css';
       <section class="v-card v-among" id="dc-stats"></section>
 
       <section class="v-card dc-cities-card" id="dc-cities-card">
-        <div class="gp-head"><div><span class="v-card-tag">Place</span><h2 class="v-card-title is-who" id="dc-cities-title"></h2></div><div class="dc-countries" id="dc-countries"></div></div>
+        <div class="gp-head"><div><span class="v-card-tag">Place</span><h2 class="v-card-title is-who" id="dc-cities-title">Where it hosts validators</h2></div><div class="dc-countries" id="dc-countries"></div></div>
         <div class="gp-body">
           <div><div class="gp-rows" id="dc-cities-grid"></div><div class="dc-cities-foot" id="dc-cities-foot"></div></div>
           <div class="gp-map" id="dc-map" hidden></div>
@@ -58,28 +58,28 @@ import '../styles/group.css';
       <!-- its stake, validators, who came and who left, epoch by epoch (epochs/<cluster>/providers) -->
       <section class="v-card" id="dc-history-card" hidden>
         <span class="v-card-tag">History</span>
-        <h2 class="v-card-title is-who" data-who="How # has changed"></h2>
+        <h2 class="v-card-title is-who" data-who="How # has changed">How it has changed</h2>
         <div class="ph" id="dc-history"></div>
       </section>
 
       <!-- when its validators went dark together, how steady its places are (mainnet) -->
       <section class="v-card" id="dc-outages-card" hidden>
         <span class="v-card-tag">Outages</span>
-        <h2 class="v-card-title is-who" data-who="How steady # is"></h2>
+        <h2 class="v-card-title is-who" data-who="How steady # is">How steady it is</h2>
         <div id="dc-outages"></div>
       </section>
 
       <!-- places in the performance pools and what they think of the location (mainnet) -->
       <section class="v-card" id="dc-pools-card" hidden>
         <span class="v-card-tag">Performance pools</span>
-        <h2 class="v-card-title is-who" data-who="How stake pools see #"></h2>
+        <h2 class="v-card-title is-who" data-who="How stake pools see #">How stake pools see it</h2>
         <div id="dc-pools"></div>
       </section>
 
       <section class="dc-vals">
         <div class="dc-vals-head">
           <span class="v-card-tag">Validators</span>
-          <h2 class="v-card-title is-who" id="dc-vals-title"></h2>
+          <h2 class="v-card-title is-who" id="dc-vals-title">Its validators</h2>
         </div>
         <div class="filters-bar">
           <div class="active-filters" id="dc-active-filters"></div>

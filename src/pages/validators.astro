@@ -241,7 +241,7 @@ import { riskAverage, riskText } from '../lib/network-value.js';
 import { scoringText } from '../lib/jito-outlook.js';
 import { followAll, followedIn, initFollow, isFollowed } from '../lib/follow.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
-import { initSortMenu, isKnownSort } from '../lib/sort-menu.js';
+import { initSortMenu, knownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, signatureMap, changedIdentities, preserveScroll } from '../lib/refresh.js';
 import { drawsCards, drawsTable, onShape } from '../lib/shape.js';
 import { citiesOf, continentsOf, CONTINENTS, worldMap } from '../lib/world-map.js';
@@ -1319,7 +1319,7 @@ function initSortControl() {
   // Sort from the URL counts as the user's choice. Unknown or retired keys (old links with
   // sort=rank-asc) are dropped and the cluster default applies once the data is in.
   const fromUrl = params.get('sort');
-  if (isKnownSort(fromUrl)) userSort = fromUrl;
+  if (knownSort(fromUrl)) userSort = knownSort(fromUrl);
   else if (fromUrl) setUrlParam('sort', null);
   sortMenu = initSortMenu(host, select, { avail: tableAvail || {}, defaultValue: 'stake-desc' });
 }

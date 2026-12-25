@@ -55,7 +55,7 @@ export function endpointCards(rows, history, summary, cluster, city = '') {
     const nodes = list.reduce((n, r) => n + r.nodes, 0);
     const judged = list.filter(r => r.up != null), up = judged.filter(r => r.up).length;
     return `<section class="story h-card ep-card" id="${id}">
-      <div class="ep-head"><h2 class="story-title">${name}</h2><span class="ep-now ${up < judged.length ? 'is-bad' : ''}">${judged.length ? `${fmt(up)} of ${fmt(judged.length)} answer now` : ''}</span></div>
+      <div class="ep-head"><h2 class="story-title">${name}</h2><span class="ep-now ${up < judged.length ? 'is-bad' : ''}">${judged.length ? `${fmt(up)} of ${fmt(judged.length)}${judged.some(r => r.nodes > 1) ? ' regions' : ''} answer now` : ''}</span></div>
       <p class="ep-what">${esc(what)}${!city && nodes > list.length ? `, ${plural(nodes, 'node')} in ${plural(list.length, 'place')}` : ''}</p>
       ${history ? `<div class="ep-cols" aria-hidden="true"><span>${city ? 'Service' : 'Place'}</span><span>Host</span><span>90 days</span><span>30 d</span><span>90 d</span><span>Last break</span></div>` : ''}
       <ul class="ep-rows${history ? '' : ' is-short'}">${list.map(r => rowHtml(r, history?.dates || [], summary, cluster, !!city)).join('')}</ul>
