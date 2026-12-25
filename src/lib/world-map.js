@@ -80,15 +80,16 @@ function boxOf(view, ratio, ring, cities) {
     const pts = ringAround(ring, ring.km), [x, y] = project(ring.lon, ring.lat), ys = pts.map(p => p[1]), h = 1.75 * (Math.max(...ys) - Math.min(...ys)), w = h * ratio;
     return [x - w / 2, y - h / 2, w, h];
   }
-  if (!VIEWS[view]) { const [x, y, w0, h0] = WORLD, h = Math.max(h0, w0 / ratio), w = h * ratio; return [x + w0 / 2 - w / 2, y + h0 / 2 - h / 2, w, h]; }
-  const [w, e, s, n] = VIEWS[view], pts = [[w, s], [w, n], [e, s], [e, n], [(w + e) / 2, s], [(w + e) / 2, n]].map(p => project(...p));
+  const part = Array.isArray(view) ? view : VIEWS[view];
+  if (!part) { const [x, y, w0, h0] = WORLD, h = Math.max(h0, w0 / ratio), w = h * ratio; return [x + w0 / 2 - w / 2, y + h0 / 2 - h / 2, w, h]; }
+  const [w, e, s, n] = part, pts = [[w, s], [w, n], [e, s], [e, n], [(w + e) / 2, s], [(w + e) / 2, n]].map(p => project(...p));
   const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
   const W = Math.max(x1 - x0, (y1 - y0) * ratio), H = W / ratio;
   return [(x0 + x1) / 2 - W / 2, (y0 + y1) / 2 - H / 2, W, H];
 }
 
 /** The circle of dist km around a place, as points of the plane. */
-function ringAround({ lat, lon }, dist) {
+export function ringAround({ lat, lon }, dist) {
   const d = dist / 6371, la = lat * RAD, lo = lon * RAD;
   return Array.from({ length: 73 }, (_, i) => {
     const a = i * 5 * RAD, y = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(a));
@@ -153,20 +154,21 @@ const ringBox = (g, px, size = 11) => { const w = g.text.length * 0.6 * size * p
 /**
  * Draws the map into el and returns { update(options), go(view), destroy() }. Options:
  *   cities    from citiesOf()
- *   view      'world', a continent, 'half', the circle that holds half of the stake, or 'fit', as
- *             close as its cities allow
+ *   view      'world', a continent, 'half', the circle that holds half of the stake, 'fit', as
+ *             close as its cities allow, or [west, east, south, north]
  *   hrefOf    (city) => address that a circle opens
  *   land      (code) => { tip, state } for a continent that can be clicked, null for the rest
  *   onLand    (code) => a click on that continent
  *   attrs     (city) => attributes of a circle, for a page that has its own click handler
  *   names     how many names to try to place (0 = none)
  *   ring      { lat, lon, km }: that circle; seen in every view that is close enough
+ *   over      (size of a pixel on the plane, the box of the view) => markup drawn over the land
  */
 export function worldMap(el, options) {
   let o = { cities: [], view: 'world', names: 8, ...options }, box = null, frame = 0, size = 0;
   el.classList.add('wm');
-  el.innerHTML = '<svg class="wm-svg" role="group" preserveAspectRatio="xMidYMid meet"><g class="wm-land"></g><g class="wm-ring" aria-hidden="true"></g><g class="wm-cities"></g><g class="wm-names" aria-hidden="true"></g></svg>';
-  const svg = el.firstElementChild, land = svg.querySelector('.wm-land'), ring = svg.querySelector('.wm-ring'), spots = svg.querySelector('.wm-cities'), names = svg.querySelector('.wm-names');
+  el.innerHTML = '<svg class="wm-svg" role="group" preserveAspectRatio="xMidYMid meet"><g class="wm-land"></g><g class="wm-ring" aria-hidden="true"></g><g class="wm-over"></g><g class="wm-cities"></g><g class="wm-names" aria-hidden="true"></g></svg>';
+  const svg = el.firstElementChild, land = svg.querySelector('.wm-land'), ring = svg.querySelector('.wm-ring'), spots = svg.querySelector('.wm-cities'), names = svg.querySelector('.wm-names'), over = svg.querySelector('.wm-over');
   const ratio = () => (el.clientWidth || 1000) / (el.clientHeight || 421);
 
   function drawLand(b) {
@@ -180,6 +182,7 @@ export function worldMap(el, options) {
   function drawCities(b) {
     const wide = el.clientWidth || 1000, px = b[2] / wide, shown = circlesOf(o.cities, Math.min(1, Math.max(0.5, wide / 1000)) * (b[2] < 700 ? 1.15 : 1));
     const g = ringIn(o.ring, shown, b, px), say = g && wide >= 560;
+    over.innerHTML = o.over?.(px, b) || '';
     ring.innerHTML = g ? `<path d="M${g.pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}Z"/>` : '';
     spots.innerHTML = shown.map(({ c, x, y, r }) => {
       const tip = `${c.city}, ${countryName(c.cc)}\n${plural(c.count, 'validator')} at ${plural(c.providers, 'provider')}, ${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}% ${o.of || 'of stake'}`;
@@ -191,7 +194,7 @@ export function worldMap(el, options) {
       + namesIn(shown, b, px, { count: o.names, taken: say ? [ringBox(g, px)] : [] }).map(n => text(n.x, n.y, n.anchor, `${esc(n.c.city)} <tspan>${n.share}</tspan>`)).join('');
   }
   function show(b) { box = b; svg.setAttribute('viewBox', b.map(v => v.toFixed(2)).join(' ')); }
-  function draw() { const b = boxOf(o.view, ratio(), o.ring, o.cities); el.classList.toggle('is-near', o.view !== 'world'); show(b); drawLand(b); drawCities(b); size = el.clientWidth; svg.setAttribute('aria-label', `Map of ${plural(o.cities.length, 'city', 'cities')} with validators`); }
+  function draw() { const b = boxOf(o.view, ratio(), o.ring, o.cities); el.classList.toggle('is-near', o.view !== 'world'); show(b); drawLand(b); drawCities(b); size = el.clientWidth; svg.setAttribute('aria-label', o.label || `Map of ${plural(o.cities.length, 'city', 'cities')} with validators`); }
   function go(view) {
     if (view === o.view) return;
     o.view = view;
@@ -267,13 +270,14 @@ export const kmText = (v) => `${fmt(v < 100 ? Math.max(10, Math.round(v / 5) * 5
 
 /**
  * The same map on a canvas, for a picture to share: p is the painter of share.js, room the
- * place where the view has to fit; the land runs on to the edges of the picture.
+ * place where the view has to fit; the land runs on to the edges of the picture. dots = the least
+ * distance between two dots of the land.
  */
-export async function mapPicture(p, { cities, view, ring }, room, { w, h }) {
+export async function mapPicture(p, { cities, view, ring, dots = 6.5 }, room, { w, h }) {
   const b = boxOf(view, room.w / room.h, ring, cities), px = b[2] / room.w;
-  if (wantsFine(px, 6.5)) await askFine();
+  if (wantsFine(px, dots)) await askFine();
   const all = [b[0] - room.x * px, b[1] - room.y * px, w * px, h * px], { ctx } = p;
-  const X = (x) => (x - all[0]) / px, Y = (y) => (y - all[1]) / px, every = everyFor(px, 6.5), size = 19;
+  const X = (x) => (x - all[0]) / px, Y = (y) => (y - all[1]) / px, every = everyFor(px, dots), size = 19;
   ctx.save(); ctx.fillStyle = p.color('text-muted'); ctx.globalAlpha = 0.38;
   for (const pts of Object.values(landIn(all, every))) for (const [x, y] of pts) { ctx.beginPath(); ctx.arc(X(x), Y(y), (0.25 * GRID.step * every) / px, 0, 2 * Math.PI); ctx.fill(); }
   ctx.restore();

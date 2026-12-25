@@ -18,13 +18,13 @@ import { dayText, monthText } from './history.js';
 
 const DAY = 86400000;
 
-function niceStep(max, ticks) {
+export function niceStep(max, ticks) {
   const raw = max / ticks, p = 10 ** Math.floor(Math.log10(raw)), n = raw / p;
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
 }
 
 /** First days of months, the year in place of January, or every seventh day when the period is short. */
-function timeTicks(t0, t1, room) {
+export function timeTicks(t0, t1, room) {
   const out = [], month = (m) => (new Date(m).getUTCMonth() ? monthText(m) : String(new Date(m).getUTCFullYear()));
   if (t1 - t0 > 420 * DAY) {
     // quarters

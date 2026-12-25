@@ -10,12 +10,15 @@
  * bold on the page, plain everywhere else. A sentence whose figure is not known is left out.
  */
 import { cardName, pctShort, readCards, shortKey, townOf } from './cards.js';
-import { countryName, inSentence } from './countries.js';
+import { codeOf, CODES, codeShare, stacked } from './clients.js';
+import { continentOf, countryName, inSentence } from './countries.js';
+import { epochAt, failureOf, halfYears, kmBetween, placeOfMiddle, STOPS } from './decentralization.js';
 import { endpointName, endpointRows } from './endpoint-rows.js';
 import { changeText, pct as jitoPct, verdictOf } from './jito.js';
 import { sharesThen, timesOf } from './history.js';
 import { JAG_GROUPS, jagFromFile, partName, proofOf, provenOf } from './jagpool.js';
 import { ENOUGH, STEADY } from './place-limits.js';
+import { clientLines, joinClients, joinLines, pastLines } from './past-lines.js';
 import { spanText } from './status.js';
 import { behind, FAMILY, findFeature, INFLATION, inflationAt, plainOf, simdText, stepsOf, storagePrice, tokenAccountText, USUAL, versionOf, yearsToFloor } from './upgrades.js';
 
@@ -308,6 +311,24 @@ function jagPool({ jag }) {
   };
 }
 
+// ---------- what stakers got ----------
+function stakingRewards({ summary: s, cards }) {
+  const w = s?.metrics?.rewards, rows = w ? readCards(cards).filter(r => r.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) : [];
+  if (w?.median_apy_pct == null || !rows.some(r => r.kept_pct != null)) return null;
+  const pct2 = (v) => `${v.toFixed(2)}%`, on = findFeature(s.metrics.upgrades, INFLATION.simd)?.state === 'on', none = w.keep_everything;
+  const row = (r) => ({ name: cardName(r), vote_account: r.vote, stake_sol: Math.round(r.stake_sol), commission_pct: r.commission_pct, reached_stakers_pct: r.kept_pct, a_year_pct: r.apy_pct, href: `/validator/?id=${r.vote}` });
+  return {
+    title: 'What do Solana stakers really get?',
+    lead: [`Over the last ${w.epochs} epochs, about ${num(w.epochs * w.epoch_days)} days, staking with a validator that takes no commission and misses nothing paid [[${pct2(w.possible_apy_pct)}]] a year.`, `The validator in the middle paid [[${pct2(w.median_apy_pct)}]]: of every 100 SOL its stake could earn, [[${w.median_kept_pct.toFixed(1)}]] reached the stakers.`],
+    asks: [
+      ['How much does MEV add?', ['Very little: in December 2026 it gave stakers less than 0.1% a year.', 'The commission on MEV hardly changes what a staker gets, the commission on rewards does.'], 'mev'],
+      ...(none?.validators ? [['Why do some validators pay nothing?', [`[[${num(none.validators)}]] validators with [[${one(none.stake_pct)}]] of the stake keep everything.`, 'Most are exchanges and private nodes: they stake their own SOL or pay their clients in another way.'], 'nothing']] : []),
+      ['Will it stay like this?', [on ? `No. The rewards come from new SOL, and its rate falls by ${INFLATION.next}% a year now.` : `No. The rewards come from new SOL, and its rate falls by ${INFLATION.was}% a year now and by ${INFLATION.next}% once the faster inflation cut is on.`, 'These figures are the past and not a promise.'], 'later'],
+    ],
+    table: { name: 'The 100 validators with the most stake', columns: [C.name, C.stake, ['commission_pct', 'Commission now', pctShort], ['reached_stakers_pct', 'Of the possible reward reached the stakers', (v) => `${v.toFixed(1)}%`], ['a_year_pct', 'A year', pct2]], rows: rows.slice(0, 100).map(row), all: rows.map(row) },
+  };
+}
+
 // ---------- the next upgrades ----------
 /** When the epoch of the snapshot ends, by the usual time of a slot; null when it is not known. */
 export function epochEnd(s) {
@@ -423,6 +444,90 @@ function upgradesPage({ summary: s, releases }) {
   };
 }
 
+// ---------- decentralization ----------
+const monthYear = (d) => `${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+/** The first of January of every year after the first epoch: numbers of the epochs. */
+const januaries = (dates) => { const out = []; for (let y = +dates[0].slice(0, 4) + 1; y <= +dates[dates.length - 1].slice(0, 4); y++) out.push(epochAt(dates, `${y}-01-01`)); return out.filter(i => i > 0); };
+const flat = (n) => Math.round(n / 10) * 10;
+/** past: src/data/past-lines.json or the same made of past.json, every epoch before our own snapshots. */
+function decentralization({ summary: s, trends: t, past }) {
+  const v = s.metrics.validators, n = Object.fromEntries(['validator', 'provider', 'city', 'country'].map(k => [k, coefficient(s, k)])), city = shares(v.stake_by_city), provider = shares(v.stake_by_provider), country = Object.fromEntries(shares(v.stake_by_country));
+  if (!n.validator || !n.provider || !n.city || city.length < 3 || provider.length < 3 || !t?.epochs?.length) return null;
+  const old = past && past.epochs[past.epochs.length - 1] === t.epochs[0] - 1 ? past : null, dates = [...(old?.dates || []), ...t.dates], at = halfYears(dates), a = old?.epochs.length || 0;
+  const L = joinLines(old, pastLines(t, at.map(i => i - a))), end = dates.length - 1, start = monthYear(dates[0]), them = (x, one_, more) => (x === 1 ? `[[one]] ${one_}` : `[[${word(x)}]] ${more}`);
+  const lead = [`On ${day(s.timestamp)}, [[${num(n.validator)}]] validators together hold a third of Solana's stake.`,
+    `So ${n.provider === 1 ? 'does' : 'do'} ${them(n.provider, `hosting provider, ${provider[0][0]}`, 'hosting providers')}, and so ${n.city === 1 ? 'does' : 'do'} ${them(n.city, `city, ${cityName(city[0][0])}`, 'cities')}.`];
+  if (L.third_validator[0]) lead.push(`In ${start} it took [[${num(L.third_validator[0])}]] validators, ${them(L.third_provider[0], 'provider', 'providers')} and ${them(L.third_city[0], 'city', 'cities')}.`);
+
+  // where the stake went: the two largest cities together and the country that lost the most
+  const moved = [], [c1, c2] = city, first = L.first, was = (key) => first.city[key]?.[1] || 0, ccs = [c1, c2].map(([key]) => key.slice(-2));
+  const lost = Object.entries(first.country).map(([cc, x]) => ({ cc, was: x[1], now: country[cc] || 0 })).sort((p, q) => (p.now - p.was) - (q.now - q.was))[0];
+  if (c1[1] + c2[1] - was(c1[0]) - was(c2[0]) >= 5 && ccs.every(cc => continentOf(cc) === 'EU')) moved.push('To two cities in Europe.');
+  moved.push(`${cityName(c1[0])} and ${cityName(c2[0])} had [[${one(was(c1[0]) + was(c2[0]))}]] of the stake in ${start} and have [[${one(c1[1] + c2[1])}]] now.`);
+  if (lost && lost.was - lost.now >= 2) moved.push(`The share of ${inSentence(lost.cc)} fell from [[${one(lost.was)}]] to [[${one(lost.now)}]].`);
+
+  const jan = januaries(dates), counts = v.country_distribution || {}, change = Object.keys({ ...first.country, ...counts }).filter(known).map(cc => ({ cc, was: first.country[cc]?.[0] || 0, now: counts[cc] || 0 })).sort((p, q) => (p.now - p.was) - (q.now - q.was)), less = change[0], more = change[change.length - 1];
+  const many_ = [`[[${num(v.total)}]] are online on ${day(s.timestamp)}.`, `In ${start} there were [[${num(L.validators[0])}]]${jan.length ? `, ${list(jan.map(i => `in January ${dates[i].slice(0, 4)} [[${num(L.validators[i])}]]`))}` : ''}.`];
+  if (less.now < less.was) many_.push(`${up(inSentence(less.cc))} lost the most, from [[${num(less.was)}]] to [[${num(less.now)}]].`);
+  if (more.now > more.was && first.country[more.cc]) many_.push(`${up(inSentence(more.cc))} grew from [[${num(more.was)}]] to [[${num(more.now)}]].`);
+
+  const mid = L.centre[end], mid0 = L.centre[0], half = L.half_km[end], half0 = L.half_km[0], middle = [];
+  if (mid) middle.push(`If every staked SOL were a weight on the globe, it would balance ${placeOfMiddle(mid)}.`);
+  if (mid && mid0 && end > 200) middle.push(`In ${start} that point was ${placeOfMiddle(mid0)}, [[${num(flat(kmBetween(mid0, mid)))} km]] away.`);
+  if (half) middle.push(`Half of the stake now stands within [[${num(flat(half))} km]] of Frankfurt${half0 && Math.abs(half0 - half) > 50 ? `; in ${start} it took [[${num(flat(half0))} km]]` : ''}.`);
+
+  const sets = [[provider[0][0], provider[0][1]], [cityName(c1[0]), c1[1]]], slow = sets.filter(([, p]) => failureOf(p) === 'slow'), stop = sets.filter(([, p]) => failureOf(p) === 'stop'), two_ = provider[0][1] + provider[1][1], said = (x) => list(x.map(([name, p], i) => `${name} ${i ? '' : 'has '}[[${one(p)}]]`));
+  const fails = ['A block becomes final in one round of votes when 80% of the stake answers, and in two rounds when 60% does.', 'If 20% goes silent, finality gets slower. If 40% does, it stops until enough of the stake is back.'];
+  if (stop.length) fails.push(`${said(stop)}: without ${stop.length > 1 ? 'either of them' : 'it'} finality would stop.`);
+  if (slow.length) fails.push(`${said(slow)}: without ${slow.length > 1 ? 'either of them' : 'it'} finality would be slower, and it would not stop.`);
+  if (!stop.length && two_ >= STOPS) fails.push(`The two largest providers, ${provider[0][0]} and ${provider[1][0]}, could stop it together: they have [[${one(two_)}]].`);
+
+  const row = (M, i) => ({ date: dates[i], epoch: M.epochs[i], validators: M.validators[i], third_validator: M.third_validator[i], third_provider: M.third_provider[i], third_city: M.third_city[i], third_country: M.third_country[i],
+    ...Object.fromEntries(['provider', 'city', 'country'].flatMap(k => { const x = M.top[k][i]; return [[`largest_${k}`, x ? (k === 'country' ? countryName(M.names[k][x[0]]) : k === 'city' ? cityName(M.names[k][x[0]]) : M.names[k][x[0]]) : null], [`largest_${k}_pct`, x ? x[1] : null]]; })), centre_lat: M.centre[i]?.[0] ?? null, centre_lon: M.centre[i]?.[1] ?? null, half_km: M.half_km[i], stake_sol: M.stake_sol[i] });
+  return {
+    title: 'How decentralized is Solana?', lead,
+    asks: [['Where did the stake move?', moved, 'moved'], ['How many validators does Solana have?', many_, 'count'], ['Where is the middle of Solana?', middle, 'middle'], ['What happens if one of them fails?', fails, 'fails']].filter(([, x]) => x.length),
+    table: {
+      name: 'How many hold a third of the stake', columns: [['date', 'Date', (d) => day(d)], C.validators, ['third_validator', 'Validators with a third', num], ['third_provider', 'Providers', num], ['third_city', 'Cities', num], ['third_country', 'Countries', num], ['largest_provider_pct', 'Largest provider', one], ['largest_city_pct', 'Largest city', one]],
+      rows: at.map(i => row(L, i)),
+      // every epoch, for the CSV only: a function has little time for a page
+      since: start, history: () => { const M = joinLines(old, pastLines(t)); return dates.map((_, i) => row(M, i)); },
+    },
+  };
+}
+
+// ---------- clients ----------
+const YEAR = 365 * 86400000;
+function clientsPage({ trends: t, past }) {
+  if (!t?.epochs?.length || !t.by?.client) return null;
+  const old = past && past.epochs[past.epochs.length - 1] === t.epochs[0] - 1 ? past : null, a = old?.epochs.length || 0, m = t.epochs.length, dates = [...(old?.dates || []), ...t.dates], end = dates.length - 1;
+  const all = joinClients(old?.clients || {}, clientLines(t), a, m), now = Object.entries(all).map(([name, x]) => [name, x[end] || 0]).filter(([name, v]) => v > 0 && known(name)).sort((p, q) => q[1] - p[1]), names = now.map(([name]) => name);
+  if (now.length < 2) return null;
+  const lead = [`On ${day(dates[end])} ${now[0][0]} runs [[${one(now[0][1])}]] of Solana's stake, ${list(now.slice(1, 5).map(([name, v]) => `${name} [[${one(v)}]]`))}.`];
+  let most = { v: 0 };
+  for (const [name, x] of Object.entries(all)) x.forEach((v, i) => { if (v > most.v) most = { v, i, name }; });
+  if (most.v - now[0][1] >= 10) lead.push(`In ${monthYear(dates[most.i])} ${most.name} alone had [[${one(most.v)}]].`);
+  // a year ago, or the first epoch we know
+  const ago = Math.max(0, dates.findIndex(d => Date.parse(d) >= Date.parse(dates[end]) - YEAR)), fire = codeShare(all, 'firedancer', end), fire0 = codeShare(all, 'firedancer', ago), half = codeShare(all, 'both', end), half0 = codeShare(all, 'both', ago), agave = codeShare(all, 'agave', end);
+  const own = names.filter(name => codeOf(name) === 'firedancer'), built = own.filter(name => name !== 'Firedancer'), of = (name) => `${name} ([[${one(all[name][end])}]])`, firedancer = [];
+  if (fire > 0) firedancer.push(`[[${one(fire)}]] of the stake${built.length ? `, counting ${own.includes('Firedancer') ? of('Firedancer') : 'the clients'} ${own.includes('Firedancer') ? `and the client${built.length === 1 ? '' : 's'} built on it, ` : 'built on it, '}${list(built.map(of))}` : ''}.`, `In ${monthYear(dates[ago])} it was [[${one(fire0)}]].`);
+  if (half0 >= 1) firedancer.push(`Frankendancer, the version half way there, had [[${one(half0)}]] in ${monthYear(dates[ago])} and ${half < 0.05 ? 'is gone now' : `has [[${one(half)}]] now`}.`);
+  const why = ['A bug in one client stops only the validators that run it, and a bug in code that many clients share stops them all.', `[[${one(agave)}]] of the stake runs code that goes back to Agave, so a bug there could ${agave >= STOPS ? 'stop finality' : 'slow finality down'}.`];
+  if (fire > 0) why.push(`If the validators on Firedancer code went silent, ${failureOf(fire) === 'ok' ? 'blocks would still become final in one round of votes' : failureOf(fire) === 'slow' ? 'blocks would still become final, in two rounds of votes instead of one' : 'finality would stop too'}.`);
+  const back = Math.max(0, dates.findIndex(d => Date.parse(d) >= Date.parse(dates[end]) - 30 * 86400000)), order = stacked(Object.keys(all));
+  const unsure = (i) => old?.unsure && old.epochs[i] >= old.unsure.from_epoch && old.epochs[i] <= old.unsure.to_epoch;
+  return {
+    title: 'Which software runs Solana', at: t.meta?.updated || dates[end], epoch: t.epochs[m - 1], lead,
+    asks: [['How much of Solana runs Firedancer?', firedancer, 'firedancer'], ['Why does it matter?', why, 'why']].filter(([, x]) => x.length),
+    table: {
+      name: 'Clients of Solana validators by stake', columns: [['client', 'Client'], ['code', 'Code'], C.share, C.validators, C.change, ['year_ago_pct', `In ${monthYear(dates[ago])}`, one]],
+      rows: now.map(([client, v]) => ({ client, code: CODES[codeOf(client)], stake_pct: two(v), validators: t.by.client[client]?.validators[m - 1] ?? null, change_30d_points: two(v - (all[client][back] || 0)), year_ago_pct: two(all[client][ago] || 0), href: `/validators/?client=${encodeURIComponent(client)}` })),
+      // every epoch, a column for each client; for some epochs of 2026 only the sum of Jito and JitoBAM is known
+      since: monthYear(dates[0]), history: () => dates.map((date, i) => ({ date, epoch: i < a ? old.epochs[i] : t.epochs[i - a], ...Object.fromEntries(order.map(name => [name, all[name][i] ?? null])), jito_and_jitobam: unsure(i) ? old.unsure.together_pct[old.epochs[i] - old.unsure.from_epoch] : two((all.Jito?.[i] || 0) + (all.JitoBAM?.[i] || 0)) })),
+    },
+  };
+}
+
 // ---------- which page has what ----------
 const NOW = 'current/mainnet-beta/', PAST = 'epochs/mainnet-beta/';
 /** path of the page -> the name of its files, what it reads, what it says */
@@ -434,6 +539,9 @@ export const WORDS = {
   '/history/': { file: 'history', read: { trends: `${PAST}trends`, moves: `${PAST}moves` }, say: history },
   '/endpoints/': { file: 'endpoints', read: { infra: `${NOW}infrastructure`, endpoints: `${PAST}endpoints`, summary: `${NOW}network_summary` }, say: endpoints },
   '/jito-stake-pool/': { file: 'jito-stake-pool', read: { jito: `${NOW}jito` }, say: jito },
+  '/decentralization/': { file: 'decentralization', read: { summary: `${NOW}network_summary`, trends: `${PAST}trends` }, say: decentralization },
+  '/clients/': { file: 'clients', read: { trends: `${PAST}trends` }, say: clientsPage },
+  '/staking-rewards/': { file: 'staking-rewards', read: { summary: `${NOW}network_summary`, cards: `${NOW}cards` }, say: stakingRewards },
   '/jagpool/': { file: 'jagpool', read: { jag: `${NOW}jagpool` }, say: jagPool },
   '/upgrades/': { file: 'upgrades', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases` }, say: upgradesPage },
   '/inflation-cut/': { file: 'inflation-cut', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases` }, say: inflationCut },

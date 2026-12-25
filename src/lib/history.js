@@ -28,12 +28,17 @@ export const fetchMoves = (cluster) => load(cluster, 'moves');
 /** The files change once per epoch; the next fetch reads them again. The past stays as it is. */
 export const forgetHistory = () => { for (const key of cache.keys()) if (!key.endsWith('/past')) cache.delete(key); };
 
+/** The epochs before our own snapshots, mainnet only; null when they could not be read. */
+export const fetchPast = (cluster) => (cluster === 'mainnet-beta' ? load(cluster, 'past') : Promise.resolve(null));
+
 /** trends.json with the epochs of past.json before it, in the same format; null when there is no past or it does not end where our own epochs begin. */
 export async function fetchWhole(cluster) {
-  const [trends, past] = await Promise.all([fetchTrends(cluster), cluster === 'mainnet-beta' ? load(cluster, 'past') : null]);
-  return trends && past && past.epochs[past.epochs.length - 1] === trends.epochs[0] - 1 ? joinPast(past, trends) : null;
+  const [trends, past] = await Promise.all([fetchTrends(cluster), fetchPast(cluster)]);
+  return trends && past ? joinPast(past, trends) : null;
 }
+/** null when the past does not end where our own epochs begin. */
 export function joinPast(past, trends) {
+  if (past.epochs[past.epochs.length - 1] !== trends.epochs[0] - 1) return null;
   const a = past.epochs.length, b = trends.epochs.length, row = (xs, n, none) => xs || new Array(n).fill(none), by = {}, lines = {};
   for (const dim of Object.keys(trends.by)) {
     by[dim] = {};

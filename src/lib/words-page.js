@@ -10,6 +10,7 @@ import { jitoRows, jitoVerdictText, WORDS, wordsOf } from './words.js';
 import { csv, json, markdown, slotsOf } from './words-html.js';
 import { shortKey } from './cards.js';
 import months from '../data/past-months.json';
+import past from '../data/past-lines.json';
 
 const DATA = 'https://data.sonda.network', KEEP = 300, WAIT = 2500;
 const FILES = new Map(Object.entries(WORDS).map(([path, w]) => [w.file, path]));
@@ -22,7 +23,7 @@ const ask = async (env, name) => {
 };
 async function wordsFor(path, env) {
   const names = Object.entries(WORDS[path].read), data = await Promise.all(names.map(([, name]) => ask(env, name)));
-  return wordsOf(path, { months, ...Object.fromEntries(names.map(([k], i) => [k, data[i]])) });
+  return wordsOf(path, { months, past, ...Object.fromEntries(names.map(([k], i) => [k, data[i]])) });
 }
 
 /** What `make` returns, a text, from the memory of this place of Cloudflare or anew. */

@@ -28,14 +28,15 @@ export function slotsOf(w) {
   for (const [, a, slot] of w.asks) if (slot) out[slot] = say(a);
   if (!w.table) return out;
   out.body = `${asks.length ? `<div class="wd-asks">${asks.map(([q, a]) => `<div><h2>${esc(q)}</h2><p>${say(a)}</p></div>`).join('')}</div>` : ''}${tableHtml(w)}
-<p class="wd-cite"><span>${esc(source(w))} <button type="button" class="copy-btn" data-copy="${esc(source(w))}" data-tip="Copy, to name the source" aria-label="Copy the name of the source">${COPY}</button></span>${w.file ? ` <span>Same data: <a href="${files}.csv">CSV</a>, <a href="${files}.json">JSON</a>, <a href="${files}.md">Markdown</a></span>` : ''}</p>`;
+<p class="wd-cite"><span>${esc(source(w))} <button type="button" class="copy-btn" data-copy="${esc(source(w))}" data-tip="Copy, to name the source" aria-label="Copy the name of the source">${COPY}</button></span>${w.file ? ` <span>${w.table.history ? `Every epoch since ${esc(w.table.since)}: <a href="${files}.csv">CSV</a>. Same data: ` : `Same data: <a href="${files}.csv">CSV</a>, `}<a href="${files}.json">JSON</a>, <a href="${files}.md">Markdown</a></span>` : ''}</p>`;
   return out;
 }
 
 const cell = (t) => String(t).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').replace(/</g, '&lt;');
 export function markdown(w) {
   const { columns, name } = w.table, rows = w.table.all || w.table.rows;
-  return `# ${w.title}\n\n${plain(w.lead)}\n\n${w.asks.map(([q, a]) => `## ${q}\n\n${plain(a)}\n\n`).join('')}## ${w.table.all ? `${w.title}, all ${rows.length}` : name}\n\n| ${columns.map(c => cell(c[1])).join(' | ')} |\n|${columns.map(() => '---').join('|')}|\n${rows.map(r => `| ${columns.map(c => cell(show(c, r))).join(' | ')} |`).join('\n')}\n\nSource: ${source(w)}\nHow it is counted: https://sonda.network/methodology/\n`;
+  const text = (a) => plain(a).replace(/</g, '&lt;');   // a name with a tag in it stays a name
+  return `# ${w.title}\n\n${text(w.lead)}\n\n${w.asks.map(([q, a]) => `## ${q}\n\n${text(a)}\n\n`).join('')}## ${w.table.all ? `${w.title}, all ${rows.length}` : name}\n\n| ${columns.map(c => cell(c[1])).join(' | ')} |\n|${columns.map(() => '---').join('|')}|\n${rows.map(r => `| ${columns.map(c => cell(show(c, r))).join(' | ')} |`).join('\n')}\n\n${w.table.history ? `Every epoch since ${w.table.since}: https://sonda.network/${w.file}.csv\n` : ''}Source: ${source(w)}\nHow it is counted: https://sonda.network/methodology/\n`;
 }
 
 /** What a column is called in the files: a name of its own where the key only stands for one (a provider in the table of months). */
@@ -46,10 +47,10 @@ function records(w) {
 /** A name chosen by an operator must not become a formula in a spreadsheet. */
 const field = (v) => { if (v == null) return ''; const t = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 export function csv(w) {
-  const rows = records(w), keys = Object.keys(rows[0] || {});
-  return `${keys.join(',')}\n${rows.map(r => keys.map(k => field(r[k])).join(',')).join('\n')}\n`;
+  const rows = w.table.history?.() || records(w), keys = Object.keys(rows[0] || {});
+  return `${keys.map(field).join(',')}\n${rows.map(r => keys.map(k => field(r[k])).join(',')).join('\n')}\n`;
 }
 export function json(w) {
   const rows = records(w);
-  return `${JSON.stringify({ title: w.title, page: w.page, as_of: w.at, cluster: 'mainnet-beta', epoch: w.epoch, summary: plain(w.lead), questions: w.asks.map(([question, a]) => ({ question, answer: plain(a) })), rows, source: 'SONDA', how: 'https://sonda.network/methodology/', cite: `SONDA, ${w.page}, ${day(w.at)}` }).replace(/\},\{/g, '},\n{')}\n`;
+  return `${JSON.stringify({ title: w.title, page: w.page, as_of: w.at, cluster: 'mainnet-beta', epoch: w.epoch, summary: plain(w.lead), questions: w.asks.map(([question, a]) => ({ question, answer: plain(a) })), rows, ...(w.table.history ? { every_epoch: `https://sonda.network/${w.file}.csv` } : {}), source: 'SONDA', how: 'https://sonda.network/methodology/', cite: `SONDA, ${w.page}, ${day(w.at)}` }).replace(/\},\{/g, '},\n{')}\n`;
 }

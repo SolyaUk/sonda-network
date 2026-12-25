@@ -19,3 +19,12 @@ export function inSentence(cc) {
   const name = countryName(cc);
   return /^(United |Netherlands|Philippines|Bahamas|Maldives|Seychelles|Dominican Republic|Isle of Man|Cayman Islands|Faroe Islands)/.test(name) ? `the ${name}` : name;
 }
+
+const CONTINENT = {
+  EU: 'AD AL AT AX BA BE BG BY CH CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK',
+  NA: 'AG AI AW BB BL BM BQ BS BZ CA CR CU CW DM DO GD GL GP GT HN HT JM KN KY LC MF MQ MS MX NI PA PM PR SV SX TC TT US VC VG VI',
+  AS: 'AE AF AM AZ BD BH BN BT CN CY GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE',
+  SA: 'AR BO BR CL CO EC FK GF GY PE PY SR UY VE', OC: 'AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PN PW SB TK TO TV UM VU WF WS',
+};
+/** Code of the continent of a country: EU, NA, AS, SA, OC, AF for the rest; null when there is no country. */
+export const continentOf = (cc) => (!/^[A-Z]{2}$/.test(cc || '') || cc === 'XX' || cc === 'ZZ' ? null : Object.keys(CONTINENT).find(k => CONTINENT[k].includes(cc)) || 'AF');

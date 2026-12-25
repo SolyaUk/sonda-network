@@ -29,6 +29,15 @@
 .lc-row b { margin-left: auto; padding-left: 0.9rem; font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
 .lc-row.is-strong { color: var(--text-primary); font-weight: 600; }
 .lc-row.is-muted { opacity: 0.6; }
+/* bands that lie on one another (src/lib/stack-chart.js); a thin gap of the card between them */
+.schart .sc-band { stroke: var(--bg-card); stroke-width: 1.5; stroke-linejoin: round; }
+.schart .sc-band:not([fill]) { fill: var(--c); }
+.sc-grid { stroke: var(--bg-card); stroke-width: 1; stroke-opacity: 0.35; }
+.sc-edge { fill: none; stroke: var(--text-primary); stroke-width: 2.5; stroke-linejoin: round; }
+.lchart .sc-label { font-family: var(--font-body); font-size: 12px; font-weight: 600; fill: var(--text-primary); paint-order: stroke; stroke: var(--bg-card); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.lchart .sc-name { font-family: var(--font-body); font-size: 12px; font-weight: 600; fill: #0b0b12; pointer-events: none; }
+.lc-row.is-head { margin-top: 0.3rem; padding-top: 0.25rem; border-top: 1px solid var(--border); color: var(--text-primary); font-weight: 600; }
+.lc-when + .lc-row.is-head { border-top: 0; margin-top: 0; padding-top: 0; }
 .spark { display: block; width: 100%; height: 46px; overflow: visible; }
 .spark path { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .spark circle { fill: var(--c); }
