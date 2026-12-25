@@ -104,7 +104,7 @@ export function drawFollowing(el, records, cluster, summary = null) {
   // those that need a look come first, the others stay in the order they were added
   const weight = new Map(noted.map(x => [x.v, x.bad ? 3 : [...x.n, ...x.todo].some(n => n.tone === DOWN) ? 2 : x.n.length || x.todo.length ? 1 : 0]));
   const rows = [...mine].sort((a, b) => (weight.get(b[0]) || 0) - (weight.get(a[0]) || 0));
-  const all = `/validators?cluster=${encodeURIComponent(cluster)}&following=yes`, elsewhere = Object.entries(followedCounts()).filter(([c]) => c !== cluster);
+  const all = `/validators/?cluster=${encodeURIComponent(cluster)}&following=yes`, elsewhere = Object.entries(followedCounts()).filter(([c]) => c !== cluster);
   const text = first ? 'What changes with them from now on will be shown here' : any ? `What has changed since ${timeText(since)}` : `Nothing has changed since ${timeText(since)}`;
   const html = `<div class="fw-head"><h2 class="fw-title">You follow ${plural(mine.length, 'validator')}</h2><p class="fw-since">${text}</p>
       <span class="fw-links"><a href="${all}">In the list</a><button type="button" class="fw-copy" data-tip="Opens this list on another device: there you can follow all of them at once">Copy a link</button></span></div>

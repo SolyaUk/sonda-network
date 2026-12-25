@@ -20,7 +20,7 @@ import '../styles/jito-stake-pool.css';
   <ClusterBanner />
 
   <main class="page-main jp">
-    <a href="/validators" class="back-link" id="back-link">&larr; All validators</a>
+    <a href="/validators/" class="back-link" id="back-link">&larr; All validators</a>
     <section class="page-hero"><h1 class="page-title">Who keeps a place in the Jito stake pool</h1></section>
     <p class="jp-lead" id="jp-lead" data-words="lead">Loading the forecast…</p>
 
@@ -107,7 +107,7 @@ function answer() {
     ? `Number <b>${fmt(x.rank)}</b> for <b>${fmt(d.places)}</b> places${far === 0 ? ', the last one' : `, ${fmt(far)} ahead of the last one`}, if everybody else stays as they are.${far < 25 ? ' Others lower their commission on MEV too, so it is worth having a reserve.' : ''}`
     : `${whyText(x, d).replace(/^./, c => c.toUpperCase())}. ${wayText(x, d, untilNext())}`;
   const row = (name, own, line) => `<tr><td>${name}</td><td><b>${own}</b></td><td>${line}</td></tr>`;
-  el.innerHTML = `<div class="jp-who">${face(x, 44)}<div><a href="/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${esc(who(x))}</a><small>${fmtCompact(x.stake_sol)} SOL of stake${x.pool_sol >= 1 ? `, ${fmtCompact(x.pool_sol)} from the pool` : ''}</small></div></div>
+  el.innerHTML = `<div class="jp-who">${face(x, 44)}<div><a href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${esc(who(x))}</a><small>${fmtCompact(x.stake_sol)} SOL of stake${x.pool_sol >= 1 ? `, ${fmtCompact(x.pool_sol)} from the pool` : ''}</small></div></div>
     <div class="jp-verdict is-${v}">${title}</div><p>${text}</p>
     ${x.rank == null ? '' : `<table class="jo-table"><thead><tr><th><span class="sr-only">Measure</span></th><th>here</th><th>last place</th></tr></thead><tbody>
       ${row(`Commission, highest in ${d.rules.window_epochs} epochs`, pct(x.commission_max), pct(last.commission_max))}
@@ -179,7 +179,7 @@ function table() {
     const v = verdictOf(x), up = (t) => t.replace(/^./, c => c.toUpperCase()), change = x.way ? changeText(x.way, d.rules) : '', late = x.way?.epoch > d.scoring_epoch;
     const help = x.place ? '' : !x.way ? 'No change helps in the next four scorings' : change ? `${up(change)}${late ? `: a place in epoch ${x.way.epoch}` : ''}` : `A place comes by itself in epoch ${x.way.epoch}`;
     const end = x.place && shown[i + 1] && !shown[i + 1].place ? ' class="is-end"' : '';
-    return `<tr${end} data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${face(x, 26)}<span>${esc(who(x))}</span></a></td><td data-label="Commission">${pct(x.commission_max)}</td><td data-label="MEV, average">${pct(x.mev_commission_avg)}</td><td data-label="Age">${fmt(x.age)}</td><td class="jp-way"><b class="is-${v}">${up(WORD[v])}</b>${help ? `<small>${esc(help)}</small>` : ''}</td></tr>`;
+    return `<tr${end} data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${face(x, 26)}<span>${esc(who(x))}</span></a></td><td data-label="Commission">${pct(x.commission_max)}</td><td data-label="MEV, average">${pct(x.mev_commission_avg)}</td><td data-label="Age">${fmt(x.age)}</td><td class="jp-way"><b class="is-${v}">${up(WORD[v])}</b>${help ? `<small>${esc(help)}</small>` : ''}</td></tr>`;
   }).join('');
   const more = $('jp-more');
   more.hidden = list.length <= STEP;
@@ -188,7 +188,7 @@ function table() {
 
 function note() {
   const d = s.d, t = d.tried;
-  $('jp-note').innerHTML = `${t?.of ? `The same forecast, made ${plural(t.epochs_ahead, 'epoch')} before the last scoring, had ${fmt(t.right)} of the ${fmt(t.of)} places right. ` : ''}Counted ${dateText(d.checked * 1000)}, ${new Date(d.checked * 1000).toISOString().slice(11, 16)} UTC, again every six hours. More about it in the <a href="/methodology#jito-outlook">methodology</a>.`;
+  $('jp-note').innerHTML = `${t?.of ? `The same forecast, made ${plural(t.epochs_ahead, 'epoch')} before the last scoring, had ${fmt(t.right)} of the ${fmt(t.of)} places right. ` : ''}Counted ${dateText(d.checked * 1000)}, ${new Date(d.checked * 1000).toISOString().slice(11, 16)} UTC, again every six hours. More about it in the <a href="/methodology/#jito-outlook">methodology</a>.`;
 }
 
 // ---------- the picture for a post ----------
@@ -197,7 +197,7 @@ function picture() {
   return {
     title: 'Who keeps a place in the Jito stake pool', subtitle: `Scoring of epoch ${d.scoring_epoch}, about ${longDate(d.scoring_at * 1000)}`, file: 'sonda-jito-pool',
     footer: 'If everybody stays as they are. One square is one validator', text: `The Jito stake pool ${d.shares_now > d.places ? `leaves ${fmt(d.places)} places of ${fmt(d.shares_now)}` : `has ${fmt(d.places)} places`} at the scoring of epoch ${d.scoring_epoch}. Check whether your validator keeps its place:`,
-    url: 'https://sonda.network/jito-stake-pool',
+    url: 'https://sonda.network/jito-stake-pool/',
     draw(p, { w, pad }) {
       const cols = 42, cell = (w - 2 * pad) / cols, box = (list, y) => { list.forEach((x, i) => p.box(pad + (i % cols) * cell, y + Math.floor(i / cols) * cell, cell - 4, cell - 4, 5, tone[verdictOf(x)] || 'text-muted', verdictOf(x) === 'keeps' ? 0.75 : 1)); return y + Math.ceil(list.length / cols) * cell; };
       let y = box(place, 186);
@@ -213,10 +213,10 @@ async function load() {
   window.sondaSetClusterBanner?.(cluster);
   fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
   const off = (text) => { $('jp-body').hidden = $('jp-note').hidden = document.querySelector('.wd').hidden = true; $('jp-lead').innerHTML = text; delete $('jp-lead').dataset.words; };
-  if (cluster !== 'mainnet-beta') { off('The Jito stake pool works on mainnet. <a href="/jito-stake-pool?cluster=mainnet-beta">Open mainnet</a>'); return; }
+  if (cluster !== 'mainnet-beta') { off('The Jito stake pool works on mainnet. <a href="/jito-stake-pool/?cluster=mainnet-beta">Open mainnet</a>'); return; }
   const d = await fetchJito();
   if (cluster !== getCluster()) return;
-  if (!d) { off('There is no forecast at the moment. The <a href="/validators?cluster=mainnet-beta&sort=jito">list of validators</a> has their ranks in the pool.'); return; }
+  if (!d) { off('There is no forecast at the moment. The <a href="/validators/?cluster=mainnet-beta&sort=jito">list of validators</a> has their ranks in the pool.'); return; }
   s.d = d;
   $('jp-body').hidden = $('jp-note').hidden = false;
   $('jp-lead').dataset.words = 'lead';

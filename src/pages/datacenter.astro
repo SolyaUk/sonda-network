@@ -21,7 +21,7 @@ import '../styles/group.css';
 
 
   <main class="page-main">
-    <a href="/datacenters" class="back-link" id="back-link">&larr; Back to datacenters</a>
+    <a href="/datacenters/" class="back-link" id="back-link">&larr; Back to datacenters</a>
 
     <div id="dc-loading" class="page-loading">Loading provider…</div>
     <div id="dc-error" class="page-error" style="display:none"></div>
@@ -356,7 +356,7 @@ async function renderPresence(e, cluster) {
   if (getCluster() !== cluster || entry?.provider !== e.provider) return;
   const list = CLUSTERS.map(c => others.find(o => o.cluster === c)).filter(Boolean);
   host.hidden = !list.length;
-  host.innerHTML = list.length ? `<span>Also on</span>${list.map(o => `<a class="${clusterClass(o.cluster)}" href="/datacenter?provider=${esc(e.slug)}&cluster=${o.cluster}" data-tip="${esc(e.provider)} on ${CLUSTER_SHORT[o.cluster]}: ${plural(o.count, 'validator')}">${CLUSTER_SHORT[o.cluster]}<b class="dc-also-n">${fmt(o.count)}</b></a>`).join('')}` : '';
+  host.innerHTML = list.length ? `<span>Also on</span>${list.map(o => `<a class="${clusterClass(o.cluster)}" href="/datacenter/?provider=${esc(e.slug)}&cluster=${o.cluster}" data-tip="${esc(e.provider)} on ${CLUSTER_SHORT[o.cluster]}: ${plural(o.count, 'validator')}">${CLUSTER_SHORT[o.cluster]}<b class="dc-also-n">${fmt(o.count)}</b></a>`).join('')}` : '';
 }
 
 const flagRow = (codes) => `<div class="gf-flags">${[...new Set(codes)].filter(cc => /^[A-Z]{2}$/.test(cc || '')).slice(0, 9).map(cc => circleFlagSvg(cc.toLowerCase(), { size: 16 })).join('')}</div>`;
@@ -520,7 +520,7 @@ async function offerPicture(cluster, summary, records) {
 
 async function loadAndRender() {
   const cluster = getCluster();
-  document.getElementById('back-link').href = `/datacenters?cluster=${cluster}`;
+  document.getElementById('back-link').href = `/datacenters/?cluster=${cluster}`;
   if (window.sondaSetClusterBanner) window.sondaSetClusterBanner(cluster);
   if (!providerParam) {
     document.getElementById('dc-loading').style.display = 'none';
@@ -565,7 +565,7 @@ async function loadAndRender() {
         <div class="nf-id"><code>${esc(pretty)}</code></div>
         <p class="nf-message" id="nf-message">Checking the other clusters…</p>
         <div class="nf-linked" id="nf-linked"></div>
-        <div class="nf-actions"><a href="/datacenters?cluster=${esc(cluster)}" class="nf-btn">Back to datacenters on ${esc(clusterInText(cluster))}</a><a href="/" class="nf-btn nf-btn-ghost">Overview</a></div>
+        <div class="nf-actions"><a href="/datacenters/?cluster=${esc(cluster)}" class="nf-btn">Back to datacenters on ${esc(clusterInText(cluster))}</a><a href="/" class="nf-btn nf-btn-ghost">Overview</a></div>
       </div>`;
       const found = await providerPresence(providerParam, cluster);
       const msg = document.getElementById('nf-message');
@@ -573,7 +573,7 @@ async function loadAndRender() {
       if (!msg || !linked) return;
       if (found.length) {
         msg.textContent = 'It is present on the cluster(s) listed below. Click to view it there.';
-        linked.innerHTML = found.map(f => `<a class="nf-linked-card ${clusterClass(f.cluster)}" href="/datacenter?provider=${esc(f.slug)}&cluster=${f.cluster}"><div class="nf-linked-cluster">${CLUSTER_SHORT[f.cluster]}</div><div class="nf-linked-name">${fmt(f.count)} validator${f.count === 1 ? '' : 's'} · ${pct(f.stake_pct, 1)} of stake</div><div class="nf-linked-arrow">&#8594;</div></a>`).join('');
+        linked.innerHTML = found.map(f => `<a class="nf-linked-card ${clusterClass(f.cluster)}" href="/datacenter/?provider=${esc(f.slug)}&cluster=${f.cluster}"><div class="nf-linked-cluster">${CLUSTER_SHORT[f.cluster]}</div><div class="nf-linked-name">${fmt(f.count)} validator${f.count === 1 ? '' : 's'} · ${pct(f.stake_pct, 1)} of stake</div><div class="nf-linked-arrow">&#8594;</div></a>`).join('');
       } else {
         msg.textContent = 'It has no validators on the other clusters either right now.';
       }
@@ -626,7 +626,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // cluster-specific and are dropped. A provider absent there gets the fallback below.
   window.addEventListener('sonda:cluster-change', () => {
     const slug = entry?.slug || providerParam;
-    window.location.href = slug ? `/datacenter?provider=${encodeURIComponent(slug)}&cluster=${getCluster()}` : `/datacenters?cluster=${getCluster()}`;
+    window.location.href = slug ? `/datacenter/?provider=${encodeURIComponent(slug)}&cluster=${getCluster()}` : `/datacenters/?cluster=${getCluster()}`;
   });
   startAutoRefresh(refreshDatacenter, { intervalMs: 60000 });
 });

@@ -113,4 +113,4 @@ export function initFollow(lookup) {
 }
 
 /** A link that shows these validators to anyone, and lets another device follow them. */
-export const followLink = (cluster = getCluster()) => `https://sonda.network/validators?${new URLSearchParams({ cluster, vote: followedIn(cluster).map(([v]) => v).join(',') }).toString().replace(/%2C/g, ',')}`;
+export const followLink = (cluster = getCluster()) => `https://sonda.network/validators/?${new URLSearchParams({ cluster, vote: followedIn(cluster).map(([v]) => v).join(',') }).toString().replace(/%2C/g, ',')}`;

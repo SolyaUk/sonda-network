@@ -7,9 +7,10 @@ import Footer from '../components/Footer.astro';
 import { CLUSTERS, CLUSTER_SHORT, clusterClass } from '../lib/clusters.js';
 import { fmt } from '../lib/formatters.js';
 import { spanText } from '../lib/status.js';
-import { CHECKED, CLOSE_CALLS } from '../data/mainnet-outages.js';
+import { CHECKED, CLOSE_CALLS, LAUNCH } from '../data/mainnet-outages.js';
 import { dateText, longDate } from '../lib/history.js';
 import { archive } from '../lib/stops.js';
+import { dataset, ldText } from '../lib/structured.js';
 import '../styles/page.css';
 import '../styles/history.css';
 import '../styles/outages.css';
@@ -17,16 +18,20 @@ import '../styles/share.css';
 
 const { rows, minutes, share, last, running, longest } = archive();
 const time = (t) => new Date(t).toISOString().slice(11, 16), lastDay = longDate(last);
+const OPEN = dataset({
+  name: 'Every stop of Solana mainnet since 2020', about: 'When Solana mainnet stopped making or finalizing blocks since its launch in March 2020: the start and the end of every stop, its length, the cause and the official report, and the outages that came close to one.',
+  url: '/outages/', since: `${LAUNCH.slice(0, 10)}/..`, at: CHECKED, files: [['Every stop with its cause and source', 'application/json', 'https://sonda.network/outages.json']],
+});
 const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noopener' });
 ---
 
-<BaseLayout ogImage="/og/outages.jpg" first={['current/~/network_summary']} title="Is Solana down? Status now and every outage since 2020 | SONDA" description={`Live state of Solana mainnet, testnet and devnet, and the full list of mainnet outages since the launch in 2020: when, how long, why, with the official reports. The last one ended on ${lastDay}.`}>
+<BaseLayout ogImage="/og/outages.jpg" first={['current/~/network_summary']} title="Is Solana down? Status now and every outage since 2020 | SONDA" description="When Solana stopped, for how long and why: every halt of mainnet since 2020, the size of each outage and the state of all clusters right now, live." alternate={[['application/json', '/outages.json']]}>
   <Header activePage="history" part="outages" />
   <StatusStrip />
   <ClusterBanner />
 
   <main class="page-main">
-    <a href="/history" class="back-link" id="back-link">&larr; History</a>
+    <a href="/history/" class="back-link" id="back-link">&larr; History</a>
     <section class="page-hero"><h1 class="page-title">Solana outages</h1></section>
     <p class="h-lead ou-lead" id="ou-lead">Mainnet has run without a stop since <b>{lastDay}</b></p>
 
@@ -67,7 +72,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
 
     <div class="ou-two">
       <section class="story h-card" id="close-calls">
-        <div class="story-header"><span class="story-tag cluster-tag">Close calls</span><a class="story-link" href="/history?cluster=mainnet-beta#outages">All common outages &rarr;</a></div>
+        <div class="story-header"><span class="story-tag cluster-tag">Close calls</span><a class="story-link" href="/history/?cluster=mainnet-beta#outages">All common outages &rarr;</a></div>
         <h2 class="story-title">A large part of the stake was gone, the chain went on</h2>
         {CLOSE_CALLS.map(r => (
           <div class="ou-call">
@@ -75,7 +80,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
             <p class="ou-why">{r.what} <a href={r.source.url} {...out(r.source.url)}>{r.source.url.startsWith('/') ? 'See it on SONDA' : 'Report of the Foundation'}</a></p>
           </div>
         ))}
-        <p class="h-note">How much stake shares a provider or a country, and how that changes: <a href="/history?cluster=mainnet-beta#risk">shared risk</a>. Places where a new node shares less of it: <a href="/where">where to run a node</a>.</p>
+        <p class="h-note">How much stake shares a provider or a country, and how that changes: <a href="/history/?cluster=mainnet-beta#risk">shared risk</a>. Places where a new node shares less of it: <a href="/where/">where to run a node</a>.</p>
       </section>
 
       <section class="story h-card" id="restart">
@@ -100,6 +105,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
     </section>
 
     <p class="page-footnote">Stops come from the public reports linked above and the incident feed of <a href="https://status.solana.com/history" target="_blank" rel="noopener">status.solana.com</a>, last compared on {dateText(CHECKED)}. Since 24 April 2026 SONDA watches the clusters itself<span id="ou-watch"></span>. Weeks of congestion, as in January 2022, are not in the list: blocks went on. Open data: <a href="/outages.json">outages.json</a>. Something is missing or wrong? Tell <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>
+    <script is:inline type="application/ld+json" set:html={ldText(OPEN)} />
   </main>
   <Footer />
 </BaseLayout>
@@ -148,7 +154,7 @@ function drawLead() {
   if (days > Number(table.style.getPropertyValue('--max'))) table.style.setProperty('--max', days);
   share.hidden = halted;
   share.innerHTML ||= `${SHARE_ICON}<span>Share</span>`;
-  share.onclick = () => openShare({ ...stopsPicture(), url: 'https://sonda.network/outages' });
+  share.onclick = () => openShare({ ...stopsPicture(), url: 'https://sonda.network/outages/' });
 }
 
 /** Our own records: a stop of mainnet that the archive does not have yet, and the test clusters. */

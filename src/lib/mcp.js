@@ -339,7 +339,7 @@ const TOOLS = [
         known_validators: from.map(x => ({ identity: x.identity, name: x.name, named_by_the_documentation: x.in_docs, city: x.city, country: country(x.country_code), hosting_provider: x.provider, minutes_behind: round(behindMin(x, d), 1), others_with_the_same_file: x.same_hash })),
         [software === 'agave' ? 'options_for_agave_validator' : 'sections_for_config_toml']: software === 'agave' ? agaveLines(d, ids) : firedancerLines(d, ids),
         named_by_the_documentation: d.docs ? d.docs.validators.map(v => ({ identity: v.identity, operator: v.operator, now: namedState(v, d)[1] })) : undefined,
-        note: `Nobody can check a snapshot before using it: name only operators you trust.${from.some(x => !x.in_docs) ? ' Those not named by the documentation are here because their file is the same as that of other nodes.' : ''} After a restart of the cluster the shred version is a new one.`,
+        note: `A node takes only a snapshot whose hash one of its known validators has announced: name operators you trust.${from.some(x => !x.in_docs) ? ' Those not named by the documentation are here because their file is the same as that of other nodes.' : ''} After a restart of the cluster the shred version is a new one.`,
       };
     },
   },
@@ -451,8 +451,8 @@ function fromHeader(value) {
 export async function mcp({ request, env, next }) {
   const { method } = request, get = (name) => request.headers.get(name);
   if (method === 'OPTIONS') return send(204);
-  // people who open the address in a browser see the page about it
-  if ((method === 'GET' || method === 'HEAD') && get('accept')?.includes('text/html')) return next();
+  // Who opens the address in a browser sees the page about it, and so does a crawler. A client of the protocol that wants a stream says so.
+  if ((method === 'GET' || method === 'HEAD') && !(get('accept')?.includes('text/event-stream') && !get('accept').includes('text/html'))) return next();
   if (method !== 'POST') { const res = failure(405, undefined, -32000, `This is an MCP server, it answers POST. For people: ${SITE}/mcp/`); res.headers.set('allow', 'POST, OPTIONS'); return res; }
   // The check of Origin guards servers on private networks from strange pages. This one is public,
   // knows no users and only reads open files, so a page of any site may ask it.

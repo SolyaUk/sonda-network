@@ -53,7 +53,7 @@ export const CLOSE_CALLS = [
   {
     from: '2026-08-12', stake: 'almost 29%', minutes: 31,
     what: 'A wrong route at one hosting provider, TeraSwitch, took 88 validators offline for about half an hour. With a third of the stake gone, new blocks would no longer have become final.',
-    source: { name: 'SONDA', url: '/history?cluster=mainnet-beta#outages' },
+    source: { name: 'SONDA', url: '/history/?cluster=mainnet-beta#outages' },
   },
   {
     from: '2022-11-02', stake: '20%',

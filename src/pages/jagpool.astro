@@ -21,7 +21,7 @@ import '../styles/jagpool.css';
   <ClusterBanner />
 
   <main class="page-main jp jg">
-    <a href="/validators" class="back-link">&larr; All validators</a>
+    <a href="/validators/" class="back-link">&larr; All validators</a>
     <section class="page-hero"><h1 class="page-title jg-h1"><img src="/pools/jagpool.png" alt="" width="40" height="40" />Validators of JagPool</h1></section>
     <p class="jp-lead" id="jg-lead" data-words="lead">Loading the validators of the pool…</p>
 
@@ -58,12 +58,12 @@ import '../styles/jagpool.css';
         <h2 class="jp-title">Where could a new node stand?</h2>
         <p class="jp-say">Places in Asia, Oceania and Latin America where validators run already. The bar is how much of all stake shares the provider or the country with a node there; the least comes first.</p>
         <ul class="jg-spots" id="jg-spots"></ul>
-        <p class="gp-hint"><a href="/where">All places compared</a></p>
+        <p class="gp-hint"><a href="/where/">All places compared</a></p>
       </section>
       <section class="jp-card" id="proof">
         <h2 class="jp-title">How does SONDA know where a validator runs?</h2>
         <p class="jp-say" data-words="proof"></p>
-        <p class="gp-hint" id="jg-files">The whole table with every ping, not older than five minutes: <a href="/jagpool.json">jagpool.json</a>, <a href="/jagpool.csv">jagpool.csv</a>. More about it in the <a href="/methodology#locations">methodology</a>.</p>
+        <p class="gp-hint" id="jg-files">The whole table with every ping, not older than five minutes: <a href="/jagpool.json">jagpool.json</a>, <a href="/jagpool.csv">jagpool.csv</a>. More about it in the <a href="/methodology/#locations">methodology</a>.</p>
       </section>
     </div>
     <Words />
@@ -134,7 +134,7 @@ function ranks() {
   $('jg-head').innerHTML = `<tr>${cols.map(([key, title, dir, tip]) => { const on = key === s.sort; return !dir || (key === 'rank' && g === ALL) ? `<th class="c-${key}">${title}</th>` : `<th class="c-${key}" aria-sort="${on ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}" data-dir="${dir}" data-tip="${esc(tip)}"${key === 'rank' ? ' aria-label="Rank"' : ''}>${title}<span aria-hidden="true">${on ? (s.dir > 0 ? '\u2191' : '\u2193') : '\u2195'}</span></button></th>`; }).join('')}</tr>`;
   $('jg-rows').innerHTML = shown.map(x => {
     const proof = proofOf(x), bar = Object.entries(x.parts || {}).filter(([, v]) => v > 0).sort((a, b) => partOrder(a[0], b[0])), since = sinceOf(x);
-    return `<tr data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}${g === ALL ? `<small>${esc(x.group)}</small>` : ''}</td><td><a class="jp-name" href="/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta#v-pools">${logoHtml(rec(x), 26)}<span>${esc(nameOf(rec(x)))}</span></a></td>
+    return `<tr data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}${g === ALL ? `<small>${esc(x.group)}</small>` : ''}</td><td><a class="jp-name" href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta#v-pools">${logoHtml(rec(x), 26)}<span>${esc(nameOf(rec(x)))}</span></a></td>
       <td class="jg-place"><span class="jg-city">${x.country_code ? circleFlagSvg(x.country_code.toLowerCase(), { tip: '' }) : ''}<b>${esc(x.metro || x.city || 'Not known')}</b> <span>${esc(x.provider || '')}</span></span><small class="${proof.sure ? 'is-sure' : ''}"${x.checked ? ` data-tip="Checked ${esc(x.checked)}"` : ''}>${esc(proof.text)}</small>${x.finality_pct == null ? '' : `<small class="jg-sign" data-tip="${esc(SIGNED)}">signs ${x.finality_pct.toFixed(1)}%</small>`}</td>
       ${dated ? `<td class="jg-since" data-label="Here since">${since ? `<span data-tip="${esc(`At ${x.provider || 'this provider'} in ${x.metro || x.city} ${since.long}`)}">${esc(since.text)}</span>` : '\u2013'}</td>` : ''}
       <td class="jg-score" data-label="Score">${x.score == null ? '\u2013' : x.score.toFixed(2)}</td><td class="jg-sol" data-label="Stake from the pool"><b>${solText(x.stake_sol || 0)}</b><span class="jg-mini" data-tip="${esc(bar.map(([k, v]) => `${partName(k)}: ${solText(v)}`).join('\n') || 'No stake is planned')}">${bar.map(([k, v]) => `<i style="width:${((100 * v) / most).toFixed(2)}%;background:var(--${partColor(k)})"></i>`).join('')}</span></td></tr>`;
@@ -157,7 +157,7 @@ function picture() {
   const p = s.d.pool, list = parts(), all = list.reduce((a, x) => a + x.v, 0) || 1, cities = citiesOf(onMap(), p.stake_sol * 1e9);
   return {
     title: 'Validators of JagPool', subtitle: `${plural(s.rows.length, 'validator')}, ${solText(p.stake_sol)} of stake from the pool`, file: 'sonda-jagpool', footer: 'The circles are the stake from the pool',
-    text: `Every validator of @JagPool with its rank, stake and proven place.`, url: 'https://sonda.network/jagpool',
+    text: `Every validator of @JagPool with its rank, stake and proven place.`, url: 'https://sonda.network/jagpool/',
     async draw(q, pic) {
       const { w, h, pad } = pic, map = await mapPicture(q, { cities, view: 'fit' }, { x: pad, y: 168, w: w - 2 * pad, h: 330 }, pic);
       mapPictureNames(q, map);

@@ -43,7 +43,7 @@ import '../styles/staking-rewards.css';
       <section class="rw-three">
         <div class="jp-card"><h2 class="jp-title">How much does MEV add?</h2><p class="jp-say" data-words="mev"></p></div>
         <div class="jp-card"><h2 class="jp-title">Why do some validators pay nothing?</h2><p class="jp-say" data-words="nothing"></p></div>
-        <div class="jp-card"><h2 class="jp-title">Will it stay like this?</h2><p class="jp-say" data-words="later"></p><a class="rw-link" href="/inflation-cut">When does the inflation cut start?</a></div>
+        <div class="jp-card"><h2 class="jp-title">Will it stay like this?</h2><p class="jp-say" data-words="later"></p><a class="rw-link" href="/inflation-cut/">When does the inflation cut start?</a></div>
       </section>
       <section class="jp-card" id="list">
         <h2 class="jp-title">Validators by stake</h2>
@@ -52,7 +52,7 @@ import '../styles/staking-rewards.css';
           <tbody id="rw-rows"></tbody>
         </table>
         <button type="button" class="h-more" id="rw-more"></button>
-        <p class="up-note">It is the past, not a promise, and no advice on whom to stake with. <a href="/methodology#rewards">How it is counted</a></p>
+        <p class="up-note">It is the past, not a promise, and no advice on whom to stake with. <a href="/methodology/#rewards">How it is counted</a></p>
       </section>
     </div>
     <Words />
@@ -80,7 +80,7 @@ const at = new URLSearchParams(location.search), s = { sum: null, w: null, rows:
 const asked = Number(at.get('sol')); if (asked > 0 && asked < 1e9) s.sol = asked;
 
 const face = (x, size) => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, size);
-const href = (x) => `/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta`;
+const href = (x) => `/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta`;
 const chosen = () => (s.id ? findCard(s.rows, s.id) : null);
 
 function words() {
@@ -150,7 +150,7 @@ function picture() {
   const w = s.w, x = chosen(), apy = x?.apy_pct ?? w.median_apy_pct, list = bandsOf(s.rows), top = Math.max(...list.map(b => b.stake_pct), 1);
   return {
     title: x ? cardName(x) : 'What do Solana stakers really get?', subtitle: x ? `What its stakers got over the last ${w.epochs} epochs` : `Paid over the last ${w.epochs} epochs, measured on chain`, file: 'sonda-staking-rewards', footer: 'The past, not a promise. MEV comes on top and is small',
-    text: x ? `${cardName(x)} paid its stakers ${apy.toFixed(2)}% a year over the last ${w.epochs} epochs. The most a validator could pay was ${w.possible_apy_pct.toFixed(2)}%.` : `Staking SOL paid ${apy.toFixed(2)}% a year with the validator in the middle and ${w.possible_apy_pct.toFixed(2)}% at most, by the last ${w.epochs} epochs.`, url: `https://sonda.network/staking-rewards${x ? `?id=${x.vote}` : ''}`,
+    text: x ? `${cardName(x)} paid its stakers ${apy.toFixed(2)}% a year over the last ${w.epochs} epochs. The most a validator could pay was ${w.possible_apy_pct.toFixed(2)}%.` : `Staking SOL paid ${apy.toFixed(2)}% a year with the validator in the middle and ${w.possible_apy_pct.toFixed(2)}% at most, by the last ${w.epochs} epochs.`, url: `https://sonda.network/staking-rewards/${x ? `?id=${x.vote}` : ''}`,
     draw(p, { w: W, pad }) {
       const n = p.text(`${apy.toFixed(2)}%`, pad, 300, { size: 104, weight: 700, face: 'display' });
       p.text('a year', pad + n + 20, 296, { size: 30, fill: 'text-secondary' });

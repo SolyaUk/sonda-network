@@ -55,13 +55,13 @@ function placeOf(dim, key) {
   if (dim === 'by_provider') {
     const src = providerLogoUrl(state.summary, key, '');
     const logo = `<span class="dc-logo" data-initial="${esc((key || '?').charAt(0).toUpperCase())}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
-    return { marker: logo, label: key, href: `/datacenter?provider=${slugOf(key)}&cluster=${c}`, hint: 'Open the provider page' };
+    return { marker: logo, label: key, href: `/datacenter/?provider=${slugOf(key)}&cluster=${c}`, hint: 'Open the provider page' };
   }
   if (dim === 'by_city') {
     const at = key.lastIndexOf(', ');
     const name = at > 0 ? key.slice(0, at) : key, cc = at > 0 ? key.slice(at + 2) : '';
     const list = cityFilter(name, cc);
-    return { marker: /^[A-Z]{2}$/.test(cc) ? circleFlagSvg(cc.toLowerCase()) : '', label: name, href: list ? `/validators?cluster=${c}&city=${encodeURIComponent(list)}` : null, hint: `Open the validators of ${name}` };
+    return { marker: /^[A-Z]{2}$/.test(cc) ? circleFlagSvg(cc.toLowerCase()) : '', label: name, href: list ? `/validators/?cluster=${c}&city=${encodeURIComponent(list)}` : null, hint: `Open the validators of ${name}` };
   }
   return { marker: '', label: key, href: null, hint: '' };
 }
@@ -165,7 +165,7 @@ function drawMissed() {
   box.hidden = known.length === 0;
   if (box.hidden) return;
   box.querySelector('[data-part="big"]').innerHTML = `${fmt(none)} <span class="story-big-denom">/ ${fmt(known.length)}</span>`;
-  box.querySelector('[data-part="rows"]').innerHTML = groups.map(([label, count, tone, tip, query]) => `<${count ? `a href="/validators?cluster=${encodeURIComponent(state.cluster)}&amp;${query.replace('&', '&amp;')}"` : 'div'} class="bar-row" data-tip="${esc(`${tip}\n${plural(count, 'validator')}`)}">
+  box.querySelector('[data-part="rows"]').innerHTML = groups.map(([label, count, tone, tip, query]) => `<${count ? `a href="/validators/?cluster=${encodeURIComponent(state.cluster)}&amp;${query.replace('&', '&amp;')}"` : 'div'} class="bar-row" data-tip="${esc(`${tip}\n${plural(count, 'validator')}`)}">
       <span class="bar-row-label">${label}</span>
       <div class="bar-row-track"><div class="bar-row-fill ${tone}" style="width:${count ? Math.max(1.5, 100 * count / max).toFixed(1) : 0}%"></div></div>
       <span class="bar-row-num">${fmt(count)}</span>
@@ -173,7 +173,7 @@ function drawMissed() {
   box.querySelector('[data-part="lost"]').textContent = lost != null ? `${lost < 0.005 ? 'Under 0.01' : lost.toFixed(2)}% of all votes lost, weighted by stake` : '';
   box.querySelector('[data-part="scope"]').textContent = votesScope(state.summary, full ? 'previous' : 'now');
   const link = box.querySelector('[data-part="link"]'), own = state.cluster === 'mainnet-beta';   // mainnet has a page about them
-  link.href = own ? '/missed-votes' : `/validators?cluster=${encodeURIComponent(state.cluster)}&sort=missed-desc`;
+  link.href = own ? '/missed-votes/' : `/validators/?cluster=${encodeURIComponent(state.cluster)}&sort=missed-desc`;
   link.innerHTML = `${own ? 'Look up any validator' : 'See who misses the most'} &rarr;`;
 }
 

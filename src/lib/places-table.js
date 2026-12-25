@@ -90,7 +90,7 @@ export function providerPicture({ entry, records, data, summary, cluster }) {
     name: entry.provider, face: entry.logo, subtitle: `${n} ${where}, ${share(entry.stake_pct)} of all stake`, file: `sonda-${entry.provider.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'provider'}`,
     footer: `${mine.length > rows.length ? `The first ${rows.length} of ${mine.length} places. ` : ''}Never down: in 90 days, of validators watched for a month or longer`,
     text: `${entry.provider} hosts ${n} of Solana ${where}, ${share(entry.stake_pct)} of all stake`,
-    url: `https://sonda.network/datacenter?provider=${encodeURIComponent(entry.slug || '')}&cluster=${cluster}`,
+    url: `https://sonda.network/datacenter/?provider=${encodeURIComponent(entry.slug || '')}&cluster=${cluster}`,
     async draw(p, pic) {
       const { w, h, pad } = pic, y = h - 100, label = (t, x) => p.text(t, x, y - 42, { size: 15, weight: 500, face: 'mono', fill: 'text-muted' });
       await drawPlaces(p, pic, { rows, summary, average, own: true, y0: 220, foot: 176 });

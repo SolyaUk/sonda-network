@@ -106,7 +106,7 @@ import '../styles/ranges.css';
     </div>
 
     <p class="page-footnote">
-      Where validators moved from and to is on the <a href="/history">history page</a>, where the numbers come from in the <a href="/methodology">methodology</a>.
+      Where validators moved from and to is on the <a href="/history/">history page</a>, where the numbers come from in the <a href="/methodology/">methodology</a>.
     </p>
     <Words />
   </main>
@@ -408,7 +408,7 @@ function renderFilterChips() {
   });
   const jito = document.getElementById('jito-note'), next = filterState('jito', 'loses') === 'include' && poolMeta(latestSummary, 'jito')?.next;
   jito.hidden = !next;
-  if (next) jito.innerHTML = `The next scoring of the pool is in ${scoringText(latestSummary)}. <a href="/jito-stake-pool">What has to change to keep a place</a>`;
+  if (next) jito.innerHTML = `The next scoring of the pool is in ${scoringText(latestSummary)}. <a href="/jito-stake-pool/">What has to change to keep a place</a>`;
 }
 
 // Row and card renderers live in src/lib/validator-table.js (shared with /datacenter).

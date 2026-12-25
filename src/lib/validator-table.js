@@ -74,7 +74,7 @@ function versionStatusTip(r) {
 }
 
 export function validatorHref(r, cluster, from = null) {
-  return `/validator?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}${from ? `&from=${encodeURIComponent(from)}` : ''}`;
+  return `/validator/?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}${from ? `&from=${encodeURIComponent(from)}` : ''}`;
 }
 export function slugOf(name) {
   return String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'unknown';

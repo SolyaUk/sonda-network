@@ -24,7 +24,7 @@ import '../styles/page.css';
     <!-- one-line summary of the cluster's hosting picture -->
     <Words part="lead" />
     <div class="vsummary-line" id="dcs-summary">Loading providers…</div>
-    <p class="dcs-where" data-since="3.18" hidden>Choosing a place for a node? <a href="/where">Where to run a node &rarr;</a></p>
+    <p class="dcs-where" data-since="3.18" hidden>Choosing a place for a node? <a href="/where/">Where to run a node &rarr;</a></p>
 
     <!-- filter cards, same kit as the validators Breakdown -->
     <section class="vagg" id="dcs-agg" hidden>
@@ -62,7 +62,7 @@ import '../styles/page.css';
     <div class="vcards-wrap" id="dcs-cards-wrap"></div>
     <div class="no-match" id="dcs-no-match" hidden></div>
 
-    <p class="page-footnote">Provider = the company validators rent from, counted across all of its networks (ASNs). Stake share is measured against the whole cluster; SFDP asks validators to avoid providers above 25%. How shares changed since April is on the <a href="/history">history page</a>, how providers are told apart in the <a href="/methodology#locations">methodology</a>.</p>
+    <p class="page-footnote">Provider = the company validators rent from, counted across all of its networks (ASNs). Stake share is measured against the whole cluster; SFDP asks validators to avoid providers above 25%. How shares changed since April is on the <a href="/history/">history page</a>, how providers are told apart in the <a href="/methodology/#locations">methodology</a>.</p>
     <Words />
   </main>
   <Footer />
@@ -384,7 +384,7 @@ const copyMenuP = (e) => copyMenuHtml([['Name', e.provider], ['Link to its page'
 function logoHtml(e, cls = 'p-logo') {
   return `<span class="dc-logo ${cls}" data-initial="${esc(e.provider.charAt(0).toUpperCase())}">${e.logo ? `<img src="${esc(e.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
 }
-function providerHref(e) { return `/datacenter?provider=${e.slug || slugOf(e.provider)}&cluster=${getCluster()}`; }
+function providerHref(e) { return `/datacenter/?provider=${e.slug || slugOf(e.provider)}&cluster=${getCluster()}`; }
 // Every country flag (two rows at most for the largest providers); a click opens the
 // provider filtered by that country.
 function flagsRow(e, max = 12) {

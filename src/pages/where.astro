@@ -19,7 +19,7 @@ import '../styles/share.css';
   <ClusterBanner />
 
   <main class="page-main">
-    <a href="/datacenters" class="back-link" id="back-link">&larr; All datacenters</a>
+    <a href="/datacenters/" class="back-link" id="back-link">&larr; All datacenters</a>
     <div class="wh-hero">
       <div>
         <section class="page-hero"><h1 class="page-title">Where to run a Solana node</h1></section>
@@ -114,7 +114,7 @@ function draw() {
   const cell = (key, title, html, cls = '') => `<td class="c-${key}${cls}" data-label="${title}">${html}</td>`;
   $('wh-body').innerHTML = (s.all ? list : list.slice(0, FIRST)).map(r => {
     const few = r.watched < ENOUGH;
-    const href = `/validators?cluster=mainnet-beta&provider=${encodeURIComponent(r.provider)}&city=${encodeURIComponent(r.city)}`;
+    const href = `/validators/?cluster=mainnet-beta&provider=${encodeURIComponent(r.provider)}&city=${encodeURIComponent(r.city)}`;
     return `<tr data-href="${esc(href)}">
       ${cell('place', 'Place', `<a class="wh-place" href="${esc(href)}">${flagMark(r.country_code)}<span><b>${esc(r.city)}</b>${countryName(r.country_code) === r.city ? '' : `<small>${esc(countryName(r.country_code))}</small>`}</span>${providerMark(r.provider, s.summary)}<span class="wh-prov">${esc(r.provider)}</span></a>`)}
       ${cell('risk', 'Shared risk', r.shared_fate_pct == null ? '<span class="wh-dim">too new</span>' : `<span class="wh-risk ${below(r) ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
@@ -191,7 +191,7 @@ function picture() {
     title: 'Where to run a Solana node', subtitle: what ? `${n} of ${fmt(of)}: ${what}` : `${n} compared, a place is one provider in one city`, file: 'sonda-places',
     footer: `${list.length > first.length ? `The first ${first.length}, by ${COLUMNS.find(c => c[0] === s.sort)[1].toLowerCase()}. ` : ''}Shared risk: stake at the same provider or in the same country`,
     text: what ? `Where to run a Solana node? ${n} of ${fmt(of)}: ${what}` : 'Where to run a Solana node? Places compared by shared risk, time offline and location scores of stake pools',
-    url: `https://sonda.network/where${location.search}`,
+    url: `https://sonda.network/where/${location.search}`,
     draw: (p, pic) => drawPlaces(p, pic, { rows: first, summary: s.summary, average: s.average }),
   };
 }
@@ -209,19 +209,19 @@ async function load() {
   if (cluster !== getCluster()) return;
   if (summary) window.sondaUpdateStrip?.(summary);
   if (cluster !== 'mainnet-beta') {
-    visible(false, 'Places are compared on mainnet only: on the other clusters operators often restart their nodes themselves, and that says nothing about the place. <a href="/where?cluster=mainnet-beta">Open mainnet</a>');
+    visible(false, 'Places are compared on mainnet only: on the other clusters operators often restart their nodes themselves, and that says nothing about the place. <a href="/where/?cluster=mainnet-beta">Open mainnet</a>');
     return;
   }
   const [data, vals] = await Promise.all([fetchOutages(cluster), fetchValidators(cluster).catch(() => null)]);
   if (cluster !== getCluster()) return;
-  if (!data) { visible(false, 'The comparison of places is not available at the moment. <a href="/datacenters">All datacenters</a>'); return; }
+  if (!data) { visible(false, 'The comparison of places is not available at the moment. <a href="/datacenters/">All datacenters</a>'); return; }
   s.summary = summary; s.average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null;
   if (!vals?.records?.length) { visible(false, 'The list of validators is not available at the moment, please try again in a minute.'); return; }
   s.since = dayText(Date.parse(`${data.since}T00:00:00Z`));
   s.rows = joinPlaces(data, vals.records, summary);
   visible(true);
   lead(); draw();
-  $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology#shared-risk">methodology</a>, as is <a href="/methodology#outages">how steady a place is</a>. SONDA sees that validators went offline together, but not the reason. How a place did in the past does not guarantee anything for a new server. The server is there? <a href="/join">What a new node needs to join a cluster</a>. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
+  $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology/#shared-risk">methodology</a>, as is <a href="/methodology/#outages">how steady a place is</a>. SONDA sees that validators went offline together, but not the reason. How a place did in the past does not guarantee anything for a new server. The server is there? <a href="/join/">What a new node needs to join a cluster</a>. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
 }
 
 $('wh-head').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; if (s.sort === b.dataset.sort) s.dir = -s.dir; else { s.sort = b.dataset.sort; s.dir = Number(b.dataset.dir); } write(); draw(); });

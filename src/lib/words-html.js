@@ -3,6 +3,8 @@
  * Pages writes the HTML into the slots [data-words] of the page and answers /<page>.json,
  * .md and .csv; the page of the Jito pool draws the same slots again when its data change.
  */
+import { datasetOf, ldText } from './structured.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LINK = /\u0001([^\u0001-\u0003]*)\u0002([^\u0001-\u0003]*)\u0003/g;   // a word and where it leads (link() of words.js)
 const CODE = /\u0004([^\u0004\u0005]*)\u0005/g;   // an option or a key (code() of words.js)
@@ -26,7 +28,8 @@ function tableHtml(w) {
 
 /** What goes into the slots of the page: lead at the top, body at the end, and a slot for each question that has its own. */
 export function slotsOf(w) {
-  const out = { lead: say(w.lead) }, asks = w.asks.filter(a => !a[2]), files = `/${w.file}`;
+  const out = { lead: say(w.lead) }, asks = w.asks.filter(a => !a[2]), files = `/${w.file}`, open = datasetOf(w.file, w.at);
+  if (open) out.dataset = ldText(open);
   for (const [, a, slot] of w.asks) if (slot) out[slot] = say(a);
   if (!w.table) return out;
   out.body = `${asks.length ? `<div class="wd-asks">${asks.map(([q, a]) => `<div><h2>${esc(q)}</h2><p>${say(a)}</p></div>`).join('')}</div>` : ''}${tableHtml(w)}

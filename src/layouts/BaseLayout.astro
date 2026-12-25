@@ -9,6 +9,7 @@ import grotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-lati
 import mono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 import { CLUSTERS } from '../lib/clusters.js';
 import { R2_BASE } from '../lib/load.js';
+import { crumbsOf, datasetOf, ldText } from '../lib/structured.js';
 
 const {
   title = 'SONDA: where Solana validators run, live map and stake data',
@@ -22,8 +23,11 @@ const {
   first = [],
   // name of the files with the words of the page: /<words>.json, .md and .csv (lib/words-page.js)
   words = '',
+  // the same page in another form that is not made from its words: [[type, address], ...]
+  alternate = [],
 } = Astro.props;
 const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
+const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && datasetOf(words);
 ---
 
 <!DOCTYPE html>
@@ -75,6 +79,7 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
   <meta property="og:site_name" content="SONDA" />
   {canonical && <link rel="canonical" href={address} />}
   {words && [['text/markdown', 'md'], ['application/json', 'json'], ['text/csv', 'csv']].map(([type, end]) => <link rel="alternate" type={type} href={`/${words}.${end}`} />)}
+  {alternate.map(([type, href]) => <link rel="alternate" type={type} href={href} />)}
   {canonical && <meta property="og:url" content={address} />}
   <meta property="og:type" content="website" />
 
@@ -153,6 +158,8 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
       ]
     }
   </script>
+  {way && <script is:inline type="application/ld+json" id="ld-way" set:html={ldText(way)} />}
+  {open && <script is:inline type="application/ld+json" data-words="dataset" set:html={ldText(open)} />}
 </head>
 <body>
   <slot />

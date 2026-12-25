@@ -2,9 +2,9 @@
 import { pqIcon } from '../lib/signatures.js';
 // part: a page that only the phone menu lists by its own name (outages, endpoints, jito-stake-pool) or that is a part of another one (inflation-cut)
 const { activePage = 'overview', part = activePage } = Astro.props;
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const MENU = [['overview', '/', 'Overview'], ['validators', '/validators', 'Validators'], ['datacenters', '/datacenters', 'Datacenters'], ['where', '/where', 'Where to run'], ['history', '/history', 'History'], ['upgrades', '/upgrades', 'Upgrades']];
-const PHONE_MENU = [...MENU.slice(0, 3), ['where', '/where', 'Where to run a node'], ['join', '/join', 'Join a cluster'], MENU[4], ['decentralization', '/decentralization', 'Decentralization'], ['clients', '/clients', 'Clients'], ['upgrades', '/upgrades', 'Next upgrades'], ['staking-rewards', '/staking-rewards', 'Staking rewards'], ['missed-votes', '/missed-votes', 'Missed votes'], ['outages', '/outages', 'Outages'], ['endpoints', '/endpoints', 'Endpoints'], ['jito-stake-pool', '/jito-stake-pool', 'Jito pool'], ['methodology', '/methodology', 'Methodology'], ['data', '/data', 'Open data'], ['mcp', '/mcp', 'For AI assistants']];
+const path = Astro.url.pathname.replace(/\/?$/, '/');
+const MENU = [['overview', '/', 'Overview'], ['validators', '/validators/', 'Validators'], ['datacenters', '/datacenters/', 'Datacenters'], ['where', '/where/', 'Where to run'], ['history', '/history/', 'History'], ['upgrades', '/upgrades/', 'Upgrades']];
+const PHONE_MENU = [...MENU.slice(0, 3), ['where', '/where/', 'Where to run a node'], ['join', '/join/', 'Join a cluster'], MENU[4], ['decentralization', '/decentralization/', 'Decentralization'], ['clients', '/clients/', 'Clients'], ['upgrades', '/upgrades/', 'Next upgrades'], ['staking-rewards', '/staking-rewards/', 'Staking rewards'], ['missed-votes', '/missed-votes/', 'Missed votes'], ['outages', '/outages/', 'Outages'], ['endpoints', '/endpoints/', 'Endpoints'], ['jito-stake-pool', '/jito-stake-pool/', 'Jito pool'], ['methodology', '/methodology/', 'Methodology'], ['data', '/data/', 'Open data'], ['mcp', '/mcp/', 'For AI assistants']];
 // for screen readers: the chosen link is this page itself, or the part of the site that the page belongs to
 const current = (href: string, on: boolean) => on ? (href === path ? 'page' : 'true') as 'page' | 'true' : undefined;
 ---
@@ -235,14 +235,14 @@ document.querySelectorAll('.cluster-btn').forEach(btn => {
     if (path === '/validator') {
       // the same operator's node on that cluster, where the page has found one ("Also on")
       const twin = document.querySelector(`#v-also a[data-twin="${cluster}"]`) as HTMLAnchorElement | null;
-      window.location.href = twin?.href || `/validators?cluster=${cluster}`;
+      window.location.href = twin?.href || `/validators/?cluster=${cluster}`;
       return;
     }
     if (path === '/datacenter') {
       // keep the provider (its slug is the same on every cluster); the page shows a
       // fallback with the clusters where the provider exists if it is absent here
       const slug = new URLSearchParams(window.location.search).get('provider');
-      window.location.href = slug ? `/datacenter?provider=${encodeURIComponent(slug)}&cluster=${cluster}` : `/datacenters?cluster=${cluster}`;
+      window.location.href = slug ? `/datacenter/?provider=${encodeURIComponent(slug)}&cluster=${cluster}` : `/datacenters/?cluster=${cluster}`;
       return;
     }
     setClusterShared(cluster);
@@ -269,7 +269,7 @@ document.addEventListener('click', (e) => { if (!(e.target as Element).closest('
 // the search is loaded when somebody is about to use it
 const search = () => import('../lib/search.js');
 const opener = document.getElementById('search-open');
-const openSearch = () => { openMenu(false); search().then(m => m.openSearch()).catch(() => { location.href = '/validators'; }); };
+const openSearch = () => { openMenu(false); search().then(m => m.openSearch()).catch(() => { location.href = '/validators/'; }); };
 opener?.addEventListener('click', openSearch);
 for (const type of ['pointerenter', 'focus']) opener?.addEventListener(type, () => { search().catch(() => {}); }, { once: true });
 document.addEventListener('keydown', (e) => {

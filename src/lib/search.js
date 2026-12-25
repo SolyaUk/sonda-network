@@ -91,7 +91,7 @@ function validatorItem(x, cluster, group = 'validators') {
   const name = cardName(x), where = [cityOf(x), x.provider].filter(Boolean).join(', ');
   return {
     group, main: plain(x.name), more: '', keys: [x.vote, x.identity], weight: x.stake_sol || 0, id: x.vote, name, face: () => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, 28),
-    note: group === 'others' ? `${CLUSTER_SHORT[cluster]}${where ? `, ${where}` : ''}` : where, figure: x.delinquent ? '<i class="is-bad">delinquent</i>' : x.stake_sol ? `${solShort(x.stake_sol)} SOL` : '', href: link(`/validator?id=${x.vote}`, cluster),
+    note: group === 'others' ? `${CLUSTER_SHORT[cluster]}${where ? `, ${where}` : ''}` : where, figure: x.delinquent ? '<i class="is-bad">delinquent</i>' : x.stake_sol ? `${solShort(x.stake_sol)} SOL` : '', href: link(`/validator/?id=${x.vote}`, cluster),
   };
 }
 const topicItem = (kind) => ([name, note, href, words, icon]) => ({ group: 'pages', main: plain(name), more: plain(`${words} ${note}`), weight: kind === 'page' ? 2 : 0, id: href, name, note, href, face: () => ICONS[icon || kind], figure: '' });
@@ -112,38 +112,38 @@ function build() {
   const extra = (name, note, path, icon = 'list') => ({ name, note, figure: '', face: () => ICONS[icon], href: link(path, cluster) });
   for (const x of cards || []) out.push(validatorItem(x, cluster));
   for (const [name, s] of sums('provider', x => x.provider)) {
-    out.push({ group: 'providers', main: plain(name), more: '', weight: s.pct, id: `p/${name}`, name, face: () => mark(name), note: plural(s.n, 'validator'), figure: ofStake(s.pct), href: link(`/datacenter?provider=${slugOf(name)}`, cluster),
-      extra: [extra(`Validators at ${name}`, `${fmt(s.n)} in the list, with filters`, `/validators?provider=${encodeURIComponent(name)}`, 'validators'), ...(s.n > 2 ? [extra(`Places of ${name} compared`, 'Shared risk, time offline, outages', `/where?q=${encodeURIComponent(name)}`, 'where')] : [])] });
+    out.push({ group: 'providers', main: plain(name), more: '', weight: s.pct, id: `p/${name}`, name, face: () => mark(name), note: plural(s.n, 'validator'), figure: ofStake(s.pct), href: link(`/datacenter/?provider=${slugOf(name)}`, cluster),
+      extra: [extra(`Validators at ${name}`, `${fmt(s.n)} in the list, with filters`, `/validators/?provider=${encodeURIComponent(name)}`, 'validators'), ...(s.n > 2 ? [extra(`Places of ${name} compared`, 'Shared risk, time offline, outages', `/where/?q=${encodeURIComponent(name)}`, 'where')] : [])] });
   }
   for (const [key, s] of sums('city', x => cityOf(x) && `${cityOf(x)}, ${x.country_code}`)) {
     const [city, cc] = cityParts(key);
     // Singapore is a city and a country, and the filters say the same about both
     if (!/^[A-Z]{2}$/.test(cc) || plain(city) === plain(countryName(cc))) continue;
-    out.push({ group: 'places', main: plain(city), more: plain(countryName(cc)), weight: s.pct, id: `c/${key}`, name: city, face: () => flagMark(cc), note: `${countryName(cc)}, ${plural(s.n, 'validator')}`, figure: ofStake(s.pct), href: link(`/validators?city=${encodeURIComponent(city)}`, cluster),
-      extra: s.n > 2 ? [extra(`Where to run a node in ${city}`, 'Its providers compared', `/where?q=${encodeURIComponent(city)}`, 'where')] : [] });
+    out.push({ group: 'places', main: plain(city), more: plain(countryName(cc)), weight: s.pct, id: `c/${key}`, name: city, face: () => flagMark(cc), note: `${countryName(cc)}, ${plural(s.n, 'validator')}`, figure: ofStake(s.pct), href: link(`/validators/?city=${encodeURIComponent(city)}`, cluster),
+      extra: s.n > 2 ? [extra(`Where to run a node in ${city}`, 'Its providers compared', `/where/?q=${encodeURIComponent(city)}`, 'where')] : [] });
   }
   for (const [cc, s] of sums('country', x => x.country_code)) {
     const name = countryName(cc);
     if (name === 'Unresolved') continue;
     out.push({ group: 'places', main: plain(name), codes: [cc.toLowerCase(), ...(ALSO[cc] || '').split(' ')], more: ALSO[cc] || '', weight: s.pct + 0.01, id: `l/${cc}`, name, face: () => flagMark(cc), note: `Country, ${plural(s.n, 'validator')}`, figure: ofStake(s.pct), href: countryHref(cc, cluster),
-      extra: [extra(`Datacenters in ${inSentence(cc)}`, 'Providers with validators there', `/datacenters?country=${cc}`, 'datacenters'), extra(`Where to run a node in ${inSentence(cc)}`, 'Its places compared', `/where?q=${encodeURIComponent(name)}`, 'where')] });
+      extra: [extra(`Datacenters in ${inSentence(cc)}`, 'Providers with validators there', `/datacenters/?country=${cc}`, 'datacenters'), extra(`Where to run a node in ${inSentence(cc)}`, 'Its places compared', `/where/?q=${encodeURIComponent(name)}`, 'where')] });
   }
   for (const e of outages?.events || []) {
     const x = eventSize(e), t = e.start * 1000, names = [e.provider, ...(e.chain?.networks || []).map(n => n.provider)], cities = (e.chain?.cities || e.cities || []).map(c => c.city);
-    out.push({ group: 'outages', main: plain(e.provider), more: plain(`outage down offline together ${names.join(' ')} ${cities.join(' ')} ${dateText(t)} ${new Date(t).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })}`), weight: x.stake || 0, id: `o/${e.start}/${e.provider}`, name: `${e.provider}, ${dateText(t)}`, face: () => ICONS.outage, note: `${plural(x.validators, 'validator')} offline together for ${x.least ? 'at least ' : ''}${duration(x.minutes)}`, figure: ofStake(x.stake), href: link(`/datacenter?provider=${slugOf(e.provider)}#dc-outages`, cluster) });
+    out.push({ group: 'outages', main: plain(e.provider), more: plain(`outage down offline together ${names.join(' ')} ${cities.join(' ')} ${dateText(t)} ${new Date(t).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })}`), weight: x.stake || 0, id: `o/${e.start}/${e.provider}`, name: `${e.provider}, ${dateText(t)}`, face: () => ICONS.outage, note: `${plural(x.validators, 'validator')} offline together for ${x.least ? 'at least ' : ''}${duration(x.minutes)}`, figure: ofStake(x.stake), href: link(`/datacenter/?provider=${slugOf(e.provider)}#dc-outages`, cluster) });
   }
   for (const e of STOPS) {
     const t = Date.parse(e.from);
-    out.push({ group: 'outages', main: 'mainnet stopped', more: plain(`solana outage halt stop down restart ${dateText(t)} ${new Date(t).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })} ${e.what}`), weight: 1000 + t / 1e13, id: `s/${e.from}`, name: `Mainnet stopped, ${dateText(t)}`, face: () => ICONS.outage, note: e.what, figure: duration(e.minutes), href: link('/outages#stops', cluster) });
+    out.push({ group: 'outages', main: 'mainnet stopped', more: plain(`solana outage halt stop down restart ${dateText(t)} ${new Date(t).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })} ${e.what}`), weight: 1000 + t / 1e13, id: `s/${e.from}`, name: `Mainnet stopped, ${dateText(t)}`, face: () => ICONS.outage, note: e.what, figure: duration(e.minutes), href: link('/outages/#stops', cluster) });
   }
-  const group = (r) => `/endpoints${(endpoints || []).filter(q => q.city === r.city).length > 1 ? `?region=${encodeURIComponent(r.city)}` : ''}`;
+  const group = (r) => `/endpoints/${(endpoints || []).filter(q => q.city === r.city).length > 1 ? `?region=${encodeURIComponent(r.city)}` : ''}`;
   for (const r of endpoints || []) {
     const name = `${endpointName(r)}${r.city || r.label ? `, ${r.city || r.label}` : ''}`, up = r.past?.up_90d_pct;
     out.push({ group: 'endpoints', main: plain(name), more: plain(`endpoint ${r.host} ${countryName(r.cc)} ${r.label}`), weight: up || 0, id: `e/${r.key}`, name, face: () => flagMark(r.cc) || ICONS.network, note: r.host ? `Hosted by ${r.host}` : 'Public endpoint', figure: r.up === false ? '<i class="is-bad">no answer now</i>' : up == null ? '' : `${up >= 100 ? '100' : Math.min(99.99, up).toFixed(2)}% in 90 days`, href: link(group(r), cluster) });
   }
   const names = summary?.metrics?.asn_names || {};
-  for (const [asn, n] of Object.entries(summary?.metrics?.validators?.asn_distribution || {})) out.push({ group: 'software', main: asn.toLowerCase(), codes: [asn.slice(2)], more: plain(names[asn]), quiet: true, weight: n, id: `a/${asn}`, name: `${asn}${names[asn] ? `, ${names[asn]}` : ''}`, face: () => ICONS.network, note: plural(n, 'validator'), figure: ofStake(summary.metrics.validators.stake_by_asn?.[asn] ?? 0), href: link(`/validators?asn=${asn}`, cluster) });
-  for (const name of CLIENT_NAMES) out.push({ group: 'software', main: name === 'Jito' ? 'jito client' : plain(name), more: 'client software', weight: 0, id: `k/${name}`, name, face: () => `<i class="sr-dot" style="--c:${clientColor(name)}"></i>`, note: 'Validators that run this client', figure: '', href: link(`/validators?client=${encodeURIComponent(name)}`, cluster) });
+  for (const [asn, n] of Object.entries(summary?.metrics?.validators?.asn_distribution || {})) out.push({ group: 'software', main: asn.toLowerCase(), codes: [asn.slice(2)], more: plain(names[asn]), quiet: true, weight: n, id: `a/${asn}`, name: `${asn}${names[asn] ? `, ${names[asn]}` : ''}`, face: () => ICONS.network, note: plural(n, 'validator'), figure: ofStake(summary.metrics.validators.stake_by_asn?.[asn] ?? 0), href: link(`/validators/?asn=${asn}`, cluster) });
+  for (const name of CLIENT_NAMES) out.push({ group: 'software', main: name === 'Jito' ? 'jito client' : plain(name), more: 'client software', weight: 0, id: `k/${name}`, name, face: () => `<i class="sr-dot" style="--c:${clientColor(name)}"></i>`, note: 'Validators that run this client', figure: '', href: link(`/validators/?client=${encodeURIComponent(name)}`, cluster) });
   out.push(...FIXED.map(x => ({ ...x, href: link(x.href, cluster) })));
   for (const [c, rows] of Object.entries(parts.others || {})) for (const x of rows) out.push(validatorItem(x, c, 'others'));
   index = out;
@@ -199,7 +199,7 @@ function rowsFor(q) {
     for (const [, x] of list.slice(0, few)) rows.push({ item: x.href, group: name, html: rowHtml(x, q) });
     if (g === 'validators' && list.length > few && q.length > 2) {
       // counted the way the list itself searches: in names and keys
-      const t = q.toLowerCase(), n = (parts.cards || []).filter(x => [x.name, x.identity, x.vote].some(v => v?.toLowerCase().includes(t))).length, href = link(`/validators?q=${encodeURIComponent(q)}`, parts.cluster);
+      const t = q.toLowerCase(), n = (parts.cards || []).filter(x => [x.name, x.identity, x.vote].some(v => v?.toLowerCase().includes(t))).length, href = link(`/validators/?q=${encodeURIComponent(q)}`, parts.cluster);
       if (n > few) rows.push({ item: href, group: name, html: `<a href="${esc(href)}" tabindex="-1" class="is-more"><span class="sr-face">${ICONS.validators}</span><span class="sr-text"><b>All ${fmt(n)} in the list of validators</b></span></a>` });
     }
   }

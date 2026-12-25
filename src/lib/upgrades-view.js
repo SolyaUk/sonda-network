@@ -52,7 +52,7 @@ export function validatorFinder({ input, picks, answer, hint, say, word }) {
     const r = id && list?.find(x => x.vote_account === id || x.identity_pubkey === id);
     if (!r) { answer.innerHTML = `<p class="jp-hint">${id && list ? 'This account is not among the validators of mainnet. ' : ''}${hint}</p>`; return; }
     const [tone, title, text] = say(r);
-    answer.innerHTML = `<div class="jp-who">${logoHtml(r, 44)}<div><a href="/validator?id=${encodeURIComponent(r.vote_account)}&cluster=mainnet-beta">${esc(nameOf(r))}</a><small>${esc([r.client_type, r.version].filter(x => x && x !== 'unknown').join(' ') || 'software not known')}</small></div></div><div class="jp-verdict is-${tone}">${title}</div><p>${text}</p>`;
+    answer.innerHTML = `<div class="jp-who">${logoHtml(r, 44)}<div><a href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=mainnet-beta">${esc(nameOf(r))}</a><small>${esc([r.client_type, r.version].filter(x => x && x !== 'unknown').join(' ') || 'software not known')}</small></div></div><div class="jp-verdict is-${tone}">${title}</div><p>${text}</p>`;
   };
   const choose = (vote) => {
     id = vote;

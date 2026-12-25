@@ -102,7 +102,7 @@ function queue() {
   $('up-queue').innerHTML = s.u.queue.map(f => {
     const [name, note] = plainOf(f, s.u), low = f.ready_stake_pct < USUAL, cut = f.simds?.[0] === INFLATION.simd;
     return `<li${f.waits ? ' class="is-soon"' : ''} data-id="${esc(f.id)}">
-      <div class="up-what"><b>${cut ? `<a href="/inflation-cut">${esc(name)}</a>` : esc(name)}</b><p>${esc(note)}</p><div class="up-meta">${proposal(f)}${Object.entries(f.min || {}).map(([k, v]) => `<span>${esc(FAMILY[k] || k)} ${esc(v)}</span>`).join('')}</div></div>
+      <div class="up-what"><b>${cut ? `<a href="/inflation-cut/">${esc(name)}</a>` : esc(name)}</b><p>${esc(note)}</p><div class="up-meta">${proposal(f)}${Object.entries(f.min || {}).map(([k, v]) => `<span>${esc(FAMILY[k] || k)} ${esc(v)}</span>`).join('')}</div></div>
       <div class="up-how"><div class="up-pct${low ? ' is-low' : ''}"><b>${share(f.ready_stake_pct)}</b> <span>of the stake is </span>ready</div>${readyBar(f, by)}</div>
       ${stepsHtml(f, { small: true })}</li>`;
   }).join('');
@@ -145,7 +145,7 @@ function picture() {
   const list = s.u.queue;
   return {
     title: 'What comes next on Solana', subtitle: `${plural(list.length, 'feature')} next in line for mainnet and the stake that is ready`, file: 'sonda-upgrades', footer: `The mark is ${USUAL}% of the stake: nearly every feature went live with more`,
-    text: `${fmt(list.length)} upgrades are next in line for Solana mainnet, and this is how much of the stake is ready for each.`, url: 'https://sonda.network/upgrades',
+    text: `${fmt(list.length)} upgrades are next in line for Solana mainnet, and this is how much of the stake is ready for each.`, url: 'https://sonda.network/upgrades/',
     draw(p, { w, pad }) {
       const x = pad + 620, W = w - pad - x - 96, step = Math.min(38, 380 / list.length);
       list.forEach((f, i) => {

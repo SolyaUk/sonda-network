@@ -2,7 +2,7 @@
  * Links to a place inside a page.
  *
  * The pages are filled by scripts, so when the browser looks for a section named in the address
- * (/history#outages) it is still hidden or far from its place. The page goes there again each time
+ * (/history/#outages) it is still hidden or far from its place. The page goes there again each time
  * something above it grows, until the visitor scrolls, taps or types.
  * A link to a place on the page that is open already scrolls there and unfolds its section.
  */

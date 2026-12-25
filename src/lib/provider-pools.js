@@ -80,7 +80,7 @@ export function renderProviderPools(el, { records, summary, provider }) {
       <div class="pp-grid"><div class="pp-tiles">${pools.map(p => tile(p, records, summary)).join('')}</div>
       <div class="pp-places"><table class="pp-table"><thead><tr><th rowspan="2">City</th><th rowspan="2" data-tip="Validators of the provider in this city">Nodes</th><th rowspan="2" data-tip="How far the place is from the rest of the stake, by the count of xSHIN${all.cutoff != null ? `\nThe lowest score in the pool now is ${percent(all.cutoff)}` : ''}">xSHIN score</th><th rowspan="2" data-tip="${esc(PENALTY_TIP)}">Penalty</th><th colspan="3" class="pp-of">of it for a crowded</th></tr><tr>${PARTS.map(([, name]) => `<th class="pp-part pp-r">${name}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
       ${cities.length > SHOWN ? `<button type="button" class="h-more">${full ? 'Show the largest' : `Show all ${plural(cities.length, 'city', 'cities')}`}</button>` : ''}</div></div>
-      <p class="h-note">xSHIN ranks validators only by distance from the rest of the stake and limits places per provider and per location. SOL Strategies delegates by the StakeWiz score, and a crowded network or city costs points there. Jito does not look at the location. <a href="/methodology#pools">How the pools work</a></p>`;
+      <p class="h-note">xSHIN ranks validators only by distance from the rest of the stake and limits places per provider and per location. SOL Strategies delegates by the StakeWiz score, and a crowded network or city costs points there. Jito does not look at the location. <a href="/methodology/#pools">How the pools work</a></p>`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!full));
   };
   draw(false);

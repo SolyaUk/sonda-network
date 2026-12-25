@@ -21,7 +21,7 @@ import '../styles/join.css';
   <ClusterBanner />
 
   <main class="page-main jp jo">
-    <a href="/where" class="back-link">&larr; Where to run a node</a>
+    <a href="/where/" class="back-link">&larr; Where to run a node</a>
     <section class="page-hero"><h1 class="page-title">Where to get a Solana snapshot</h1></section>
     <p class="jp-lead" id="jo-lead" data-words="lead">Loading what the clusters look like now…</p>
 
@@ -122,7 +122,7 @@ function who(x) {
   const card = x.vote_account && s.cards ? findCard(s.cards, x.vote_account) : null, name = x.name || card?.name || null;
   const rec = { vote_account: x.vote_account, identity_pubkey: x.identity, name, logo: card?.logo_v ? `assets/validators/${card.vote}.png?v=${card.logo_v}` : null };
   const text = esc(name || shortKey(x.identity));
-  return `${logoHtml(rec, 28)}<span class="jo-name">${x.vote_account ? `<a href="/validator?id=${encodeURIComponent(x.vote_account)}&cluster=${getCluster()}">${text}</a>` : `<b>${text}</b>`}`;
+  return `${logoHtml(rec, 28)}<span class="jo-name">${x.vote_account ? `<a href="/validator/?id=${encodeURIComponent(x.vote_account)}&cluster=${getCluster()}">${text}</a>` : `<b>${text}</b>`}`;
 }
 function rowHtml(x, d, ids, label = '') {
   const min = behindMin(x, d), on = ids.includes(x.identity), name = x.name || shortKey(x.identity);

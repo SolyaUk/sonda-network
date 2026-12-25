@@ -105,7 +105,7 @@ export function outlookHtml(r, summary) {
       ${then.place ? '' : '<p class="jo-way" hidden></p>'}${advice ? `<p class="jo-advice">${advice}</p>` : ''}
     </div>
     ${table}
-    <p class="jo-note">${proof} Commissions, votes and BAM can still change before the scoring. <a href="/jito-stake-pool?id=${encodeURIComponent(r.vote_account)}">All places of the pool</a></p>
+    <p class="jo-note">${proof} Commissions, votes and BAM can still change before the scoring. <a href="/jito-stake-pool/?id=${encodeURIComponent(r.vote_account)}">All places of the pool</a></p>
   </div>`;
 }
 

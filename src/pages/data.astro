@@ -11,21 +11,20 @@ import '../styles/jito-stake-pool.css';
 import '../styles/data-page.css';
 import { FILES, TABLES } from '../data/files.js';
 import { FIDELITY } from '../data/cited.js';
+import { dataset, ldText } from '../lib/structured.js';
 
 const DATA = 'https://data.sonda.network', SITE = 'https://sonda.network', NOW = 'mainnet-beta';
 const link = (path) => `${DATA}/${path.replace('~', NOW).replace('/series/<vote account>', '/series/axis').replace('/providers/<name>', '/providers/axis')}.json`;
 // the open data in the words of schema.org, for search engines of datasets
-const DATASET = {
-  '@context': 'https://schema.org', '@type': 'Dataset', name: 'SONDA: state and history of the Solana validator network',
-  description: 'Where every Solana validator runs (country, city, provider, network), what it runs, how it votes and performs, how much stake shares its risk, its outages, moves and commissions, for mainnet, testnet, devnet and the Alpenglow community cluster. Updated every one to two minutes, with history by epoch, on mainnet since May 2024.',
-  url: `${SITE}/data/`, isAccessibleForFree: true, temporalCoverage: '2024-05-09/..',
-  keywords: ['Solana', 'validators', 'decentralization', 'data centers', 'hosting providers', 'stake', 'network outages'],
-  creator: { '@type': 'Organization', name: 'Solya', url: 'https://solya.studio' },
-  distribution: [
-    ...TABLES.map(([name, what]) => ({ '@type': 'DataDownload', name: what, encodingFormat: 'text/csv', contentUrl: `${SITE}/${name}.csv` })),
-    ...FILES.flatMap(([, , list]) => list).filter(([path]) => !path.includes('<')).map(([path, what]) => ({ '@type': 'DataDownload', name: what, encodingFormat: 'application/json', contentUrl: link(path) })),
+const DATASET = dataset({
+  name: 'SONDA: state and history of the Solana validator network',
+  about: 'Where every Solana validator runs (country, city, provider, network), what it runs, how it votes and performs, how much stake shares its risk, its outages, moves and commissions, for mainnet, testnet, devnet and the Alpenglow community cluster. Updated every one to two minutes, with history by epoch, on mainnet since May 2024.',
+  url: '/data/', since: '2024-05-09/..', more: { keywords: ['Solana', 'validators', 'decentralization', 'data centers', 'hosting providers', 'stake', 'network outages'] },
+  files: [
+    ...TABLES.map(([name, what]) => [what, 'text/csv', `${SITE}/${name}.csv`]),
+    ...FILES.flatMap(([, , list]) => list).filter(([path]) => !path.includes('<')).map(([path, what]) => [what, 'application/json', link(path)]),
   ],
-};
+});
 const CODE = [
   ['sheet', 'Google Sheets', '=IMPORTDATA("https://sonda.network/datacenters.csv")', 'Paste it into a cell. The sheet asks for new figures about once an hour.'],
   ['python', 'Python', `import pandas as pd
@@ -82,7 +81,7 @@ const STEPS = [
       <p class="jp-say">On <b>data.sonda.network</b>. The links open the files of <span id="od-cluster">mainnet</span>; for another cluster choose it at the top.</p>
       {FILES.map(([name, when, list]) => <div class="od-group"><h3>{name}</h3><small>{when}</small>
         <ul class="od-list">{list.map(([path, what]) => <li><span><a href={link(path)} data-path={path} target="_blank" rel="noopener">{path.split('/').slice(path.includes('<') ? -2 : -1).join('/')}.json</a><i>{what}</i></span><time data-age={path.includes('<') ? null : path}></time></li>)}</ul></div>)}
-      <p class="od-more">What the fields mean: <a href="https://github.com/SolyaUk/sonda#output-format" target="_blank" rel="noopener">readme of the collector</a>. How the numbers are counted: <a href="/methodology">methodology</a>.</p>
+      <p class="od-more">What the fields mean: <a href="https://github.com/SolyaUk/sonda#output-format" target="_blank" rel="noopener">readme of the collector</a>. How the numbers are counted: <a href="/methodology/">methodology</a>.</p>
     </section>
 
     <section class="od-two">
@@ -94,12 +93,12 @@ const STEPS = [
       </div>
       <div class="jp-card" id="ai">
         <h2 class="jp-title">For AI assistants</h2>
-        <p class="jp-say">Add this address to Claude, ChatGPT or Cursor and ask in plain words: <a href="/mcp">how to connect it</a>. For programs the files are described in <a href="/openapi.json">openapi.json</a> and <a href="/llms.txt">llms.txt</a>.</p>
+        <p class="jp-say">Add this address to Claude, ChatGPT or Cursor and ask in plain words: <a href="/mcp/">how to connect it</a>. For programs the files are described in <a href="/openapi.json">openapi.json</a> and <a href="/llms.txt">llms.txt</a>.</p>
         <div class="od-code"><pre tabindex="0"><code>https://sonda.network/mcp</code></pre><button type="button" class="od-copy" data-copy="https://sonda.network/mcp">Copy</button></div>
         <p class="jp-say">Something is missing or wrong? Write to us on <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">X</a>, in <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener">Telegram</a> or open an <a href="https://github.com/SolyaUk/sonda/issues" target="_blank" rel="noopener">issue</a>.</p>
       </div>
     </section>
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(DATASET)} />
+    <script is:inline type="application/ld+json" set:html={ldText(DATASET)} />
   </main>
   <Footer />
 </BaseLayout>

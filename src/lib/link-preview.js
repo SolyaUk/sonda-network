@@ -9,8 +9,9 @@
  */
 import { cardName, findCard, pctShort as pct, providerTitle, readCards, solShort, townOf, validatorTitle } from './cards.js';
 import { CLUSTERS, clusterInText, stakeOwner } from './clusters.js';
+import { crumbsOf, ldText } from './structured.js';
 import { slotsOf } from './words-html.js';
-import { providerWords, validatorWords } from './words.js';
+import { providerWords, validatorWords, WORDS } from './words.js';
 
 const SITE = 'https://sonda.network', DATA = 'https://data.sonda.network';
 
@@ -43,11 +44,13 @@ export function providerPreview(rows, wanted, cluster) {
 
 const ask = (env, name, seconds, wait) => fetch(`${env?.DATA_URL || DATA}/${name}.json`, { cf: { cacheTtl: seconds, cacheEverything: true }, signal: AbortSignal.timeout(wait) });
 
-/** Addresses of the pages of every validator and of every provider with three validators or more, mainnet, as a sitemap. */
+/** Pages with figures of their own, which change every day: here with the day of the data. The one for a pool is not linked anywhere yet. */
+const MAIN = Object.keys(WORDS).filter(p => p !== '/jagpool/');
+/** Addresses of these pages, of the page of every validator and of every provider with three validators or more, mainnet, as a sitemap. */
 export function sitemapOf(rows, at) {
   const hosts = new Map(), on = /^\d{4}-\d\d-\d\d/.test(at || '') ? `<lastmod>${at.slice(0, 10)}</lastmod>` : '';
   for (const r of rows) if (r.provider && slug(r.provider)) hosts.set(slug(r.provider), (hosts.get(slug(r.provider)) || 0) + 1);
-  const paths = [...rows.map(r => `/validator/?id=${encodeURIComponent(r.vote)}`), ...[...hosts].filter(([, n]) => n > 2).map(([p]) => p).sort().map(p => `/datacenter/?provider=${encodeURIComponent(p)}`)];
+  const paths = [...MAIN, ...rows.map(r => `/validator/?id=${encodeURIComponent(r.vote)}`), ...[...hosts].filter(([, n]) => n > 2).map(([p]) => p).sort().map(p => `/datacenter/?provider=${encodeURIComponent(p)}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map(p => `<url><loc>${SITE}${p}</loc>${on}</url>`).join('\n')}\n</urlset>\n`;
 }
 
@@ -94,6 +97,7 @@ export function linkPreview(page) {
         .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set('content', card.text))
         .on('meta[property="og:image"], meta[name="twitter:image"]', { element(e) { if (picture) e.setAttribute('content', picture); } })
         .on('#v-name, #dc-name', { element(e) { e.setInnerContent(card.name); } })
+        .on('#ld-way', { element(e) { e.setInnerContent(ldText(crumbsOf(`/${page}/`, [card.name, address.slice(SITE.length)])), { html: true }); } })
         // the first words stand where the page says that it loads, and go when the figures are drawn
         .on('#v-loading, #dc-loading', { element(e) { e.setInnerContent(`<p>${slots.lead}</p>`, { html: true }); } })
         .on('[data-words="body"]', { element(e) { if (!card.words.table) return; e.setInnerContent(slots.body, { html: true }); e.removeAttribute('hidden'); if (cluster !== CLUSTERS[0]) e.setAttribute('data-of', cluster); } })

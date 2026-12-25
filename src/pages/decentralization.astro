@@ -21,7 +21,7 @@ const KINDS = [['validator', 'validators'], ['provider', 'hosting providers'], [
   <ClusterBanner />
 
   <main class="page-main jp dn">
-    <a href="/history" class="back-link">&larr; History</a>
+    <a href="/history/" class="back-link">&larr; History</a>
     <section class="page-hero"><h1 class="page-title">How decentralized is Solana?</h1></section>
     <p class="jp-lead" id="dn-lead" data-words="lead">Loading the history of the stake…</p>
 
@@ -33,7 +33,7 @@ const KINDS = [['validator', 'validators'], ['provider', 'hosting providers'], [
         <div class="jp-head"><h2 class="jp-title">Where did the stake move?</h2><button type="button" class="share-btn" id="dn-share-moved"></button></div>
         <p class="jp-say" data-words="moved"></p>
         <div id="dn-moved"></div>
-        <p class="dn-more">Every provider, country and city by itself: <a href="/history">the page of history</a>. <a href="/methodology#decentralization">How it is counted</a></p>
+        <p class="dn-more">Every provider, country and city by itself: <a href="/history/">the page of history</a>. <a href="/methodology/#decentralization">How it is counted</a></p>
       </section>
       <section class="dn-two">
         <div class="jp-card" id="count">
@@ -96,7 +96,7 @@ function words() {
 function third() {
   const v = s.sum.metrics.validators, t = s.whole || s.trends, cur = v.decentralization?.current || {};
   const face = (x) => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, 26);
-  const who = { validator: s.cards.map(x => ({ html: face(x), name: cardName(x), pct: x.stake_pct, href: `/validator?id=${encodeURIComponent(x.vote)}&cluster=${M}` })) };
+  const who = { validator: s.cards.map(x => ({ html: face(x), name: cardName(x), pct: x.stake_pct, href: `/validator/?id=${encodeURIComponent(x.vote)}&cluster=${M}` })) };
   for (const dim of ['provider', 'city', 'country']) who[dim] = sorted(v[`stake_by_${dim}`]).slice(0, 8).map(([key, p]) => { const m = placeMark(dim, key, { summary: s.sum, cluster: M }); return { html: m.marker, name: m.label, pct: p, href: m.href }; });
   for (const [kind, many] of KINDS) {
     const el = document.querySelector(`.dn-t[data-kind="${kind}"]`), n = cur[`nakamoto_${kind}`]?.value, line = t.lines[`nakamoto_${kind}`] || [], was = line.find(x => x != null);

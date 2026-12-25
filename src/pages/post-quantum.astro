@@ -19,7 +19,7 @@ import '../styles/upgrades.css';
   <ClusterBanner />
 
   <main class="page-main jp up">
-    <a href="/upgrades" class="back-link">&larr; All next upgrades</a>
+    <a href="/upgrades/" class="back-link">&larr; All next upgrades</a>
     <section class="page-hero"><h1 class="page-title">Is Solana quantum resistant yet?</h1></section>
     <p class="jp-lead" id="up-lead" data-words="lead">Loading the readiness of the network…</p>
 
@@ -106,7 +106,7 @@ function picture() {
   const q = s.com?.metrics?.post_quantum, v = mainnet('tx_v2');
   return {
     title: 'Is Solana quantum resistant yet?', subtitle: v.active ? 'Wallets can use post-quantum signatures on mainnet' : `Not yet. The plan is ${PQ_PLAN.month}`, file: 'sonda-post-quantum', footer: 'Stake that runs software with the change; the mark is 95%, usual on the day of a change',
-    text: v.active ? 'Post-quantum signatures are live on Solana mainnet.' : `Is Solana quantum resistant yet? ${share(v.ready_stake_pct || 0)} of the mainnet stake is ready for post-quantum signatures now.`, url: 'https://sonda.network/post-quantum',
+    text: v.active ? 'Post-quantum signatures are live on Solana mainnet.' : `Is Solana quantum resistant yet? ${share(v.ready_stake_pct || 0)} of the mainnet stake is ready for post-quantum signatures now.`, url: 'https://sonda.network/post-quantum/',
     draw(p, { w, pad }) {
       const W = w - 2 * pad;
       PQ_PARTS.forEach(([key, simd, change], i) => {

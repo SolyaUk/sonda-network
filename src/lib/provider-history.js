@@ -91,7 +91,7 @@ export async function renderProviderHistory(el, { provider, cluster, summary, pe
   const change = moves ? cameAndLeft(movesSince(moves, DAYS), 'provider', provider) : null;
   const lead = change == null ? '' : change ? `In ${DAYS} days ${change}` : `Nobody came or left in the last ${DAYS} days`;
   const latest = all.filter(m => !m.back).slice(0, LATEST), views = d ? Object.entries(VIEWS).filter(([, v]) => v.has(d)) : [];
-  const href = `/history?cluster=${encodeURIComponent(cluster)}&of=${encodeURIComponent(provider)}`;
+  const href = `/history/?cluster=${encodeURIComponent(cluster)}&of=${encodeURIComponent(provider)}`;
   el.innerHTML = `
     ${d ? `<div class="ph-chart"><div class="ph-head"><div class="seg" role="group" aria-label="What the chart shows">${views.map(([k, v]) => `<button type="button" data-v="${k}" aria-pressed="${k === 'stake'}">${v.name}</button>`).join('')}</div><span class="ph-now"></span></div><div class="ph-line"></div><p class="h-note ph-note" hidden></p></div>` : ''}
     <div class="ph-moves">

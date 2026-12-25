@@ -97,7 +97,7 @@ export function eventsHtml(events, { summary = null, cluster = '', provider = nu
     const old_ = e.minutes_of_votes != null, end = old_ && Date.parse(e.to);
     return `<div class="ot-row${old_ ? ' is-old' : ''}">
       ${old_ ? `<span class="ot-when" data-tip="Epoch ${fmt(e.epoch)}: the vote credits do not tell the hour">${spanOf(t, end)}</span>` : `<span class="ot-when" data-tip="UTC">${dayText(t)}, ${time(t)}</span>`}
-      ${people ? '' : `<a class="ot-prov" href="/datacenter?provider=${slugOf(e.provider)}&cluster=${encodeURIComponent(cluster)}">${providerMark(e.provider, summary)}<span>${esc(e.provider)}</span></a>`}
+      ${people ? '' : `<a class="ot-prov" href="/datacenter/?provider=${slugOf(e.provider)}&cluster=${encodeURIComponent(cluster)}">${providerMark(e.provider, summary)}<span>${esc(e.provider)}</span></a>`}
       <span class="ot-what"><b>${fmt(x.validators)}</b> ${x.of ? `of ${fmt(x.of)} ` : ''}validators ${old_ ? `lost <b>about ${duration(x.minutes)}</b> of votes together` : `went offline together for <b>${x.least ? 'at least ' : x.about ? 'about ' : ''}${duration(x.minutes)}</b>`}${e.chain && provider ? `, ${plural(e.chain.validators, 'validator')} and ${share(e.chain.stake_pct)} of all stake with those of other providers` : ''}
         <span class="ot-cities">${cities}</span>
         ${said(e)}${who.length ? `<span class="ot-who" data-tip="${esc(who.slice(0, 30).join('\n'))}">${esc(who.slice(0, 4).join(', '))}${who.length > 4 ? ` and ${who.length - 4} more` : ''}</span>` : ''}
@@ -134,7 +134,7 @@ export async function renderProviderOutages(el, { provider, cluster, summary, pe
       <div class="ot-cols${events.length && rows ? '' : ' is-one'}">${events.length ? `<div><div class="ot-list is-one">${eventsHtml(events, { summary, cluster, provider, people, limit: all ? 0 : SHOWN })}</div>
       ${events.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${events.length}`}</button>` : ''}</div>` : ''}
       ${rows ? `<div class="ot-places"><div class="ot-places-h" data-tip="Time offline of the median validator in the last 90 days\nCounted over all that were here for a month or longer in that time, also those that have left since">Median time offline, last 90 days</div>${rows}</div>` : ''}</div>
-      <p class="h-note">${EVENTS_NOTE}${past ? PAST_NOTE : ''} <a href="/where">Compare places for a node</a></p>`;
+      <p class="h-note">${EVENTS_NOTE}${past ? PAST_NOTE : ''} <a href="/where/">Compare places for a node</a></p>`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
   };
   draw(false);

@@ -31,4 +31,5 @@ r = await ask('find_validators', { country: 'UK', limit: 50 }); check('UK is kno
 r = await ask('stake_history', { what: 'country', names: ['the United States', 'uk', 'Japan'], step: 'year' }); check('names of countries', r.series.map(x => x.name).join() === 'United States,United Kingdom,Japan', JSON.stringify(r.series).slice(0, 200));
 r = await ask('stake_history', { what: 'city', names: ['Frankfurt', 'amsterdam'], step: 'year' }); check('names of cities', r.series[0].name.startsWith('Frankfurt') && r.series[1].name.startsWith('Amsterdam'));
 const o = await fetch(U, { method: 'OPTIONS' }); check('OPTIONS 204 + CORS', o.status === 204 && o.headers.get('access-control-allow-origin') === '*'); const d = await fetch(U, { method: 'DELETE' }); check('DELETE 405', d.status === 405 && d.headers.get('allow').includes('POST'));
+const g = await fetch(U, { headers: { accept: 'text/event-stream' } }), h = await fetch(U); check('GET for a stream 405, for a reader the page', g.status === 405 && h.status === 200 && h.headers.get('content-type').includes('text/html'), `${g.status} ${h.status}`);
 console.log(bad ? `${bad} FAILED` : 'all passed');

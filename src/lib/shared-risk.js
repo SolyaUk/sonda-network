@@ -65,7 +65,7 @@ function html(net, t, cluster) {
     <div class="sr-now">
       <div class="story-big mono">${net.pct.toFixed(1)}%</div>
       <p>of all stake is at the same provider or in the same country, on average for every staked SOL${say ? `<br><b>${say}</b>` : ''}</p>
-      <a class="story-link" href="/validators?risk=low&cluster=${encodeURIComponent(cluster)}"><b>${fmt(net.spreading_validators)}</b> validators lower it &rarr;</a>
+      <a class="story-link" href="/validators/?risk=low&cluster=${encodeURIComponent(cluster)}"><b>${fmt(net.spreading_validators)}</b> validators lower it &rarr;</a>
     </div>
     ${t ? `<div class="sr-chart"></div>
     <div class="sr-why">
@@ -107,7 +107,7 @@ export async function drawSharedRisk(el, summary, cluster, opts = {}) {
   if (net?.pct == null) { el.sr?.chart?.destroy(); el.sr = null; el.innerHTML = ''; return false; }
   const trends = opts.trends || await fetchTrends(cluster);
   const t = riskTrend(trends, opts.days);
-  if (opts.share) { opts.share.hidden = !t; opts.share.innerHTML ||= `${SHARE_ICON}<span>Share</span>`; if (t) opts.share.onclick = () => openShare({ ...riskPicture(net, t, cluster), url: `https://sonda.network/history?cluster=${cluster}#risk` }); }
+  if (opts.share) { opts.share.hidden = !t; opts.share.innerHTML ||= `${SHARE_ICON}<span>Share</span>`; if (t) opts.share.onclick = () => openShare({ ...riskPicture(net, t, cluster), url: `https://sonda.network/history/?cluster=${cluster}#risk` }); }
   const sig = [cluster, opts.days || 0, t?.epochs[0], net.pct, net.spreading_validators, t?.epochs[t.epochs.length - 1]].join('|');
   if (el.sr?.sig === sig) return true;
   el.sr?.chart?.destroy();

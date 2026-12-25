@@ -54,10 +54,10 @@ const { cc } = Astro.props, here = inSentence(cc), file = placePath(cc).slice(1,
         <h2 class="jp-title">Places for a node in {here}</h2>
         <p class="jp-say">What a newcomer would share with others there, and how steady each place has been.</p>
         <div class="pl-scroll"><table class="jp-table pl-places"><thead><tr><th>Place</th><th data-tip="How much of all stake is at the same provider or in the same country">Shared risk</th><th data-tip="How long the median validator was offline in 90 days">Offline, 90 days</th><th data-tip="How many times several validators went offline there at the same time">Down together</th><th>Validators</th></tr></thead><tbody id="pl-places"></tbody></table></div>
-        <p class="pl-note"><a id="pl-where" href="/where">Compare with all other places</a></p>
+        <p class="pl-note"><a id="pl-where" href="/where/">Compare with all other places</a></p>
       </section>
       <section class="jp-card" id="list">
-        <div class="jp-head"><h2 class="jp-title">Validators by stake</h2><a class="pl-all" id="pl-all" href="/validators">Filter and sort them</a></div>
+        <div class="jp-head"><h2 class="jp-title">Validators by stake</h2><a class="pl-all" id="pl-all" href="/validators/">Filter and sort them</a></div>
         <div class="pl-scroll"><table class="jp-table pl-table"><thead><tr><th>#</th><th>Validator</th><th>Host</th><th>Stake</th><th>Commission</th><th data-tip="Share of the last 90 days">Online</th></tr></thead><tbody id="pl-rows"></tbody></table></div>
         <button type="button" class="h-more" id="pl-more"></button>
       </section>
@@ -138,17 +138,17 @@ function hosts() {
   for (const r of s.mine) { const k = host(r); if (!k) continue; const x = by.get(k) || { n: 0, stake: 0 }; x.n++; x.stake += r.activated_stake_lamports || 0; by.set(k, x); }
   const rows = [...by].map(([k, x]) => ({ k, n: x.n, pct: (100 * x.stake) / total })).sort((a, b) => b.pct - a.pct), top = Math.max(...rows.map(r => r.pct), 1);
   s.hosts = rows.length;
-  $('pl-hosts').innerHTML = rows.slice(0, 8).map(r => `<li><a href="/datacenter?provider=${slugOf(r.k)}&cluster=${M}">${providerMark(r.k, s.sum)}<span>${esc(r.k)}</span></a><div aria-hidden="true"><i style="width:${((100 * r.pct) / top).toFixed(1)}%"></i></div><b>${fmtShare(r.pct)}</b><small>${plural(r.n, 'validator')}</small></li>`).join('')
+  $('pl-hosts').innerHTML = rows.slice(0, 8).map(r => `<li><a href="/datacenter/?provider=${slugOf(r.k)}&cluster=${M}">${providerMark(r.k, s.sum)}<span>${esc(r.k)}</span></a><div aria-hidden="true"><i style="width:${((100 * r.pct) / top).toFixed(1)}%"></i></div><b>${fmtShare(r.pct)}</b><small>${plural(r.n, 'validator')}</small></li>`).join('')
     + (rows.length > 8 ? `<li class="is-rest">and ${fmt(rows.length - 8)} more with ${fmtShare(rows.slice(8).reduce((a, r) => a + r.pct, 0))} of the stake here</li>` : '');
 }
 
 function places() {
   const average = s.sum.metrics.validators.decentralization?.shared_fate?.pct ?? null, rows = s.places.filter(r => r.country_code === cc && r.watched >= ENOUGH).sort((a, b) => (a.shared_fate_pct ?? 100) - (b.shared_fate_pct ?? 100) || b.validators - a.validators);
   $('places').hidden = !rows.length;
-  $('pl-where').href = `/where?q=${encodeURIComponent(name)}`;
+  $('pl-where').href = `/where/?q=${encodeURIComponent(name)}`;
   $('pl-places').innerHTML = rows.map(r => {
     const t = togetherIn(r), low = average != null && r.shared_fate_pct != null && r.shared_fate_pct < average;
-    return `<tr><td><a class="jp-name" href="/datacenter?provider=${slugOf(r.provider)}&cluster=${M}">${providerMark(r.provider, s.sum)}<span>${esc(r.provider)}${town(r.city) ? `<small>${esc(r.city)}</small>` : ''}</span></a></td>
+    return `<tr><td><a class="jp-name" href="/datacenter/?provider=${slugOf(r.provider)}&cluster=${M}">${providerMark(r.provider, s.sum)}<span>${esc(r.provider)}${town(r.city) ? `<small>${esc(r.city)}</small>` : ''}</span></a></td>
       <td data-label="Shared risk">${r.shared_fate_pct == null ? '<span class="pl-dim">too new</span>' : `<b class="${low ? 'is-good' : 'is-warn'}">${riskText(r.shared_fate_pct)}</b>`}</td>
       <td data-label="Offline, 90 days">${r.offline_90d_min == null ? '<span class="pl-dim">too new</span>' : `<b class="${r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`}</td>
       <td data-label="Down together">${!t ? '<span class="pl-dim">too new</span>' : `<b class="${t.events ? 'is-warn' : 'is-good'}">${t.events ? plural(t.events, 'time') : 'never'}</b> <span class="pl-dim">since ${t.long ? 'Dec 2024' : 'May 2026'}</span>`}</td>
@@ -158,8 +158,8 @@ function places() {
 
 function table() {
   const rows = s.mine.slice(0, s.shown);
-  $('pl-all').href = `/validators?cluster=${M}&country=${cc}`;
-  $('pl-rows').innerHTML = rows.map((r, i) => `<tr data-href="/validator?id=${encodeURIComponent(r.vote_account)}&cluster=${M}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="/validator?id=${encodeURIComponent(r.vote_account)}&cluster=${M}">${logoHtml(r, 26)}<span>${esc(r.name || `${r.vote_account.slice(0, 4)}...${r.vote_account.slice(-4)}`)}</span></a></td>
+  $('pl-all').href = `/validators/?cluster=${M}&country=${cc}`;
+  $('pl-rows').innerHTML = rows.map((r, i) => `<tr data-href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=${M}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=${M}">${logoHtml(r, 26)}<span>${esc(r.name || `${r.vote_account.slice(0, 4)}...${r.vote_account.slice(-4)}`)}</span></a></td>
     <td data-label="Host">${esc(host(r))}${town(place(r)) ? `<small>${esc(place(r))}</small>` : ''}</td><td data-label="Stake">${fmtStakeSol(r.activated_stake_lamports || 0)} SOL</td><td data-label="Commission">${r.commission == null ? '\u2013' : pct(r.commission, 0)}</td>
     <td data-label="Online, 90 days">${r.delinquent ? '<b class="is-bad">offline now</b>' : r.uptime?.online_90d_pct == null ? '\u2013' : pct(r.uptime.online_90d_pct, r.uptime.online_90d_pct > 99.9 && r.uptime.online_90d_pct < 100 ? 2 : 1)}</td></tr>`).join('');
   $('pl-more').hidden = s.shown >= s.mine.length;

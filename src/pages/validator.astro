@@ -20,7 +20,7 @@ import Footer from '../components/Footer.astro';
 
 
   <main class="page-main">
-    <a href="/validators" class="back-link" id="back-link">← Back to validators</a>
+    <a href="/validators/" class="back-link" id="back-link">← Back to validators</a>
 
     <div id="v-loading" class="page-loading">Loading validator…</div>
     <div id="v-error" class="page-error" style="display:none"></div>
@@ -318,7 +318,7 @@ function nameCard(id, r, cluster, title, picture) {
   const name = nameOf(r), button = document.getElementById(`share-${id}`), body = document.getElementById(`v-${id}`);
   document.getElementById(`v-${id}-title`).innerHTML = `${logoHtml(r, 30)}<span>${esc(title(name))}</span>`;
   button.innerHTML = `${SHARE_ICON}Share`;
-  button.onclick = () => openShare({ ...picture(body, r), embed: { id: r.vote_account || r.identity_pubkey, cluster, name }, url: `https://sonda.network/validator?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}`, file: `sonda-${name.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'validator'}-${id}` });
+  button.onclick = () => openShare({ ...picture(body, r), embed: { id: r.vote_account || r.identity_pubkey, cluster, name }, url: `https://sonda.network/validator/?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}`, file: `sonda-${name.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'validator'}-${id}` });
 }
 
 // What makes the profile redraw on refresh: the row itself plus the figures that move.
@@ -342,11 +342,11 @@ async function loadValidator() {
   const back = document.getElementById('back-link');
   const from = params.get('from') || '';
   if (from.startsWith('provider:')) {
-    back.href = `/datacenter?provider=${encodeURIComponent(from.slice(9))}&cluster=${cluster}`;
+    back.href = `/datacenter/?provider=${encodeURIComponent(from.slice(9))}&cluster=${cluster}`;
     back.textContent = '\u2190 Back to the provider';
     back.dataset.fromProvider = from.slice(9);
   } else {
-    back.href = `/validators?cluster=${cluster}`;
+    back.href = `/validators/?cluster=${cluster}`;
   }
 
   if (window.sondaSetClusterBanner) window.sondaSetClusterBanner(cluster);
@@ -404,7 +404,7 @@ function showNotFoundPage(id, cluster, title, message, linkedClusters) {
   let linksHtml = '';
   if (linkedClusters && linkedClusters.length > 0) {
     linksHtml = '<div class="nf-linked">' + linkedClusters.map(({ cluster: oc, record }) => {
-      const href = `/validator?id=${encodeURIComponent(record.vote_account || record.identity_pubkey)}&cluster=${oc}`;
+      const href = `/validator/?id=${encodeURIComponent(record.vote_account || record.identity_pubkey)}&cluster=${oc}`;
       const name = record.name || 'Unnamed validator';
       return `<a class="nf-linked-card ${clusterClass(oc)}" href="${href}">
           <div class="nf-linked-cluster">${CLUSTER_SHORT[oc]}</div>
@@ -420,7 +420,7 @@ function showNotFoundPage(id, cluster, title, message, linkedClusters) {
       <p class="nf-message">${esc(message)}</p>
       ${linksHtml}
       <div class="nf-actions">
-        <a href="/validators?cluster=${cluster}" class="nf-btn">Back to validators on ${clusterInText(cluster)}</a>
+        <a href="/validators/?cluster=${cluster}" class="nf-btn">Back to validators on ${clusterInText(cluster)}</a>
         <a href="/" class="nf-btn nf-btn-ghost">Overview</a>
       </div>
     </div>
@@ -481,7 +481,7 @@ function renderValidator(r, cluster, opts = {}) {
   }
   const why = whyHidden(r), note = document.getElementById('v-name-note');
   note.hidden = !why;
-  if (why) note.innerHTML = `${HIDDEN_ICON}<p><b>The name that this validator published is not shown.</b> ${why}, and SONDA does not repeat such names. The key of the node stands instead, everything else here is as for any other validator. <a href="/methodology#names">The rule</a></p>`;
+  if (why) note.innerHTML = `${HIDDEN_ICON}<p><b>The name that this validator published is not shown.</b> ${why}, and SONDA does not repeat such names. The key of the node stands instead, everything else here is as for any other validator. <a href="/methodology/#names">The rule</a></p>`;
   document.getElementById('v-identity').textContent = shortenIdentity(r.identity_pubkey, 6, 6);
   document.getElementById('v-identity-full').textContent = r.identity_pubkey;
   document.getElementById('v-identity-copy')?.setAttribute('data-copy', r.identity_pubkey || '');
@@ -542,7 +542,7 @@ function renderPlace(r, cluster) {
   const area = [g.city_exact ? `${g.city} area` : '', g.region, g.country || g.country_code].filter((x, i, a) => x && a.indexOf(x) === i && x !== (g.city_exact || g.city)).join(', ');
   const provider = g.provider || g.asn_name, asn = /^AS\d+$/.test(g.asn || '') ? `<a class="vp-link" href="https://bgp.tools/as/${g.asn.slice(2)}" target="_blank" rel="noopener" data-tip="${esc(g.asn_name || g.asn)}: the network on bgp.tools, opens in a new tab">${esc(g.asn)}${EXT_ICON}</a>` : esc(g.asn || '');
   el.innerHTML = cell('Now', `<div class="vp-main">${/^[A-Z]{2}$/.test(g.country_code || '') ? circleFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span class="v-loc-city">${esc(g.city_exact || g.city || 'Unknown city')}</span></div><p class="v-loc-country">${esc(area)}</p>`)
-    + cell('Address', `<div class="vp-main mono">${esc(r.ip_address || '\u2014')}</div><p>${provider ? `<a class="vp-link" href="/datacenter?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page">${esc(provider)}</a>${asn ? `, ${asn}` : ''}` : asn || 'Provider not known'}</p>`)
+    + cell('Address', `<div class="vp-main mono">${esc(r.ip_address || '\u2014')}</div><p>${provider ? `<a class="vp-link" href="/datacenter/?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page">${esc(provider)}</a>${asn ? `, ${asn}` : ''}` : asn || 'Provider not known'}</p>`)
     + cell('How the place is known', knownHtml(g), ' is-known');
   renderGeoAlternatives(g);
 }
@@ -596,8 +596,8 @@ function renderGeoAlternatives(geo) {
 // The line under the name: city, provider, client and version, as in the list.
 function headLine(r, cluster) {
   const g = r.geolocation || {}, seen = isInGossip(r), c = seen ? displayClient(r.client_type, r.client_id_raw) : null, provider = g.provider || g.asn_name;
-  const place = seen && g.city ? `<a href="/validators?cluster=${cluster}&city=${encodeURIComponent(g.city)}" data-tip="${esc(`Open the validators in ${g.city}`)}">${/^[A-Z]{2}$/.test(g.country_code || '') ? pinFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span>${esc(g.city)}${g.country && g.country !== g.city ? `, ${esc(g.country)}` : ''}</span></a>` : '';
-  const host = seen && provider ? `<a href="/datacenter?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page"><span id="v-line-mark">${providerMark(provider, latestSummary)}</span><span>${esc(provider)}</span></a>` : '';
+  const place = seen && g.city ? `<a href="/validators/?cluster=${cluster}&city=${encodeURIComponent(g.city)}" data-tip="${esc(`Open the validators in ${g.city}`)}">${/^[A-Z]{2}$/.test(g.country_code || '') ? pinFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span>${esc(g.city)}${g.country && g.country !== g.city ? `, ${esc(g.country)}` : ''}</span></a>` : '';
+  const host = seen && provider ? `<a href="/datacenter/?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page"><span id="v-line-mark">${providerMark(provider, latestSummary)}</span><span>${esc(provider)}</span></a>` : '';
   const client = c?.label ? `<span class="v-line-client"><span class="ink" style="--c:${clientColor(r.client_type)}">${esc(c.label)}</span>${r.version && r.version !== 'unknown' ? ` ${esc(r.version)}` : ''}</span>` : '';
   document.getElementById('v-line').innerHTML = place + host + client;
 }
@@ -621,7 +621,7 @@ async function populateCrossCluster(r, currentCluster) {
   matches.sort((a, b) => CLUSTERS.indexOf(a.cluster) - CLUSTERS.indexOf(b.cluster));
   box.innerHTML = `<span>Also on</span>${matches.map(({ cluster: oc, record }) => {
     const id = record.vote_account || record.identity_pubkey;
-    return `<a class="${clusterClass(oc)}" data-twin="${oc}" href="/validator?id=${encodeURIComponent(id)}&cluster=${oc}" data-tip="${esc(`Open the node on ${clusterInText(oc)}\n${shortenIdentity(id, 6, 6)}`)}">${CLUSTER_SHORT[oc]}</a>`;
+    return `<a class="${clusterClass(oc)}" data-twin="${oc}" href="/validator/?id=${encodeURIComponent(id)}&cluster=${oc}" data-tip="${esc(`Open the node on ${clusterInText(oc)}\n${shortenIdentity(id, 6, 6)}`)}">${CLUSTER_SHORT[oc]}</a>`;
   }).join('')}`;
 }
 

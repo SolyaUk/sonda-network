@@ -23,7 +23,7 @@ export function cityParts(key) {
 }
 
 /** Validators of a country: on mainnet its own page, where there is one, else the list with a filter. */
-export const countryHref = (cc, cluster) => (cluster === 'mainnet-beta' && placePath(cc) ? `${placePath(cc)}?cluster=${cluster}` : `/validators?cluster=${encodeURIComponent(cluster)}&country=${cc}`);
+export const countryHref = (cc, cluster) => (cluster === 'mainnet-beta' && placePath(cc) ? `${placePath(cc)}?cluster=${cluster}` : `/validators/?cluster=${encodeURIComponent(cluster)}&country=${cc}`);
 
 /** dim: country | city | provider | client. href is null when there is nothing to open. */
 export function placeMark(dim, key, { summary = null, cluster = '' } = {}) {
@@ -33,11 +33,11 @@ export function placeMark(dim, key, { summary = null, cluster = '' } = {}) {
     return label === 'Unresolved' ? { marker: '', label, href: null, hint: '' }
       : { marker: flagMark(key), label, href: countryHref(key, cluster), hint: `Open the validators of ${inSentence(key)}` };
   }
-  if (dim === 'provider') return { marker: providerMark(key, summary), label: key, href: `/datacenter?provider=${slugOf(key)}&cluster=${c}`, hint: 'Open the provider page' };
+  if (dim === 'provider') return { marker: providerMark(key, summary), label: key, href: `/datacenter/?provider=${slugOf(key)}&cluster=${c}`, hint: 'Open the provider page' };
   if (dim === 'city') {
     const [name, cc] = cityParts(key);
-    return { marker: flagMark(cc), label: name, href: `/validators?cluster=${c}&city=${encodeURIComponent(name)}`, hint: `Open the validators of ${name}` };
+    return { marker: flagMark(cc), label: name, href: `/validators/?cluster=${c}&city=${encodeURIComponent(name)}`, hint: `Open the validators of ${name}` };
   }
-  if (dim === 'client') return { marker: '', label: key, href: `/validators?cluster=${c}&client=${encodeURIComponent(key)}`, hint: `Open the validators running ${key}` };
+  if (dim === 'client') return { marker: '', label: key, href: `/validators/?cluster=${c}&client=${encodeURIComponent(key)}`, hint: `Open the validators running ${key}` };
   return { marker: '', label: key, href: null, hint: '' };
 }

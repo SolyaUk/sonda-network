@@ -51,9 +51,9 @@ export function factsOf(summary, records, trends, cluster) {
 
   // what comes next: a feature that goes live with the next epoch, or the one that people ask about most
   const u = cluster === 'mainnet-beta' ? m.upgrades : null, soon = u?.queue?.find(f => f.waits), cut = findFeature(u, INFLATION.simd);
-  if (soon) add('upgrades', 'Upgrades', `Goes live with the next epoch: <b>${esc(plainOf(soon, u)[0].replace(/^./, x => x.toLowerCase()))}</b>`, soon.simds?.[0] === INFLATION.simd ? '/inflation-cut' : '/upgrades', readyPic(soon.ready_stake_pct));
-  else if (cut?.state === 'queue') add('upgrades', 'Upgrades', `<b>${pct(cut.feature.ready_stake_pct)}</b> of stake is ready for the faster inflation cut, which has no date yet`, '/inflation-cut', readyPic(cut.feature.ready_stake_pct));
-  else if (u?.queue?.length) add('upgrades', 'Upgrades', `<b>${plural(u.queue.length, 'upgrade')}</b> next in line for mainnet, and the stake that is ready for each`, '/upgrades', readyPic(Math.min(...u.queue.map(f => f.ready_stake_pct))));
+  if (soon) add('upgrades', 'Upgrades', `Goes live with the next epoch: <b>${esc(plainOf(soon, u)[0].replace(/^./, x => x.toLowerCase()))}</b>`, soon.simds?.[0] === INFLATION.simd ? '/inflation-cut/' : '/upgrades/', readyPic(soon.ready_stake_pct));
+  else if (cut?.state === 'queue') add('upgrades', 'Upgrades', `<b>${pct(cut.feature.ready_stake_pct)}</b> of stake is ready for the faster inflation cut, which has no date yet`, '/inflation-cut/', readyPic(cut.feature.ready_stake_pct));
+  else if (u?.queue?.length) add('upgrades', 'Upgrades', `<b>${plural(u.queue.length, 'upgrade')}</b> next in line for mainnet, and the stake that is ready for each`, '/upgrades/', readyPic(Math.min(...u.queue.map(f => f.ready_stake_pct))));
 
   const risk = m.validators?.decentralization?.shared_fate?.pct;
   if (risk != null) {
@@ -67,8 +67,8 @@ export function factsOf(summary, records, trends, cluster) {
   const watched = records.filter(r => r.uptime), quiet = watched.filter(noOutage);
   if (records.some(r => r.commission_record)) {
     const best = quiet.filter(r => takesNothing(r) && neverRaised(r));
-    if (best.length) add('pick', 'For delegators', `<b>${plural(best.length, 'validator')}</b> of ${fmt(records.length)} take no fees, never raised them and had no outage in 90 days`, `/validators?cluster=${c}&fees=none&outages=none&raised=never`, facesPic(best));
-  } else if (watched.length && quiet.length) add('pick', 'Online', `<b>${plural(quiet.length, 'validator')}</b> of ${fmt(watched.length)} had not one outage in 90 days`, `/validators?cluster=${c}&outages=none`, facesPic(quiet));
+    if (best.length) add('pick', 'For delegators', `<b>${plural(best.length, 'validator')}</b> of ${fmt(records.length)} take no fees, never raised them and had no outage in 90 days`, `/validators/?cluster=${c}&fees=none&outages=none&raised=never`, facesPic(best));
+  } else if (watched.length && quiet.length) add('pick', 'Online', `<b>${plural(quiet.length, 'validator')}</b> of ${fmt(watched.length)} had not one outage in 90 days`, `/validators/?cluster=${c}&outages=none`, facesPic(quiet));
   // the shared risk has a card of its own further down: when there are more facts than places it gives way
   return (out.length > SHOWN ? out.filter(x => x.key !== 'risk') : out).slice(0, SHOWN);
 }
