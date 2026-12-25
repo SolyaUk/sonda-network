@@ -42,6 +42,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/datacenter?provider=<slug>` one provider: how it has changed, common outages, how the pools see it city by city, cities, networks, validators
 - `/where` places for a node, a provider in a city, compared: shared risk of a newcomer, time offline in 90 days, common outages, location scores of the pools
 - `/history` shares of stake since April 2026 by provider, country, city and client, the shared risk and what moved it, every move of a validator, common outages
+- `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/methodology` how every figure is made, what it rests on and what it cannot tell
 
@@ -54,7 +55,7 @@ Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpengl
 - [Astro 6](https://astro.build/), static shell with client-side rendering from JSON
 - [Tailwind CSS v4](https://tailwindcss.com/) via `@tailwindcss/vite`
 - Cloudflare Pages, auto-deploy from this repository; `public/_headers` sets what a browser may keep
-- One Cloudflare Pages Function for `/validator` and `/datacenter`: programs that draw previews of links run no scripts, so it writes the name and the main figures into the head for them; people get the static page, `public/_routes.json` keeps every other address out of it
+- Cloudflare Pages Functions for three addresses, `public/_routes.json` keeps the rest out of them. `/validator` and `/datacenter`: programs that draw previews of links run no scripts, so the name and the main figures are written into the head for them; people get the static page. `/sitemap-live.xml`: the pages of all validators and providers for search engines
 - Fonts Inter, Space Grotesk and JetBrains Mono (SIL Open Font License) from [Fontsource](https://fontsource.org/), served with the site
 - Data fetched in the browser from Cloudflare R2 (`data.sonda.network`)
 
@@ -118,9 +119,9 @@ src/
     refresh.js          in-place auto refresh
     shape.js            lists are drawn as a table or as cards, whichever is seen
     formatters.js       number formatting, client palette, rating thresholds
-    link-preview.js     words of a preview of a link to one validator or one provider
+    link-preview.js     words of a preview of a link to one validator or one provider, and the sitemap of these pages
   styles/       global.css and cards.css for every page, the rest by page or component
-functions/      the two pages for which src/lib/link-preview.js answers
+functions/      the addresses for which src/lib/link-preview.js answers
 public/og/      pictures of links in posts and chats
 public/llms.txt pages, data files and their main fields, for AI assistants
 tools/previews/ draws them from the parts of the site: python3 tools/previews/make.py

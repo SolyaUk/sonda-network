@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://sonda.network/sitemap-index.xml
+Sitemap: https://sonda.network/sitemap-live.xml

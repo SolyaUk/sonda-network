@@ -1,1 +1,1 @@
-{ "version": 1, "include": ["/validator", "/validator/*", "/datacenter", "/datacenter/*"], "exclude": [] }
+{ "version": 1, "include": ["/validator", "/validator/*", "/datacenter", "/datacenter/*", "/sitemap-live.xml"], "exclude": [] }

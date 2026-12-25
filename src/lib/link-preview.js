@@ -3,7 +3,8 @@
  * scripts in the browser, and programs that draw previews run no scripts: all they saw was
  * "Validator". For them a function of Cloudflare Pages (functions/) writes the name and the main
  * figures into the head, from current/<cluster>/cards.json. People get the page as it is, and so
- * does everyone when anything here fails.
+ * does everyone when anything here fails. The same file gives search engines the list of these
+ * pages: they are one file each, so the sitemap made with the site cannot name them.
  */
 import { CLUSTERS, clusterInText, stakeOwner } from './clusters.js';
 
@@ -51,6 +52,24 @@ const find = {
   datacenter: (rows, q, cluster) => providerPreview(rows, q.get('provider'), cluster),
 };
 
+const askCards = (env, cluster, seconds) => fetch(`${env?.DATA_URL || DATA}/current/${cluster}/cards.json`, { cf: { cacheTtl: seconds, cacheEverything: true }, signal: AbortSignal.timeout(3000) });
+
+/** Addresses of the pages of every validator and provider of mainnet, as a sitemap. */
+export function sitemapOf(rows) {
+  const providers = [...new Set(rows.map(r => r.provider && slug(r.provider)).filter(Boolean))].sort();
+  const paths = [...rows.map(r => `/validator/?id=${encodeURIComponent(r.vote)}`), ...providers.map(p => `/datacenter/?provider=${encodeURIComponent(p)}`)];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map(p => `<url><loc>${SITE}${p}</loc></url>`).join('\n')}\n</urlset>\n`;
+}
+
+/** The handler of /sitemap-live.xml. An empty list would tell search engines that the pages are gone, so without data it asks them to come later. */
+export async function liveSitemap({ env }) {
+  try {
+    const res = await askCards(env, CLUSTERS[0], 600), rows = res.ok ? readCards(await res.json()) : [];
+    if (rows.length) return new Response(sitemapOf(rows), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+  } catch { /* the answer is below */ }
+  return new Response('The list is not available now, please come later.\n', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '3600', 'cache-control': 'no-store' } });
+}
+
 /** A handler of Cloudflare Pages for one of the two pages. */
 export function linkPreview(page) {
   return async ({ request, next, env }) => {
@@ -58,7 +77,7 @@ export function linkPreview(page) {
     try {
       if (!PREVIEWS.test(request.headers.get('user-agent') || '') || shell.status !== 200 || !shell.headers.get('content-type')?.includes('text/html')) return shell;
       const q = new URL(request.url).searchParams, asked = q.get('cluster'), cluster = CLUSTERS.includes(asked) ? asked : CLUSTERS[0];
-      const res = await fetch(`${env?.DATA_URL || DATA}/current/${cluster}/cards.json`, { cf: { cacheTtl: 60, cacheEverything: true }, signal: AbortSignal.timeout(3000) });
+      const res = await askCards(env, cluster, 60);
       const card = res.ok ? find[page](readCards(await res.json()), q, cluster) : null;
       if (!card) return shell;
       const title = `${card.title} · SONDA`, address = `${SITE}${card.path}${cluster === CLUSTERS[0] ? '' : `&cluster=${cluster}`}`, set = (name, value) => ({ element(e) { e.setAttribute(name, value); } });
