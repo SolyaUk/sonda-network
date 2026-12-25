@@ -20,6 +20,21 @@ const mean = (xs) => (xs.length ? xs.reduce((a, v) => a + v, 0) / xs.length : nu
 export const missedText = (v) => (v == null ? '\u2014' : v === 0 ? '0%' : v < 0.005 ? '<0.01%' : `${v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : v.toFixed(0)}%`);
 const feeText = (v) => (v == null ? '\u2014' : `${Number.isInteger(v) ? v : v.toFixed(2).replace(/0$/, '')}%`);
 
+/**
+ * Commission on MEV with its empty records filled in. Now and then the chain has a zero for one
+ * epoch between two equal numbers: nobody lowered the fee and raised it back within two days.
+ * A zero in the last epoch says nothing until the next one agrees with it.
+ */
+export function filled(xs) {
+  const out = [...xs], at = xs.map((v, i) => (v == null ? -1 : i)).filter(i => i >= 0);
+  at.forEach((i, k) => {
+    const before = xs[at[k - 1]], after = xs[at[k + 1]];
+    if (xs[i] !== 0 || !(before > 0)) return;
+    if (k === at.length - 1) out[i] = null; else if (after === before) out[i] = before;
+  });
+  return out;
+}
+
 let axis = null;
 /** Rows of one validator next to those of the network: arrays of one length, one place per epoch. */
 export async function fetchEpochs(vote) {
@@ -30,7 +45,7 @@ export async function fetchEpochs(vote) {
   const mine = (key) => at(own[key], own.from_epoch), theirs = (key) => at(all[key], all.from_epoch), rest = (xs) => xs.map(v => (v == null ? null : Math.max(0, 100 - v)));
   return {
     epochs: Array.from({ length: to - from + 1 }, (_, i) => from + i), times: at(all.starts, all.from_epoch).map(t => t * 1000), alpenglow: all.alpenglow_from_epoch,
-    stake: mine('stake_sol'), missed: rest(mine('performance_pct')), middle: rest(theirs('median_performance_pct')), fee: mine('commission_pct'), mev: mine('mev_commission_pct'),
+    stake: mine('stake_sol'), missed: rest(mine('performance_pct')), middle: rest(theirs('median_performance_pct')), fee: mine('commission_pct'), mev: filled(mine('mev_commission_pct')),
   };
 }
 
