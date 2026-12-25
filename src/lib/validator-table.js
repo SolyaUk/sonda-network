@@ -440,8 +440,15 @@ export function applyAvailability(wrapEl, avail) {
   wrapEl.classList.toggle('hide-connections', !avail.connections);
 }
 
+// One record with something unexpected in it must not take the list with it: its row stays out
+// and the console names it.
+const kept = (draw) => (r, ctx) => {
+  try { return draw(r, ctx); } catch (e) { console.error(`[SONDA] row of ${r?.vote_account}:`, e); return ''; }
+};
+export const renderRow = kept(rowHtml), renderCard = kept(cardHtml);
+
 // ---------- row ----------
-export function renderRow(r, ctx) {
+function rowHtml(r, ctx) {
   const href = validatorHref(r, ctx.cluster, ctx.from || null);
   const conn = connectionBadges(r);
   return `<tr data-href="${href}" data-id="${esc(r.identity_pubkey)}">
@@ -457,7 +464,7 @@ export function renderRow(r, ctx) {
 }
 
 // ---------- mobile card ----------
-export function renderCard(r, ctx) {
+function cardHtml(r, ctx) {
   const href = validatorHref(r, ctx.cluster, ctx.from || null);
   const g = r.geolocation || {};
   const inG = isInGossip(r);

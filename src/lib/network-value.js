@@ -79,7 +79,7 @@ export function checksOf(r) {
   const v = r.votes || {}, p = v.previous?.missed_own_pct ?? v.missed_own_pct, i = r.ibrl?.ibrl_score, on = onlineOf(r);
   const mev = r.mev_commission != null ? r.mev_commission / 100 : null;
   const text = {
-    votes: c.votes == null ? 'Too few votes counted to judge' : v.admitted === false ? 'Not admitted to voting in this epoch' : `Misses ${p === 0 ? 'no votes' : `${p < 0.01 ? 'under 0.01' : p.toFixed(2)}% of votes`}`,
+    votes: c.votes == null ? 'Too few votes counted to judge' : v.admitted === false ? 'Not admitted to voting in this epoch' : p == null ? `Misses ${c.votes ? 'few' : 'too many'} votes` : `Misses ${p === 0 ? 'no votes' : `${p < 0.01 ? 'under 0.01' : p.toFixed(2)}% of votes`}`,
     online: r.delinquent ? 'Not voting right now' : on == null ? 'Watched for less than a week' : `Online ${onlineText(on)} of the last 90 days`,
     slots: i == null ? 'No leader slots measured' : c.slots ? `Passes its leader slots on in time (IBRL ${i.toFixed(1)})` : `Holds its leader slots for too long (IBRL ${i.toFixed(1)})`,
     fees: c.fees == null ? 'Test tokens, nothing to judge' : `Takes ${r.commission ?? 0}% of rewards${mev != null ? ` and ${mev}% of MEV` : ''}`,

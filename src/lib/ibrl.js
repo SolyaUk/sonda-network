@@ -31,7 +31,7 @@ export function ibrlTip(r) {
   if (i.ibrl_score == null) return `${IBRL_TIP}\nEpoch ${i.epoch}: fewer than 3 leader windows measured, no score`;
   return [
     IBRL_TIP,
-    `Epoch ${i.epoch}: average slot ${i.avg_slot_time_ms.toFixed(1)} ms${i.skipped_slots ? `, ${fmt(i.skipped_slots)} of ${fmt(i.blocks + i.skipped_slots)} slots skipped` : ''}`,
+    `Epoch ${i.epoch}: ${i.avg_slot_time_ms != null ? `average slot ${i.avg_slot_time_ms.toFixed(1)} ms` : 'no slot time'}${i.skipped_slots ? `, ${fmt(i.skipped_slots)} of ${fmt(i.blocks + i.skipped_slots)} slots skipped` : ''}`,
     i.low_sample ? `Only ${fmt(i.windows)} leader windows measured, so take it with care` : '',
   ].filter(Boolean).join('\n');
 }
