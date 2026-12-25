@@ -27,8 +27,9 @@ function timeTicks(t0, t1, room) {
   if (t1 - t0 > 420 * DAY) {
     // quarters
     for (let d = new Date(t0), m = Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3 + 3, 1); m <= t1; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 3, 1)) out.push([m, month(m)]);
-    const every = Math.max(1, Math.ceil(out.length / Math.max(2, Math.floor(room / 62)))), year = Math.max(0, out.findIndex(([, text]) => /^\d/.test(text)));
-    return out.filter((_, i) => (i - year) % Math.min(every, 4) === 0);
+    // every quarter, half a year or a year, so that a January is always among them
+    const every = [1, 2].find(k => (out.length / k) * 50 <= room) || 4, year = Math.max(0, out.findIndex(([, text]) => /^\d/.test(text)));
+    return out.filter((_, i) => (i - year) % every === 0);
   }
   if (t1 - t0 > 75 * DAY) {
     const d = new Date(t0);
