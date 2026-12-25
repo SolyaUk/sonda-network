@@ -8,7 +8,7 @@
  * failure there could take down together with this validator. The figure of the network is
  * the average over stake. Stake given to a validator below it lowers it, above it raises it.
  */
-import { fmt, plural } from './formatters.js';
+import { plural } from './formatters.js';
 import { esc } from './ui.js';
 
 /** Order of validator lists. false brings back the list by IBRL. */

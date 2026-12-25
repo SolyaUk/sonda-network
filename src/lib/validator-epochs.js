@@ -9,7 +9,6 @@
  */
 import { loadIfAny } from './load.js';
 import { fmt, fmtCompact, plural } from './formatters.js';
-import { esc } from './ui.js';
 import { lineChart, paintLine } from './line-chart.js';
 import { dateText } from './history.js';
 

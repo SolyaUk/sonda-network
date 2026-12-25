@@ -206,7 +206,6 @@ function setUrlParam(key, value) {
 const LIST_FILTERS = ['country', 'tag', 'city'];
 const FILTER_LABELS = { country: 'Country', tag: 'Tag', level: 'Concentration', infra: 'Infrastructure', size: 'Size', net: 'Network', city: 'City', perf: 'Performance' };
 function listParam(key) { return (params.get(key) || '').split(',').map(v => v.trim()).filter(Boolean); }
-function isActive(key, val) { return filterState(key, val) === 'include'; }
 // 'include' | 'exclude' | null; single-value keys store "!value" for exclude
 function filterState(key, val) {
   if (LIST_FILTERS.includes(key)) return listValueState(listParam(key), val);

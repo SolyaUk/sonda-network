@@ -268,12 +268,12 @@ import {
   filterValidators, sortValidators, aggregateByProvider, providerOf,
   providerLogoUrl, providerTagsText,
   isValidatorRecord, isInGossip, clientLabel,
-  fmtStakeShort, concentrationLevel,
+  fmtStakeShort,
 } from '../lib/data.js';
 import { NOT_ADMITTED_TIP, notAdmitted } from '../lib/votes.js';
-import { fmt, pct, shortenIdentity, fmtSol, clientColor, inkOn, versionColor, displayClient, fmtCompact, bamRegionCode, plural } from '../lib/formatters.js';
+import { fmt, pct, clientColor, inkOn, versionColor, fmtCompact, plural } from '../lib/formatters.js';
 import { renderDonut, trackHtml } from '../lib/charts.js';
-import { copyButtonHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
+import { listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { riskAverage, riskText } from '../lib/network-value.js';
 import { scoringText } from '../lib/jito-outlook.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
@@ -436,12 +436,6 @@ function renderFilterChips() {
   wrap.querySelectorAll('.chip-x').forEach(x => {
     x.addEventListener('click', e => removeFilterValue(e.target.dataset.key, e.target.dataset.value));
   });
-}
-
-function shortAsnName(name) {
-  if (!name) return '';
-  if (name.length <= 22) return name;
-  return name.substring(0, 20) + '…';
 }
 
 // Row and card renderers live in src/lib/validator-table.js (shared with /datacenter).

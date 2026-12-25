@@ -76,9 +76,6 @@ export function validatorHref(r, cluster, from = null) {
 export function slugOf(name) {
   return String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'unknown';
 }
-export function datacenterHref(asn, cluster, absolute = false) {
-  return `${absolute ? SITE_ORIGIN : ''}/datacenter?asn=${asn}&cluster=${cluster}`;
-}
 /** Provider page (the datacenter page is keyed by provider since round 6 part 2). */
 export function providerHref(name, cluster, absolute = false, city = null) {
   return `${absolute ? SITE_ORIGIN : ''}/datacenter?provider=${slugOf(name)}${city ? `&city=${encodeURIComponent(city)}` : ''}&cluster=${cluster}`;

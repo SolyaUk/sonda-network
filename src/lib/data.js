@@ -144,10 +144,6 @@ export async function fetchValidatorsCached(cluster, ttlMs = 60000) {
   return data;
 }
 
-export async function fetchRpc(cluster = getCluster()) {
-  return useMetro(await loadJson(`/current/${cluster}/rpc.json`));
-}
-
 /** Every NTP name of Jito leads to the same few time servers: each of them counts once. */
 function onceEach(data) {
   const seen = new Set();
