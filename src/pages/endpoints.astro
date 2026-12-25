@@ -24,7 +24,7 @@ import '../styles/endpoints.css';
     <div class="page-footnote" id="ep-note" hidden>
       <p>Every endpoint is asked once a minute from one server in Europe: by a TCP connection, the public RPC by an HTTPS request, and for BAM on mainnet we read its own list of nodes. <span data-past>A break is at least two failed checks in a row; minutes when half of all endpoints are silent at once do not count, because then the problem is our own line. So a break means that the service did not answer our server, others may have reached it.</span></p>
       <p>Shred receivers work on UDP and give no answer to check. <span data-ntp>Jito's time servers are not here either: since 8 December 2026 all the names <code>ntp.&lt;region&gt;.jito.wtf</code> lead to time.google.com. </span><span data-bam>On 21 October 2026, the night of the change to Alpenglow, BAM was off for 13 to 16 hours in almost every region. That day alone makes its 90 days look worse than they were.</span></p>
-      <p>Who hosts all this: <a href="/datacenters?infra=net">providers with network infrastructure</a>. When a whole cluster stood still: <a href="/outages">outages</a>.</p>
+      <p>Who hosts all this: <a href="/datacenters?infra=net">providers with network infrastructure</a>. When a whole cluster stood still: <a href="/outages">outages</a>. The way in for a new node: <a href="/join">how to join a cluster</a>.</p>
       <p data-past>Open data: <a id="ep-json" href="https://data.sonda.network/epochs/mainnet-beta/endpoints.json" target="_blank" rel="noopener">endpoints.json</a>.</p>
     </div>
     <Words />

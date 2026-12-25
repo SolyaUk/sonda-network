@@ -10,6 +10,7 @@ import { pqIcon } from '../lib/signatures.js';
       <strong class="cluster-banner-title" id="cluster-banner-title">CLUSTER</strong>
       <span class="cluster-banner-text" id="cluster-banner-text">description</span>
     </div>
+    {!Astro.url.pathname.startsWith('/join') && <a class="cluster-banner-link" href="/join">How to join</a>}
   </div>
 </div>
 
@@ -74,6 +75,11 @@ import { pqIcon } from '../lib/signatures.js';
 .cluster-banner.shrunk .cluster-banner-text {
   display: none;
 }
+
+/* what a new node needs to join this cluster */
+.cluster-banner-link { flex: none; font-size: 0.78rem; font-weight: 500; color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
+.cluster-banner-link:hover { text-decoration: underline; }
+.cluster-banner.shrunk .cluster-banner-link { font-size: 0.7rem; }
 
 @media (max-width: 768px) {
   .cluster-banner-text { font-size: 0.72rem; }

@@ -81,6 +81,11 @@
     "/missed-votes.json",
     "/missed-votes.md",
     "/missed-votes.csv",
+    "/join",
+    "/join/",
+    "/join.json",
+    "/join.md",
+    "/join.csv",
     "/mcp",
     "/mcp/"
   ],

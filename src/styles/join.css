@@ -1,0 +1,78 @@
+/* How to join a cluster (src/pages/join.astro) */
+.jo-clusters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin-bottom: 0.9rem; }
+.jo-clusters[hidden] { display: none; }
+.jo-cluster { position: relative; display: grid; gap: 0.1rem; min-width: 0; padding: 0.85rem 1.05rem 0.9rem; font: inherit; text-align: left; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); color: var(--text-secondary); cursor: pointer; }
+.jo-cluster:hover { border-color: var(--cluster-accent); }
+.jo-cluster[aria-pressed="true"] { border-color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 10%, var(--bg-card)); }
+.jo-cluster:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
+.jo-cluster span { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); }
+.jo-cluster b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 600; line-height: 1.15; color: var(--text-primary); }
+.jo-cluster small { font-size: 0.74rem; color: var(--text-muted); }
+.jo-cluster em { margin-top: 0.45rem; font-style: normal; font-size: 0.84rem; color: var(--text-primary); }
+
+.jo-top { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 0.9rem; align-items: stretch; }
+.jo .od-code pre { max-height: 26rem; overflow: auto; }
+.jo-note { margin: 0.9rem 0 0; font-size: 0.84rem; line-height: 1.55; color: var(--text-secondary); }
+.jo-facts { margin: 0; }
+.jo-facts > div { padding: 0.75rem 0; border-top: 1px solid var(--border); }
+.jo-facts > div:first-child { border-top: 0; padding-top: 0; }
+.jo-facts > div:last-child { padding-bottom: 0; }
+.jo-facts dt { font-size: 0.78rem; color: var(--text-muted); }
+.jo-facts dd { margin: 0.15rem 0 0; font-size: 0.86rem; color: var(--text-primary); }
+.jo-facts dd > b { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; margin-right: 0.35rem; }
+.jo-facts code { font-family: var(--font-mono); font-size: 0.78rem; background: none; padding: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+.jo-facts dd > code { margin-right: 0.35rem; }
+.jo-facts small { display: block; margin-top: 0.1rem; font-size: 0.8rem; color: var(--text-secondary); }
+.jo-facts ul { list-style: none; margin: 0.2rem 0 0; padding: 0; }
+.jo-facts li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.55rem; padding: 0.16rem 0; }
+.jo-facts li code { flex: 1; min-width: 0; }
+.jo-facts li i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.jo-facts li.is-up i { background: var(--status-good); }
+.jo-facts li.is-down i { background: var(--status-critical); }
+.jo-facts li em { font-style: normal; font-size: 0.76rem; color: var(--critical-ink); }
+
+.jo-map { height: 300px; margin: 0.2rem 0 0.6rem; }
+.jo-map[hidden] { display: none; }
+.jo .wm-cities circle { cursor: help; }
+.jo-h3 { margin: 1.3rem 0 0.2rem; font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
+.jo-h3 a { color: var(--accent-ink); }
+.jo-list { list-style: none; margin: 0; padding: 0; }
+.jo-list li { display: grid; grid-template-columns: 1.5rem 28px minmax(0, 1.5fr) minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(0, 0.95fr) 1.9rem; align-items: center; gap: 0.3rem 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--text-secondary); }
+.jo-list li:first-child { border-top: 0; }
+.jo-list small { display: block; margin-top: 0.05rem; font-size: 0.75rem; color: var(--text-muted); }
+.jo-tick { display: grid; place-items: center; width: 1.5rem; height: 2rem; cursor: pointer; }
+.jo-tick input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--cluster-accent); cursor: pointer; }
+.jo-tick i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--text-muted); }
+.jo-list .is-gone .jo-tick i { border-color: var(--status-critical); }
+.jo-name, .jo-place > span { min-width: 0; }
+.jo-name a, .jo-name > b, .jo-place b { font-weight: 500; color: var(--text-primary); text-decoration: none; overflow-wrap: anywhere; }
+.jo-name a:hover { text-decoration: underline; }
+.jo-place { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.jo-place svg { flex: none; width: 18px; height: 18px; }
+.jo-age b, .jo-same b { font-family: var(--font-mono); font-size: 0.86rem; font-weight: 600; color: var(--text-primary); }
+.jo-list li:not(.is-old) .jo-age b { color: var(--status-good); }
+.jo-list .is-old .jo-age b { color: var(--status-warning); }
+.jo-same { cursor: help; }
+.jo-same .is-bad, .jo-short .is-bad { font-style: normal; color: var(--critical-ink); }
+.jo-short { display: none; }
+.jo-list .is-idle .vlogo-wrap { opacity: 0.45; }
+.jo-state { grid-column: 4 / -1; color: var(--text-secondary); }
+
+@media (max-width: 1000px) { .jo-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .jo-clusters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+  .jo-map { height: 220px; }
+  .jo-list li { grid-template-columns: 1.7rem 28px minmax(0, 1fr) minmax(0, 1fr) 2.2rem; gap: 0.35rem 0.7rem; padding: 0.8rem 0; }
+  .jo-list .jo-name { grid-column: 3 / 5; }
+  .jo-list .jo-place { grid-column: 3 / -1; grid-row: 2; }
+  .jo-list .jo-age, .jo-list .jo-same { display: none; }
+  .jo-list .jo-short { display: block; grid-column: 3 / -1; grid-row: 3; }
+  .jo-short b { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 600; color: var(--status-good); }
+  .jo-list .is-old .jo-short b { color: var(--status-warning); }
+  .jo-list .copy-btn { grid-column: 5; grid-row: 1; }
+  .jo-list .jo-state { grid-column: 3 / -1; grid-row: 2; }
+  .jo-tick { width: 1.7rem; }
+  .jo-tick input { width: 1.25rem; height: 1.25rem; }
+}
+@media (max-width: 420px) { .jo-cluster { padding: 0.7rem 0.8rem 0.75rem; } .jo-cluster b { font-size: 1.45rem; } .jo .od-code pre { font-size: 0.7rem; } }
+@media (forced-colors: active) { .jo-facts li i, .jo-tick i { forced-color-adjust: none; } .jo-cluster[aria-pressed="true"] { outline: 2px solid Highlight; } }

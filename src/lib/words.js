@@ -18,6 +18,7 @@ import { endpointName, endpointRows } from './endpoint-rows.js';
 import { changeText, pct as jitoPct, verdictOf } from './jito.js';
 import { sharesThen, timesOf } from './history.js';
 import { JAG_GROUPS, jagFromFile, partName, proofOf, provenOf } from './jagpool.js';
+import { behindText, bestOf, entriesOf, joinFile, namedCount, sizeText } from './join.js';
 import { ENOUGH, STEADY, togetherIn, YEARS } from './place-limits.js';
 import { clientLines, joinClients, joinLines, pastLines } from './past-lines.js';
 import { spanText } from './status.js';
@@ -590,6 +591,51 @@ function clientsPage({ trends: t, past }) {
   };
 }
 
+// ---------- how to join a cluster ----------
+const JOIN = [['mainnet', 'mainnet-beta', 'mainnet'], ['testnet', 'testnet', 'testnet'], ['devnet', 'devnet', 'devnet'], ['community', 'alpenglow-community', 'the community cluster']];
+/** One sentence about the cluster that is chosen on the page. */
+export function joinLead(d, where) {
+  const entry = entriesOf(d), ok = entry.filter(e => e.up !== false).length, best = bestOf(d), n = d.counts?.fresh ?? 0, named = namedCount(d);
+  if (!d.live) return [`${up(where)} stands still right now: nobody can join until it runs again.`];
+  return [
+    `The shred version of ${where} is [[${d.shred_version}]], ${ok === entry.length ? `${ok === 1 ? 'its entrypoint answers' : `all ${word(ok)} entrypoints answer`}` : `${word(ok)} of ${word(entry.length)} entrypoints ${ok === 1 ? 'answers' : 'answer'}`}.`,
+    n ? `[[${many(n, 'node')}]] ${n === 1 ? 'gives' : 'give'} a snapshot less than an hour old${best.min != null ? `, the freshest is ${behindText(best.min)} behind the chain` : ''}.` : 'Nobody we asked gives a snapshot less than an hour old.',
+    named && named.give < named.all ? `Of the ${word(named.all)} validators that the documentation of Agave names ${named.give ? `only ${word(named.give)} ${named.give === 1 ? 'does' : 'do'}` : 'none does'}.` : null,
+  ].filter(Boolean);
+}
+function joinPage(data) {
+  const all = JOIN.map(([key, cluster, where]) => ({ key, cluster, where, d: data[key] })).filter(x => x.d?.shred_version), main = all.find(x => x.key === 'mainnet');
+  if (!main) return null;
+  const at = main.d.meta.generated, m = main.d, best = bestOf(m), say = (f) => list(all.map(f)), others = all.filter(x => x !== main), named = all.map(x => [x, namedCount(x.d)]).filter(([, n]) => n), none = named.filter(([, n]) => !n.give), towns = m.places.filter(p => p.fresh);
+  return {
+    title: 'How to join a Solana cluster', at,
+    lead: [
+      'A new Solana node needs three things: an entrypoint to meet the others, the shred version of its cluster and a fresh snapshot of the chain.',
+      `The shred version is ${say((x) => `[[${x.d.shred_version}]] on ${x.where}`)}.`,
+      `A snapshot less than an hour old is given by ${say((x) => `[[${num(x.d.counts.fresh)}]] ${x === main ? `${x.d.counts.fresh === 1 ? 'node' : 'nodes'} of` : 'of'} ${x.where}`)}.`,
+    ],
+    asks: [
+      ['What is the shred version of Solana?', [`On ${day(at)} it is [[${m.shred_version}]] on mainnet${others.length ? `, ${list(others.map(x => `${x.d.shred_version} on ${x.where}`))}` : ''}.`, 'The number changes when a cluster is restarted, and nodes with different numbers do not hear each other.', 'SONDA takes it from gossip every ten minutes: it is the one that most of the stake runs on.']],
+      ['Where do I get a Solana snapshot?', [
+        'A node takes it by itself when it starts, from the validators you name with --known-validator.',
+        `On mainnet [[${many(m.counts.give, 'node')}]] give one now${towns.length ? `, ${num(towns[0].fresh)} of them in ${inPlaceOf(townName(towns[0].city), towns[0].country_code)}` : ''}${best.min != null ? `, and the freshest is ${behindText(best.min)} behind the chain` : ''}.`,
+        best.full ? `The file is [[${sizeText(best.full)}]], and ${sizeText(best.more)} more bring it up to date.` : null,
+      ]],
+      ['Why does my node say "Unable to find any RPC peers"?', [
+        'With --only-known-rpc a node asks only the validators named with --known-validator, and stops after five minutes when none of them offers an open RPC.',
+        `The documentation of Agave names ${list(named.map(([x, n]) => `${word(n.all)} for ${x.where}`))}.`,
+        `A snapshot is given now by ${list(named.map(([x, n]) => `${n.give === n.all ? `all ${word(n.all)}` : n.give ? word(n.give) : 'none'} on ${x.where}`))}.`,
+        none.length ? `So on ${list(none.map(([x]) => x.where))} a node needs other names: those who give a snapshot are on this page.` : null,
+      ]],
+      ['Can I trust a snapshot of somebody else?', ['Nobody can check a snapshot before using it, so name only validators you trust.', 'Most nodes make full snapshots at the same slots, and for one slot the hash is the same everywhere: this page shows how many others give the very same file.', 'A node that runs already needs no new one: start it with --no-snapshot-fetch.']],
+    ],
+    table: {
+      name: 'Clusters of Solana and how to join them', columns: [['cluster', 'Cluster'], ['shred_version', 'Shred version', String], ['entrypoints', 'Entrypoints that answer'], ['fresh_snapshots', 'Nodes with a fresh snapshot'], ['snapshot_gb', 'Full snapshot', (v) => sizeText(v * 1e9), 'GB'], ['genesis_hash', 'Genesis hash']],
+      rows: all.map(x => { const e = entriesOf(x.d), b = bestOf(x.d); return { cluster: x.where.replace('the ', ''), shred_version: x.d.shred_version, entrypoints: `${e.filter(y => y.up !== false).length} of ${e.length}`, fresh_snapshots: x.d.counts.fresh, snapshot_gb: b.full == null ? null : Number((b.full / 1e9).toPrecision(3)), genesis_hash: x.d.genesis_hash }; }),
+    },
+  };
+}
+
 // ---------- which page has what ----------
 const NOW = 'current/mainnet-beta/', PAST = 'epochs/mainnet-beta/';
 /** path of the page -> the name of its files, what it reads, what it says */
@@ -609,6 +655,7 @@ export const WORDS = {
   '/jagpool/': { file: 'jagpool', read: { jag: `${NOW}jagpool` }, say: jagPool },
   '/upgrades/': { file: 'upgrades', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases` }, say: upgradesPage },
   '/inflation-cut/': { file: 'inflation-cut', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases` }, say: inflationCut },
+  '/join/': { file: 'join', read: Object.fromEntries(JOIN.map(([key, cluster]) => [key, joinFile(cluster)])), say: joinPage },
   '/post-quantum/': { file: 'post-quantum', read: { summary: `${NOW}network_summary`, community: 'current/alpenglow-community/network_summary', releases: `${PAST}releases` }, say: postQuantum },
 };
 

@@ -5,7 +5,7 @@ const post = async (body, headers = {}) => { const r = await fetch(U, { method: 
 const modern = (method, params = {}, h = {}) => post({ jsonrpc: '2.0', id: 7, method, params: { ...params, _meta: META } }, { 'MCP-Protocol-Version': V, 'Mcp-Method': method, ...(params.name ? { 'Mcp-Name': params.name } : {}), ...h });
 let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : extra); };
 let r = await modern('server/discover'); check('discover', r.status === 200 && r.body.result.resultType === 'complete' && r.body.result.supportedVersions.includes(V) && r.body.result.ttlMs > 0 && r.body.result._meta['io.modelcontextprotocol/serverInfo'].name === 'sonda', JSON.stringify(r).slice(0, 300));
-r = await modern('tools/list'); check('tools/list', r.status === 200 && r.body.result.tools.length === 9 && r.body.result.cacheScope === 'public'); console.log('     size of tools/list', JSON.stringify(r.body.result.tools).length, 'chars');
+r = await modern('tools/list'); check('tools/list', r.status === 200 && r.body.result.tools.length === 10 && r.body.result.cacheScope === 'public'); console.log('     size of tools/list', JSON.stringify(r.body.result.tools).length, 'chars');
 r = await modern('tools/call', { name: 'network_overview', arguments: {} }); check('tools/call', r.status === 200 && r.body.result.structuredContent.source === 'SONDA', JSON.stringify(r).slice(0, 300));
 r = await modern('tools/call', { name: 'network_overview' }, { 'Mcp-Name': '=?base64?' + btoa('network_overview') + '?=' }); check('base64 name', r.status === 200 && !r.body.error);
 r = await modern('tools/call', { name: 'network_overview' }, { 'Mcp-Name': 'other' }); check('name mismatch -32020', r.status === 400 && r.body.error.code === -32020);
@@ -18,7 +18,7 @@ r = await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, { 'MCP-P
 r = await post('{'); check('not json -32700', r.status === 400 && r.body.error.code === -32700);
 r = await post([{ jsonrpc: '2.0', id: 1, method: 'ping' }]); check('batch refused', r.status === 400);
 r = await post({ jsonrpc: '2.0', id: 'a', method: 'ping' }); check('legacy ping', r.status === 200 && r.body.id === 'a' && Object.keys(r.body.result).length === 0);
-r = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { 'MCP-Protocol-Version': '2025-06-18' }); check('legacy list', r.body.result.tools.length === 9 && !r.body.result.resultType);
+r = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { 'MCP-Protocol-Version': '2025-06-18' }); check('legacy list', r.body.result.tools.length === 10 && !r.body.result.resultType);
 r = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { 'MCP-Protocol-Version': '2024-01-01' }); check('legacy unknown version 400', r.status === 400);
 r = await post({ jsonrpc: '2.0', id: 3, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'x', version: '1' } } }); check('initialize with an old version', r.body.result.protocolVersion === '2025-11-25');
 r = await modern('tools/call', { name: 'find_validators', arguments: { limit: 500 } }); check('bad argument is said in words', r.body.result.isError && /1 to 50/.test(r.body.result.content[0].text), JSON.stringify(r.body).slice(0, 200));

@@ -132,14 +132,14 @@ function ringIn(ring, shown, b, px) {
 /**
  * Names of cities, the largest first: right, left, below or above the circle, only where there
  * is room. size = height of the letters in pixels, taken = boxes that are not free, bare = names
- * without shares.
+ * without shares, say = what stands after the name instead of the share.
  */
-function namesIn(shown, b, px, { count, size = 11, taken = [], bare = false }) {
+function namesIn(shown, b, px, { count, size = 11, taken = [], bare = false, say = null }) {
   const k = size / 11, busy = [...taken, ...shown.slice(0, 14).map(({ x, y, r }) => { const q = Math.min(r, 9 * k) * px; return [x - q, y - q, x + q, y + q]; })], out = [];
   for (const { c, x, y, r } of shown) {
     if (out.length >= count || (!bare && c.pct < 0.3 && out.length > 3)) break;
     if (x < b[0] || x > b[0] + b[2] || y < b[1] || y > b[1] + b[3]) continue;
-    const share = bare ? '' : `${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}%`, w = (c.city.length * 6.3 + share.length * 6.6 + 8) * k * px, hh = 13 * k * px, g = (r + 5 * k) * px, up = (r + 11 * k) * px;
+    const share = say ? say(c) : bare ? '' : `${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}%`, w = (c.city.length * 6.3 + share.length * 6.6 + 8) * k * px, hh = 13 * k * px, g = (r + 5 * k) * px, up = (r + 11 * k) * px;
     const spot = [[x + g, y, 'start'], [x - g, y, 'end'], [x, y + up, 'middle'], [x, y - up, 'middle']].find(([tx, ty, a]) => {
       const x0 = a === 'start' ? tx : a === 'end' ? tx - w : tx - w / 2, q = [x0, ty - hh / 2, x0 + w, ty + hh / 2];
       return q[0] > b[0] + 2 * px && q[2] < b[0] + b[2] - 2 * px && q[1] > b[1] && q[3] < b[1] + b[3] && !busy.some(z => q[0] < z[2] && q[2] > z[0] && q[1] < z[3] && q[3] > z[1]) && (busy.push(q), true);
@@ -161,6 +161,8 @@ const ringBox = (g, px, size = 11) => { const w = g.text.length * 0.6 * size * p
  *   onLand    (code) => a click on that continent
  *   attrs     (city) => attributes of a circle, for a page that has its own click handler
  *   names     how many names to try to place (0 = none)
+ *   say, tip  (city) => what stands after a name, and what a circle tells, where the map counts
+ *             something else than validators and their stake
  *   ring      { lat, lon, km }: that circle; seen in every view that is close enough
  *   over      (size of a pixel on the plane, the box of the view) => markup drawn over the land
  */
@@ -185,13 +187,13 @@ export function worldMap(el, options) {
     over.innerHTML = o.over?.(px, b) || '';
     ring.innerHTML = g ? `<path d="M${g.pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}Z"/>` : '';
     spots.innerHTML = shown.map(({ c, x, y, r }) => {
-      const tip = `${c.city}, ${countryName(c.cc)}\n${plural(c.count, 'validator')} at ${plural(c.providers, 'provider')}, ${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}% ${o.of || 'of stake'}`;
+      const tip = `${c.city}, ${countryName(c.cc)}\n${o.tip ? o.tip(c) : `${plural(c.count, 'validator')} at ${plural(c.providers, 'provider')}, ${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}% ${o.of || 'of stake'}`}`;
       const dot = `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(r * px).toFixed(3)}" data-tip="${esc(tip)}" ${o.attrs?.(c) || ''}/>`;
       return o.hrefOf ? `<a href="${esc(o.hrefOf(c))}" aria-label="${esc(tip.replace('\n', ': '))}">${dot}</a>` : dot;
     }).join('');
     const text = (x, y, anchor, inner, cls = '') => `<text${cls} x="${x.toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anchor}" dominant-baseline="central" font-size="${(11 * px).toFixed(3)}" stroke-width="${(3 * px).toFixed(3)}">${inner}</text>`;
     names.innerHTML = (say ? text(g.x, g.y + 11 * px, 'middle', esc(g.text), ' class="wm-half"') : '')
-      + namesIn(shown, b, px, { count: o.names, taken: say ? [ringBox(g, px)] : [] }).map(n => text(n.x, n.y, n.anchor, `${esc(n.c.city)} <tspan>${n.share}</tspan>`)).join('');
+      + namesIn(shown, b, px, { count: o.names, taken: say ? [ringBox(g, px)] : [], say: o.say }).map(n => text(n.x, n.y, n.anchor, `${esc(n.c.city)} <tspan>${n.share}</tspan>`)).join('');
   }
   function show(b) { box = b; svg.setAttribute('viewBox', b.map(v => v.toFixed(2)).join(' ')); }
   function draw() { const b = boxOf(o.view, ratio(), o.ring, o.cities); el.classList.toggle('is-near', o.view !== 'world'); show(b); drawLand(b); drawCities(b); size = el.clientWidth; svg.setAttribute('aria-label', o.label || `Map of ${plural(o.cities.length, 'city', 'cities')} with validators`); }

@@ -48,6 +48,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/in/<place>` the validators of one country or of a city that is counted like one (`/in/germany`, `/in/hong-kong`): their stake, cities and hosts, the share since May 2024, which places there are steady; the list of these pages is `src/data/places.js`
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
+- `/join` what a new node needs to join a cluster today: shred version, entrypoints, who gives a snapshot and how old it is, ready options for Agave and Firedancer, what became of the validators that the documentation names
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
 - `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting
@@ -92,7 +93,7 @@ npm run preview    # preview the built site locally
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer; Words, the places in a page that a function fills
   layouts/      BaseLayout: document shell, theme init, shared UI init
-  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, upgrades,
+  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, join, upgrades,
                 inflation-cut, post-quantum, methodology, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
@@ -158,9 +159,10 @@ src/
     words-html.js       the same as HTML, Markdown, CSV and JSON
     words-page.js       the function that writes them into the pages and answers /<page>.md, .json and .csv;
                         data/past-months.json and past-lines.json (tools/past-months.mjs) are what it knows of the time before our own snapshots
-    mcp.js              the MCP server: nine tools that read the public files; node tools/mcp-check.mjs <address> checks it
+    mcp.js              the MCP server: ten tools that read the public files; node tools/mcp-check.mjs <address> checks it
     link-preview.js     the function of the pages of one validator and one provider, and the sitemap of these pages
     countries.js        names of countries, also inside a sentence
+    join.js             how to join a cluster: the lines of a start script, whose snapshots to take (/join)
     endpoint-rows.js, place-limits.js   what the pages and their words count the same way
     place-proof.js      how the place of a validator is known, in one sentence
   styles/       global.css and cards.css for every page, the rest by page or component

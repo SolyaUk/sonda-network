@@ -14,6 +14,7 @@ The main pages say their numbers for mainnet in the HTML itself: a few sentences
 - Missed votes of every validator in the last full epoch: https://sonda.network/missed-votes.md, .json, .csv
 - Clients by share of stake: https://sonda.network/clients.md, .json; every epoch since May 2024 in https://sonda.network/clients.csv
 - Endpoints of Jito, BAM and Solana: https://sonda.network/endpoints.md, .json, .csv
+- What a new node needs to join a cluster (shred version, entrypoints, nodes that give a fresh snapshot): https://sonda.network/join.md, .json, .csv
 - The next scoring of the Jito stake pool: https://sonda.network/jito-stake-pool.md, .json, .csv
 - Next upgrades of Solana and the share of stake that is ready for each: https://sonda.network/upgrades.md, .json, .csv
 - What stakers really got in the last 30 epochs, validator by validator: https://sonda.network/staking-rewards.md, .json, .csv
@@ -60,6 +61,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Which software runs Solana](https://sonda.network/clients/): every client by stake and validators since May 2024, the share of Firedancer code and of Agave code
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
+- [How to join a Solana cluster](https://sonda.network/join/): the shred version of mainnet, testnet, devnet and the community cluster, entrypoints that answer, who gives a fresh snapshot, which known validators of the documentation still work, ready options for Agave and Firedancer
 - [Next upgrades](https://sonda.network/upgrades/): the queue of features for mainnet in plain words, how much of the stake is ready for each, which versions they need, the next release
 - [What stakers really got](https://sonda.network/staking-rewards/): how much of the possible reward each validator passed on in the last 30 epochs, measured on chain, with a calculator
 - [Missed votes](https://sonda.network/missed-votes/): how many votes every validator missed in this epoch and in the last one, how many missed none, what a missed vote costs (mainnet)
@@ -79,5 +81,5 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 
 ## For assistants
 
-- MCP server: https://sonda.network/mcp (Streamable HTTP, no key, read only). Nine tools: overview of the network, search over validators, one validator, places for a node, next upgrades and who is ready, the Jito stake pool, outages, history of stake since May 2024, endpoints
+- MCP server: https://sonda.network/mcp (Streamable HTTP, no key, read only). Ten tools: overview of the network, search over validators, one validator, places for a node, how to join a cluster, next upgrades and who is ready, the Jito stake pool, outages, history of stake since May 2024, endpoints
 - [openapi.json](https://sonda.network/openapi.json): the public files described for programs

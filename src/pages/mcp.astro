@@ -27,6 +27,7 @@ const ASK = [
   ['Find validators in Japan that take no commission and pass every check', 'find_validators', { country: 'Japan', max_commission_pct: 0, passes_all_checks: true, limit: 5 }],
   ['Does Solya keep its place in the Jito stake pool?', 'jito_stake_pool_forecast', { validator: 'Solya' }],
   ['Where would a new node share the least risk with others?', 'compare_places', { limit: 5 }],
+  ['How do I join Solana testnet with a new node?', 'how_to_join', { cluster: 'testnet' }],
   ['When did Solana last stop?', 'solana_outages', {}],
   ['How has the share of Firedancer changed this year?', 'stake_history', { what: 'client', names: ['Firedancer'], from: '2026-01' }],
 ];
@@ -61,7 +62,7 @@ const ASK = [
     </section>
 
     <section class="jp-card" id="tools">
-      <h2 class="jp-title">Nine tools, read only</h2>
+      <h2 class="jp-title">Ten tools, read only</h2>
       <ul class="od-list mc-tools">{LIST.map(t => <li><span><b>{t.name}</b><i>{t.description}</i></span></li>)}</ul>
     </section>
   </main>

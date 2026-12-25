@@ -9,7 +9,7 @@
 
 .od-code { position: relative; }
 .od-code[hidden] { display: none; }
-.od-code pre { margin: 0; padding: 0.95rem 5.2rem 0.95rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.65; color: var(--text-primary); }
+.od-code pre { margin: 0; padding: 0.95rem 5.2rem 0.95rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.65; color: var(--text-primary); font-variant-ligatures: none; }
 .od-code pre:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
 .od-code code { font: inherit; color: inherit; background: none; padding: 0; }
 .od-copy { position: absolute; top: 0.6rem; right: 0.6rem; font: inherit; font-size: 0.78rem; line-height: 1; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); color: var(--text-primary); cursor: pointer; }

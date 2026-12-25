@@ -14,6 +14,7 @@ import { PLACES } from '../data/places.js';
 import { findCard, readCards } from './cards.js';
 import { CLUSTERS } from './clusters.js';
 import { countryName as country, inSentence, placePath } from './countries.js';
+import { agaveLines, behindMin, behindText, bestOf, entriesOf, firedancerLines, joinFile, namedState, picksOf } from './join.js';
 import { hideNames } from './names.js';
 import { plainOf } from './upgrades.js';
 
@@ -82,6 +83,7 @@ const cityName = (key) => { const i = key.lastIndexOf(', '); return i < 0 ? key 
 /* ------------------------------------------------------------------ the tools */
 
 const CLUSTER = { type: 'string', enum: CLUSTERS, default: CLUSTERS[0], description: 'Which Solana cluster. alpenglow-community is the community cluster, where post-quantum transactions are tested.' };
+const PARTS = { Europe: 'EU', 'North America': 'NA', Asia: 'AS', 'South America': 'SA', Oceania: 'OC', Africa: 'AF' };
 const LIMIT = (value) => ({ type: 'integer', minimum: 1, maximum: 50, default: value, description: 'How many rows to return.' });
 
 /** One validator in short, with words for the names of the columns. */
@@ -318,6 +320,27 @@ const TOOLS = [
       if (!chosen.length) throw new BadInput(`None of ${names.join(', ')} is known here. The largest now: ${keys.slice(0, 10).map(show).join(', ')}.`);
       const series = chosen.map(k => ({ name: show(k), stake_pct: at(f => f.by[dim][k]?.stake_pct) })), first = series[0], blur = dim === 'client' && early?.meta?.unsure, when = (e) => day(early.dates[early.epochs.indexOf(e)]);
       return { answer: `${first.name}: ${pct(first.stake_pct[0] ?? 0)} of Solana stake on ${day(dates[0])}, ${pct(first.stake_pct.at(-1) ?? 0)} on ${day(dates.at(-1))}.`, page: page(dim === 'client' ? '/clients/' : '/history/'), ...base, series, note: blur ? `From ${when(blur.from_epoch)} to ${when(blur.to_epoch)} the chain does not tell Jito from JitoBAM, so the shares of the two are null.` : undefined };
+    },
+  },
+  {
+    name: 'how_to_join',
+    title: 'Join a Solana cluster with a new node',
+    description: 'What a new Solana node needs to start right now: the shred version, the genesis hash, entrypoints that answer, which nodes give a fresh snapshot and how far it is behind the chain, and ready options for agave-validator or Firedancer. Tells too which of the known validators named by the documentation of Agave still give a snapshot. Use it for questions about snapshots, entrypoints, the shred version, known validators, or a node that says "Unable to find any RPC peers".',
+    inputSchema: { type: 'object', properties: { cluster: CLUSTER, software: { type: 'string', enum: ['agave', 'firedancer'], default: 'agave', description: 'What the options are for. Jito, JitoBAM, Harmonic and Rakurai take those of agave.' }, near: { type: 'string', enum: Object.keys(PARTS), description: 'Where the server stands, to take the snapshot from nodes near it.' } } },
+    async run({ software, near }, ctx) {
+      const d = await ctx.read(`${joinFile(ctx.cluster)}.json`, 120), ids = picksOf(d, PARTS[near]), best = bestOf(d), entries = entriesOf(d), answering = entries.filter(e => e.up !== false).length, name = ctx.cluster === CLUSTERS[0] ? 'mainnet' : ctx.cluster === CLUSTERS[3] ? 'the community cluster' : ctx.cluster;
+      hideNames(d.sources);
+      const from = ids.map(id => d.sources.find(x => x.identity === id));
+      return {
+        answer: d.live ? `The shred version of ${name} is ${d.shred_version}. ${answering} of ${many(entries.length, 'entrypoint')} ${answering === 1 ? 'answers' : 'answer'}, and ${many(d.counts.fresh, 'node')} ${d.counts.fresh === 1 ? 'gives' : 'give'} a snapshot less than an hour old${best.min != null ? `, the freshest is ${behindText(best.min)} behind the chain` : ''}.` : `${name[0].toUpperCase()}${name.slice(1)} stands still right now: nobody can join until it runs again.`,
+        page: page('/join/', ctx.cluster), as_of: d.meta.generated, cluster: ctx.cluster, shred_version: d.shred_version, genesis_hash: d.genesis_hash,
+        entrypoints: entries.map(e => ({ address: e.at, answers: e.up ?? null })),
+        snapshots: { nodes_that_give_one: d.counts.give, less_than_an_hour_old: d.counts.fresh, full_gb: best.full == null ? null : Number((best.full / 1e9).toPrecision(3)), and_to_catch_up_mb: best.more == null ? null : round(best.more / 1e6, 1) },
+        known_validators: from.map(x => ({ identity: x.identity, name: x.name, named_by_the_documentation: x.in_docs, city: x.city, country: country(x.country_code), hosting_provider: x.provider, minutes_behind: round(behindMin(x, d), 1), others_with_the_same_file: x.same_hash })),
+        [software === 'agave' ? 'options_for_agave_validator' : 'sections_for_config_toml']: software === 'agave' ? agaveLines(d, ids) : firedancerLines(d, ids),
+        named_by_the_documentation: d.docs ? d.docs.validators.map(v => ({ identity: v.identity, operator: v.operator, now: namedState(v, d)[1] })) : undefined,
+        note: `Nobody can check a snapshot before using it: name only operators you trust.${from.some(x => !x.in_docs) ? ' Those not named by the documentation are here because their file is the same as that of other nodes.' : ''} After a restart of the cluster the shred version is a new one.`,
+      };
     },
   },
   {

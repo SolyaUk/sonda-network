@@ -54,6 +54,7 @@ const PAGES = {
   'inflation-cut': ['When does the inflation cut start?', 'How much of the stake is ready for it, and what changes for stakers.', 'sonda.network/inflation-cut'],
   'post-quantum': ['Is Solana quantum resistant yet?', 'Live readiness of the network for post-quantum signatures.', 'sonda.network/post-quantum'],
   'missed-votes': ['Missed votes of Solana validators', 'Every validator, this epoch and the last one, counted from the chain.', 'sonda.network/missed-votes'],
+  join: ['How to join a Solana cluster', 'Shred version, entrypoints that answer, who gives a fresh snapshot.', 'sonda.network/join'],
   mcp: ['Ask your assistant about Solana', 'Live data of SONDA in Claude, ChatGPT and Cursor. Free, no key.', 'sonda.network/mcp'],
   data: ['Open data on Solana validators', 'JSON and CSV, no key, a new snapshot every one to two minutes.', 'sonda.network/data'],
   'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
@@ -205,6 +206,13 @@ const DRAW = {
   async 'missed-votes'() {
     const { records } = await json('mainnet-beta_validators.json'), v = records.map(r => r.votes?.previous).filter(x => x && x.admitted !== false && x.missed_own_pct != null).map(x => x.missed_own_pct), steps = [0, 0.01, 0.1, 1, 101], n = steps.map((hi, i) => v.filter(x => (i ? x > steps[i - 1] : x === 0) && x <= hi && (i || x === 0)).length), top = Math.max(...n);
     show(n.map((k, i) => { const y = 92 + i * 96, w = Math.max(16, (330 * k) / top); return `<text x="784" y="${y + 40}" text-anchor="end" font-family="JB" font-size="25" fill="#c4c1d4">${['none', '0.01%', '0.1%', '1%', 'more'][i]}</text><rect x="808" y="${y}" width="${w.toFixed(1)}" height="58" rx="12" fill="${i === 4 ? BAD : i ? '#3b82f6' : GOOD}"/>`; }).join(''));
+  },
+  // the lines of a start script, and the four clusters they are for
+  join() {
+    const lines = [['--entrypoint', LINES[0]], ['--expected-shred-version', LINES[1]], ['--known-validator', LINES[2]], ['--only-known-rpc', LINES[3]]], pills = [['mainnet', '#3b82f6', 0, 0, 218], ['testnet', '#e879f9', 238, 0, 218], ['devnet', '#fbbf24', 0, 76, 218], ['community', '#fb7185', 238, 76, 218]];
+    show(`<rect x="664" y="86" width="478" height="276" rx="24" fill="#17171f" stroke="rgba(255,255,255,.16)" stroke-width="2"/><g fill="#3a3a48"><circle cx="698" cy="118" r="8"/><circle cx="724" cy="118" r="8"/><circle cx="750" cy="118" r="8"/></g>
+      <g font-family="JB" font-size="28" style="font-variant-ligatures:none">${lines.map(([t, c], i) => `<text x="698" y="${182 + i * 48}" fill="${c}">${t}</text>`).join('')}</g>
+      <g font-family="JB" font-size="25" font-weight="600">${pills.map(([t, c, x, y, w]) => `<rect x="${675 + x}" y="${400 + y}" width="${w}" height="58" rx="29" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="2"/><circle cx="${705 + x}" cy="${429 + y}" r="8" fill="${c}"/><text x="${726 + x}" y="${438 + y}" fill="#f0ede8">${t}</text>`).join('')}</g>`);
   },
   // a question to an assistant, and an answer with figures and a link
   mcp() {

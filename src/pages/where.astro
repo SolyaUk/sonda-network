@@ -186,7 +186,7 @@ async function load() {
   s.rows = joinPlaces(data, vals.records, summary);
   visible(true);
   lead(); draw();
-  $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology#shared-risk">methodology</a>, as is <a href="/methodology#outages">how steady a place is</a>. SONDA sees that validators went offline together, but not the reason. How a place did in the past does not guarantee anything for a new server. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
+  $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology#shared-risk">methodology</a>, as is <a href="/methodology#outages">how steady a place is</a>. SONDA sees that validators went offline together, but not the reason. How a place did in the past does not guarantee anything for a new server. The server is there? <a href="/join">What a new node needs to join a cluster</a>. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
 }
 
 $('wh-head').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; if (s.sort === b.dataset.sort) s.dir = -s.dir; else { s.sort = b.dataset.sort; s.dir = Number(b.dataset.dir); } write(); draw(); });

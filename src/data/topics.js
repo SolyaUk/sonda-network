@@ -16,6 +16,7 @@ export const PAGES = [
 ];
 
 export const TOPICS = [
+  ['Join a cluster', 'Shred version, entrypoints, who gives a snapshot', '/join', 'snapshot snapshots download entrypoint shred version genesis hash known validator only-known-rpc testnet devnet mainnet start new node bootstrap catch up unable to find any rpc peers'],
   ['How decentralized is Solana', 'Who holds a third of the stake, since May 2024', '/decentralization', 'decentralization nakamoto coefficient superminority third 33% validators count number europe frankfurt middle centre map failure 2024 2025'],
   ['Which software runs Solana', 'Clients by stake since May 2024', '/clients', 'client diversity clients jito bam firedancer frankendancer agave harmonic paladin rakurai share software'],
   ['What staking pays', 'What reached stakers, validator by validator', '/staking-rewards', 'staking rewards apy apr yield calculator commission earn interest return inflation mev how much'],
