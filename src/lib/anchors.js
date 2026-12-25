@@ -29,6 +29,15 @@ function openAnchor() {
   watch.observe(document.body);
 }
 
+/** Something above may have grown or shrunk on the way: at the end the place is put right, unless the visitor has taken over. */
+function settle(el) {
+  const done = () => { drop(); if (Math.abs(el.getBoundingClientRect().top) < innerHeight) el.scrollIntoView({ behavior: 'instant', block: 'start' }); };
+  const drop = () => { clearTimeout(late); removeEventListener('scrollend', done); for (const type of HANDS) removeEventListener(type, drop); };
+  const late = setTimeout(done, 'onscrollend' in window ? 3000 : 1000);
+  addEventListener('scrollend', done);
+  for (const type of HANDS) addEventListener(type, drop, { passive: true });
+}
+
 const bare = (path) => path.replace(/\/$/, '');
 
 export function initAnchors() {
@@ -43,7 +52,9 @@ export function initAnchors() {
     if (!el) return;
     e.preventDefault();
     if (to.hash !== location.hash) history.pushState(history.state, '', to.hash);
-    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
+    if (smooth) settle(el);
     // the next Tab goes on from there, as after an ordinary jump
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     el.focus({ preventScroll: true });
