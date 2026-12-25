@@ -11,8 +11,8 @@ import { CLUSTERS } from '../lib/clusters.js';
 import { R2_BASE } from '../lib/load.js';
 
 const {
-  title = 'SONDA: Solana validators, datacenters and decentralization',
-  description = 'Where Solana validators run, who hosts them and how much stake depends on one provider or country. Live figures and history for mainnet, testnet, devnet and the community cluster.',
+  title = 'SONDA: where Solana validators run, live map and stake data',
+  description = 'Which countries, cities and hosting providers hold Solana stake now, how that changed since April 2026 and how much of it one failure can take down.',
   // the picture of a link in a post, 1200 x 630: tools/previews draws them
   ogImage = '/og/home.jpg',
   // pages that show one thing named in the address (?id=, ?provider=) have no single address
@@ -87,7 +87,19 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
 
   {[inter, grotesk, mono].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
 
-  <!-- Privacy-friendly analytics by Plausible. is:inline keeps Astro from bundling these. -->
+  <!-- Privacy-friendly analytics by Plausible. is:inline keeps Astro from bundling these.
+       /?me on a device of our own takes it out of the count, /?me=off puts it back. -->
+  <script is:inline>
+    {
+      const q = new URLSearchParams(location.search), me = q.get('me');
+      if (me !== null) {
+        if (me === 'off') localStorage.removeItem('plausible_ignore'); else localStorage.setItem('plausible_ignore', 'true');
+        window.sondaMe = me === 'off' ? 'This device is counted again' : 'Visits from this device are not counted any more';
+        q.delete('me');
+        history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`);
+      }
+    }
+  </script>
   <script is:inline async src="https://plausible.io/js/pa--2xxdeO6wAI3ZKf1W6WFJ.js"></script>
   <script is:inline>
     window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
@@ -97,13 +109,14 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
     // Shared tooltip engine for every page (data-tip attributes and (i) info boxes).
     import { initTooltips } from '../lib/tooltip.js';
     import { initAnchors } from '../lib/anchors.js';
-    import { initCopyButtons, initStickyOffset, initCollapsibleSections, initSearchClear } from '../lib/ui.js';
+    import { initCopyButtons, initStickyOffset, initCollapsibleSections, initSearchClear, showToast } from '../lib/ui.js';
     initTooltips();
     initCopyButtons();
     initStickyOffset();
     initCollapsibleSections();
     initSearchClear();
     initAnchors();
+    if (window.sondaMe) showToast(window.sondaMe);
 
     // Back-to-top button: long lists (the full mainnet table) are a long way back up.
     const toTop = document.createElement('button');
@@ -121,10 +134,19 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "SONDA",
-      "url": "https://sonda.network",
-      "description": "Solana Observatory for Network Decentralization Analysis"
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://sonda.network/#sonda",
+          "name": "SONDA",
+          "alternateName": "Solana Observatory for Network Decentralization Analysis",
+          "url": "https://sonda.network",
+          "logo": "https://sonda.network/logo-500.png",
+          "description": "Free and open source data on Solana validators: where they run, who hosts them and how they vote",
+          "sameAs": ["https://x.com/SondaNetwork", "https://t.me/sonda_network_events", "https://github.com/SolyaUk/sonda-network", "https://github.com/SolyaUk/sonda"]
+        },
+        { "@type": "WebSite", "name": "SONDA", "url": "https://sonda.network", "publisher": { "@id": "https://sonda.network/#sonda" } }
+      ]
     }
   </script>
 </head>

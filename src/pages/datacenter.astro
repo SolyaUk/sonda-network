@@ -10,7 +10,7 @@ import '../styles/provider-pools.css';
 import '../styles/share.css';
 ---
 
-<BaseLayout ogImage="/og/datacenter.jpg" first={['current/~/network_summary', 'current/~/validators', 'current/~/infrastructure']} title="Datacenter · SONDA" canonical={false} description="A hosting provider of Solana validators: its cities, outages, share of stake and how it changed, what stake pools think of the location, and all its validators.">
+<BaseLayout ogImage="/og/datacenter.jpg" first={['current/~/network_summary', 'current/~/validators', 'current/~/infrastructure']} title="Solana hosting provider | SONDA" canonical={false} description="A hosting provider of Solana validators: its cities, outages, share of stake and how it changed, what stake pools think of the location, and all its validators.">
   <Header activePage="datacenters" />
   <StatusStrip />
   <ClusterBanner />
@@ -291,6 +291,7 @@ import { renderProviderHistory } from '../lib/provider-history.js';
 import { fetchOutages, renderProviderOutages } from '../lib/outages.js';
 import { providerPicture } from '../lib/places-table.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
+import { providerTitle } from '../lib/cards.js';
 
 const params = new URLSearchParams(window.location.search);
 const providerParam = params.get('provider') || params.get('asn');
@@ -748,7 +749,7 @@ async function loadAndRender() {
     renderAll();
     document.getElementById('dc-loading').style.display = 'none';
     document.getElementById('dc-content').style.display = 'block';
-    document.title = `${entry.provider} · SONDA`;
+    document.title = providerTitle(entry.provider);
     if (historyFor !== entry.provider) {
       historyFor = entry.provider;
       const people = new Map(records.filter(r => r.vote_account).map(r => [r.vote_account, r])), card = document.getElementById('dc-history-card');

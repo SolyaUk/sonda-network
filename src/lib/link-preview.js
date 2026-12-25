@@ -2,11 +2,11 @@
  * What a link to one validator or one provider says in posts and chats. These pages are filled by
  * scripts in the browser, and programs that draw previews run no scripts: all they saw was
  * "Validator". For them a function of Cloudflare Pages (functions/) writes the name and the main
- * figures into the head, from current/<cluster>/cards.json. People get the page as it is, and so
+ * figures into the head and the heading, from current/<cluster>/cards.json. People get the page as it is, and so
  * does everyone when anything here fails. The same file gives search engines the list of these
  * pages: they are one file each, so the sitemap made with the site cannot name them.
  */
-import { findCard, pctShort as pct, readCards, shortKey, solShort } from './cards.js';
+import { findCard, pctShort as pct, providerTitle, readCards, shortKey, solShort, validatorTitle } from './cards.js';
 import { CLUSTERS, clusterInText, stakeOwner } from './clusters.js';
 
 const SITE = 'https://sonda.network', DATA = 'https://data.sonda.network';
@@ -26,8 +26,7 @@ export function validatorPreview(rows, id, cluster) {
   if (r.online_90d_pct != null) facts.push(`Online ${pct(r.online_90d_pct)} of the last 90 days`);
   if (cluster === 'mainnet-beta' && r.commission_pct != null) facts.push(`Fees: ${pct(r.commission_pct)} of rewards${r.mev_commission_pct != null ? `, ${pct(r.mev_commission_pct)} of MEV` : ''}`);
   if (r.checks_passed != null) facts.push(`Checks passed: ${r.checks_passed} of ${r.checks_passed + (r.checks_failed || 0)}`);
-  const place = [r.city, r.provider].filter(Boolean).join(', ');
-  return { title: `${r.name || shortKey(r.vote)}${place ? ` · ${place}` : ''}`, text: `${facts.join('. ')}.`, path: `/validator/?id=${encodeURIComponent(r.vote)}` };
+  return { name: r.name || shortKey(r.vote), title: validatorTitle({ ...r, key: r.vote }, cluster), text: `${facts.join('. ')}.`, path: `/validator/?id=${encodeURIComponent(r.vote)}` };
 }
 
 /** The same for a hosting provider; slugs are those of the site. */
@@ -37,7 +36,7 @@ export function providerPreview(rows, wanted, cluster) {
   const stake = mine.reduce((a, r) => a + (r.stake_pct || 0), 0), cities = new Map();
   for (const r of mine) if (r.city) cities.set(r.city, (cities.get(r.city) || 0) + (r.stake_pct || 0));
   const top = [...cities].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c);
-  return { title: `${mine[0].provider} · Solana validators`, text: `${count(mine.length, 'validator')} with ${pct(stake)} of ${stakeOwner(cluster)} stake${cities.size > 1 ? ` in ${count(cities.size, 'city', 'cities')}, most of it in ${top.join(', ')}` : top.length ? ` in ${top[0]}` : ''}. With its outages, the history of its stake and the opinion of stake pools about every city.`, path: `/datacenter/?provider=${encodeURIComponent(wanted)}` };
+  return { name: mine[0].provider, title: providerTitle(mine[0].provider), text: `${count(mine.length, 'validator')} with ${pct(stake)} of ${stakeOwner(cluster)} stake${cities.size > 1 ? ` in ${count(cities.size, 'city', 'cities')}, most of it in ${top.join(', ')}` : top.length ? ` in ${top[0]}` : ''}. With its outages, the history of its stake and the opinion of stake pools about every city.`, path: `/datacenter/?provider=${encodeURIComponent(wanted)}` };
 }
 
 const find = {
@@ -73,11 +72,14 @@ export function linkPreview(page) {
       const res = await askCards(env, cluster, 60);
       const card = res.ok ? find[page](readCards(await res.json()), q, cluster) : null;
       if (!card) return shell;
-      const title = `${card.title} · SONDA`, address = `${SITE}${card.path}${cluster === CLUSTERS[0] ? '' : `&cluster=${cluster}`}`, set = (name, value) => ({ element(e) { e.setAttribute(name, value); } });
+      const { title } = card, address = `${SITE}${card.path}${cluster === CLUSTERS[0] ? '' : `&cluster=${cluster}`}`, set = (name, value) => ({ element(e) { e.setAttribute(name, value); } });
       const out = new HTMLRewriter()
         .on('head > title', { element(e) { e.setInnerContent(title); } })
         .on('meta[property="og:title"], meta[name="twitter:title"], meta[property="og:image:alt"]', set('content', title))
         .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set('content', card.text))
+        // the heading and the first lines of the page too: some search engines and assistants run no scripts either
+        .on('#v-name, #dc-name', { element(e) { e.setInnerContent(card.name); } })
+        .on('#v-loading, #dc-loading', { element(e) { e.setInnerContent(card.text); } })
         .on('head', { element(e) { e.append(`<link rel="canonical" href="${address.replace(/&/g, '&amp;')}"><meta property="og:url" content="${address.replace(/&/g, '&amp;')}">`, { html: true }); } })
         .transform(shell);
       out.headers.delete('etag');   // it is the mark of the page without these words

@@ -20,7 +20,7 @@ const time = (t) => new Date(t).toISOString().slice(11, 16), lastDay = longDate(
 const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noopener' });
 ---
 
-<BaseLayout ogImage="/og/outages.jpg" first={['current/~/network_summary']} title="Is Solana down? Status now and every outage since 2020 · SONDA" description={`Live state of Solana mainnet, testnet and devnet, and the full list of mainnet outages since the launch in 2020: when, how long, why, with the official reports. The last one ended on ${lastDay}.`}>
+<BaseLayout ogImage="/og/outages.jpg" first={['current/~/network_summary']} title="Is Solana down? Status now and every outage since 2020 | SONDA" description={`Live state of Solana mainnet, testnet and devnet, and the full list of mainnet outages since the launch in 2020: when, how long, why, with the official reports. The last one ended on ${lastDay}.`}>
   <Header activePage="history" part="outages" />
   <StatusStrip />
   <ClusterBanner />

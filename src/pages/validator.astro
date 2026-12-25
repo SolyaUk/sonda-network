@@ -10,7 +10,7 @@ import '../styles/jito-outlook.css';
 import Footer from '../components/Footer.astro';
 ---
 
-<BaseLayout ogImage="/og/validator.jpg" first={['current/~/network_summary', 'current/~/validators']} title="Validator · SONDA" canonical={false} description="A Solana validator: where it runs and where it has been since 2021, time online, commission and its history, missed votes, stake and ranks in stake pools.">
+<BaseLayout ogImage="/og/validator.jpg" first={['current/~/network_summary', 'current/~/validators']} title="Solana validator | SONDA" canonical={false} description="A Solana validator: where it runs and where it has been since 2021, time online, commission and its history, missed votes, stake and ranks in stake pools.">
   <Header activePage="validators" />
   <StatusStrip />
   <ClusterBanner />
@@ -465,6 +465,7 @@ import { historyPicture, renderValidatorHistory } from '../lib/validator-history
 import { epochsPicture, renderEpochs } from '../lib/validator-epochs.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
+import { validatorTitle } from '../lib/cards.js';
 import { outlookHtml } from '../lib/jito-outlook.js';
 import { esc, EXT_ICON, safeUrl } from '../lib/ui.js';
 
@@ -676,7 +677,7 @@ function renderValidator(r, cluster, opts = {}) {
   if (back?.dataset.fromProvider && r.geolocation?.provider) back.textContent = `\u2190 Back to ${r.geolocation.provider}`;
   document.getElementById('v-loading').style.display = 'none';
   document.getElementById('v-content').style.display = 'block';
-  document.title = `${r.name || shortenIdentity(r.identity_pubkey)} · SONDA`;
+  document.title = validatorTitle({ name: r.name, key: r.vote_account || r.identity_pubkey, city: r.geolocation?.city, provider: r.geolocation?.provider || r.geolocation?.asn_name }, cluster);
 
   document.getElementById('v-icon').innerHTML = logoHtml(r, 72, 'v-icon-large');
   document.getElementById('v-logo-note').innerHTML = '';
