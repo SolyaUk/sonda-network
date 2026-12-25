@@ -1,0 +1,193 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/suggest.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/staking-rewards.css';
+---
+
+<BaseLayout words="staking-rewards" ogImage="/og/staking-rewards.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/cards']} title="Solana staking rewards: what validators really paid | SONDA" description="How much of the possible Solana staking reward each validator passed on to its stakers in the last 30 epochs, measured on chain. Look up yours.">
+  <Header activePage="validators" part="staking-rewards" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp rw">
+    <a href="/" class="back-link">&larr; Back to overview</a>
+    <section class="page-hero"><h1 class="page-title">What do Solana stakers really get?</h1></section>
+    <p class="jp-lead" id="rw-lead" data-words="lead">Loading what the validators have paid…</p>
+
+    <div class="jp-body" id="rw-body" hidden>
+      <section class="jp-top">
+        <div class="jp-card jp-find" id="count">
+          <div class="jp-head"><h2 class="jp-title">Count it for yourself</h2><button type="button" class="share-btn" id="rw-share"></button></div>
+          <div class="rw-ask">
+            <label for="rw-sol">Stake, SOL</label><div class="sg"><input type="text" inputmode="decimal" id="rw-sol" class="filter-search" autocomplete="off" maxlength="14" /></div>
+            <label for="rw-q">Validator</label><div class="sg"><input type="search" id="rw-q" class="filter-search" placeholder="Name or vote account" /></div>
+          </div>
+          <div class="jp-picks" id="rw-picks" hidden></div>
+          <div class="jp-answer" id="rw-answer" aria-live="polite"></div>
+        </div>
+        <div class="jp-card" id="bands">
+          <h2 class="jp-title">How much do validators pass on?</h2>
+          <p class="jp-say">Of every 100 SOL that the stake of a validator could earn, so many reached its stakers. The bar is the stake with such validators.</p>
+          <ul class="rw-bands" id="rw-bands"></ul>
+        </div>
+      </section>
+      <section class="rw-three">
+        <div class="jp-card"><h2 class="jp-title">How much does MEV add?</h2><p class="jp-say" data-words="mev"></p></div>
+        <div class="jp-card"><h2 class="jp-title">Why do some validators pay nothing?</h2><p class="jp-say" data-words="nothing"></p></div>
+        <div class="jp-card"><h2 class="jp-title">Will it stay like this?</h2><p class="jp-say" data-words="later"></p><a class="rw-link" href="/inflation-cut">When does the inflation cut start?</a></div>
+      </section>
+      <section class="jp-card" id="list">
+        <h2 class="jp-title">Validators by stake</h2>
+        <table class="jp-table rw-table">
+          <thead><tr><th>#</th><th>Validator</th><th data-tip="The commission on staking rewards in this epoch">Commission now</th><th>Reached the stakers</th><th>A year</th></tr></thead>
+          <tbody id="rw-rows"></tbody>
+        </table>
+        <button type="button" class="h-more" id="rw-more"></button>
+        <p class="up-note">It is the past, not a promise, and no advice on whom to stake with. <a href="/methodology#rewards">How it is counted</a></p>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { cardName, findCard, pctShort, readCards, solShort } from '../lib/cards.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { loadIfAny } from '../lib/load.js';
+import { followedIn, initFollow } from '../lib/follow.js';
+import { logoHtml } from '../lib/validator-table.js';
+import { bandsOf, solAmount, wentOf, yearly } from '../lib/rewards.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { suggest } from '../lib/suggest.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+
+const $ = (id) => document.getElementById(id);
+const at = new URLSearchParams(location.search), s = { sum: null, w: null, rows: [], id: at.get('id'), sol: 100, shown: 25, series: new Map() }, STEP = 25;
+const asked = Number(at.get('sol')); if (asked > 0 && asked < 1e9) s.sol = asked;
+
+const face = (x, size) => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, size);
+const href = (x) => `/validator?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta`;
+const chosen = () => (s.id ? findCard(s.rows, s.id) : null);
+
+function words() {
+  const slots = slotsOf(wordsOf('/staking-rewards/', { summary: s.sum, cards: s.cards }));
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+}
+
+// ---------- the answer ----------
+/** 100 SOL of possible reward cut into what reached the stakers, the commission and the votes that were missed. */
+function cutHtml(went) {
+  const parts = [['kept', went.kept, 'reached the stakers'], ['fee', went.fee, went.missed == null ? 'commission and missed votes' : 'commission'], ['missed', went.missed, 'lost to missed votes']].filter(([, v]) => v >= 0.005);
+  return `<p class="rw-cap">Of every 100 SOL its stake could earn</p><div class="rw-cut" role="img" aria-label="${esc(parts.map(([, v, t]) => `${v.toFixed(1)} ${t}`).join(', '))}">${parts.map(([k, v]) => `<i class="is-${k}" style="width:${v.toFixed(2)}%"></i>`).join('')}</div>
+    <ul class="rw-key">${parts.map(([k, v, t]) => `<li><i class="is-${k}"></i><b>${v < 0.1 ? v.toFixed(2) : v.toFixed(1)}</b> ${t}</li>`).join('')}</ul>`;
+}
+function answer() {
+  const w = s.w, x = chosen(), el = $('rw-answer'), sol = s.sol, most = yearly(sol, w.possible_apy_pct), amount = `${solAmount(sol)} SOL`;
+  if (!x) {
+    el.innerHTML = `${s.id ? '<p class="jp-hint">This account is not among the validators of mainnet.</p>' : ''}<div class="rw-big"><b>${solAmount(yearly(sol, w.median_apy_pct))} SOL</b><span>a year for ${amount} with the validator in the middle</span></div><p>At the pace of the last ${w.epochs} epochs. The most it could be, without commission and without failures, is <b>${solAmount(most)} SOL</b>.</p>${cutHtml({ kept: w.median_kept_pct, fee: 100 - w.median_kept_pct, missed: null })}`;
+    return;
+  }
+  const who = `<div class="jp-who">${face(x, 44)}<div><a href="${href(x)}">${esc(cardName(x))}</a><small>${solShort(x.stake_sol)} SOL of stake, commission ${x.commission_pct == null ? 'not known' : pctShort(x.commission_pct)} now</small></div></div>`;
+  if (x.apy_pct == null) { el.innerHTML = `${who}<p>It has voted for less than three epochs, so there is nothing to count yet.</p>`; return; }
+  const file = s.series.get(x.vote), went = file && wentOf(file, w), usual = went && 100 * went.fee / (went.fee + went.kept || 1);
+  el.innerHTML = `${who}<div class="rw-big"><b>${solAmount(yearly(sol, x.apy_pct))} SOL</b><span>a year for ${amount} at the pace of the last ${w.epochs} epochs</span></div>
+    ${went ? cutHtml(went) : ''}<p>That is <b>${x.apy_pct.toFixed(2)}%</b> a year; the most it could be is <b>${w.possible_apy_pct.toFixed(2)}%</b>.${usual != null && x.commission_pct != null && Math.abs(usual - x.commission_pct) >= 1 ? ` Its commission has changed: it was ${usual.toFixed(1)}% on average over these epochs and is <b>${pctShort(x.commission_pct)}</b> now.` : ''}</p>`;
+}
+async function detail() {
+  const x = chosen();
+  if (!x || s.series.has(x.vote)) return;
+  s.series.set(x.vote, null);
+  const file = await loadIfAny(`/epochs/mainnet-beta/series/${encodeURIComponent(x.vote)}.json`).catch(() => null);
+  if (file) { s.series.set(x.vote, file); if (chosen() === x || chosen()?.vote === x.vote) answer(); }
+}
+function address() {
+  const u = new URL(location.href);
+  if (s.id) u.searchParams.set('id', s.id); else u.searchParams.delete('id');
+  if (s.sol !== 100) u.searchParams.set('sol', String(s.sol)); else u.searchParams.delete('sol');
+  history.replaceState(history.state, '', u);
+}
+function choose(vote) { s.id = vote; $('rw-q').value = ''; address(); answer(); detail(); }
+function find(q) {
+  const t = q.toLowerCase();
+  if (!t) return [];
+  const fit = (x) => { const n = cardName(x).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [x.vote, x.identity].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
+  return s.rows.map(x => [fit(x), x]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || b[1].stake_sol - a[1].stake_sol).slice(0, 7).map(([, x]) => ({ item: x.vote, html: `${face(x, 24)}<span>${esc(cardName(x))}</span><small>${x.apy_pct == null ? 'new' : `${x.apy_pct.toFixed(2)}% a year`}</small>` }));
+}
+const box = suggest($('rw-q'), { label: 'Validators', find, take: choose });
+function picks() {
+  const mine = followedIn('mainnet-beta').map(([v]) => findCard(s.rows, v)).filter(Boolean).slice(0, 8), el = $('rw-picks');
+  el.hidden = !mine.length;
+  el.innerHTML = mine.length ? `<span>You follow</span>${mine.map(x => `<button type="button" data-vote="${esc(x.vote)}">${face(x, 18)}${esc(cardName(x))}</button>`).join('')}` : '';
+}
+
+// ---------- everybody ----------
+function bands() {
+  const list = bandsOf(s.rows), top = Math.max(...list.map(b => b.stake_pct), 1);
+  $('rw-bands').innerHTML = list.map(b => `<li class="is-${b.key}"><span>${b.name}</span><div><i style="width:${((100 * b.stake_pct) / top).toFixed(1)}%"></i></div><b>${b.stake_pct > 0 && b.stake_pct < 0.05 ? '<0.1' : b.stake_pct.toFixed(1)}%</b><small>${plural(b.validators, 'validator')}</small></li>`).join('');
+}
+function table() {
+  $('rw-rows').innerHTML = s.rows.slice(0, s.shown).map((x, i) => `<tr data-vote="${esc(x.vote)}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="${href(x)}">${face(x, 26)}<span>${esc(cardName(x))}</span></a></td><td data-label="Commission">${x.commission_pct == null ? '\u2013' : pctShort(x.commission_pct)}</td>
+    <td class="rw-kept" data-label="Reached stakers">${x.kept_pct == null ? '\u2013' : `<b>${x.kept_pct.toFixed(1)}%</b><span><i style="width:${x.kept_pct.toFixed(1)}%"></i></span>`}</td><td data-label="A year">${x.apy_pct == null ? '\u2013' : `${x.apy_pct.toFixed(2)}%`}</td></tr>`).join('');
+  $('rw-more').hidden = s.shown >= s.rows.length;
+  $('rw-more').textContent = `Show ${fmt(Math.min(100, s.rows.length - s.shown))} more of ${fmt(s.rows.length)}`;
+}
+
+function picture() {
+  const w = s.w, x = chosen(), apy = x?.apy_pct ?? w.median_apy_pct, list = bandsOf(s.rows), top = Math.max(...list.map(b => b.stake_pct), 1);
+  return {
+    title: x ? cardName(x) : 'What do Solana stakers really get?', subtitle: x ? `What its stakers got over the last ${w.epochs} epochs` : `Paid over the last ${w.epochs} epochs, measured on chain`, file: 'sonda-staking-rewards', footer: 'The past, not a promise. MEV comes on top and is small',
+    text: x ? `${cardName(x)} paid its stakers ${apy.toFixed(2)}% a year over the last ${w.epochs} epochs. The most a validator could pay was ${w.possible_apy_pct.toFixed(2)}%.` : `Staking SOL paid ${apy.toFixed(2)}% a year with the validator in the middle and ${w.possible_apy_pct.toFixed(2)}% at most, by the last ${w.epochs} epochs.`, url: `https://sonda.network/staking-rewards${x ? `?id=${x.vote}` : ''}`,
+    draw(p, { w: W, pad }) {
+      const n = p.text(`${apy.toFixed(2)}%`, pad, 300, { size: 104, weight: 700, face: 'display' });
+      p.text('a year', pad + n + 20, 296, { size: 30, fill: 'text-secondary' });
+      p.text(`${(x ? x.kept_pct : w.median_kept_pct).toFixed(1)} of 100 possible SOL reached the stakers`, pad, 352, { size: 24, fill: 'text-secondary', max: 580 });
+      p.text(x ? `the most it could be: ${w.possible_apy_pct.toFixed(2)}%` : `with the validator in the middle, ${w.possible_apy_pct.toFixed(2)}% at most`, pad, 392, { size: 24, fill: 'text-secondary', max: 580 });
+      p.text('All stake, by how many of 100 SOL were passed on', 690, 218, { size: 19, fill: 'text-muted' });
+      list.forEach((b, i) => { const y = 262 + i * 47; p.text(b.name, 690, y, { size: 20, fill: 'text-secondary' }); p.box(850, y - 16, Math.max(3, (190 * b.stake_pct) / top), 19, 4, b.key === 'none' ? 'text-muted' : 'cluster-accent'); p.text(b.stake_pct > 0 && b.stake_pct < 0.05 ? '<0.1%' : `${b.stake_pct.toFixed(1)}%`, W - pad, y, { size: 20, weight: 600, face: 'mono', align: 'right' }); });
+    },
+  };
+}
+
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // rewards are paid on mainnet: the page is about it on every cluster
+  const [sum, cards] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/current/mainnet-beta/cards.json').catch(() => null)]);
+  if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
+  const rows = readCards(cards), w = sum?.metrics?.rewards;
+  if (!w || !rows.some(r => r.kept_pct != null)) { if (!s.w) { $('rw-lead').textContent = 'What the validators have paid is not available at the moment. Please come later.'; delete $('rw-lead').dataset.words; } return; }
+  Object.assign(s, { sum, cards, w, rows: rows.filter(r => r.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) });
+  $('rw-body').hidden = false;
+  words(); answer(); bands(); table(); picks(); detail();
+}
+
+$('rw-sol').value = solAmount(s.sol).replace(/,/g, '');
+$('rw-sol').addEventListener('input', (e) => { const v = Number(e.target.value.replace(/[\s_]/g, '').replace(',', '.')); if (v > 0 && v < 1e9) { s.sol = v; address(); if (s.w) answer(); } });
+$('rw-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('rw-share').addEventListener('click', () => { if (s.w) openShare(picture()); });
+$('rw-picks').addEventListener('click', (e) => { const b = e.target.closest('[data-vote]'); if (b) choose(b.dataset.vote); });
+$('rw-more').addEventListener('click', () => { s.shown = Math.min(s.rows.length, s.shown + 100); table(); });
+$('rw-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) { choose(r.dataset.vote); $('count').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
+document.addEventListener('sonda-follow', picks);
+window.addEventListener('sonda:cluster-change', () => { box.close(); load(); });
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(load, { intervalMs: 300000 });
+</script>
