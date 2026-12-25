@@ -5,6 +5,7 @@
  * X takes no picture from another site, so it has to be pasted.
  */
 import { identiconSvg } from './charts.js';
+import { drawEmbed } from './embed.js';
 import { shortenIdentity } from './formatters.js';
 import { dateText } from './history.js';
 import { esc, logoUrl, showToast } from './ui.js';
@@ -155,8 +156,10 @@ function dialog() {
       <button type="button" class="share-act" data-do="post">${X_ICON}<span>Post on X</span></button>
       <button type="button" class="share-act" data-do="copy" hidden><span>Copy the picture</span></button>
       <button type="button" class="share-act" data-do="save"><span>Save</span></button>
+      <button type="button" class="share-act" data-do="embed" aria-expanded="false" hidden><span>Embed</span></button>
     </div>
-    <p class="share-note"></p>`;
+    <p class="share-note"></p>
+    <div class="share-embed" hidden></div>`;
   document.body.appendChild(box);
   box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('.share-close')) box.close(); });
   return box;
@@ -164,12 +167,17 @@ function dialog() {
 
 /**
  * Opens the dialog. what: { record, or name and face, or title; subtitle, footer, under, draw,
- * text, url, file }.
- * text and url go into the post, file is the name of the saved picture.
+ * text, url, file, embed }.
+ * text and url go into the post, file is the name of the saved picture; embed offers the live
+ * card of a validator for another site (embed.js).
  */
 export async function openShare(what) {
   const d = dialog(), pic = d.querySelector('.share-pic'), act = (k) => d.querySelector(`[data-do="${k}"]`), note = d.querySelector('.share-note');
   pic.innerHTML = '<span>Drawing\u2026</span>';
+  const pane = d.querySelector('.share-embed'), embed = act('embed');
+  pane.hidden = true; pane.innerHTML = '';
+  embed.hidden = !what.embed; embed.setAttribute('aria-expanded', 'false');
+  embed.onclick = () => { pane.hidden = !pane.hidden; embed.setAttribute('aria-expanded', String(!pane.hidden)); if (!pane.innerHTML) drawEmbed(pane, what.embed); if (!pane.hidden) pane.scrollIntoView({ block: 'nearest' }); };
   d.querySelectorAll('.share-act').forEach(b => { b.disabled = true; });
   d.showModal();
   const blob = await paint(what).catch(() => null);

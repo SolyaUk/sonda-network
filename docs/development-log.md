@@ -46,6 +46,7 @@ During the hackathon: 22 commits with about 7,900 added lines across the two rep
 | Method | [Methodology](https://sonda.network/methodology): how every figure is made and what it cannot tell |
 | Reading | Both themes keep the contrast of WCAG AA, controls and pictures have names for screen readers, and nothing is cut off on screens from 320 to 1920 pixels wide |
 | Speed | The first figures come in about half the time: a page asks for its data at once, keeps it for a minute and then loads only what is new; fonts are served with the site; on a phone a tap on a filter is answered more than twice as fast |
+| Live card | A validator can put a [small card](https://sonda.network/embed/validator/?id=HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC) with its checks, time online and shared risk on its own site: it updates itself, keeps nothing in the browser and counts nobody |
 | Links | Every page has a picture of its own in posts and chats, and a link to a validator or a provider shows its name and figures there; [llms.txt](https://sonda.network/llms.txt) describes pages and data files for AI assistants; numbers on the homepage open the validators behind them |
 
 ## Roadmap
@@ -57,4 +58,4 @@ From the roadmap on [sonda.network](https://sonda.network/#about):
 - **Phase 2, in progress (since May 2026).** Per-page deep dives. Done: validators table with include and exclude filters, validator profiles, validator age, performance pool ranks, datacenters by provider, cluster status and chain vitals, votes and finality, value for the network, methodology, a map with regions and ranges. Next: validator profile redesign.
 - **Phase 3, in progress (since December 2026).** Historical analytics. Done: location history since 2021, trends of decentralization, common outages and steady places, every stop of mainnet since 2020 and of the test clusters since April, a validator epoch by epoch since May 2024, public endpoints day by day. Next: the same charts for datacenters.
 - **Phase 4, planned.** Open data and discoverability: public API, JSON exports, attribution program for downstream tools, provider and location pages built for search engines and AI assistants.
-- **Phase 5, vision.** Validator Score and Datacenter Score, ratings built on them, embeddable widgets, custom alerts, watchlists, internationalization.
+- **Phase 5, vision.** Validator Score and Datacenter Score, ratings built on them, custom alerts, watchlists, internationalization, more embeddable widgets (the first one, a live card of a validator, is out).

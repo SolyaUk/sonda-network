@@ -1,0 +1,47 @@
+/* A card of a validator inside an <iframe> on another site (src/pages/embed/validator.astro) */
+:root {
+  --bg: #16161f; --line: rgba(255, 255, 255, 0.12); --text: #f0ede8; --text-2: #c4c1d4; --text-3: #9a97b0; --good: #22c55e; --bad: #f87171; --cluster-accent: #3b82f6;
+}
+/* A frame is see-through only when its scheme is that of the <iframe>. With a chosen theme both say
+   "light" (see embedCode), whatever the page around is; without one the frame follows that page. */
+:root:not([data-theme]) { color-scheme: light dark; }
+:root[data-theme] { color-scheme: light; }
+:root[data-theme="light"] { --bg: #ffffff; --line: rgba(0, 0, 0, 0.12); --text: #1a1a2e; --text-2: #4a4860; --text-3: #676279; --good: #13743a; --bad: #bf1d1d; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) { --bg: #ffffff; --line: rgba(0, 0, 0, 0.12); --text: #1a1a2e; --text-2: #4a4860; --text-3: #676279; --good: #13743a; --bad: #bf1d1d; }
+}
+[data-cluster="testnet"] { --cluster-accent: #c026d3; }
+[data-cluster="devnet"] { --cluster-accent: #d97706; }
+[data-cluster="alpenglow-community"] { --cluster-accent: #e11d48; }
+
+* { box-sizing: border-box; margin: 0; }
+body { background: transparent; font: 400 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.card { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); text-decoration: none; }
+.card:hover { border-color: var(--cluster-accent); }
+.card:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: -3px; }
+.face { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--line); }
+.face img, .face svg { display: block; width: 44px; height: 44px; object-fit: cover; }
+.who { display: flex; flex-direction: column; min-width: 0; }
+.who h1 { font: 700 18px/1.25 "Space Grotesk Variable", system-ui, sans-serif; }
+.who h1, .who p, .facts i, .foot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who p { color: var(--text-2); }
+.mark { display: flex; align-items: center; gap: 6px; align-self: start; font: 700 13px/20px "Space Grotesk Variable", system-ui, sans-serif; }
+.mark img { display: block; border-radius: 50%; }
+.facts { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); justify-content: space-between; gap: 6px 12px; min-height: 40px; padding-top: 10px; border-top: 1px solid var(--line); }
+.facts > span { min-width: 0; }
+.facts b { display: block; font: 600 16px/1.3 "Space Grotesk Variable", system-ui, sans-serif; white-space: nowrap; }
+.facts i { display: block; font-style: normal; font-size: 11px; color: var(--text-3); }
+.facts .is-good { color: var(--good); }
+.facts .is-bad { color: var(--bad); }
+.foot { grid-column: 1 / -1; min-height: 15px; font-size: 11px; color: var(--text-3); }
+/* narrower frames show fewer figures: the height is the same at every width */
+@media (max-width: 479px) { .facts > span:nth-child(n + 5) { display: none; } }
+@media (max-width: 379px) {
+  .facts > span:nth-child(n + 4) { display: none; }
+  .who { grid-column: 2 / -1; }
+  .facts { grid-row: 2; }
+  .foot { grid-row: 3; grid-column: 1 / 3; }
+  .mark { grid-row: 3; grid-column: 3; align-self: center; font-size: 12px; line-height: 15px; }
+  .mark img { width: 15px; height: 15px; }
+}
+@media (max-width: 289px) { .facts > span:nth-child(n + 3) { display: none; } }

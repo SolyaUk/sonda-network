@@ -45,6 +45,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/methodology` how every figure is made, what it rests on and what it cannot tell
+- `/embed/validator?id=<vote account>` a small live card of one validator for an `<iframe>` on another site; the code to paste is under Share on the page of the validator
 
 Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, the outages, three cards of a validator.
 
@@ -81,7 +82,8 @@ npm run preview    # preview the built site locally
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer
   layouts/      BaseLayout: document shell, theme init, shared UI init
-  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, methodology, 404
+  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, methodology, 404;
+                embed/validator is the card for other sites
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
   lib/
     data.js             cluster bootstrap, records, validator filtering and sorting
@@ -102,6 +104,8 @@ src/
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
     share.js            draws a card as a picture and opens a post with it
+    embed.js            "Embed" in the Share dialog: the live card of a validator and its code
+    cards.js            rows of cards.json and how their figures read in previews and in the live card
     places-table.js     what is known about every place, for /where and for the picture of a provider
     sources.js          outside sources that have gone quiet, logos that do not load
     votes.js            missed votes, share in finality certificates, breaks in voting
@@ -146,7 +150,7 @@ and the files that change once per epoch from `data.sonda.network/epochs/{cluste
 - `series/<vote account>.json` and `series/axis.json`: stake, performance and commissions of a validator for up to 512 epochs, dates and medians (mainnet)
 - `index.json`: the full snapshots that are kept, one per epoch, with checksums
 
-`cards.json` (all validators in short rows) gives the words for previews of links. `rpc.json` (RPC nodes) is published next to them and is not used by the dashboard yet. The files are produced by the backend in [SolyaUk/sonda](https://github.com/SolyaUk/sonda).
+`cards.json` (all validators in short rows) gives the words for previews of links and the figures of the live card. `rpc.json` (RPC nodes) is published next to them and is not used by the dashboard yet. The files are produced by the backend in [SolyaUk/sonda](https://github.com/SolyaUk/sonda).
 
 ## Cluster switching
 
@@ -172,7 +176,7 @@ The theme follows the system until it is switched in the header; the choice is s
 | 2 | In progress | Per-page deep dives: validators table with filters, validator profiles and age, performance pool ranks, datacenters by provider, chain vitals, votes and finality under Alpenglow, what a validator does for the network, methodology, a map with regions and ranges. Next: validator profile redesign |
 | 3 | In progress | Historical analytics: location history since 2021, trends of decentralization, common outages, every stop of mainnet since 2020 and of the test clusters since April, places for a node, a validator epoch by epoch since May 2024, public endpoints day by day. Next: the same charts for datacenters |
 | 4 | Planned | Open data and discoverability: public API, JSON exports, attribution program, provider and location pages |
-| 5 | Vision | Validator Score and Datacenter Score, embeddable widgets, alerts, watchlists, internationalization |
+| 5 | Vision | Validator Score and Datacenter Score, alerts, watchlists, internationalization, more embeddable widgets (the first one, a live card of a validator, is out) |
 
 ## Links
 

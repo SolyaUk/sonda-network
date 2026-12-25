@@ -528,7 +528,7 @@ function nameCard(id, r, cluster, title, picture) {
   const name = nameOf(r), button = document.getElementById(`share-${id}`), body = document.getElementById(`v-${id}`);
   document.getElementById(`v-${id}-title`).innerHTML = `${logoHtml(r, 30)}<span>${esc(title(name))}</span>`;
   button.innerHTML = `${SHARE_ICON}Share`;
-  button.onclick = () => openShare({ ...picture(body, r), url: `https://sonda.network/validator?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}`, file: `sonda-${name.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'validator'}-${id}` });
+  button.onclick = () => openShare({ ...picture(body, r), embed: { id: r.vote_account || r.identity_pubkey, cluster, name }, url: `https://sonda.network/validator?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}`, file: `sonda-${name.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'validator'}-${id}` });
 }
 
 // What makes the profile redraw on refresh: the row itself plus the figures that move.

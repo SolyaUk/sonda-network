@@ -1,0 +1,101 @@
+---
+// A card of one validator for other sites, inside an <iframe>. It keeps nothing in the browser,
+// counts nobody and talks only to data.sonda.network. The code to paste is under Share on the
+// page of a validator.
+import '@fontsource-variable/space-grotesk';
+import '../../styles/embed.css';
+import { CLUSTERS } from '../../lib/clusters.js';
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Validator on SONDA</title>
+  <script is:inline define:vars={{ clusters: CLUSTERS }}>
+    const q = new URLSearchParams(location.search), theme = q.get('theme');
+    if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.cluster = clusters.includes(q.get('cluster')) ? q.get('cluster') : clusters[0];
+  </script>
+</head>
+<body>
+  <main>
+    <a class="card" id="card" href="https://sonda.network" target="_blank" rel="noopener">
+      <div class="face" id="face"></div>
+      <div class="who"><h1 id="name">&nbsp;</h1><p id="place"></p></div>
+      <div class="mark"><img src="/logo-96.png" alt="" width="20" height="20" />SONDA</div>
+      <div class="facts" id="facts"></div>
+      <div class="foot" id="foot"></div>
+    </a>
+  </main>
+</body>
+</html>
+
+<script>
+import { findCard, pctShort, readCards, shortKey, solShort } from '../../lib/cards.js';
+import { identiconSvg } from '../../lib/charts.js';
+import { CLUSTER_SHORT } from '../../lib/clusters.js';
+
+const DATA = 'https://data.sonda.network', SITE = 'https://sonda.network', EVERY = 5 * 60000;
+const id = new URLSearchParams(location.search).get('id') || '', cluster = document.documentElement.dataset.cluster!, main = cluster === 'mainnet-beta';
+const $ = (x: string) => document.getElementById(x)!;
+let last = 0;
+
+/** Names come from the chain: they are written as text, never as markup. */
+function fact(value: string, name: string, tone = '') {
+  const el = document.createElement('span'), b = document.createElement('b'), i = document.createElement('i');
+  b.textContent = value; i.textContent = name; if (tone) b.className = tone;
+  el.append(b, i);
+  return el;
+}
+
+function face(r: any) {
+  const mark = document.createElement('span');
+  mark.innerHTML = identiconSvg(r.identity || r.vote, 44);
+  $('face').replaceChildren(mark);
+  if (!r.logo_v) return;
+  const img = new Image(44, 44);
+  img.alt = '';
+  img.onload = () => $('face').replaceChildren(img);
+  img.src = `${DATA}/assets/validators/${encodeURIComponent(r.vote)}.png?v=${encodeURIComponent(r.logo_v)}`;
+}
+
+function draw(cards: any) {
+  const r: any = findCard(readCards(cards), id), at = new Date(cards.meta.timestamp);
+  if (!r) { $('name').textContent = 'Not on SONDA'; $('place').textContent = `no such validator on ${CLUSTER_SHORT[cluster]} now`; return; }
+  ($('card') as HTMLAnchorElement).href = `${SITE}/validator/?id=${encodeURIComponent(r.vote)}&cluster=${cluster}`;
+  const name = r.name || shortKey(r.vote);
+  document.title = `${name} on SONDA`;
+  $('name').textContent = name;
+  $('place').textContent = [r.city, r.provider].filter(Boolean).join(', ') || 'place not known now';
+  if (!$('face').firstChild) face(r);
+  const checks = r.checks_passed == null ? null : r.checks_passed + (r.checks_failed || 0);
+  $('facts').replaceChildren(...[
+    r.delinquent ? fact('Not voting', 'now', 'is-bad') : null,
+    checks ? fact(`${r.checks_passed} of ${checks}`, 'checks passed', r.checks_failed ? '' : 'is-good') : null,
+    r.online_90d_pct != null ? fact(pctShort(r.online_90d_pct), 'online, 90 days', r.online_90d_pct >= 99.9 ? 'is-good' : '') : null,
+    r.shared_fate_pct != null ? fact(pctShort(r.shared_fate_pct, 1), 'shared risk') : null,
+    main && r.commission_pct != null ? fact(pctShort(r.commission_pct), r.mev_commission_pct != null ? `fee, ${pctShort(r.mev_commission_pct)} of MEV` : 'fee') : null,
+    fact(solShort(r.stake_sol), 'SOL staked'),
+  ].filter(Boolean).slice(0, 5) as Node[]);
+  $('foot').textContent = `${main ? '' : `${CLUSTER_SHORT[cluster]}, `}${at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}, ${at.toISOString().slice(11, 16)} UTC`;
+}
+
+async function load() {
+  if (document.hidden || Date.now() - last < EVERY - 1000) return;
+  last = Date.now();
+  try {
+    const res = await fetch(`${DATA}/current/${cluster}/cards.json`);
+    if (!res.ok) throw new Error(String(res.status));
+    draw(await res.json());
+  } catch {
+    last = Date.now() - EVERY + 30000;   // once more in half a minute
+    if (!$('facts').firstChild) $('place').textContent = 'the data did not load';
+  }
+}
+load();
+setInterval(load, 15000);
+document.addEventListener('visibilitychange', load);
+</script>

@@ -36,6 +36,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
 - One validator: https://sonda.network/validator/?id=<vote account or identity>
 - One provider: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
+- A small live card of one validator for an iframe of 420 x 160 on another site: https://sonda.network/embed/validator/?id=<vote account>
 
 ## Method and code
 
