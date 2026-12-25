@@ -73,7 +73,7 @@ function fitWidth(el) {
 function tipText(target) {
   const text = target.getAttribute('data-tip');
   if (text) return text;
-  if (target.hasAttribute('data-tip-ellipsis') && target.scrollWidth > target.clientWidth + 1) return target.textContent.trim();
+  if (target.hasAttribute('data-tip-ellipsis') && (target.scrollWidth > target.clientWidth + 1 || target.scrollHeight > target.clientHeight + 4)) return target.textContent.trim();
   return '';
 }
 

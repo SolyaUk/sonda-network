@@ -161,7 +161,8 @@ function linksHtml(r) {
 
 function nameHtml(r, opts = {}) {
   const size = opts.size || '';
-  if (r.name) return `<span class="vname ${size}" data-tip-ellipsis>${esc(r.name)}</span>${copyButtonHtml(r.name, 'Copy name')}`;
+  // a long name takes a second line in a smaller size; what does not fit there either is in the tooltip
+  if (r.name) return `<span class="vname ${size}${[...r.name].length > 13 ? ' is-long' : ''}" data-tip-ellipsis>${esc(r.name)}</span>${copyButtonHtml(r.name, 'Copy name')}`;
   return `<span class="vname vname-id ${size}" data-tip="No name registered on-chain; this is the identity pubkey">${shortenIdentity(r.identity_pubkey, 6, 6)}</span>${copyButtonHtml(r.identity_pubkey, 'Copy identity')}`;
 }
 
