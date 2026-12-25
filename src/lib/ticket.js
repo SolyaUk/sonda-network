@@ -11,7 +11,7 @@ import { fmt, plural } from './formatters.js';
 
 const AHEAD = 7;   // squares of the drawing
 const sol = (v) => `${v >= 100 ? fmt(Math.round(v)) : +v.toFixed(2)} SOL`;
-export const ticketPrice = (summary) => summary?.metrics?.validators?.tickets?.price_sol ?? 0.8;
+export const ticketPrice = (summary) => summary?.metrics?.tickets?.price_sol ?? 0.8;
 
 /**
  * { state, text, more, epochs }: covers (pays for itself), enough, low (two epochs or fewer and

@@ -28,7 +28,7 @@ export function validatorPreview(rows, id, cluster) {
   if (r.online_90d_pct != null) facts.push(`Online ${pct(r.online_90d_pct)} of the last 90 days`);
   if (cluster === 'mainnet-beta' && r.commission_pct != null) facts.push(`Fees: ${pct(r.commission_pct)} of rewards${r.mev_commission_pct != null ? `, ${pct(r.mev_commission_pct)} of MEV` : ''}`);
   if (r.checks_passed != null) facts.push(`Checks passed: ${r.checks_passed} of ${r.checks_passed + (r.checks_failed || 0)}`);
-  return { name: cardName(r), title: validatorTitle({ ...r, key: r.identity || r.vote }, cluster), text: `${facts.join('. ')}.`, path: `/validator/?id=${encodeURIComponent(r.vote)}` };
+  return { name: cardName(r), title: validatorTitle({ ...r, key: r.identity || r.vote }, cluster), text: `${facts.join('. ')}.`, path: `/validator/?id=${encodeURIComponent(r.vote)}`, picture: `og/${cluster}/${r.vote}.jpg` };
 }
 
 /** The same for a hosting provider; slugs are those of the site. */
@@ -38,7 +38,7 @@ export function providerPreview(rows, wanted, cluster) {
   const stake = mine.reduce((a, r) => a + (r.stake_pct || 0), 0), cities = new Map();
   for (const r of mine) { const c = townOf(r); if (c) cities.set(c, (cities.get(c) || 0) + (r.stake_pct || 0)); }
   const top = [...cities].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c);
-  return { name: mine[0].provider, title: providerTitle(mine[0].provider), text: `${count(mine.length, 'validator')} with ${pct(stake)} of ${stakeOwner(cluster)} stake${cities.size > 1 ? ` in ${count(cities.size, 'city', 'cities')}, most of it in ${top.join(', ')}` : top.length ? ` in ${top[0]}` : ''}. With its outages, the history of its stake and the opinion of stake pools about every city.`, path: `/datacenter/?provider=${encodeURIComponent(wanted)}` };
+  return { name: mine[0].provider, title: providerTitle(mine[0].provider), text: `${count(mine.length, 'validator')} with ${pct(stake)} of ${stakeOwner(cluster)} stake${cities.size > 1 ? ` in ${count(cities.size, 'city', 'cities')}, most of it in ${top.join(', ')}` : top.length ? ` in ${top[0]}` : ''}. With its outages, the history of its stake and the opinion of stake pools about every city.`, path: `/datacenter/?provider=${encodeURIComponent(wanted)}`, picture: `og/${cluster}/providers/${wanted}.jpg` };
 }
 
 const ask = (env, name, seconds, wait) => fetch(`${env?.DATA_URL || DATA}/${name}.json`, { cf: { cacheTtl: seconds, cacheEverything: true }, signal: AbortSignal.timeout(wait) });
@@ -66,6 +66,15 @@ const find = {
   datacenter: (rows, meta, q, cluster, outages) => { const id = q.get('provider'), p = providerPreview(rows, id, cluster); return p && { ...p, words: providerWords(rows.filter(r => r.provider === p.name), rows, meta, cluster, outages) }; },
 };
 
+/** The picture of this very page, drawn by the backend (link_cards.py): its address, or null while there is none. */
+async function pictureOf(env, path) {
+  try {
+    const res = await fetch(`${env?.DATA_URL || DATA}/${path}`, { method: 'HEAD', cf: { cacheTtl: 900, cacheEverything: true }, signal: AbortSignal.timeout(800) });
+    // a new drawing gets a new address: messengers keep a picture for weeks
+    return res.ok ? `${DATA}/${path}?v=${(res.headers.get('etag') || res.headers.get('last-modified') || '1').replace(/\W/g, '').slice(-10)}` : null;
+  } catch { return null; }
+}
+
 /** A handler of Cloudflare Pages for one of the two pages. */
 export function linkPreview(page) {
   return async ({ request, next, env }) => {
@@ -77,11 +86,13 @@ export function linkPreview(page) {
       const [res, more] = await Promise.all([ask(env, `current/${cluster}/cards`, 60, WAIT), page === 'datacenter' && cluster === CLUSTERS[0] ? ask(env, `epochs/${cluster}/outages`, 600, WAIT).then(r => (r.ok ? r.json() : null)).catch(() => null) : null]);
       const cards = res.ok ? await res.json() : null, card = cards && find[page](readCards(cards), cards.meta || {}, q, cluster, more);
       if (!card) return shell;
+      const picture = await pictureOf(env, card.picture);
       const { title } = card, address = `${SITE}${card.path}${cluster === CLUSTERS[0] ? '' : `&cluster=${cluster}`}`, slots = slotsOf(card.words), set = (name, value) => ({ element(e) { e.setAttribute(name, value); } });
       const out = new HTMLRewriter()
         .on('head > title', { element(e) { e.setInnerContent(title); } })
         .on('meta[property="og:title"], meta[name="twitter:title"], meta[property="og:image:alt"]', set('content', title))
         .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set('content', card.text))
+        .on('meta[property="og:image"]', { element(e) { if (picture) e.setAttribute('content', picture); } })
         .on('#v-name, #dc-name', { element(e) { e.setInnerContent(card.name); } })
         // the first words stand where the page says that it loads, and go when the figures are drawn
         .on('#v-loading, #dc-loading', { element(e) { e.setInnerContent(`<p>${slots.lead}</p>`, { html: true }); } })
