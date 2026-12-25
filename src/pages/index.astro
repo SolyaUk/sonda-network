@@ -465,14 +465,15 @@ import '../styles/facts.css';
                 <h2 class="about-roadmap-title">About SONDA</h2>
               </div>
               <p class="about-text">
-                SONDA is an open-source observatory for the Solana network. It tracks where validators run, which infrastructure layers they use, and what decentralization looks like in practice. Live on four clusters: mainnet, testnet, devnet and the community cluster, where protocol changes are tried first.
+                SONDA shows where Solana runs and how well it does there: the validators, the providers and datacenters behind them, and the services they depend on. It watches four clusters: mainnet, testnet, devnet and the community cluster, where changes of the protocol are tried first.
               </p>
               <p class="about-text">
-                Validators here are not just IPs. Each record cross-references geolocation across four independent providers, flags the discrepancies and proves the location by ping where it can. It pulls staking and performance from Solana RPC, infrastructure participation from DoubleZero and Jito BAM, delegation status from the Solana Foundation, and historical movements from Jito Kobe and SFDP archives. Validator location history reaches back to 2021, across <span class="mono" id="about-epoch-count">700+</span> epochs.
+                Databases of addresses are often wrong about a node. So its location is compared across four of them, and proven by ping where that is possible. Stake and votes come from the chain itself, the rest from Jito, DoubleZero, the Solana Foundation and the stake pools. The path of a validator goes back to 2021, <span class="mono" id="about-epoch-count">900+</span> epochs.
               </p>
               <p class="about-text">
-                Built for assessing network effects and problems: the health of critical infrastructure layers, monitoring and research of datacenters, and a fresh look at decentralization. A new snapshot comes every one to two minutes for mainnet and the community cluster and every five minutes for testnet and devnet. The data is free to use under attribution, and <a href="/methodology" class="link">how it is made</a> is described in detail.
+                New figures come every minute or two for mainnet and the community cluster, and every five minutes for testnet and devnet. The code and the data are free to use, just name SONDA as the source. <a href="/methodology" class="link">How every figure is made</a>
               </p>
+
               <div class="about-clusters" id="about-clusters">
                 <div class="about-cluster-row" data-cluster-color="mainnet-beta">
                   <span class="about-cluster-tag">MAINNET</span>
