@@ -1,0 +1,77 @@
+/* How decentralized Solana is (src/pages/decentralization.astro) */
+.dn-third { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+.dn-t { display: flex; flex-direction: column; padding: 1.1rem 1.2rem 1.1rem; }
+.dn-t[hidden] { display: none; }
+.dn-n b { display: block; font-family: var(--font-display); font-size: 2.7rem; font-weight: 700; line-height: 1; color: var(--text-primary); }
+.dn-n span { display: block; margin-top: 0.35rem; font-size: 0.86rem; color: var(--text-secondary); }
+.dn-who { display: flex; flex-direction: column; gap: 0.45rem; margin: 0.9rem 0 1rem; }
+.dn-who a { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.86rem; color: var(--text-primary); text-decoration: none; }
+.dn-who a > span:not(.dc-logo):not(.v-logo) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-who a:hover > span { text-decoration: underline; }
+.dn-who a > b { margin-left: auto; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; }
+.dn-who svg { width: 20px; height: 20px; flex-shrink: 0; }
+.dn-who.is-many { flex-flow: row wrap; gap: 5px; }
+.dn-who.is-many a { display: block; border-radius: 50%; }
+.dn-who.is-many a:hover { filter: brightness(1.25); }
+.dn-line { margin-top: auto; }
+.dn-line .spark { height: 34px; }
+.dn-line small { display: block; margin-top: 0.4rem; font-size: 0.76rem; color: var(--text-muted); }
+
+.dn-more { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.dn-more a, .dn-cited a { color: var(--accent-ink); }
+.dn-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9rem; align-items: stretch; }
+.dn-two .jp-say { min-height: 5.2em; }
+
+.dn-cc { list-style: none; margin: 1rem 0 0; padding: 0; }
+.dn-cc li { display: grid; grid-template-columns: 9.4rem minmax(0, 1fr) 4.2rem 2.8rem; align-items: center; gap: 0.7rem; padding: 0.42rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; }
+.dn-cc li.is-head { border: 0; padding: 0 0 0.2rem; }
+.dn-cc a { display: flex; align-items: center; gap: 0.5rem; min-width: 0; color: var(--text-primary); text-decoration: none; }
+.dn-cc a:hover span { text-decoration: underline; }
+.dn-cc svg { width: 18px; height: 18px; flex-shrink: 0; }
+.dn-cc a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-cc div { display: grid; gap: 3px; }
+.dn-cc i { display: block; height: 6px; min-width: 2px; border-radius: 3px; background: var(--cluster-accent); }
+.dn-cc i.is-was { background: color-mix(in srgb, var(--text-muted) 55%, transparent); }
+.dn-cc b { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; text-align: right; color: var(--text-primary); }
+.dn-cc b.is-was, .dn-cc .is-head b { font-weight: 400; color: var(--text-muted); }
+.dn-cc .is-head b { font-size: 0.7rem; white-space: nowrap; }
+
+.dn-fails { margin-top: 0.4rem; }
+.dn-zone { position: relative; height: 1.2rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.dn-zone span { position: absolute; transform: translateX(-50%); }
+.dn-f { padding: 0.6rem 0 0.7rem; border-top: 1px solid var(--border); }
+.dn-zone + .dn-f { border-top: 0; padding-top: 0.2rem; }
+.dn-fw { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; font-size: 0.86rem; color: var(--text-primary); }
+.dn-fw svg { width: 20px; height: 20px; flex-shrink: 0; }
+.dn-fw > span:not(.dc-logo):not(.v-logo) { overflow-wrap: anywhere; }
+.dn-fw small { margin-left: auto; font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; }
+.dn-fw .dc-logo + .dc-logo { margin-left: -0.9rem; }
+.dn-fb { position: relative; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--text-muted) 14%, transparent); }
+.dn-fb i { display: block; height: 100%; border-radius: 4px; background: var(--status-good); }
+.is-slow .dn-fb i { background: var(--status-warning); }
+.is-stop .dn-fb i { background: var(--status-critical); }
+.dn-fb u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text-secondary); }
+.dn-f p { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--text-secondary); }
+.dn-f p b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+
+.dn-map { height: 540px; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--bg-primary) 55%, transparent); }
+.mm-land { font-family: var(--font-body); fill: var(--text-muted); opacity: 0.75; }
+.mm-ring { fill: color-mix(in srgb, var(--cluster-accent) 10%, transparent); stroke: var(--cluster-accent); stroke-width: 1.6; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.mm-ring.is-then { fill: color-mix(in srgb, var(--text-muted) 7%, transparent); stroke: var(--text-muted); }
+.mm-way { fill: none; stroke: var(--line-2); stroke-linecap: round; stroke-linejoin: round; }
+.mm-hub { fill: var(--text-primary); }
+.mm-stop { fill: var(--bg-card); stroke: var(--line-2); }
+.mm-stop.is-now { fill: var(--line-2); stroke: var(--text-primary); }
+.mm-name { font-family: var(--font-body); font-weight: 600; fill: var(--text-primary); paint-order: stroke; stroke: var(--bg-card); stroke-linejoin: round; pointer-events: none; }
+.mm-name.is-then { font-weight: 500; fill: var(--text-muted); }
+text.mm-name.is-now { fill: var(--accent-ink); }
+
+.dn-cited { margin: 1.2rem 0 0; font-size: 0.84rem; line-height: 1.5; color: var(--text-secondary); }
+
+@media (max-width: 1000px) { .dn-third { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dn-two { grid-template-columns: minmax(0, 1fr); } .dn-two .jp-say { min-height: 0; } }
+@media (max-width: 560px) {
+  .dn-third { grid-template-columns: minmax(0, 1fr); }
+  .dn-map { height: 350px; }
+  .dn-cc li { grid-template-columns: 7.6rem minmax(0, 1fr) 3.6rem 2.4rem; gap: 0.5rem; }
+}
+@media (forced-colors: active) { .dn-cc i, .dn-fb, .dn-fb i, .dn-fb u { forced-color-adjust: none; } }

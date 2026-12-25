@@ -1,0 +1,194 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/world-map.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/decentralization.css';
+import { FIDELITY } from '../data/cited.js';
+const KINDS = [['validator', 'validators'], ['provider', 'hosting providers'], ['city', 'cities'], ['country', 'countries']];
+---
+
+<BaseLayout words="decentralization" ogImage="/og/decentralization.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/trends', 'epochs/mainnet-beta/past']} title="How decentralized is Solana? Data since May 2024 | SONDA" description="How many validators, hosting providers, cities and countries it takes to hold a third of Solana's stake, epoch by epoch since May 2024. Charts and CSV.">
+  <Header activePage="history" part="decentralization" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp dn">
+    <a href="/history" class="back-link">&larr; History</a>
+    <section class="page-hero"><h1 class="page-title">How decentralized is Solana?</h1></section>
+    <p class="jp-lead" id="dn-lead" data-words="lead">Loading the history of the stake…</p>
+
+    <div class="jp-body" id="dn-body" hidden>
+      <section class="dn-third" id="third" aria-label="How many hold a third of the stake">
+        {KINDS.map(([key]) => <div class="jp-card dn-t" data-kind={key}></div>)}
+      </section>
+      <section class="jp-card" id="moved">
+        <div class="jp-head"><h2 class="jp-title">Where did the stake move?</h2><button type="button" class="share-btn" id="dn-share-moved"></button></div>
+        <p class="jp-say" data-words="moved"></p>
+        <div id="dn-moved"></div>
+        <p class="dn-more">Every provider, country and city by itself: <a href="/history">the page of history</a>. <a href="/methodology#decentralization">How it is counted</a></p>
+      </section>
+      <section class="dn-two">
+        <div class="jp-card" id="count">
+          <h2 class="jp-title">How many validators does Solana have?</h2>
+          <p class="jp-say" data-words="count"></p>
+          <div id="dn-count"></div>
+          <ul class="dn-cc" id="dn-cc"></ul>
+        </div>
+        <div class="jp-card" id="fails">
+          <h2 class="jp-title">What happens if one of them fails?</h2>
+          <p class="jp-say" data-words="fails"></p>
+          <div class="dn-fails" id="dn-fails"></div>
+        </div>
+      </section>
+      <section class="jp-card" id="middle">
+        <div class="jp-head"><h2 class="jp-title">Where is the middle of Solana?</h2><button type="button" class="share-btn" id="dn-share-middle"></button></div>
+        <p class="jp-say" data-words="middle"></p>
+        <div class="dn-map" id="dn-map"></div>
+      </section>
+    </div>
+    <Words />
+    <p class="dn-cited">SONDA is cited in <a href={FIDELITY.url} target="_blank" rel="noopener">"{FIDELITY.title}"</a> by {FIDELITY.by}, {FIDELITY.when}.</p>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { cardName, readCards } from '../lib/cards.js';
+import { fetchPast, fetchTrends, forgetHistory, joinPast, longDate, monthText, timesOf } from '../lib/history.js';
+import { fmt } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { loadIfAny } from '../lib/load.js';
+import { failureOf, KINDS, regionsOf, SLOWER, STOPS } from '../lib/decentralization.js';
+import { pastLines } from '../lib/past-lines.js';
+import { placeMark } from '../lib/places.js';
+import { logoHtml } from '../lib/validator-table.js';
+import { lineChart, sparkline } from '../lib/line-chart.js';
+import { paintStack, stackChart } from '../lib/stack-chart.js';
+import { middleMap, middleOf, middlePicture } from '../lib/middle-map.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta';
+const s = { sum: null, trends: null, whole: null, cards: [], drawn: null, charts: [] };
+const REGION_COLORS = ['var(--line-1)', 'var(--line-2)', 'var(--line-3)', 'var(--line-4)', 'var(--line-5)', 'var(--line-6)', 'color-mix(in srgb, var(--text-muted) 70%, var(--bg-card))'];
+const pct = (v) => (v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`), start = () => new Date(`${(s.whole || s.trends).dates[0]}T00:00:00Z`), since = () => `${start().toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} ${start().getUTCFullYear()}`;
+const sorted = (o) => Object.entries(o || {}).filter(([k, v]) => v > 0 && !/^(unknown|unresolved|\?\?)/i.test(k)).sort((a, b) => b[1] - a[1]);
+
+function words() {
+  const w = wordsOf('/decentralization/', { summary: s.sum, trends: s.trends, past: s.past });
+  if (!w) return;
+  const slots = slotsOf(w);
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+}
+
+// ---------- a third of the stake ----------
+function third() {
+  const v = s.sum.metrics.validators, t = s.whole || s.trends, cur = v.decentralization?.current || {};
+  const face = (x) => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, 26);
+  const who = { validator: s.cards.map(x => ({ html: face(x), name: cardName(x), pct: x.stake_pct, href: `/validator?id=${encodeURIComponent(x.vote)}&cluster=${M}` })) };
+  for (const dim of ['provider', 'city', 'country']) who[dim] = sorted(v[`stake_by_${dim}`]).slice(0, 8).map(([key, p]) => { const m = placeMark(dim, key, { summary: s.sum, cluster: M }); return { html: m.marker, name: m.label, pct: p, href: m.href }; });
+  for (const [kind, many] of KINDS) {
+    const el = document.querySelector(`.dn-t[data-kind="${kind}"]`), n = cur[`nakamoto_${kind}`]?.value, line = t.lines[`nakamoto_${kind}`] || [], was = line.find(x => x != null);
+    el.hidden = n == null;
+    if (n == null) continue;
+    const few = who[kind].slice(0, n), hold = few.reduce((a, x) => a + x.pct, 0), one = n === 1 ? ({ provider: 'hosting provider', city: 'city', country: 'country', validator: 'validator' })[kind] : many;
+    el.innerHTML = `<div class="dn-n"><b>${fmt(n)}</b><span>${one} hold${n === 1 ? 's' : ''} a third</span></div>
+      <div class="dn-who${kind === 'validator' ? ' is-many' : ''}">${few.map(x => (kind === 'validator' ? `<a href="${esc(x.href)}" data-tip="${esc(`${x.name}\n${pct(x.pct)} of the stake`)}" aria-label="${esc(x.name)}">${x.html}</a>` : `<a href="${esc(x.href)}">${x.html}<span>${esc(x.name)}</span><b>${pct(x.pct)}</b></a>`)).join('')}</div>
+      ${line.length > 20 ? `<div class="dn-line">${sparkline(line)}<small>${was === n ? `The same as in ${since()}` : `${fmt(was)} in ${since()}`}</small></div>` : ''}`;
+    el.dataset.hold = hold.toFixed(1);
+  }
+}
+
+// ---------- where it went ----------
+const regions = () => regionsOf(s.whole || s.trends).map((r, i) => ({ ...r, color: REGION_COLORS[i] }));
+const groups = () => { const r = regions(), n = r[0].values.length - 1; return [{ to: 'europe', name: 'Europe', label: `all of Europe: ${Math.round(r.slice(0, 4).reduce((a, x) => a + x.values[n], 0))}%` }, { to: 'else', name: '' }]; };
+function moved() {
+  const t = s.whole || s.trends;
+  s.charts.push(stackChart($('dn-moved'), { times: timesOf(t.dates), series: regions(), groups: groups(), fmt: pct, height: innerWidth < 700 ? 300 : 380, title: `Share of the stake by parts of the world since ${since()}`, when: (i) => `${longDate(Date.parse(t.dates[i]))}, epoch ${fmt(t.epochs[i])}` }));
+}
+
+// ---------- how many there are ----------
+function count() {
+  const t = s.whole || s.trends, v = s.sum.metrics.validators, now = v.country_distribution || {}, times = timesOf(t.dates);
+  s.charts.push(lineChart($('dn-count'), { times, series: [{ key: 'n', name: 'Validators', color: 'var(--cluster-accent)', values: t.lines.validators }], fmt: (x) => fmt(x), title: `Validators with stake since ${since()}`, height: 210, area: true }));
+  const rows = [...new Set([...Object.keys(t.by.country), ...Object.keys(now)])].filter(cc => /^[A-Z]{2}$/.test(cc)).map(cc => ({ cc, was: t.by.country[cc]?.validators[0] || 0, now: now[cc] || 0 })).sort((a, b) => Math.max(b.was, b.now) - Math.max(a.was, a.now)).slice(0, 6), top = Math.max(...rows.map(r => Math.max(r.was, r.now)), 1);
+  $('dn-cc').innerHTML = `<li class="is-head"><span></span><span></span><b>${monthText(times[0])} ${new Date(times[0]).getUTCFullYear()}</b><b>now</b></li>${rows.map(r => { const m = placeMark('country', r.cc, { cluster: M }); return `<li><a href="${esc(m.href)}">${m.marker}<span>${esc(m.label)}</span></a><div aria-hidden="true"><i class="is-was" style="width:${((100 * r.was) / top).toFixed(1)}%"></i><i style="width:${((100 * r.now) / top).toFixed(1)}%"></i></div><b class="is-was">${fmt(r.was)}</b><b>${fmt(r.now)}</b></li>`; }).join('')}`;
+}
+
+// ---------- if one of them goes silent ----------
+const SAYS = { ok: 'nothing changes', slow: 'finality gets slower', stop: 'finality stops' };
+function fails() {
+  const v = s.sum.metrics.validators, provider = sorted(v.stake_by_provider), city = sorted(v.stake_by_city), country = sorted(v.stake_by_country), big = s.cards[0], mark = (dim, key) => placeMark(dim, key, { summary: s.sum, cluster: M });
+  const rows = [big && { html: logoHtml({ vote_account: big.vote, identity_pubkey: big.identity, name: big.name, logo: big.logo_v ? `assets/validators/${big.vote}.png?v=${big.logo_v}` : null }, 20), name: cardName(big), sub: 'largest validator', pct: big.stake_pct },
+    { ...lift(mark('provider', provider[0][0])), sub: 'largest provider', pct: provider[0][1] },
+    { ...lift(mark('city', city[0][0])), sub: 'largest city', pct: city[0][1] },
+    { ...lift(mark('country', country[0][0])), sub: 'largest country', pct: country[0][1] },
+    { html: `${mark('provider', provider[0][0]).marker}${mark('provider', provider[1][0]).marker}`, name: `${provider[0][0]} and ${provider[1][0]}`, sub: 'both at once', pct: provider[0][1] + provider[1][1] }].filter(Boolean);
+  const room = Math.max(60, Math.ceil(Math.max(...rows.map(r => r.pct)) / 10) * 10 + 5), at = (p) => `${((100 * p) / room).toFixed(2)}%`;
+  $('dn-fails').innerHTML = `<div class="dn-zone" aria-hidden="true"><span style="left:${at(SLOWER)}">${SLOWER}%</span><span style="left:${at(STOPS)}">${STOPS}%</span></div>${rows.map(r => { const k = failureOf(r.pct); return `<div class="dn-f is-${k}"><div class="dn-fw">${r.html}<span>${esc(r.name)}</span><small>${r.sub}</small></div><div class="dn-fb"><i style="width:${at(r.pct)}"></i><u style="left:${at(SLOWER)}"></u><u style="left:${at(STOPS)}"></u></div><p><b>${pct(r.pct)}</b> ${SAYS[k]}</p></div>`; }).join('')}`;
+}
+const lift = (m) => ({ html: m.marker, name: m.label });
+
+// ---------- the middle ----------
+const mid = () => { const t = s.whole || s.trends; return middleOf({ times: timesOf(t.dates), centre: t.lines.centre || [], half_km: t.lines.half_km || [] }); };
+function middle() {
+  const t = s.whole || s.trends;
+  $('middle').hidden = !(t.lines.centre?.[t.epochs.length - 1] && t.lines.half_km);
+  if (!$('middle').hidden) s.charts.push(middleMap($('dn-map'), mid()));
+}
+
+function draw() {
+  const key = `${s.sum.epoch}/${!!s.whole}/${(s.whole || s.trends).epochs.length}`;
+  $('dn-body').hidden = false;
+  words(); third(); fails();
+  if (s.drawn === key) return;   // the charts change once an epoch
+  s.charts.splice(0).forEach(c => c.destroy());
+  s.drawn = key;
+  moved(); count(); middle();
+}
+
+$('dn-share-moved').innerHTML = $('dn-share-middle').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('dn-share-moved').addEventListener('click', () => {
+  const t = s.whole || s.trends, city = sorted(s.sum.metrics.validators.stake_by_city).slice(0, 2), names = city.map(([k]) => k.slice(0, -4).replace('Frankfurt am Main', 'Frankfurt')), was = city.reduce((a, [k]) => a + (t.by.city[k]?.stake_pct[0] || 0), 0), now = city.reduce((a, [, p]) => a + p, 0);
+  openShare({ title: 'Where Solana stake lies', subtitle: `${names.join(' and ')}: ${pct(was)} in ${since()}, ${pct(now)} now`, file: 'solana-stake-by-place', url: 'https://sonda.network/decentralization/', text: `${names.join(' and ')} had ${pct(was)} of Solana's stake in ${since()} and have ${pct(now)} now.`,
+    draw: (p, { w, h, pad }) => paintStack(p, { times: timesOf(t.dates), series: regions(), groups: groups(), ends: 238 }, { x: pad, y: 172, w: w - pad - 30, h: h - 172 - 44 }) });
+});
+$('dn-share-middle').addEventListener('click', () => {
+  const m = mid(), km = m.km ? fmt(Math.round(m.km / 10) * 10) : null;
+  openShare({ title: 'Where is the middle of Solana?', subtitle: 'The point where the globe would balance if every staked SOL were a weight', file: 'middle-of-solana', url: 'https://sonda.network/decentralization/#middle', text: `If every staked SOL were a weight on the globe, this is where it would balance.${km ? ` The point is ${km} km from where it was in ${m.stops[0].text}.` : ''}`,
+    under: (p, { w, h }) => middlePicture(p, m, { x: 60, y: 130, w: w - 120, h: h - 150 }, { w, h }), draw: () => {} });
+});
+
+const GONE = 'The history of the stake is not available at the moment. Please come later.';
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // the page is about mainnet on every cluster
+  const [sum, cards] = await Promise.all([fetchSummary(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null)]);
+  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  if (sum && s.trends && s.trends.epochs[s.trends.epochs.length - 1] < sum.epoch) forgetHistory();
+  const [trends, past] = await Promise.all([fetchTrends(M).catch(() => null), fetchPast(M).catch(() => null)]);
+  if (!sum?.metrics?.validators?.stake_by_provider || !trends) { if (!s.sum) { $('dn-lead').textContent = GONE; delete $('dn-lead').dataset.words; } return; }
+  s.sum = sum; s.trends = trends; s.cards = cards ? readCards(cards).filter(x => x.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) : [];
+  s.whole = past && joinPast(past, trends); s.past ??= past && pastLines(past);
+  draw();
+}
+
+window.addEventListener('sonda:cluster-change', () => { load(); });
+
+bootstrapCluster();
+load();
+startAutoRefresh(load, { intervalMs: 300000 });
+</script>
