@@ -1,0 +1,92 @@
+---
+// How to put the live card of a validator (/embed/validator/) on another site: find it, look at the card, copy one line.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import StatusStrip from '../../components/StatusStrip.astro';
+import ClusterBanner from '../../components/ClusterBanner.astro';
+import Footer from '../../components/Footer.astro';
+import '../../styles/page.css';
+import '../../styles/history.css';
+import '../../styles/share.css';
+import '../../styles/suggest.css';
+import '../../styles/embed-page.css';
+---
+
+<BaseLayout first={['current/~/network_summary', 'current/~/cards']} ogImage="/og/embed.jpg" title="Live validator card for your website | SONDA" description="Show your Solana validator's place, time online, fees and shared risk on your own site. Copy one line, the figures stay fresh. Free.">
+  <Header activePage="validators" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main em">
+    <a href="/validators" class="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title">Put a live card of your validator on your site</h1></section>
+    <p class="em-lead">Find your validator, copy one line and paste it into your page. The card shows its place, time online, fees, shared risk and how many of five checks it passes, and SONDA keeps the figures fresh. It is free and needs no account.</p>
+
+    <section class="em-card">
+      <div class="em-find">
+        <h2>Your validator</h2>
+        <div class="sg"><input type="search" id="em-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+        <p id="em-who" aria-live="polite"></p>
+        <ul class="em-notes">
+          <li>It loads when a visitor scrolls to it and asks for new figures every five minutes</li>
+          <li>It keeps nothing in the browser of your visitors and does not count them</li>
+          <li>A click opens the page of the validator on SONDA</li>
+        </ul>
+      </div>
+      <div id="em-view"></div>
+    </section>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../../lib/data.js';
+import { clusterInText } from '../../lib/clusters.js';
+import { findCard, readCards, shortKey, solShort } from '../../lib/cards.js';
+import { drawEmbed } from '../../lib/embed.js';
+import { followedIn } from '../../lib/follow.js';
+import { loadIfAny } from '../../lib/load.js';
+import { suggest } from '../../lib/suggest.js';
+import { logoHtml } from '../../lib/validator-table.js';
+import { esc } from '../../lib/ui.js';
+
+const $ = (id) => document.getElementById(id);
+let rows = [], id = new URLSearchParams(location.search).get('id');
+
+const nameOf = (x) => x.name || shortKey(x.vote);
+const face = (x) => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, 24);
+function find(q) {
+  const t = q.toLowerCase();
+  if (!t) return [];
+  const fit = (x) => { const n = nameOf(x).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [x.vote, x.identity].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
+  return rows.map(x => [fit(x), x]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || b[1].stake_sol - a[1].stake_sol).slice(0, 7).map(([, x]) => ({ item: x.vote, html: `${face(x)}<span>${esc(nameOf(x))}</span><small>${esc(x.city || '')}</small>` }));
+}
+/** The card and its code; without a choice it is an example. */
+function show() {
+  const chosen = findCard(rows, id), mine = followedIn()[0]?.[0], x = chosen || findCard(rows, mine) || rows.find(r => r.name === 'Solya') || rows.find(r => r.name && !r.delinquent);
+  if (!x) { $('em-who').textContent = 'The list of validators did not load. Please try again in a minute.'; $('em-view').innerHTML = ''; return; }
+  $('em-who').innerHTML = chosen ? `<b>${esc(nameOf(x))}</b>, ${solShort(x.stake_sol)} SOL of stake` : id ? `There is no such validator on ${clusterInText(getCluster())} now. The card is an example.` : 'The card is an example.';
+  drawEmbed($('em-view'), { id: x.vote, cluster: getCluster(), name: nameOf(x) });
+}
+function choose(vote) {
+  id = vote;
+  const u = new URL(location.href);
+  u.searchParams.set('id', vote); history.replaceState(history.state, '', u);
+  $('em-q').value = '';
+  show();
+}
+const list = suggest($('em-q'), { label: 'Validators', find, take: choose });
+
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  const cards = await loadIfAny(`/current/${cluster}/cards.json`);
+  if (cluster !== getCluster()) return;
+  rows = readCards(cards);
+  show();
+}
+bootstrapCluster();
+load();
+window.addEventListener('sonda:cluster-change', () => { list.close(); load(); });
+</script>

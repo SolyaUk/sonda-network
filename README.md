@@ -46,7 +46,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
 - `/methodology` how the numbers are counted: sources, checks and limits
-- `/embed/validator?id=<vote account>` a small live card of one validator for an `<iframe>` on another site; the code to paste is under Share on the page of the validator
+- `/embed` how to put the live card of a validator on another site: find it, look at the card, copy one line; `/embed/validator?id=<vote account>` is the card itself
 
 Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, the outages, four cards of a validator.
 

@@ -38,7 +38,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
 - One validator: https://sonda.network/validator/?id=<vote account or identity>
 - One provider: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
-- A small live card of one validator for an iframe of 420 x 160 on another site: https://sonda.network/embed/validator/?id=<vote account>
+- [Live card for your website](https://sonda.network/embed/): one validator with its place, time online, fees and shared risk, an iframe of 420 x 160: https://sonda.network/embed/validator/?id=<vote account>
 
 ## Method and code
 

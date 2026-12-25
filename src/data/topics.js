@@ -15,6 +15,7 @@ export const PAGES = [
 ];
 
 export const TOPICS = [
+  ['Live card for your website', 'A validator with its figures, one line of code', '/embed', 'embed widget iframe badge html site website snippet share'],
   ['Shared risk of the network', 'Stake in the same place or at the same provider', '/#sr-card', 'decentralization concentration correlated failure'],
   ['Who finalizes blocks', 'Whose votes are in the certificates', '/#votes-section', 'finality certificates alpenglow votes signatures continents'],
   ['Missed votes', 'How many validators miss votes', '/#missed-card', 'voting credits tvc rewards lost'],

@@ -43,6 +43,7 @@ const PAGES = {
   endpoints: ['Solana endpoints', 'Status and uptime of Jito, BAM, Harmonic and the public RPC, by region.', 'sonda.network/endpoints'],
   outages: ['Is Solana down?', 'The state of every cluster now, and all mainnet outages since 2020.', 'sonda.network/outages'],
   methodology: ['How the numbers are counted', 'Sources, checks and limits of the data.', 'sonda.network/methodology'],
+  embed: ['A live card for your site', 'Your Solana validator with its place, time online, fees and shared risk. One line of code.', 'sonda.network/embed'],
   'jito-stake-pool': ['A place in the Jito pool', 'Who keeps it at the next scoring, who loses it, and what to change in time.', 'sonda.network/jito-stake-pool'],
   validator: ['Solana\nvalidator', 'Location, time online, fees, missed votes and ranks in stake pools.', 'sonda.network'],
   datacenter: ['Solana hosting provider', 'Its cities, outages, share of stake and all its validators.', 'sonda.network'],
@@ -132,6 +133,15 @@ const DRAW = {
     show(rows.map(([checks, name, stake, alpha], i) => `<g transform="translate(640 ${36 + i * 84})" opacity="${alpha}"><rect width="516" height="70" rx="14" fill="#16161f" stroke="rgba(255,255,255,.1)"/>
       <g transform="translate(16 13) scale(1.1)">${identiconSvg(`sonda-preview-${i + 3}`, 40)}</g><rect x="80" y="20" width="${name}" height="12" rx="6" fill="#c4c1d4" opacity=".8"/><rect x="80" y="42" width="${200 * stake}" height="8" rx="4" fill="#3b82f6"/>
       ${[...checks].map((v, k) => `<g transform="translate(${318 + k * 40} 35)">${v === '1' ? tick(14, 1) : '<circle r="14" fill="rgba(255,255,255,.05)"/><path d="M-5 0h10" stroke="#8c89a3" stroke-width="3" stroke-linecap="round"/>'}</g>`).join('')}</g>`).join(''));
+  },
+  // a page of somebody with the card in it. Drawn, no real validator is shown
+  embed() {
+    const line = (x, y, w, o = 0.16) => `<rect x="${x}" y="${y}" width="${w}" height="14" rx="7" fill="#c4c1d4" opacity="${o}"/>`;
+    show(`<g transform="translate(640 70)"><rect width="640" height="500" rx="20" fill="#12121a" stroke="rgba(255,255,255,.13)" stroke-width="2"/><path d="M0 52H640" stroke="rgba(255,255,255,.1)" stroke-width="2"/>${[0, 1, 2].map(i => `<circle cx="${30 + i * 24}" cy="26" r="7" fill="#c4c1d4" opacity=".28"/>`).join('')}
+      ${line(36, 88, 250, 0.34)}${line(36, 120, 430)}${line(36, 148, 380)}
+      <g transform="translate(36 194)"><rect width="560" height="196" rx="18" fill="#1b1b27" stroke="#3b82f6" stroke-opacity=".7" stroke-width="2.5"/><g transform="translate(24 24) scale(1.6)">${identiconSvg('sonda-preview-3', 40)}</g>${line(106, 34, 190, 0.9)}${line(106, 62, 140, 0.4)}
+        ${[[GOOD, 74], [GOOD, 86], ['#f0ede8', 62], ['#f0ede8', 70]].map(([c, w], i) => `<rect x="${26 + i * 132}" y="112" width="${w}" height="20" rx="8" fill="${c}" opacity=".92"/><rect x="${26 + i * 132}" y="146" width="${w + 18}" height="10" rx="5" fill="#8c89a3" opacity=".7"/>`).join('')}</g>
+      ${line(36, 424, 460)}${line(36, 452, 300)}</g>`);
   },
   // the places of the pool, the line under the last one, those who are left out, and one seat that is looked for
   'jito-stake-pool'() {

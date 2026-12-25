@@ -1,0 +1,10 @@
+/* suggestions under a search field (src/lib/suggest.js) */
+.sg { position: relative; }
+.sg-list { position: absolute; left: 0; right: 0; top: calc(100% + 0.35rem); z-index: 30; list-style: none; margin: 0; padding: 0.3rem; max-height: 21rem; overflow-y: auto; border: 1px solid var(--border-accent); border-radius: 11px; background: var(--bg-secondary); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
+.sg-list[hidden] { display: none; }
+.sg-list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 7px; font-size: 0.86rem; color: var(--text-primary); cursor: pointer; }
+.sg-list li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-list li small { margin-left: auto; flex-shrink: 0; font-size: 0.74rem; color: var(--text-muted); }
+.sg-list li:hover, .sg-list li[aria-selected="true"] { background: var(--bg-card-hover); }
+.sg input { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.95rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; }
+.sg input:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }

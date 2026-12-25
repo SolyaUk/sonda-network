@@ -19,7 +19,7 @@ export function drawEmbed(el, what) {
     <textarea class="embed-code" rows="4" readonly spellcheck="false" aria-label="Code for your site"></textarea>
     <p class="share-note">The card updates itself, keeps nothing in the browser of your visitors and does not count them.</p>`;
   const code = el.querySelector('textarea');
-  const frame = el.querySelector('iframe'), show = () => { frame.style.colorScheme = theme ? 'light' : ''; frame.src = path(what, theme); code.value = embedCode(what, theme); };
+  const frame = el.querySelector('iframe'), show = () => { frame.style.colorScheme = theme ? 'light' : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; frame.src = path(what, theme); code.value = embedCode(what, theme); };
   el.querySelector('.seg').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
