@@ -248,12 +248,12 @@ export function connectionBadges(r) {
   const out = [];
   if (r.dz_connected) {
     const metro = (r.dz_metro_code || '').toUpperCase();
-    out.push(`<span class="vbadge vbadge-dz" data-tip="${esc(`DoubleZero device ${r.dz_device_name || ''}${r.dz_location ? ` (${r.dz_location})` : ''}`)}">DZ${metro ? ` ${metro}` : ''}</span>`);
+    out.push(`<span class="vbadge vbadge-dz" data-tip="${esc(`DoubleZero device ${r.dz_device_name || ''}${r.dz_location ? ` (${r.dz_location})` : ''}`)}">DZ${metro ? ` ${esc(metro)}` : ''}</span>`);
     if (r.dz_multicast_publisher) out.push(`<span class="vbadge vbadge-mc" data-tip="Publishes shreds via DoubleZero multicast">Multicast</span>`);
   }
   if (r.bam_node) {
     const region = (r.bam_region || '').toUpperCase().split('-')[0];
-    out.push(`<span class="vbadge vbadge-bam" data-tip="${esc(`Jito BAM node ${r.bam_node}`)}">BAM${region ? ` ${region}` : ''}</span>`);
+    out.push(`<span class="vbadge vbadge-bam" data-tip="${esc(`Jito BAM node ${r.bam_node}`)}">BAM${region ? ` ${esc(region)}` : ''}</span>`);
   }
   return out.join('');
 }
