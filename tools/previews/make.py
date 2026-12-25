@@ -10,7 +10,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE)); OUT = os.environ.get('OUT', f'{REPO}/public/og')
-PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter', 'outages', 'endpoints', 'jito-stake-pool', 'embed', 'upgrades', 'inflation-cut', 'post-quantum', 'jagpool', 'staking-rewards', 'decentralization', 'clients']
+PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter', 'outages', 'endpoints', 'jito-stake-pool', 'embed', 'upgrades', 'inflation-cut', 'post-quantum', 'jagpool', 'staking-rewards', 'decentralization', 'clients', 'missed-votes', 'data', 'in']
 
 def data(name):
     """mainnet-beta_validators.json, epochs_mainnet-beta_trends.json"""
@@ -32,7 +32,11 @@ os.makedirs(OUT, exist_ok=True)
 with sync_playwright() as p:
     page = p.chromium.launch().new_page(viewport={'width': 1200, 'height': 630})
     page.route('**/*', serve); page.on('pageerror', lambda e: print('error:', e))
-    for name in PAGES:
-        page.goto(f'https://previews.local/?p={name}'); page.wait_for_function('window.READY', timeout=60000); page.wait_for_timeout(150)
+    # 'in' is a page for each of the places in src/data/places.js
+    places = re.findall(r"'([A-Z]{2})'", open(f'{REPO}/src/data/places.js').read()); page.goto('https://previews.local/?p=where')
+    slugs = page.evaluate("async (list) => { const { placePath } = await import('/lib/countries.js'); return list.map(cc => placePath(cc).slice(1, -1)); }", places)
+    for name, query in [x for n in PAGES for x in ([(s, f'in&cc={cc}') for s, cc in zip(slugs, places)] if n == 'in' else [(n, n)])]:
+        page.goto(f'https://previews.local/?p={query}'); page.wait_for_function('window.READY', timeout=60000); page.wait_for_timeout(150)
+        os.makedirs(os.path.dirname(f'{OUT}/{name}.jpg'), exist_ok=True)
         Image.open(io.BytesIO(page.screenshot())).convert('RGB').save(f'{OUT}/{name}.jpg', quality=88, subsampling=0, optimize=True, progressive=True)
         print(f'{name}.jpg', os.path.getsize(f'{OUT}/{name}.jpg') // 1024, 'KB')

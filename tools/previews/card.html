@@ -34,6 +34,7 @@ import { identiconSvg, PIE_PALETTE } from '/lib/charts.js';
 import { GRID } from '/lib/world-dots.js';
 import { DOTS } from '/lib/world-dots-fine.js';
 import { archive } from '/lib/stops.js';
+import { inSentence, placePath } from '/lib/countries.js';
 import { stacked } from '/lib/clients.js';
 import { joinClients, clientLines } from '/lib/past-lines.js';
 import { clientColor } from '/lib/formatters.js';
@@ -52,6 +53,8 @@ const PAGES = {
   upgrades: ['What comes next on Solana', 'The queue of upgrades and how much of the stake is ready for each.', 'sonda.network/upgrades'],
   'inflation-cut': ['When does the inflation cut start?', 'How much of the stake is ready for it, and what changes for stakers.', 'sonda.network/inflation-cut'],
   'post-quantum': ['Is Solana quantum resistant yet?', 'Live readiness of the network for post-quantum signatures.', 'sonda.network/post-quantum'],
+  'missed-votes': ['Missed votes of Solana validators', 'Every validator, this epoch and the last one, counted from the chain.', 'sonda.network/missed-votes'],
+  data: ['Open data on Solana validators', 'JSON and CSV, no key, a new snapshot every one to two minutes.', 'sonda.network/data'],
   'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
   decentralization: ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', 'sonda.network/decentralization'],
   clients: ['Which software runs Solana', 'Every client by its share of the stake since May 2024.', 'sonda.network/clients'],
@@ -60,7 +63,7 @@ const PAGES = {
   datacenter: ['Solana hosting provider', 'Its cities, outages, share of stake and all its validators.', 'sonda.network'],
 };
 const GOOD = '#22c55e', SOME = '#fbbf24', BAD = '#fb7185', LINES = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'];
-const page = new URLSearchParams(location.search).get('p'), [title, line, address] = PAGES[page];
+const asked = new URLSearchParams(location.search), page = asked.get('p'), cc = asked.get('cc'), [title, line, address] = page === 'in' ? [`Solana validators in ${inSentence(cc)}`, 'Their stake, cities and hosts, and which places there are steady.', `sonda.network${placePath(cc).slice(0, -1)}`] : PAGES[page];
 document.getElementById('title').textContent = title;
 document.getElementById('line').textContent = line;
 document.getElementById('address').textContent = address;
@@ -74,23 +77,24 @@ function show(body, defs = '') {
     <linearGradient id="fade" x1="0" x2="1"><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff"/></linearGradient>
     <mask id="right"><rect width="1200" height="630" fill="url(#fade)"/></mask>${defs}</defs>${body}</svg>`;
 }
-/** Land as dots: the part [west, east, south, north] of the world fills the box [x, y, w, h] of the picture. */
-function land([west, east, south, north], [X, Y, W, H]) {
+/** Land as dots: the part [west, east, south, north] of the world fills the box [x, y, w, h] of the picture, or fits into it whole. */
+function land([west, east, south, north], [X, Y, W, H], whole = false) {
   const corners = [[west, south], [west, north], [east, south], [east, north]].map(p => project(...p)), xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.max(W / (x1 - x0), H / (y1 - y0));
-  const place = (x, y) => [X + W / 2 + (x - (x0 + x1) / 2) * k, Y + H / 2 + (y - (y0 + y1) / 2) * k], step = GRID.step / 3;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math[whole ? 'min' : 'max'](W / (x1 - x0), H / (y1 - y0));
+  const place = (x, y) => [X + W / 2 + (x - (x0 + x1) / 2) * k, Y + H / 2 + (y - (y0 + y1) / 2) * k], step = GRID.step / 3, every = whole && step * k < 7 ? 3 : 1;   // a wide part of the world takes every third dot
   let d = '';
   for (const text of Object.values(DOTS)) for (const row of text.split(';')) {
     const [j, runs] = row.split(':');
     for (const run of runs.split(',')) {
       const [a, n = '1'] = run.split('+');
       for (let i = 0; i < parseInt(n, 36); i++) {
+        if (every > 1 && ((parseInt(a, 36) + i) % every !== 1 || parseInt(j, 36) % every !== 1)) continue;
         const [x, y] = place((parseInt(a, 36) + i + 0.5) * step, (parseInt(j, 36) + 0.5) * step);
         if (x > -5 && x < 1205 && y > -5 && y < 635) d += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
       }
     }
   }
-  return { at: (lon, lat) => place(...project(lon, lat)), dots: `<path d="${d}" stroke="rgba(196,193,212,.24)" stroke-width="${(step * k * 0.5).toFixed(2)}" stroke-linecap="round" fill="none"/>` };
+  return { at: (lon, lat) => place(...project(lon, lat)), dots: `<path d="${d}" stroke="rgba(196,193,212,.24)" stroke-width="${(step * every * k * 0.5).toFixed(2)}" stroke-linecap="round" fill="none"/>` };
 }
 
 const DRAW = {
@@ -126,6 +130,13 @@ const DRAW = {
     show(`${range(5, i => `<path d="M${X0} ${Y1 - ((Y1 - Y0) * i) / 4}H1200" stroke="rgba(255,255,255,.08)"/>`).join('')}<path d="${path(lines[0])}L${X1} ${Y1}L${X0} ${Y1}Z" fill="url(#area)"/>
       ${lines.map((v, i) => `<path d="${path(v)}" fill="none" stroke="${LINES[i]}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X1}" cy="${y(v.at(-1))}" r="10" fill="${LINES[i]}" stroke="#09090f" stroke-width="4"/>`).join('')}`,
       `<linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${LINES[0]}" stop-opacity=".28"/><stop offset="1" stop-color="${LINES[0]}" stop-opacity="0"/></linearGradient>`);
+  },
+  // one country: its cities on the land around them, a circle is a share of the stake there
+  async in() {
+    const { records } = await json('mainnet-beta_validators.json'), cities = citiesOf(records.filter(r => r.geolocation?.country_code === cc && r.activated_stake_lamports > 0).map(r => ({ ...r, geolocation: { ...r.geolocation, city: r.geolocation.metro || r.geolocation.city } }))), sum = cities.reduce((a, c) => a + c.stake, 0) || 1;
+    const lons = cities.map(c => c.lon), lats = cities.map(c => c.lat), lon = (Math.min(...lons) + Math.max(...lons)) / 2, lat = (Math.min(...lats) + Math.max(...lats)) / 2, wide = Math.max(13, (Math.max(...lons) - Math.min(...lons)) * 1.12), high = Math.max(8, (Math.max(...lats) - Math.min(...lats)) * 1.2);
+    const map = land([lon - wide / 2, lon + wide / 2, Math.max(-56, lat - high / 2), Math.min(72, lat + high / 2)], [650, 60, 500, 510], true);
+    show(`<g mask="url(#right)">${map.dots}</g>${[...cities].reverse().map(c => { const [x, y] = map.at(c.lon, c.lat), r = 9 + 62 * Math.sqrt(c.stake / sum); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#3b82f6" fill-opacity=".3" stroke="#3b82f6" stroke-width="4"/>`; }).join('')}`);
   },
   // the way of the middle of the stake over the sea, and the circle that holds half of it
   async decentralization() {
@@ -188,6 +199,16 @@ const DRAW = {
     const at = (r, t) => Math.max(0.426, Math.exp(-r * t)), curve = (r) => range(61, i => `${i ? 'L' : 'M'}${(650 + i * 9.6).toFixed(1)} ${(590 - 500 * at(r, i / 60 * 5.6)).toFixed(1)}`).join('');
     show(`${range(5, i => `<path d="M650 ${90 + i * 125}H1200" stroke="rgba(255,255,255,.09)" stroke-width="2"/>`).join('')}<path d="${curve(0.357)}L1226 590L650 590Z" fill="#3b82f6" fill-opacity=".16"/>
       <path d="${curve(0.1625)}" fill="none" stroke="#8c89a3" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/><path d="${curve(0.357)}" fill="none" stroke="#60a5fa" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="650" cy="90" r="13" fill="#fff"/>`);
+  },
+  // validators by the share of votes they missed: most of them missed next to nothing
+  async 'missed-votes'() {
+    const { records } = await json('mainnet-beta_validators.json'), v = records.map(r => r.votes?.previous).filter(x => x && x.admitted !== false && x.missed_own_pct != null).map(x => x.missed_own_pct), steps = [0, 0.01, 0.1, 1, 101], n = steps.map((hi, i) => v.filter(x => (i ? x > steps[i - 1] : x === 0) && x <= hi && (i || x === 0)).length), top = Math.max(...n);
+    show(n.map((k, i) => { const y = 92 + i * 96, w = Math.max(16, (330 * k) / top); return `<text x="784" y="${y + 40}" text-anchor="end" font-family="JB" font-size="25" fill="#c4c1d4">${['none', '0.01%', '0.1%', '1%', 'more'][i]}</text><rect x="808" y="${y}" width="${w.toFixed(1)}" height="58" rx="12" fill="${i === 4 ? BAD : i ? '#3b82f6' : GOOD}"/>`; }).join(''));
+  },
+  // a row of the open data, as it stands in the file
+  data() {
+    const rows = [['name', '"Solya"', LINES[0]], ['city', '"Hong Kong"', LINES[0]], ['provider', '"Amarutu"', LINES[0]], ['stake_sol', '151832', LINES[1]], ['commission_pct', '0', LINES[1]], ['online_90d_pct', '100', LINES[1]], ['missed_votes_pct', '0', LINES[1]]];
+    show(`<g font-family="JB" font-size="27"><text x="650" y="112" fill="#8c89a3">{</text>${rows.map(([k, v, c], i) => `<text x="690" y="${168 + i * 56}"><tspan fill="#c4c1d4">"${k}"</tspan><tspan fill="#8c89a3">: </tspan><tspan fill="${c}">${v}</tspan>${i < rows.length - 1 ? '<tspan fill="#8c89a3">,</tspan>' : ''}</text>`).join('')}<text x="650" y="${168 + rows.length * 56}" fill="#8c89a3">}</text></g>`);
   },
   // a coin cut into what reached the stakers, the commission and what was lost
   'staking-rewards'() {

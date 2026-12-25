@@ -10,6 +10,8 @@ The main pages say their numbers for mainnet in the HTML itself: a few sentences
 - Places for a node compared: https://sonda.network/where.md, .json, .csv
 - Shares of stake month by month since May 2024: https://sonda.network/history.md, .json, .csv
 - How decentralized Solana is: how many validators, hosting providers, cities and countries hold a third of the stake; the CSV has every epoch since May 2024: https://sonda.network/decentralization.md, .json, .csv
+- Validators in one place: https://sonda.network/in/germany.md, .json, .csv; the same for netherlands, united-states, japan, singapore, united-kingdom, hong-kong, lithuania, france, sweden, canada, poland, ireland, norway, mexico, slovakia, romania, brazil
+- Missed votes of every validator in the last full epoch: https://sonda.network/missed-votes.md, .json, .csv
 - Clients by share of stake: https://sonda.network/clients.md, .json; every epoch since May 2024 in https://sonda.network/clients.csv
 - Endpoints of Jito, BAM and Solana: https://sonda.network/endpoints.md, .json, .csv
 - The next scoring of the Jito stake pool: https://sonda.network/jito-stake-pool.md, .json, .csv
@@ -38,6 +40,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [moves.json](https://data.sonda.network/epochs/mainnet-beta/moves.json): where every validator was and when it moved
 - [record.json](https://data.sonda.network/epochs/mainnet-beta/record.json): outages and changes of commission of every validator
 - [outages.json](https://data.sonda.network/epochs/mainnet-beta/outages.json): validators of one provider that went offline together, and how steady every place is (mainnet only)
+- [past_outages.json](https://data.sonda.network/epochs/mainnet-beta/past_outages.json): the same for mainnet from 9 December 2024 to 25 May 2026, epoch by epoch, found from the vote credits that the chain keeps; "places" lists those that could be judged
 - [Stops of mainnet](https://sonda.network/outages.json): every outage of Solana mainnet since 2020 with its length, cause and the public report
 - [halts.json](https://data.sonda.network/epochs/testnet/halts.json): times since 24 April 2026 when a cluster made no blocks (testnet, devnet and alpenglow-community have them)
 - [endpoints.json](https://data.sonda.network/epochs/mainnet-beta/endpoints.json): how every endpoint of Jito, Harmonic and Solana answered checks once a minute, day by day for 90 days
@@ -53,11 +56,13 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Where to run a node](https://sonda.network/where/): places compared by shared risk, time offline and what stake pools make of them
 - [History](https://sonda.network/history/): how the stake has moved between providers, countries, cities and clients since May 2024
 - [How decentralized is Solana](https://sonda.network/decentralization/): who holds a third of the stake, where it has moved since May 2024, how many validators there are, what a failure of the largest would do, where the middle of the stake is
+- [Solana validators in Germany](https://sonda.network/in/germany/): every validator there with its city and host, the share of all stake since May 2024, which places there are steady. The same page for [the Netherlands](https://sonda.network/in/netherlands/), [the United States](https://sonda.network/in/united-states/), [Japan](https://sonda.network/in/japan/), [Singapore](https://sonda.network/in/singapore/), [the United Kingdom](https://sonda.network/in/united-kingdom/), [Hong Kong](https://sonda.network/in/hong-kong/), [Lithuania](https://sonda.network/in/lithuania/), [France](https://sonda.network/in/france/), [Sweden](https://sonda.network/in/sweden/), [Canada](https://sonda.network/in/canada/), [Poland](https://sonda.network/in/poland/), [Ireland](https://sonda.network/in/ireland/), [Norway](https://sonda.network/in/norway/), [Mexico](https://sonda.network/in/mexico/), [Slovakia](https://sonda.network/in/slovakia/), [Romania](https://sonda.network/in/romania/), [Brazil](https://sonda.network/in/brazil/)
 - [Which software runs Solana](https://sonda.network/clients/): every client by stake and validators since May 2024, the share of Firedancer code and of Agave code
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
 - [Next upgrades](https://sonda.network/upgrades/): the queue of features for mainnet in plain words, how much of the stake is ready for each, which versions they need, the next release
 - [What stakers really got](https://sonda.network/staking-rewards/): how much of the possible reward each validator passed on in the last 30 epochs, measured on chain, with a calculator
+- [Missed votes](https://sonda.network/missed-votes/): how many votes every validator missed in this epoch and in the last one, how many missed none, what a missed vote costs (mainnet)
 - [When the inflation cut starts](https://sonda.network/inflation-cut/): readiness for SIMD-0550, where it is on, what it changes for stakers
 - [Is Solana quantum resistant](https://sonda.network/post-quantum/): readiness for post-quantum signatures and votes, the plan, the transactions that carry them already
 - [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
@@ -67,6 +72,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 
 ## Method and code
 
+- [Open data](https://sonda.network/data/): every public file, how old it is, examples for Google Sheets, Python, JavaScript and the shell
 - [Methodology](https://sonda.network/methodology/): how the numbers are counted: sources, checks and limits
 - [Collector](https://github.com/SolyaUk/sonda): code of the pipeline, fields of the files in the readme (MIT)
 - [Site](https://github.com/SolyaUk/sonda-network): code of the pages (MIT)

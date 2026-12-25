@@ -25,7 +25,7 @@ export const TOPICS = [
   ['Live card for your website', 'A validator with its figures, one line of code', '/embed', 'embed widget iframe badge html site website snippet share'],
   ['Shared risk of the network', 'Stake in the same place or at the same provider', '/#sr-card', 'decentralization concentration correlated failure'],
   ['Who finalizes blocks', 'Whose votes are in the certificates', '/#votes-section', 'finality certificates alpenglow votes signatures continents'],
-  ['Missed votes', 'How many validators miss votes', '/#missed-card', 'voting credits tvc rewards lost'],
+  ['Missed votes', 'Look up a validator, this epoch and the last one', '/missed-votes', 'voting credits tvc rewards lost delinquent performance vote'],
   ['Decentralization metrics', 'Nakamoto coefficients, Gini, HHI, Shannon', '/#metrics', 'nakamoto coefficient gini hhi herfindahl shannon entropy superminority 33% inequality'],
   ['Map of the stake', 'Countries, cities and networks', '/#geography', 'world geography countries continents'],
   ['DoubleZero', 'Devices, links, multicast', '/#dz-summary-card', 'dz fiber network multicast contributors metro'],
@@ -48,7 +48,7 @@ export const TOPICS = [
   ['Post-quantum transactions, how they are counted', 'Methodology', '/methodology#post-quantum', 'ml-dsa ed25519 signature sample blocks'],
   ['Readiness for upgrades, how it is counted', 'Methodology', '/methodology#upgrades', 'feature set version gossip supermajority'],
   ['Staking rewards, how they are counted', 'Methodology', '/methodology#rewards', 'apy yield inflation commission kept stakers'],
-  ['Open data', 'JSON files behind every page', '/methodology#data', 'api json download files dataset csv export integration'],
+  ['Open data', 'Every file, with examples', '/data', 'api json download files dataset csv export integration python pandas google sheets excel curl'],
   ['Data sources', 'Where the numbers come from', '/#data-sources', 'providers jito stakewiz sfdp trillium dbip ipinfo ibrl'],
 ];
 

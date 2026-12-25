@@ -45,11 +45,14 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/where` places for a node, a provider in a city, compared: shared risk of a newcomer, time offline in 90 days, common outages, location scores of the pools
 - `/history` shares of stake by provider, country, city and client, on mainnet since May 2024; how many validators there are and how much the largest places hold; the shared risk and what moved it, every move of a validator since April 2026, common outages
 - `/decentralization` how decentralized Solana is: who holds a third of the stake, by which parts of the world it lies, the number of validators, what a failure of the largest would do, where the middle of the stake is; `/clients` which software runs it, by stake and by validators. Both since May 2024, every epoch in `/decentralization.csv` and `/clients.csv`
+- `/in/<place>` the validators of one country or of a city that is counted like one (`/in/germany`, `/in/hong-kong`): their stake, cities and hosts, the share since May 2024, which places there are steady; the list of these pages is `src/data/places.js`
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
+- `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting
 - `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
+- `/data` the open data: every public file and table, with examples; the lists are in `src/data/files.js`
 - `/methodology` how the numbers are counted: sources, checks and limits
 - `/embed` how to put the live card of a validator on another site: find it, look at the card, copy one line; `/embed/validator?id=<vote account>` is the card itself
 
@@ -152,11 +155,12 @@ src/
     formatters.js       number formatting, client palette, rating thresholds
     words.js            what a page says: sentences with the answer, questions people ask, a table; only strings and numbers
     words-html.js       the same as HTML, Markdown, CSV and JSON
-    words-page.js       the function that writes them into seven pages and answers /<page>.md, .json and .csv;
+    words-page.js       the function that writes them into the pages and answers /<page>.md, .json and .csv;
                         data/past-months.json and past-lines.json (tools/past-months.mjs) are what it knows of the time before our own snapshots
     link-preview.js     the function of the pages of one validator and one provider, and the sitemap of these pages
     countries.js        names of countries, also inside a sentence
     endpoint-rows.js, place-limits.js   what the pages and their words count the same way
+    place-proof.js      how the place of a validator is known, in one sentence
   styles/       global.css and cards.css for every page, the rest by page or component
 functions/      the addresses for which src/lib/words-page.js and link-preview.js answer
 public/og/      pictures of links in posts and chats
@@ -179,7 +183,7 @@ The dashboard reads three files per cluster from `data.sonda.network/current/{cl
 - `providers/<slug>.json` and `providers/axis.json`: one provider epoch by epoch, and the whole network to compare with
 - `moves.json`: where every validator was and when it moved
 - `record.json`: outages and changes of commission of every validator
-- `outages.json`: validators of one provider that went offline together, and how steady every place is
+- `outages.json`: validators of one provider that went offline together, and how steady every place is; `past_outages.json`: the same on mainnet from December 2024 to May 2026, found from vote credits
 - `halts.json`: times when the whole cluster made no blocks
 - `endpoints.json`: availability and breaks of every public endpoint, day by day
 - `series/<vote account>.json` and `series/axis.json`: stake, performance and commissions of a validator for up to 512 epochs, dates and medians (mainnet)
