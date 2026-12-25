@@ -279,6 +279,7 @@ import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, pr
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
 import { copyButtonHtml, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON, safeUrl } from '../lib/ui.js';
+import { initFollow } from '../lib/follow.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, perfBandClass, defaultSortFor } from '../lib/validator-table.js';
 import { locationPenaltyOf, medianPenalty, penaltyBadgeHtml } from '../lib/pools.js';
 import { renderProviderPools } from '../lib/provider-pools.js';
@@ -773,6 +774,7 @@ async function refreshDatacenter() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  initFollow((vote) => allProviderRecords.find(r => r.vote_account === vote));
   bootstrapCluster();
   loadAndRender();
   // Cluster switch keeps the provider (its slug is cluster-independent); filters are

@@ -6,7 +6,7 @@
  */
 import { identiconSvg } from './charts.js';
 import { drawEmbed } from './embed.js';
-import { shortenIdentity } from './formatters.js';
+import { nameOf } from './formatters.js';
 import { dateText } from './history.js';
 import { esc, logoUrl, showToast } from './ui.js';
 
@@ -14,7 +14,7 @@ export const PICTURE = { w: 1200, h: 675, pad: 56 };
 const SCALE = 2, WAIT = 6000;
 const FONTS = { display: '"Space Grotesk Variable", sans-serif', body: '"Inter Variable", sans-serif', mono: '"JetBrains Mono Variable", monospace' };
 
-export const nameOf = (r) => r.name || shortenIdentity(r.identity_pubkey || r.vote_account, 6, 6);
+export { nameOf };
 
 /** Loads a picture that may be drawn and saved; null when the other site does not allow it. */
 export const loadImage = (src) => new Promise((done) => {

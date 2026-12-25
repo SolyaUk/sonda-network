@@ -12,6 +12,7 @@
  */
 import { fmt, fmtCompact, shortenIdentity, clientColor, displayClient } from './formatters.js';
 import { isInGossip, providerOf, providerLogoUrl, providerTagsText } from './data.js';
+import { followButton } from './follow.js';
 import { copyButtonHtml, esc, logoUrl } from './ui.js';
 import { whyHidden } from './names.js';
 import { identiconSvg } from './charts.js';
@@ -449,12 +450,15 @@ const kept = (draw) => (r, ctx) => {
 };
 export const renderRow = kept(rowHtml), renderCard = kept(cardHtml);
 
+// under the logo: the place in the list and the star that follows
+const placeHtml = (r, ctx) => `<div class="vpos-row">${ctx.pos != null ? `<span class="vpos" data-tip="#${ctx.pos} in this list with the current sort and filters">#${ctx.pos}</span>` : ''}${followButton(r)}</div>`;
+
 // ---------- row ----------
 function rowHtml(r, ctx) {
   const href = validatorHref(r, ctx.cluster, ctx.from || null);
   const conn = connectionBadges(r);
   return `<tr data-href="${href}" data-id="${esc(r.identity_pubkey)}">
-    <td class="c-pos"><div class="logo-wrap">${logoHtml(r, 48)}</div>${ctx.pos != null ? `<div class="vpos" data-tip="#${ctx.pos} in this list with the current sort and filters">#${ctx.pos}</div>` : ''}</td>
+    <td class="c-pos"><div class="logo-wrap">${logoHtml(r, 48)}</div>${placeHtml(r, ctx)}</td>
     <td class="c-id"><div class="vname-row">${nameHtml(r)}</div>${keysHtml(r, 'stack', { age: ctx.avail?.age })}${linksHtml(r)}</td>
     <td class="c-ver">${versionHtml(r)}</td>
     <td class="c-stake">${stakeMeterHtml(r, ctx.tiers)}<div class="vstake">${fmtStakeSol(r.activated_stake_lamports)} <small>SOL</small></div><div class="vbadges">${commissionBadges(r)}</div></td>
@@ -476,7 +480,7 @@ function cardHtml(r, ctx) {
   // Grid: logo column (full height) | content | side (go button + perf). The logo is the
   // validator's face in the card, larger on tablets and smaller on phones (vtable.css).
   return `<div class="vcard" data-vote="${esc(r.vote_account || r.identity_pubkey)}" data-id="${esc(r.identity_pubkey)}">
-    <div class="vcard-logo">${logoHtml(r, 56, 'vcard-face')}${ctx.pos != null ? `<div class="vpos">#${ctx.pos}</div>` : ''}</div>
+    <div class="vcard-logo">${logoHtml(r, 56, 'vcard-face')}${placeHtml(r, ctx)}</div>
     <div class="vcard-main">
       <div class="vname-row">${nameHtml(r, { size: 'is-card' })}${linksHtml(r).replace('class="vlinks"', 'class="vlinks is-inline"')}</div>
       <div class="vcard-line"><span class="vstake">${fmtStakeSol(r.activated_stake_lamports)} <small>SOL</small></span>${stakeMeterHtml(r, ctx.tiers, 'is-small')}<span class="vcard-sep"></span><span class="vver${versionStatusCls(r)}">${esc(inG ? (r.version || '—') : '—')}</span>${cl.label ? `<span class="vcli ink" style="--c:${clientColor(r.client_type)}">${esc(cl.label)}</span>` : ''}</div>

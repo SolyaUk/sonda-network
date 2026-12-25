@@ -422,6 +422,8 @@ import Footer from '../components/Footer.astro';
     .v-name { grid-column: 2; grid-row: 1; margin: 0; font-size: 1.25rem; line-height: 1.2; }
     .v-head-side { display: contents; }
     .v-head-state { grid-column: 3; grid-row: 1; gap: 0.35rem; }
+    /* the narrowest phones: the name needs the room, the star says enough */
+    @media (max-width: 400px) { .follow-btn.is-wide { padding: 0.36rem; } .follow-btn.is-wide span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
     .v-name-badges { grid-column: 1 / -1; grid-row: 2; margin: 0; }
     .v-name-badges:empty { display: none; }
     #v-logo-note { grid-column: 1 / -1; grid-row: 4; }
@@ -453,6 +455,7 @@ import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clu
 import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.js';
 import { whyHidden } from '../lib/names.js';
 import { pinFlagSvg, circleFlagSvg, ageInfo, computePerfBands, computeStakeTiers, creditsFollowStake, logoHtml, perfBandClass, slugOf, stakeMeterHtml, stakeTier } from '../lib/validator-table.js';
+import { followButton, initFollow } from '../lib/follow.js';
 import { providerMark } from '../lib/places.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { poolsPicture } from '../lib/pools-picture.js';
@@ -720,7 +723,7 @@ function renderValidator(r, cluster, opts = {}) {
     : '<span class="v-status-pill v-status-active">Active</span>';
   const siteUrl = safeUrl(r.website);
   const website = siteUrl ? `<a class="v-website" href="${esc(siteUrl)}" target="_blank" rel="noopener noreferrer" data-tip="Website of the validator, opens in a new tab">Website${EXT_ICON}</a>` : '';
-  document.getElementById('v-head-side').innerHTML = statusPill + website;
+  document.getElementById('v-head-side').innerHTML = statusPill + followButton(r, { wide: true }) + website;
   headLine(r, cluster);
 
   // the same marks as in the list: how large among all of the cluster, best and weakest fifth
@@ -964,6 +967,7 @@ async function refreshValidator() {
 
 document.addEventListener('DOMContentLoaded', () => {
   startAutoRefresh(refreshValidator, { intervalMs: 60000 });
+  initFollow((vote) => allRecordsForRank.find(r => r.vote_account === vote));
   bootstrapCluster();
   loadValidator();
 });

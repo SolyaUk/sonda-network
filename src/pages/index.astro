@@ -10,6 +10,7 @@ import '../styles/chart.css';
 import '../styles/world-map.css';
 import '../styles/share.css';
 import '../styles/facts.css';
+import '../styles/follow.css';
 ---
 
 <BaseLayout first={['current/~/network_summary', 'current/~/validators', 'epochs/~/trends']}>
@@ -41,6 +42,9 @@ import '../styles/facts.css';
 
       <!-- what stands out now, counted from the same data; every sentence leads to its section -->
       <section class="facts" id="facts" aria-label="What stands out"></section>
+
+      <!-- validators that this visitor follows (kept in the browser); hidden for everybody else -->
+      <section class="fw" id="following" aria-label="Validators you follow" hidden></section>
 
       <!-- LIVE INFRASTRUCTURE -->
       <section class="section" data-collapsible="live-infra">
@@ -1255,6 +1259,8 @@ import { startAutoRefresh } from '../lib/refresh.js';
 import { CONTINENTS, citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { drawFacts, factsOf } from '../lib/home-facts.js';
+import { initFollow } from '../lib/follow.js';
+import { drawFollowing, initFollowing } from '../lib/following.js';
 import { cityParts, countryName, flagMark, inSentence, providerMark } from '../lib/places.js';
 import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
 
@@ -3142,6 +3148,10 @@ async function renderFacts(summary: any, records: any[], cluster: string) {
   if (cluster === getCluster()) drawFacts(el, factsOf(summary, records.filter(isValidatorRecord), trends, cluster));
 }
 
+// ───────── Validators that the visitor follows ─────────
+let followRecords: any[] = [];   // of the last snapshot
+const renderFollowing = () => drawFollowing(document.getElementById('following')!, followRecords, currentCluster);
+
 // ───────── Shared risk of the network ─────────
 // The card knows its height only with the history (trends.json), so it appears drawn.
 let historyReadAt = Date.now();
@@ -3480,6 +3490,8 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
       renderGeoChange(cluster);
       try { renderGeoMap(records, cluster); } catch (e) { console.warn('renderGeoMap:', e); }
       renderFacts(summary, records, cluster).catch((e) => console.warn('renderFacts:', e));
+      followRecords = records.filter(isValidatorRecord);
+      try { renderFollowing(); } catch (e) { console.warn('renderFollowing:', e); }
       try { renderVotes(summary, records, cluster); } catch (e) { console.warn('renderVotes:', e); }
       try { await renderStories(summary, records, cluster); } catch (e) { console.warn('renderStories:', e); }
     }
@@ -3498,11 +3510,15 @@ let currentCluster = bootstrapCluster();
 window.addEventListener('sonda:cluster-change', (e: Event) => {
   currentCluster = (e as CustomEvent).detail.cluster;
   drawn.summary = drawn.records = '';
+  followRecords = [];
+  renderFollowing();
   loadAll(currentCluster, /* isClusterChange */ true);
 });
 
 document.addEventListener('DOMContentLoaded', () => {
   initVotes();
+  initFollow((vote: string) => followRecords.find((r: any) => r.vote_account === vote));
+  initFollowing(document.getElementById('following')!, renderFollowing);
   loadAll(currentCluster);
   startAutoRefresh(() => loadAll(currentCluster), { intervalMs: 30000 });   // not while the tab is hidden
   setupMobileTooltips();

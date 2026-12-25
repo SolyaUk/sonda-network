@@ -2,14 +2,15 @@ import { splitFilterValues, applyListFilter } from './ui.js';
 import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
 import { missedPct, notAdmitted } from './votes.js';
 import { jitoVerdict, setOutlook } from './jito-outlook.js';
-import { CLUSTERS } from './clusters.js';
+import { CLUSTERS, DEFAULT_CLUSTER, getCluster } from './clusters.js';
+import { isFollowed } from './follow.js';
 import { dropOldIbrl } from './ibrl.js';
 import { hideNames } from './names.js';
 import { filterRanges } from './ranges.js';
 import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverDown, neverRaised, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
 import { loadJson, R2_BASE } from './load.js';
 export { R2_BASE };
-export const DEFAULT_CLUSTER = 'mainnet-beta';
+export { getCluster };
 
 // Validator universe shown on /validators and /validator: every vote account with
 // stake in the current epoch. 'validator' = visible in gossip; 'validator-hidden' =
@@ -75,12 +76,6 @@ export function bootstrapCluster() {
   }
   applyClusterToHtml(cluster);
   return cluster;
-}
-
-export function getCluster() {
-  if (typeof window === 'undefined') return DEFAULT_CLUSTER;
-  const stored = localStorage.getItem('sonda-cluster');
-  return CLUSTERS.includes(stored) ? stored : DEFAULT_CLUSTER;
 }
 
 export function setCluster(cluster) {
@@ -245,6 +240,9 @@ export function filterValidators(records, params) {
   single('raised', { never: neverRaised });
   // the next scoring of the Jito pool would take the place away
   single('jito', { loses: r => jitoVerdict(r) === 'loses' });
+  // those with a star, a list kept in the browser; vote=<account>,<account> names them in a link
+  single('following', { yes: r => isFollowed(r.vote_account) });
+  apply('vote', r => r.vote_account);
   // pool is a list over the performance pools a validator holds a place in (pool=jito,!xshin).
   // A validator can be in several pools at once, so several included pools narrow the list
   // to those with a place in every one of them (the other list keys hold one value per record).

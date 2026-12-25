@@ -4,6 +4,14 @@
  * Alpenglow. Every cluster runs Alpenglow now, and people call this one the community cluster.
  */
 export const CLUSTERS = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-community'];
+export const DEFAULT_CLUSTER = 'mainnet-beta';
+
+/** The one chosen in the header. */
+export function getCluster() {
+  if (typeof window === 'undefined') return DEFAULT_CLUSTER;
+  const stored = localStorage.getItem('sonda-cluster');
+  return CLUSTERS.includes(stored) ? stored : DEFAULT_CLUSTER;
+}
 
 /** Buttons, chips, labels. */
 export const CLUSTER_SHORT = { 'mainnet-beta': 'mainnet', testnet: 'testnet', devnet: 'devnet', 'alpenglow-community': 'community' };

@@ -35,7 +35,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 
 ## Pages
 
-- `/` overview: chain vitals, what stands out now, live infrastructure, insights, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. On the community cluster also the share and size of post-quantum transactions
+- `/` overview: chain vitals, what stands out now, live infrastructure, insights, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. Someone who follows validators (the star next to a name) sees here how they are doing and what has changed since the last visit. On the community cluster also the share and size of post-quantum transactions
 - `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, a map to pick continents and cities, ranges of stake, shared risk, commissions, age and missed votes, sorting, live refresh; on mainnet also ranks in five stake pools (Jito, xSHIN, SOL Strategies, JPool, JagPool) and who would lose a place at the next scoring of the Jito pool
 - `/validator?id=<vote account>` validator profile: what it does for the network, the places it has been in (on mainnet from archives back to 2021), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool, stake, missed vote rewards and fees epoch by epoch since May 2024
 - `/datacenters` network providers with locations, hosted validators, infrastructure, performance, places in the pools and the change of their share of stake in 30 days
@@ -108,6 +108,8 @@ src/
     embed.js            "Embed" in the Share dialog: the live card of a validator and its code
     cards.js            rows of cards.json and how their figures read in previews and in the live card
     names.js            the few names that are not shown, with the key of the node instead
+    follow.js           validators that a visitor follows: the star, the list kept in localStorage, what each was like at the last visit
+    following.js        "You follow" on the homepage: how they are doing and what has changed since
     places-table.js     what is known about every place, for /where and for the picture of a provider
     sources.js          outside sources that have gone quiet, logos that do not load
     votes.js            missed votes, share in finality certificates, breaks in voting

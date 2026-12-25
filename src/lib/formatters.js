@@ -22,6 +22,9 @@ export function flag(cc) {
   ).join('');
 }
 
+/** A validator without a name goes by its identity. */
+export const nameOf = (r) => r.name || shortenIdentity(r.identity_pubkey || r.vote_account, 6, 6);
+
 export function shortenIdentity(pubkey, before = 4, after = 4) {
   if (!pubkey) return '';
   if (pubkey.length <= before + after + 3) return pubkey;

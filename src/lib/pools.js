@@ -81,6 +81,12 @@ export function poolIdsOf(r) {
   return POOLS.filter(p => inPool(r, p.key)).map(p => p.id);
 }
 
+/** { jito: true, xshin: false }: only the pools that have the validator in their figures; null without any. */
+export function poolsOf(r) {
+  const known = POOLS_ENABLED && r.pool_ranks ? POOLS.filter(p => poolEntry(r, p.key)) : [];
+  return known.length ? Object.fromEntries(known.map(p => [p.id, inPool(r, p.key)])) : null;
+}
+
 /** Rank in a pool by pool id, or null: the sort accessor. */
 export function poolRankById(r, id) {
   const p = BY_ID.get(id);

@@ -79,6 +79,7 @@ import '../styles/ranges.css';
     <!-- Active filter / sort indicator -->
     <div class="result-line">
       <span id="result-count">Loading…</span>
+      <button type="button" class="follow-these" id="follow-these" hidden></button>
       <div class="sort-controls">
         <select id="sort-select" class="sort-select" hidden aria-hidden="true">
           <option value="stake-desc" selected>Stake, high to low</option>
@@ -261,11 +262,13 @@ import {
   fmtStakeShort,
 } from '../lib/data.js';
 import { NOT_ADMITTED_TIP, notAdmitted } from '../lib/votes.js';
-import { fmt, pct, clientColor, inkOn, versionColor, fmtCompact, plural } from '../lib/formatters.js';
+import { fmt, pct, clientColor, inkOn, versionColor, fmtCompact, nameOf, plural } from '../lib/formatters.js';
+import { clusterInText } from '../lib/clusters.js';
 import { renderDonut, trackHtml } from '../lib/charts.js';
 import { listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { riskAverage, riskText } from '../lib/network-value.js';
 import { scoringText } from '../lib/jito-outlook.js';
+import { followAll, followedIn, initFollow, isFollowed } from '../lib/follow.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, pinFlagSvg, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
 import { initSortMenu, isKnownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, signatureMap, changedIdentities, preserveScroll } from '../lib/refresh.js';
@@ -297,10 +300,11 @@ const FILTER_LABELS = {
   continent: 'Continent', country: 'Country', city: 'City', provider: 'Provider', asn: 'ASN', client: 'Client', version: 'Version',
   dz: 'DZ', bam: 'BAM', rakurai: 'Rakurai',
   sfdp: 'SFDP', delinquent: 'Delinquent', admitted: 'Voting set', superminority: 'Superminority', gossip: 'Gossip',
-  pool: 'Pool', checks: 'Checks', risk: 'Shared risk', fees: 'Fees', outages: 'Outages', raised: 'Commission', jito: 'Jito',
+  pool: 'Pool', checks: 'Checks', risk: 'Shared risk', fees: 'Fees', outages: 'Outages', raised: 'Commission', jito: 'Jito', following: 'Following', vote: 'Validator',
   ...Object.fromEntries(RANGES.map(x => [x.key, x.label])),
 };
-const LIST_FILTERS = ['continent', 'country', 'city', 'provider', 'asn', 'client', 'version', 'sfdp', 'pool'];
+const LIST_FILTERS = ['continent', 'country', 'city', 'provider', 'asn', 'client', 'version', 'sfdp', 'pool', 'vote'];
+const NAMED = 3;   // validators named one by one in a link (vote=): more of them make one chip
 
 function listParam(key) {
   return (params.get(key) || '').split(',').map(v => v.trim()).filter(Boolean);
@@ -310,7 +314,9 @@ function listParam(key) {
 function getActiveFilterChips() {
   const chips = [];
   for (const [key, label] of Object.entries(FILTER_LABELS)) {
-    if (LIST_FILTERS.includes(key)) {
+    if (key === 'vote' && listParam(key).length > NAMED) {
+      chips.push({ key, label, value: listParam(key).join(',') });
+    } else if (LIST_FILTERS.includes(key)) {
       listParam(key).forEach(v => chips.push({ key, label, value: v }));
     } else {
       const v = params.get(key);
@@ -342,7 +348,7 @@ function toggleFilterValue(key, value, mode = 'include') {
 function removeFilterValue(key, value) {
   setNote('');
   if (LIST_FILTERS.includes(key)) {
-    const next = listParam(key).filter(v => v !== value && v !== `!${value}`);
+    const all = value.split(','), next = listParam(key).filter(v => !all.includes(v) && !all.includes(v.replace(/^!/, '')));
     if (next.length > 0) params.set(key, next.join(',')); else params.delete(key);
     setUrlParam(key, next.join(','));
   } else {
@@ -359,6 +365,7 @@ function chipText(key, value) {
   if (key === 'admitted') return 'Not admitted';
   if (key === 'superminority') return 'Superminority';
   if (key === 'jito') return 'Would lose its Jito place';
+  if (key === 'vote') return value.includes(',') ? plural(value.split(',').length, 'validator') : nameOf(allRecords.find(r => r.vote_account === value) || { vote_account: value });
   if (key === 'continent') return CONTINENTS[value] || value;
   if (isRange(key)) return `${FILTER_LABELS[key]}: ${rangeText(key, value) || value}`;
   const pick = NET_PICKS.find(k => k.key === key && k.val === value);
@@ -396,7 +403,7 @@ function setNote(text) {
 // dropped on any load, filters by a value (a country, a version) only after a cluster
 // switch: a shared link to a version that nobody runs any more should say so. Delinquent, not
 // admitted, superminority and gossip always stay, for them "nobody" is an answer.
-const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp', 'checks', 'risk', 'fees', 'outages', 'raised', 'jito'];
+const DATA_FILTERS = ['pool', 'bam', 'dz', 'rakurai', 'sfdp', 'checks', 'risk', 'fees', 'outages', 'raised', 'jito', 'following'];
 const VALUE_FILTERS = ['continent', 'country', 'city', 'provider', 'asn', 'client', 'version'];
 function dropMissingFilters(switched) {
   // places in pools come with the summary, which may still be on its way here
@@ -405,7 +412,7 @@ function dropMissingFilters(switched) {
   const gone = dropMissing(params, [...DATA_FILTERS, ...ranges, ...(switched ? VALUE_FILTERS : [])], k => LIST_FILTERS.includes(k), hasAny);
   gone.forEach(g => setUrlParam(g.key, params.get(g.key)));
   // on mainnet the outlook comes and goes with the scoring of the Jito pool
-  setNote(gone.length === 1 && gone[0].key === 'jito' && getCluster() === 'mainnet-beta' ? 'No validator would lose its place in the Jito pool now. This filter was removed.' : droppedText(gone, getCluster(), chipText));
+  setNote(gone.some(g => g.key === 'following') ? `You follow no validator on ${clusterInText(getCluster())} yet: the star next to a name adds one.` : gone.length === 1 && gone[0].key === 'jito' && getCluster() === 'mainnet-beta' ? 'No validator would lose its place in the Jito pool now. This filter was removed.' : droppedText(gone, getCluster(), chipText));
 }
 
 function renderFilterChips() {
@@ -460,11 +467,26 @@ function applyAndRender(opts = {}) {
   document.getElementById('result-count').textContent =
     `${filtered.length} validator${filtered.length === 1 ? '' : 's'}`;
   renderNoMatch();
+  renderFollowThese();
   renderFilterChips();
   renderNetStrip();
   renderAggCards(allRecords, filtered, getCluster(), latestSummary);
   renderRegions();
 }
+
+// A link can name validators (vote=): the card "You follow" makes such a link for another device
+const notFollowed = () => (params.get('vote') ? filtered.filter(r => r.vote_account && !isFollowed(r.vote_account)) : []);
+function renderFollowThese() {
+  const el = document.getElementById('follow-these'), n = notFollowed().length;
+  el.hidden = n < 2;
+  el.textContent = n === filtered.length ? `Follow all ${n}` : `Follow the other ${n}`;
+}
+document.addEventListener('sonda-follow', () => {
+  if (!tableAvail) return;
+  tableAvail.following = followedIn().length > 0;
+  if (!tableAvail.following && params.get('following')) { params.delete('following'); setUrlParam('following', null); applyAndRender({ keepCount: true }); return; }
+  if (params.get('following')) applyAndRender({ keepCount: true }); else { renderNetStrip(); renderFollowThese(); }
+});
 
 // An empty result says so in words instead of a table head with nothing under it
 function renderNoMatch() {
@@ -532,6 +554,7 @@ const NET_STRIP_TIP = 'By default the list starts with validators that make the 
 const PICK_GROUPS = [
   { label: 'For the network', tip: NET_STRIP_TIP, picks: ['checks', 'risk'] },
   { label: 'For delegators', tip: 'Three facts about what you get and how safe it is\nPick all three to see who keeps nothing for itself, was never down and never changed the terms', picks: ['fees', 'outages', 'raised'] },
+  { label: 'Yours', tip: 'Validators that you follow', picks: ['following'] },
 ];
 const NET_PICKS = [
   { key: 'checks', val: 'passed', needs: 'network', name: 'All checks', full: 'Passes all checks', ico: '<path d="M4 10.5l4 4 8-9"/>', tip: () => 'No failed check: votes, time online, leader slots, fees, a name' },
@@ -541,11 +564,12 @@ const NET_PICKS = [
   { key: 'outages', val: 'none', needs: 'online', name: 'Never down', ico: '<path d="M3 11h3.2l2-5.5 3.4 9 2-3.5H17"/>',
     tip: () => { const since = allRecords.find(r => r.uptime?.since)?.uptime.since; return `Not one outage since we began to watch${since ? `, ${new Date(since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}`; } },
   { key: 'raised', val: 'never', needs: 'raises', name: 'Never raised fees', ico: '<path d="M4 10h12"/>', tip: () => 'Its commission and its commission on MEV have never gone up, as far back as the chain remembers: up to two and a half years' },
+  { key: 'following', val: 'yes', needs: 'following', name: 'Following', ico: '<path d="M10 2.8l2.2 4.5 5 .7-3.6 3.5.9 5L10 14.2l-4.5 2.3.9-5L2.8 8l5-.7z"/>', tip: () => 'Those with your star\nThe list is kept in this browser only' },
 ];
 function renderNetStrip() {
   const el = document.getElementById('net-strip');
   if (!el) return;
-  if (!tableAvail?.network) { el.hidden = true; el.innerHTML = ''; return; }
+  if (!tableAvail?.network && !tableAvail?.following) { el.hidden = true; el.innerHTML = ''; return; }
   const pick = (k) => {
     const others = new URLSearchParams(params.toString());
     others.delete(k.key);
@@ -1223,7 +1247,7 @@ async function loadAndRender(switched = false) {
     perfBands = computePerfBands(allRecords);
 
     // Cluster-aware visibility: columns/badges/sort keys with no data in this cluster are not shown
-    tableAvail = tableAvailability(allRecords);
+    tableAvail = { ...tableAvailability(allRecords), following: followedIn().length > 0 };
     applyAvailability(document.getElementById('vtable-wrap'), tableAvail);
     syncSort();
     // A filter with nothing behind it on this cluster is dropped like a sort key the cluster
@@ -1264,7 +1288,7 @@ async function refreshValidators() {
   lastSnapshotTs = ts;
   stakeTiers = computeStakeTiers(allRecords);
   perfBands = computePerfBands(allRecords);
-  tableAvail = tableAvailability(allRecords);
+  tableAvail = { ...tableAvailability(allRecords), following: followedIn().length > 0 };
   applyAvailability(document.getElementById('vtable-wrap'), tableAvail);
   syncSort();
   if (summary) latestSummary = summary;
@@ -1312,6 +1336,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initAggBlockToggles();
   initAggFilterClicks();
   initPicks('net-strip');
+  initFollow((vote) => allRecords.find(r => r.vote_account === vote));
+  document.getElementById('follow-these').addEventListener('click', () => followAll(notFollowed()));
   bootstrapCluster();
   startAutoRefresh(refreshValidators, { intervalMs: 60000 });
 

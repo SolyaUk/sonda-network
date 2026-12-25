@@ -43,6 +43,7 @@ During the hackathon: 22 commits with about 7,900 added lines across the two rep
 | Epoch by epoch | Stake, missed vote rewards and fees of every mainnet validator since May 2024, next to the validator in the middle |
 | Pools | Outlook for the Jito pool: who would keep a place at the next scoring and why; JagPool as the fifth pool, with what its stake is made of |
 | Map and ranges | The stake on a map of the world, with a closer view of every continent; continents, cities and ranges of stake, shared risk, commissions, age and missed votes as filters of the list |
+| Following | A star on every validator; the homepage then says what has changed with yours since the last visit: outages, fees, places in pools, location, stake. The list stays in the browser, a link takes it to another device |
 | Method | [Methodology](https://sonda.network/methodology): how every figure is made and what it cannot tell |
 | Reading | Both themes keep the contrast of WCAG AA, controls and pictures have names for screen readers, and nothing is cut off on screens from 320 to 1920 pixels wide |
 | Speed | The first figures come in about half the time: a page asks for its data at once, keeps it for a minute and then loads only what is new; fonts are served with the site; on a phone a tap on a filter is answered more than twice as fast |
@@ -55,7 +56,7 @@ From the roadmap on [sonda.network](https://sonda.network/#about):
 
 - **First scripts, done (2023 - March 2026).** Written to find a better home for the Solya validator: they compared datacenters by how validators do there. They grew into a pipeline that checks where every node runs.
 - **The site, done (April - May 2026).** sonda.network opens with four clusters: how decentralized each of them is, and how the services that validators depend on are doing.
-- **Every validator and datacenter, done (May - December 2026).** Lists with filters, a page for each of them, and an answer to what a validator does for the network: ranks in five stake pools, missed votes and finality, shared risk, a map, the methodology, a live card of a validator for other sites.
+- **Every validator and datacenter, done (May - December 2026).** Lists with filters, a page for each of them, and an answer to what a validator does for the network: ranks in five stake pools, missed votes and finality, shared risk, a map, the methodology, a live card of a validator for other sites, and a list of validators to follow.
 - **History, in progress (since December 2026).** Done: places and moves, outages, endpoints, places for a node compared, a validator epoch by epoch. Next: the same charts for providers, a guide to joining a cluster.
 - **Open data, planned.** A public API, downloads, credits for tools built on SONDA, pages for search engines and AI assistants.
 - **Validator Score and Datacenter Score, vision.** One score for a validator and one for a datacenter, with public weights, so that anyone can repeat the count. On top of them ratings and a stake pool that delegates by the score. Alerts and more languages.
