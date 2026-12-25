@@ -21,6 +21,9 @@
 .v-place p { margin: 0.2rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); }
 .vp { min-width: 0; }
 .vp .gc-pill { text-transform: none; }
+.vp p.vp-ecef { margin-top: 0.7rem; }
+.vp-ecef a { color: var(--accent-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.vp-ecef .copy-btn { vertical-align: middle; }
 .vp.is-wide { grid-column: 1 / -1; }
 .vp-main { display: flex; align-items: center; gap: 0.5rem; min-height: 1.6rem; font-size: 0.98rem; font-weight: 600; color: var(--text-primary); }
 .vp-main.mono { font-family: var(--font-mono); font-size: 0.88rem; overflow-wrap: anywhere; }

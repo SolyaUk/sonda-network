@@ -21,6 +21,7 @@ export const TOPICS = [
   ['Which software runs Solana', 'Clients by stake since May 2024', '/clients/', 'client diversity clients jito bam firedancer frankendancer agave harmonic paladin rakurai share software'],
   ['What staking pays', 'What reached stakers, validator by validator', '/staking-rewards/', 'staking rewards apy apr yield calculator commission earn interest return inflation mev how much'],
   ['When the inflation cut starts', 'How much of the stake is ready', '/inflation-cut/', 'simd-0550 disinflation inflation rate staking rewards issuance emission apy halving twice as fast'],
+  ['Location of a validator on chain', 'The numbers for SIMD-0674 and what proves the place', '/validator-location/', 'simd-0674 0674 0675 register registration location coordinates ecef updatelocation geo aware leader schedule false place lie fake'],
   ['Is Solana quantum resistant', 'Readiness for post-quantum signatures', '/post-quantum/', 'quantum computer ml-dsa dilithium falcon signature pq resistant safe simd-0759 simd-0772 community cluster'],
   ['Cost of a token account', 'What it locks now and after the next step', '/upgrades/#token', 'rent lamports per byte storage account price simd-0437'],
   ['Live card for your website', 'A validator with its figures, one line of code', '/embed/', 'embed widget iframe badge html site website snippet share'],

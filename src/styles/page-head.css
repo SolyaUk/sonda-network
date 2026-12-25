@@ -121,9 +121,6 @@
 .v-head-map svg { display: block; width: 100%; height: 100%; }
 .v-head-map .wm-spots circle { fill: color-mix(in srgb, var(--text-muted) 34%, transparent); }
 .v-head-map .wm-own circle { fill: color-mix(in srgb, var(--cluster-accent) 55%, transparent); stroke: var(--cluster-accent); stroke-width: 1.2; }
-.wm-pin circle:nth-child(1) { fill: color-mix(in srgb, var(--c, var(--cluster-accent)) 16%, transparent); }
-.wm-pin circle:nth-child(2) { fill: color-mix(in srgb, var(--c, var(--cluster-accent)) 32%, transparent); }
-.wm-pin circle:nth-child(3) { fill: var(--c, var(--cluster-accent)); stroke: var(--bg-card); stroke-width: 1.6; }
 @media (max-width: 960px) { .v-head-map { display: none; } }
 /* what it is connected to */
 .vpill small { font-family: var(--font-mono); font-size: 0.94em; font-weight: 500; letter-spacing: 0; text-transform: none; margin-left: 0.45em; }

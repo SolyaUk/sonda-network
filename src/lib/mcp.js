@@ -15,6 +15,7 @@ import { findCard, readCards } from './cards.js';
 import { CLUSTERS } from './clusters.js';
 import { countryName as country, inSentence, placePath } from './countries.js';
 import { agaveLines, behindMin, behindText, bestOf, entriesOf, firedancerLines, joinFile, namedState, picksOf } from './join.js';
+import { ecef, PROOFS } from './ecef.js';
 import { hideNames } from './names.js';
 import { plainOf } from './upgrades.js';
 
@@ -193,6 +194,7 @@ const TOOLS = [
         answer: `${r.name || r.vote} is a Solana validator in ${inPlace(own.city, r.country_code)}, hosted by ${r.provider || 'an unknown provider'}. It holds ${many(r.stake_sol, 'SOL', 'SOL')} of stake (number ${r.stake_rank} of ${rows.length}), takes ${pct(r.commission_pct)} of rewards${r.mev_commission_pct == null ? '' : ` and ${pct(r.mev_commission_pct)} of MEV`}, and was online ${pct(r.online_90d_pct, 2)} of the last 90 days.${r.delinquent ? ' It is offline right now.' : ''}${r.apy_pct == null ? '' : ` In the last 30 epochs ${pct(r.kept_pct)} of the inflation rewards its stake could earn reached the stakers, which is ${pct(r.apy_pct, 2)} a year.`}`,
         ...own, as_of, epoch, identity: r.identity,
         next_upgrades_it_is_not_ready_for: r.upgrades_missed ?? null,
+        location_to_register_on_chain: main && ecef(r.lat, r.lon) ? { proposal: 'SIMD-0674', x_y_z: ecef(r.lat, r.lon), means: 'the city, in metres from the centre of the Earth (ECEF, WGS84, height 0)', place_known_by: PROOFS[r.basis]?.[0] ?? null, page: page(`/validator-location/?id=${r.vote}`) } : undefined,
         places_since_may_2024: places, commission_history: fees,
         jito_stake_pool: seat && { has_a_share_now: seat.has_share, keeps_or_gets_a_place_at_the_next_scoring: seat.place, rank: seat.rank, places: jito.places, scoring_at: iso(jito.scoring_at), what_to_change: seat.way },
       };
@@ -248,7 +250,7 @@ const TOOLS = [
       return {
         answer: one ? `${one.simd}: ${one.what_changes}. ${one.goes_live_with_the_next_epoch ? 'It goes live on mainnet with the next epoch' : 'It is not live on mainnet yet'}. Validators with ${pct(one.ready_stake_pct)} of the stake run software that is ready for it.`
           : `${many(queue.length, 'feature')} are next in line for Solana mainnet. The least ready of them has ${pct(lowest)} of the stake ready.`,
-        page: page(digits === '0550' ? '/inflation-cut/' : '/upgrades/'), as_of: u.updated, queue, later,
+        page: page({ '0550': '/inflation-cut/', '0674': '/validator-location/' }[digits] || '/upgrades/'), as_of: u.updated, queue, later,
         usual_readiness: releases ? `Of ${releases.opened.length} features switched on since May 2024, ${releases.opened.length - releases.opened_below_95} had more than 95% of the stake ready.` : null,
         releases: u.calendar.map(c => ({ agave: c.release, recommended_on_mainnet_from: c.recommended?.[0] ?? null, features_go_live_from: c.activations?.[0] ?? null })),
         post_quantum: digits ? undefined : {

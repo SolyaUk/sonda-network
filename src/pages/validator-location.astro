@@ -1,0 +1,239 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/share.css';
+import '../styles/suggest.css';
+import '../styles/world-map.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/staking-rewards.css';
+import '../styles/validator-location.css';
+---
+
+<BaseLayout words="validator-location" ogImage="/og/validator-location.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators']} title="Solana validator location registration (SIMD-0674) | SONDA" description="Solana wants validators to write their location on chain and cannot check it. See the place SONDA proved by ping and the numbers you would register.">
+  <Header activePage="upgrades" part="validator-location" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp rw vl">
+    <a href="/upgrades/" class="back-link">&larr; Next upgrades</a>
+    <section class="page-hero"><h1 class="page-title">Registering the location of a Solana validator</h1></section>
+    <p class="jp-lead" id="vl-lead" data-words="lead">Loading the places…</p>
+
+    <div class="jp-body" id="vl-body" hidden>
+      <section class="jp-top">
+        <div class="jp-card jp-find" id="find">
+          <div class="jp-head"><h2 class="jp-title">What would my validator register?</h2><button type="button" class="share-btn" id="vl-share"></button></div>
+          <div class="sg"><input type="search" id="vl-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+          <div class="jp-picks" id="vl-picks" hidden></div>
+          <div class="jp-answer" id="vl-answer" aria-live="polite"></div>
+        </div>
+        <div class="jp-card" id="lie">
+          <h2 class="jp-title">Can a validator register a false place?</h2>
+          <p class="jp-say" data-words="lie"></p>
+          <div class="vl-lie" id="vl-lie"></div>
+        </div>
+      </section>
+      <section class="rw-three">
+        <div class="jp-card"><h2 class="jp-title">When does it start?</h2><p class="jp-say" data-words="when"></p><ol class="vl-steps" id="vl-steps"></ol></div>
+        <div class="jp-card"><h2 class="jp-title">What do I need for it?</h2><p class="jp-say" data-words="need"></p><div class="vl-ready" id="vl-ready"></div></div>
+        <div class="jp-card"><h2 class="jp-title">What is it for?</h2><p class="jp-say" data-words="why"></p>
+          <ul class="vl-bars is-ms" aria-label="Average handover between two leaders"><li><span>Now, by chance</span><div><i style="width:100%"></i></div><b>36 ms</b></li><li class="is-good"><span>By distance</span><div><i style="width:47%"></i></div><b>17 ms</b></li></ul></div>
+      </section>
+      <section class="jp-top">
+        <div class="jp-card"><h2 class="jp-title">How does SONDA know where they stand?</h2><p class="jp-say" id="vl-known-say"></p><div class="vl-known" id="vl-known"></div><a class="rw-link" href="/methodology/#locations">How places are checked</a></div>
+        <div class="jp-card"><h2 class="jp-title">How wrong are IP databases?</h2><p class="jp-say" data-words="bases"></p><ul class="vl-bars is-km" id="vl-far"></ul></div>
+      </section>
+      <section class="jp-card" id="list">
+        <div class="jp-head"><h2 class="jp-title">Every validator and its numbers</h2><a class="rw-link" id="vl-files" href="/validator-location.csv">All of them as CSV</a></div>
+        <table class="jp-table vl-table">
+          <thead><tr><th>#</th><th>Validator</th><th>Place</th><th>Known by</th><th>x, y, z for SIMD-0674</th></tr></thead>
+          <tbody id="vl-rows"></tbody>
+        </table>
+        <button type="button" class="h-more" id="vl-more"></button>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { ecef, PROOFS, soonestMs } from '../lib/ecef.js';
+import { fmt, fmtShare, plural } from '../lib/formatters.js';
+import { kmBetween } from '../lib/decentralization.js';
+import { initFollow, followedIn } from '../lib/follow.js';
+import { countryName } from '../lib/places.js';
+import { loadIfAny } from '../lib/load.js';
+import { proofText } from '../lib/place-proof.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { slotsOf } from '../lib/words-html.js';
+import { suggest } from '../lib/suggest.js';
+import { copyButtonHtml, esc } from '../lib/ui.js';
+import { circleFlagSvg, logoHtml, providerHref } from '../lib/validator-table.js';
+import { locationGates, wordsOf } from '../lib/words.js';
+import { wayMap } from '../lib/world-map.js';
+
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', STEP = 25, SOLYA = 'HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC';
+const s = { sum: null, cards: null, rows: [], id: new URLSearchParams(location.search).get('id'), shown: STEP, claim: '' };
+/** Where somebody could say that a node stands: [city, latitude, longitude]. */
+const CLAIMS = [['Frankfurt', 50.11, 8.68], ['New York', 40.71, -74.01], ['Tokyo', 35.68, 139.69], ['Singapore', 1.35, 103.82], ['São Paulo', -23.55, -46.63], ['Sydney', -33.87, 151.21], ['Amsterdam', 52.37, 4.9], ['Los Angeles', 34.05, -118.24]];
+const nameOf = (r) => r.name || `${r.vote_account.slice(0, 4)}...${r.vote_account.slice(-4)}`, href = (r) => `/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=${M}`;
+const geo = (r) => r.geolocation || {}, cityOf = (r) => geo(r).city_exact || geo(r).city, triple = (r) => ecef(geo(r).latitude, geo(r).longitude), text = (r) => triple(r).join(' ');
+const dayOf = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const byId = (id) => s.rows.find(r => r.vote_account === id || r.identity_pubkey === id), chosen = () => (s.id ? byId(s.id) : null), flag = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? circleFlagSvg(cc.toLowerCase(), { tip: '' }) : '');
+/** The one that the page explains itself with, until somebody is chosen. */
+const example = () => byId(SOLYA) || s.rows.find(r => geo(r).measured);
+
+function words() {
+  const slots = slotsOf(wordsOf('/validator-location/', { summary: s.sum, cards: s.cards }) || { lead: [], asks: [] });
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+  $('vl-files').hidden = !s.cards?.fields?.includes('lat');
+}
+
+// ---------- the answer ----------
+const provenBy = (g) => (g.measured?.rtt_ms != null ? `Proven by ping${g.measured.checked ? ` on ${dayOf(g.measured.checked)}` : ''}: ${g.measured.from ? `a probe in ${esc(g.measured.from)}` : 'a probe next to it'} gets an answer in ${g.measured.rtt_ms} ms.` : g.basis === 'databases' || !g.basis ? '<b class="is-bad">SONDA has no proof for this place, only databases.</b> Check it before you use the numbers.' : proofText(g));
+function answer() {
+  const r = chosen(), el = $('vl-answer');
+  if (!r && s.id) { el.innerHTML = '<p class="jp-hint">This account is not among the validators of mainnet, or its place is not known.</p>'; return; }
+  const x = r || example();
+  if (!x) { el.innerHTML = '<p class="jp-hint">Type a name, or click a validator in the list.</p>'; return; }
+  const g = geo(x), at = triple(x);
+  el.innerHTML = `${r ? '' : '<p class="jp-hint vl-for">Type a name, or click a validator in the list. For example:</p>'}<div class="jp-who">${logoHtml(x, 44)}<div><a href="${href(x)}">${esc(nameOf(x))}</a><small>${flag(g.country_code)}${esc([cityOf(x), g.city === countryName(g.country_code) ? '' : countryName(g.country_code)].filter(Boolean).join(', '))}</small></div></div>
+    <div class="vl-xyz"><dl>${['x', 'y', 'z'].map((k, i) => `<div><dt>${k}</dt><dd>${at[i]}</dd></div>`).join('')}</dl>${copyButtonHtml(text(x), 'Copy the three numbers', 'the location')}</div>
+    <p>${provenBy(g)}</p>
+    <p class="vl-note">Metres from the centre of the Earth, at height zero (ECEF, WGS84). They mean the city, and the proposal allows that. If you know the coordinates of your datacenter, use those.</p>
+    <div class="nv-label vl-label">The instruction for the Vote program, by the proposal</div><div class="vl-code"><code>UpdateLocation { x: ${at[0]}, y: ${at[1]}, z: ${at[2]} }</code></div>
+    <p class="vl-note">There is no command for it yet. When the Solana CLI gets one, it will stand here with these numbers in it.</p>`;
+}
+
+// ---------- a false place ----------
+function lie() {
+  const r = [chosen(), example()].find(x => x && geo(x).measured?.rtt_ms != null), el = $('vl-lie');
+  if (!r) { el.innerHTML = ''; return; }
+  const g = geo(r), here = { lat: g.latitude, lon: g.longitude }, m = g.measured, far = CLAIMS.map(([city, lat, lon]) => ({ city, lat, lon, km: kmBetween([here.lat, here.lon], [lat, lon]) })).filter(c => c.km > 300);
+  const c = far.find(x => x.city === s.claim) || far.find(x => x.km > 3000) || far[0], soon = soonestMs(c.km), top = Math.max(soon, m.rtt_ms), ms = (v) => `${v < 10 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v)} ms`;
+  const open = document.activeElement === $('vl-claim');
+  el.innerHTML = `<label class="vl-ask" for="vl-claim">If <b>${esc(nameOf(r))}</b> said that it stands in <select id="vl-claim">${far.map(x => `<option${x.city === c.city ? ' selected' : ''}>${esc(x.city)}</option>`).join('')}</select></label>
+    <div class="vl-map">${wayMap([{ key: 'here', name: cityOf(r), ...here, days: 1, now: true, color: 'var(--line-1)' }, { key: 'there', name: c.city, lat: c.lat, lon: c.lon, days: 1, color: 'var(--status-critical)' }], ['there', 'here'], { w: 520, h: 210 })}</div>
+    <ul class="vl-bars is-ms"><li class="is-good"><span>Its answer to ${m.from ? `a probe in ${esc(m.from)}` : 'the closest probe'}</span><div><i style="width:${Math.max(0.8, (100 * m.rtt_ms) / top).toFixed(1)}%"></i></div><b>${ms(m.rtt_ms)}</b></li>
+      <li class="is-bad"><span>The soonest possible from ${esc(c.city)}</span><div><i style="width:${((100 * soon) / top).toFixed(1)}%"></i></div><b>${ms(soon)}</b></li></ul>
+    <p class="vl-so">${soon > m.rtt_ms * 1.15 ? `${fmt(Math.round(c.km / 10) * 10)} km lie between them. Light in fibre needs at least ${ms(soon)} for the way there and back, so <b>it is not in ${esc(c.city)}</b>.` : 'These two are too close to tell them apart by this ping alone.'}</p>`;
+  $('vl-claim').addEventListener('change', (e) => { s.claim = e.target.value; lie(); $('vl-claim').focus(); });
+  if (open) $('vl-claim').focus();
+}
+
+// ---------- when, and who is ready ----------
+function steps() {
+  const { may, must } = locationGates(s.sum.metrics.upgrades), state = (x) => (!x ? 'no date yet' : x.state === 'on' ? `on since epoch ${fmt(x.feature.epoch)}` : x.feature.waits ? 'with the next epoch' : 'no date yet');
+  $('vl-steps').innerHTML = [['Validators may register', may], ['They must, or they do not vote', must], ['Leaders follow one another by distance, SIMD-0675', null]].map(([what, x], i) => `<li class="${x?.state === 'on' ? 'is-on' : ''}"><i>${i + 1}</i><span>${what}</span><small>${i === 2 ? 'a separate proposal' : state(x)}</small></li>`).join('');
+  const ready = may?.feature.ready_stake_pct;
+  $('vl-ready').innerHTML = ready == null ? '' : `<div class="vl-ready-bar" role="img" aria-label="${ready.toFixed(1)}% of the stake runs software that knows the instruction"><i style="width:${ready.toFixed(1)}%"></i><u></u></div><small><b>${ready.toFixed(1)}%</b> of the stake runs software that knows it. The mark is 95%, the usual share on the day a feature goes live.</small>`;
+}
+/** What the places rest on, as one bar; a part opens nothing, the words under it say it all. */
+function known() {
+  const c = s.sum.metrics.validators.location_check || {}, by = c.basis || {}, all = Object.values(by).reduce((a, x) => a + (x?.validators || 0), 0), rows = Object.keys(PROOFS).filter(k => by[k]?.validators).map(k => ({ k, n: by[k].validators, stake: by[k].stake_pct }));
+  const proven = all - (by.databases?.validators || 0);
+  $('vl-known-say').innerHTML = `Something better than a database proves the city of <b>${fmt(proven)}</b> of ${fmt(all)} validators.`;
+  $('vl-known').innerHTML = `<div class="vl-parts" aria-hidden="true">${rows.map(x => `<i class="is-${x.k}" style="flex:${x.n}"></i>`).join('')}</div><ul class="vl-key">${rows.map(x => `<li><i class="is-${x.k}"></i><span>${PROOFS[x.k][1].replace(/^./, c => c.toUpperCase())}${x.k === 'ping' && c.proven < x.n ? `, ${fmt(c.proven)} of them from two networks` : ''}</span><b>${fmt(x.n)}</b><small>${fmtShare(x.stake)} of stake</small></li>`).join('')}</ul>`;
+}
+/** The largest mistakes of the databases, by the city that ping proves; names of validators are not needed here. */
+function mistakes() {
+  const seen = new Set(), rows = [];
+  for (const r of s.rows) {
+    const g = geo(r);
+    if (g.measured?.rtt_ms == null) continue;
+    for (const a of Object.values(g.discrepancy_alternatives || {})) {
+      // a point without a city is the middle of a country and says nothing about a place
+      if (!a?.city || a.latitude == null) continue;
+      const km = kmBetween([g.latitude, g.longitude], [a.latitude, a.longitude]), key = `${g.metro || g.city}|${a.city}`;
+      if (km > 500 && !seen.has(key)) { seen.add(key); rows.push({ km, is: g.city_exact || g.city, said: `${a.city}, ${countryName(a.country) || a.country}` }); }
+    }
+  }
+  rows.sort((a, b) => b.km - a.km);
+  const top = rows[0]?.km || 1;
+  $('vl-far').innerHTML = rows.slice(0, 4).map(x => `<li class="is-bad"><span>${esc(x.is)}<small>a database says ${esc(x.said)}</small></span><div><i style="width:${((100 * x.km) / top).toFixed(1)}%"></i></div><b>${fmt(Math.round(x.km / 10) * 10)} km</b></li>`).join('');
+}
+
+// ---------- everybody ----------
+function table() {
+  $('vl-rows').innerHTML = s.rows.slice(0, s.shown).map((r, i) => {
+    const g = geo(r), m = g.measured;
+    return `<tr data-vote="${esc(r.vote_account)}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="${href(r)}">${logoHtml(r, 26)}<span>${esc(nameOf(r))}</span></a></td><td data-label="Place" class="vl-place">${flag(g.country_code)}<span>${esc(cityOf(r) || '')}${g.provider ? `<a href="${providerHref(g.provider, M)}">${esc(g.provider)}</a>` : ''}</span></td><td data-label="Known by" class="${g.basis === 'databases' ? 'is-weak' : ''}">${m?.rtt_ms != null ? `ping, ${m.rtt_ms} ms` : esc((PROOFS[g.basis] || PROOFS.databases)[0])}</td><td data-label="x, y, z" class="vl-num"><span>${text(r)}</span>${copyButtonHtml(text(r), 'Copy the three numbers')}</td></tr>`;
+  }).join('');
+  $('vl-more').hidden = s.shown >= s.rows.length;
+  $('vl-more').textContent = `Show ${fmt(Math.min(100, s.rows.length - s.shown))} more of ${fmt(s.rows.length)}`;
+}
+
+function address() { const u = new URL(location.href); if (s.id) u.searchParams.set('id', s.id); else u.searchParams.delete('id'); history.replaceState(history.state, '', u); }
+function choose(vote) { s.id = vote; $('vl-q').value = ''; address(); answer(); lie(); }
+function find(q) {
+  const t = q.toLowerCase();
+  if (!t) return [];
+  const fit = (r) => { const n = nameOf(r).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [r.vote_account, r.identity_pubkey].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
+  return s.rows.map(r => [fit(r), r]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || b[1].activated_stake_lamports - a[1].activated_stake_lamports).slice(0, 7).map(([, r]) => ({ item: r.vote_account, html: `${logoHtml(r, 24)}<span>${esc(nameOf(r))}</span><small>${esc(cityOf(r) || '')}</small>` }));
+}
+const box = suggest($('vl-q'), { label: 'Validators', find, take: choose });
+function picks() {
+  const mine = followedIn(M).map(([v]) => byId(v)).filter(Boolean).slice(0, 8), el = $('vl-picks');
+  el.hidden = !mine.length;
+  el.innerHTML = mine.length ? `<span>You follow</span>${mine.map(r => `<button type="button" data-vote="${esc(r.vote_account)}">${logoHtml(r, 18)}${esc(nameOf(r))}</button>`).join('')}` : '';
+}
+
+function picture() {
+  const r = chosen(), c = s.sum.metrics.validators.location_check, by = Object.keys(PROOFS).filter(k => c.basis?.[k]?.validators).map(k => [k, c.basis[k].validators]), all = by.reduce((a, [, n]) => a + n, 0), g = r && geo(r), at = r && triple(r);
+  const TONE = { ping: 'status-good', neighbours: 'line-1', route: 'line-3', only_site: 'line-5', databases: 'status-warning' };
+  return {
+    title: r ? nameOf(r) : 'Where Solana validators run', subtitle: r ? 'Its location for SIMD-0674' : 'Checked for the registration on chain, SIMD-0674', file: 'sonda-validator-location', footer: 'Metres from the centre of the Earth, ECEF, WGS84',
+    text: r ? `${nameOf(r)} runs in ${cityOf(r)}${g.measured ? ', proven by ping' : ''}. For SIMD-0674 it would register x = ${at[0]}, y = ${at[1]}, z = ${at[2]}.` : `Solana wants validators to write their location on chain and cannot check it. SONDA has proven by ping where ${fmt(c.proven)} of ${fmt(c.online)} of them run.`,
+    url: `https://sonda.network/validator-location/${r ? `?id=${r.vote_account}` : ''}`,
+    draw(p, { w: W, pad }) {
+      if (r) {
+        p.text(cityOf(r) || '', pad, 286, { size: 76, weight: 700, face: 'display', max: W - 2 * pad });
+        p.text(g.measured ? `Proven by ping: ${g.measured.rtt_ms} ms from ${g.measured.from || 'the closest probe'}` : 'Not proven by ping', pad, 336, { size: 27, fill: g.measured ? 'status-good' : 'text-secondary', max: W - 2 * pad });
+        at.forEach((v, i) => { const x = pad + i * ((W - 2 * pad) / 3); p.text('xyz'[i], x, 420, { size: 22, fill: 'text-muted', face: 'mono' }); p.text(String(v), x, 466, { size: 40, weight: 600, face: 'mono' }); });
+        return;
+      }
+      p.text(`${fmt(c.proven)} of ${fmt(c.online)}`, pad, 300, { size: 92, weight: 700, face: 'display' });
+      p.text('places are proven by ping from two networks', pad, 350, { size: 28, fill: 'text-secondary', max: W - 2 * pad });
+      let x = pad; const wide = W - 2 * pad;
+      by.forEach(([k, n]) => { const w = Math.max(4, (wide * n) / all - 3); p.box(x, 392, w, 30, 5, TONE[k]); x += w + 3; });
+      by.forEach(([k, n], i) => { const at_ = pad + (i % 3) * (wide / 3), y = 464 + Math.floor(i / 3) * 40; p.box(at_, y - 14, 14, 14, 3, TONE[k]); p.text(`${fmt(n)} ${PROOFS[k][0]}`, at_ + 24, y, { size: 20, fill: 'text-secondary', max: wide / 3 - 34 }); });
+    },
+  };
+}
+
+const GONE = 'The places are not available at the moment. Please come later.';
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  // the page is about mainnet on every cluster
+  const [sum, vals, cards] = await Promise.all([fetchSummary(M).catch(() => null), fetchValidators(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null)]);
+  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  const rows = (vals?.records || []).filter(r => r.vote_account && r.geolocation?.city && ecef(r.geolocation.latitude, r.geolocation.longitude));
+  if (!rows.length || !sum?.metrics?.validators?.location_check?.online) { if (!s.sum) { $('vl-lead').textContent = GONE; delete $('vl-lead').dataset.words; } return; }
+  Object.assign(s, { sum, cards, rows: rows.sort((a, b) => (b.activated_stake_lamports || 0) - (a.activated_stake_lamports || 0)) });
+  $('vl-body').hidden = false;
+  words(); answer(); lie(); steps(); known(); mistakes(); table(); picks();
+}
+
+$('vl-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('vl-share').addEventListener('click', () => { if (s.sum) openShare(picture()); });
+$('vl-picks').addEventListener('click', (e) => { const b = e.target.closest('[data-vote]'); if (b) choose(b.dataset.vote); });
+$('vl-more').addEventListener('click', () => { s.shown = Math.min(s.rows.length, s.shown + 100); table(); });
+$('vl-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a, button')) { choose(r.dataset.vote); $('find').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
+document.addEventListener('sonda-follow', picks);
+window.addEventListener('sonda:cluster-change', () => { box.close(); load(); });
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(load, { intervalMs: 120000 });
+</script>

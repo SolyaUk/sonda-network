@@ -86,6 +86,11 @@
     "/join.json",
     "/join.md",
     "/join.csv",
+    "/validator-location",
+    "/validator-location/",
+    "/validator-location.json",
+    "/validator-location.md",
+    "/validator-location.csv",
     "/mcp",
     "/mcp/"
   ],

@@ -52,6 +52,7 @@ const PAGES = {
   'jito-stake-pool': ['A place in the Jito pool', 'Who keeps it at the next scoring, who loses it, and what to change in time.', 'sonda.network/jito-stake-pool'],
   upgrades: ['What comes next on Solana', 'The queue of upgrades and how much of the stake is ready for each.', 'sonda.network/upgrades'],
   'inflation-cut': ['When does the inflation cut start?', 'How much of the stake is ready for it, and what changes for stakers.', 'sonda.network/inflation-cut'],
+  'validator-location': ['Registering the location of a validator', 'The numbers for SIMD-0674, and a ping that proves the place.', 'sonda.network/validator-location'],
   'post-quantum': ['Is Solana quantum resistant yet?', 'Live readiness of the network for post-quantum signatures.', 'sonda.network/post-quantum'],
   'missed-votes': ['Missed votes of Solana validators', 'Every validator, this epoch and the last one, counted from the chain.', 'sonda.network/missed-votes'],
   join: ['Get a Solana snapshot', 'Who gives a fresh one now, the shred version, entrypoints that answer.', 'sonda.network/join'],
@@ -251,6 +252,14 @@ const DRAW = {
     const map = land([-14, 22, 41, 60], [480, 0, 720, 630]), [x, y] = map.at(8.68, 50.11), probes = [[-0.13, 51.5], [18.06, 59.33], [16.4, 43.5]].map(p => map.at(...p));
     show(`<g mask="url(#right)">${map.dots}<g fill="none">${probes.map(([a, b]) => `<circle cx="${a}" cy="${b}" r="${Math.hypot(a - x, b - y) * 1.04}" stroke="#a78bfa" stroke-opacity=".75" stroke-width="2.5" stroke-dasharray="3 9" stroke-linecap="round"/><path d="M${a} ${b}L${x} ${y}" stroke="#a78bfa" stroke-opacity=".5" stroke-width="2"/><circle cx="${a}" cy="${b}" r="9" fill="#a78bfa"/>`).join('')}
       ${[24, 42, 60].map((r, i) => `<circle cx="${x}" cy="${y}" r="${r}" stroke="#22d3ee" stroke-width="${4 - i}" stroke-opacity="${0.95 - i * 0.3}"/>`).join('')}<circle cx="${x}" cy="${y}" r="12" fill="#fff"/></g></g>`);
+  },
+  // a node that says it stands in Frankfurt, and a ping that says it is in Hong Kong
+  'validator-location'() {
+    const map = land([-2, 146, -14, 64], [640, 60, 620, 380]), [x, y] = map.at(114.17, 22.28), [a, b] = map.at(8.68, 50.11);
+    show(`<g mask="url(#right)">${map.dots}<path d="M${a} ${b}Q${(a + x) / 2 + 70} ${Math.min(a, b) - 210} ${x} ${y}" transform="" fill="none" stroke="#fb7185" stroke-width="4" stroke-dasharray="3 13" stroke-linecap="round"/>
+      <circle cx="${a}" cy="${b}" r="17" fill="#fb7185" fill-opacity=".3" stroke="#fb7185" stroke-width="3.5"/><path d="M${a - 7} ${b - 7}l14 14m0 -14l-14 14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+      ${[26, 46, 66].map((r, i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#22c55e" stroke-width="${4 - i}" stroke-opacity="${0.95 - i * 0.3}"/>`).join('')}<circle cx="${x}" cy="${y}" r="12" fill="#fff"/></g>
+      <rect x="640" y="468" width="516" height="96" rx="18" fill="#17171f" stroke="#3b82f6" stroke-opacity=".7" stroke-width="2.5"/><g font-family="JB" style="font-variant-ligatures:none">${[['x', '-2418164', 668], ['y', '5387021', 850], ['z', '2402958', 1016]].map(([k, v, at]) => `<text x="${at}" y="502" font-size="19" fill="#8c89a3">${k}</text><text x="${at}" y="540" font-size="28" font-weight="600" fill="#f0ede8">${v}</text>`).join('')}</g>`);
   },
   // the profile: five checks, 90 days online, the places it has been in
   validator() {

@@ -241,7 +241,8 @@ import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
 import { validatorTitle } from '../lib/cards.js';
 import { dayText } from '../lib/history.js';
 import { fillWay, outlookHtml } from '../lib/jito-outlook.js';
-import { esc, EXT_ICON, safeUrl } from '../lib/ui.js';
+import { ecef } from '../lib/ecef.js';
+import { copyButtonHtml, esc, EXT_ICON, safeUrl } from '../lib/ui.js';
 
 let lastSnapshotTs = null;
 let lastRecordSig = null;
@@ -546,8 +547,14 @@ function renderPlace(r, cluster) {
   const provider = g.provider || g.asn_name, asn = /^AS\d+$/.test(g.asn || '') ? `<a class="vp-link" href="https://bgp.tools/as/${g.asn.slice(2)}" target="_blank" rel="noopener" data-tip="${esc(g.asn_name || g.asn)}: the network on bgp.tools, opens in a new tab">${esc(g.asn)}${EXT_ICON}</a>` : esc(g.asn || '');
   el.innerHTML = cell('Now', `<div class="vp-main">${/^[A-Z]{2}$/.test(g.country_code || '') ? circleFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span class="v-loc-city">${esc(g.city_exact || g.city || 'Unknown city')}</span></div><p class="v-loc-country">${esc(area)}</p>`)
     + cell('Address', `<div class="vp-main mono">${esc(r.ip_address || '\u2014')}</div><p>${provider ? `<a class="vp-link" href="/datacenter/?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page">${esc(provider)}</a>${asn ? `, ${asn}` : ''}` : asn || 'Provider not known'}</p>`)
-    + cell('How the place is known', knownHtml(g), ' is-known');
+    + cell('How the place is known', knownHtml(g) + registerHtml(g, cluster, r), ' is-known');
   renderGeoAlternatives(g);
+}
+
+/** The three numbers that this validator would write into its vote account, SIMD-0674; about mainnet. */
+function registerHtml(g, cluster, r) {
+  const at = cluster === 'mainnet-beta' && r.vote_account ? ecef(g.latitude, g.longitude) : null;
+  return at ? `<p class="vp-ecef">For <a href="/validator-location/?id=${encodeURIComponent(r.vote_account)}" data-tip="Validators will have to write their location on chain">SIMD-0674</a>: <span class="mono">${at.join(' ')}</span>${copyButtonHtml(at.join(' '), 'Copy the three numbers', 'the location')}</p>` : '';
 }
 
 // geolocation.measured (analyzer 3.13.8): the node was pinged from many cities, and the answer to

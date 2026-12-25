@@ -19,6 +19,7 @@ The main pages say their numbers for mainnet in the HTML itself: a few sentences
 - Next upgrades of Solana and the share of stake that is ready for each: https://sonda.network/upgrades.md, .json, .csv
 - What stakers really got in the last 30 epochs, validator by validator: https://sonda.network/staking-rewards.md, .json, .csv
 - The faster inflation cut (SIMD-0550): readiness, who has to update, what changes for stakers: https://sonda.network/inflation-cut.md, .json, .csv
+- Location of validators for the registration on chain (SIMD-0674): how each place is proven: https://sonda.network/validator-location.md, .json, .csv
 - Post-quantum signatures on Solana: readiness of mainnet, transactions on the community cluster: https://sonda.network/post-quantum.md, .json, .csv
 
 Everything else is in public JSON files: no key, gzip and brotli, for any program or script (a web page of another site cannot read them in the browser yet). Replace mainnet-beta in an address with any of the four clusters. A new snapshot of mainnet and of the community cluster comes every one to two minutes, of testnet and devnet every five.
@@ -66,6 +67,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [What stakers really got](https://sonda.network/staking-rewards/): how much of the possible reward each validator passed on in the last 30 epochs, measured on chain, with a calculator
 - [Missed votes](https://sonda.network/missed-votes/): how many votes every validator missed in this epoch and in the last one, how many missed none, what a missed vote costs (mainnet)
 - [When the inflation cut starts](https://sonda.network/inflation-cut/): readiness for SIMD-0550, where it is on, what it changes for stakers
+- [Registering the location of a validator](https://sonda.network/validator-location/): SIMD-0674, by which validators write their location into the vote account and the network cannot check it: the place of each one proven by ping, the ECEF coordinates to register, who has to sign, when it starts (mainnet)
 - [Is Solana quantum resistant](https://sonda.network/post-quantum/): readiness for post-quantum signatures and votes, the plan, the transactions that carry them already
 - [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
 - One validator, its main figures in the HTML: https://sonda.network/validator/?id=<vote account or identity>

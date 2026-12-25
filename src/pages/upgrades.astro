@@ -89,6 +89,8 @@ function words() {
 }
 const proposal = (f) => (f.simds?.length ? `<a href="${simdLink(f)}" target="_blank" rel="noopener" data-tip="${esc(f.title)}">${esc(simdText(f))}</a>` : `<span>${esc(f.title)}</span>`);
 
+/** Proposals with a page of their own. */
+const OWN = { [INFLATION.simd]: '/inflation-cut/', '0674': '/validator-location/' };
 /** What is switched on with the next epoch stands above everything else. */
 function soon() {
   const list = s.u.queue.filter(f => f.waits), end = epochEnd(s.sum), el = $('up-soon');
@@ -100,9 +102,9 @@ function soon() {
 function queue() {
   const by = s.sum.metrics.cluster_health?.stake_by_version;
   $('up-queue').innerHTML = s.u.queue.map(f => {
-    const [name, note] = plainOf(f, s.u), low = f.ready_stake_pct < USUAL, cut = f.simds?.[0] === INFLATION.simd;
+    const [name, note] = plainOf(f, s.u), low = f.ready_stake_pct < USUAL, own = OWN[f.simds?.[0]];
     return `<li${f.waits ? ' class="is-soon"' : ''} data-id="${esc(f.id)}">
-      <div class="up-what"><b>${cut ? `<a href="/inflation-cut/">${esc(name)}</a>` : esc(name)}</b><p>${esc(note)}</p><div class="up-meta">${proposal(f)}${Object.entries(f.min || {}).map(([k, v]) => `<span>${esc(FAMILY[k] || k)} ${esc(v)}</span>`).join('')}</div></div>
+      <div class="up-what"><b>${own ? `<a href="${own}">${esc(name)}</a>` : esc(name)}</b><p>${esc(note)}</p><div class="up-meta">${proposal(f)}${Object.entries(f.min || {}).map(([k, v]) => `<span>${esc(FAMILY[k] || k)} ${esc(v)}</span>`).join('')}</div></div>
       <div class="up-how"><div class="up-pct${low ? ' is-low' : ''}"><b>${share(f.ready_stake_pct)}</b> <span>of the stake is </span>ready</div>${readyBar(f, by)}</div>
       ${stepsHtml(f, { small: true })}</li>`;
   }).join('');
@@ -124,7 +126,7 @@ function lists() {
   const by = new Map();
   for (const f of s.u.later || []) { const k = f.simds?.[0] || f.id, had = by.get(k); if (!had) by.set(k, { ...f, n: 1 }); else { had.n++; had.ready_stake_pct = Math.max(had.ready_stake_pct, f.ready_stake_pct); } }
   const all = [...by.values()].sort((a, b) => b.ready_stake_pct - a.ready_stake_pct), shown = s.all ? all : all.slice(0, FEW), more = $('up-later-more');
-  $('up-later').innerHTML = shown.map(f => { const [name, note] = plainOf(f, s.u); return `<li><div><b>${esc(name)}</b><small>${proposal(f)}${note ? `<em>${esc(note)}</em>` : ''}</small></div><span data-tip="Stake with software that knows it already">${share(f.ready_stake_pct)}</span></li>`; }).join('');
+  $('up-later').innerHTML = shown.map(f => { const [name, note] = plainOf(f, s.u), own = OWN[f.simds?.[0]]; return `<li><div><b>${own ? `<a href="${own}">${esc(name)}</a>` : esc(name)}</b><small>${proposal(f)}${note ? `<em>${esc(note)}</em>` : ''}</small></div><span data-tip="Stake with software that knows it already">${share(f.ready_stake_pct)}</span></li>`; }).join('');
   more.hidden = all.length <= FEW;
   more.textContent = s.all ? 'Show fewer' : `Show all ${fmt(all.length)}`;
   $('live').hidden = !s.u.opened?.length; $('later').hidden = !all.length;

@@ -17,7 +17,7 @@ const TREE = {
   '/validators/': ['Validators'], '/validator/': [null, '/validators/'], '/missed-votes/': ['Missed votes', '/validators/'], '/staking-rewards/': ['Staking rewards', '/validators/'], '/jito-stake-pool/': ['Jito stake pool', '/validators/'],
   '/datacenters/': ['Datacenters'], '/datacenter/': [null, '/datacenters/'], '/where/': ['Where to run a node', '/datacenters/'], '/join/': ['Snapshots and shred version', '/where/'],
   '/history/': ['History'], '/decentralization/': ['Decentralization', '/history/'], '/clients/': ['Clients', '/history/'], '/outages/': ['Outages', '/history/'],
-  '/upgrades/': ['Next upgrades'], '/inflation-cut/': ['Inflation cut', '/upgrades/'], '/post-quantum/': ['Post-quantum signatures', '/upgrades/'],
+  '/upgrades/': ['Next upgrades'], '/inflation-cut/': ['Inflation cut', '/upgrades/'], '/validator-location/': ['Location of a validator', '/upgrades/'], '/post-quantum/': ['Post-quantum signatures', '/upgrades/'],
   '/endpoints/': ['Endpoints'], '/methodology/': ['Methodology'], '/data/': ['Open data'], '/mcp/': ['For AI assistants', '/data/'], '/embed/': ['Live card', '/data/'],
   ...Object.fromEntries(PLACES.map(cc => [placePath(cc), [countryName(cc), '/validators/']])),
 };

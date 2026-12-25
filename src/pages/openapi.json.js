@@ -13,7 +13,7 @@ const HISTORY = { lines: { type: 'object', description: 'Name of a line -> one n
 const ABOUT = {
   overview: 'the whole network and stake by country', validators: 'every validator in one row', datacenters: 'the 30 largest hosting providers', where: 'places for a node compared by shared risk', history: 'shares of stake month by month',
   decentralization: 'how many validators, providers, cities and countries hold a third of the stake', clients: 'client software by stake', 'staking-rewards': 'what every validator passed on to its stakers', 'missed-votes': 'votes that every validator missed',
-  endpoints: 'Jito, BAM, Harmonic and RPC', 'jito-stake-pool': 'who keeps a place at the next scoring', upgrades: 'the next features and who is ready', join: 'shred version, entrypoints and fresh snapshots of the four clusters', 'inflation-cut': 'readiness for SIMD-0550', 'post-quantum': 'readiness for post-quantum signatures',
+  endpoints: 'Jito, BAM, Harmonic and RPC', 'jito-stake-pool': 'who keeps a place at the next scoring', upgrades: 'the next features and who is ready', 'validator-location': 'where validators stand, how that is known, coordinates for SIMD-0674', join: 'shred version, entrypoints and fresh snapshots of the four clusters', 'inflation-cut': 'readiness for SIMD-0550', 'post-quantum': 'readiness for post-quantum signatures',
 };
 
 const doc = {

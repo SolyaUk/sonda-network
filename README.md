@@ -53,6 +53,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
 - `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting
 - `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
+- `/validator-location` for SIMD-0674, by which validators will write their location on chain: the place of every validator, what proves it and the three numbers it would register; what a false place looks like from outside
 - `/data` the open data: every public file and table, with examples; the lists are in `src/data/files.js`
 - `/mcp` SONDA for AI assistants: a server of the Model Context Protocol for programs, and for people the page about it; `/openapi.json` describes the public files
 - `/methodology` how the numbers are counted: sources, checks and limits
@@ -94,7 +95,7 @@ src/
   components/   Header, StatusStrip, ClusterBanner, Footer; Words, the places in a page that a function fills
   layouts/      BaseLayout: document shell, theme init, shared UI init
   pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, join, upgrades,
-                inflation-cut, post-quantum, methodology, 404;
+                inflation-cut, validator-location, post-quantum, methodology, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
                 topics.js: pages, their parts and ready lists by the words people look for them with

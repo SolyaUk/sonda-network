@@ -8,7 +8,7 @@ import { datasetOf, ldText } from './structured.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LINK = /\u0001([^\u0001-\u0003]*)\u0002([^\u0001-\u0003]*)\u0003/g;   // a word and where it leads (link() of words.js)
 const CODE = /\u0004([^\u0004\u0005]*)\u0005/g;   // an option or a key (code() of words.js)
-const bold = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<b>$1</b>').replace(LINK, '<a href="$2">$1</a>').replace(CODE, '<code>$1</code>');
+const bold = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<b>$1</b>').replace(LINK, (_, word, href) => `<a href="${href}"${/^https:/.test(href) ? ' target="_blank" rel="noopener"' : ''}>${word}</a>`).replace(CODE, '<code>$1</code>');
 const bare = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1').replace(LINK, '$1').replace(CODE, '$1');
 /** Sentences as HTML, the figures in bold. */
 export const say = (sentences) => sentences.map(bold).join(' ');
