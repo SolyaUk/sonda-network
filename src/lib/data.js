@@ -1,7 +1,7 @@
 import { splitFilterValues, applyListFilter } from './ui.js';
 import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
 import { missedPct, notAdmitted } from './votes.js';
-import { jitoVerdict } from './jito-outlook.js';
+import { jitoVerdict, setOutlook } from './jito-outlook.js';
 import { CLUSTERS } from './clusters.js';
 import { dropOldIbrl } from './ibrl.js';
 import { filterRanges } from './ranges.js';
@@ -96,6 +96,7 @@ const _cache = new Map();
 export async function fetchSummary(cluster = getCluster()) {
   const summary = await loadJson(`/current/${cluster}/network_summary.json`);
   setPoolPlaces(summary);   // who has a place in a pool depends on how many places it pays for
+  setOutlook(summary);
   setNetworkLimits(summary);
   return summary;
 }

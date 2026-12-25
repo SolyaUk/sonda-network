@@ -406,7 +406,8 @@ function dropMissingFilters(switched) {
   const ranges = RANGES.map(x => x.key), hasAny = (key, value) => (isRange(key) ? !!parseRange(value) && rangeHasData(key, allRecords) : has(key, value));
   const gone = dropMissing(params, [...DATA_FILTERS, ...ranges, ...(switched ? VALUE_FILTERS : [])], k => LIST_FILTERS.includes(k), hasAny);
   gone.forEach(g => setUrlParam(g.key, params.get(g.key)));
-  setNote(droppedText(gone, getCluster(), chipText));
+  // on mainnet the outlook comes and goes with the scoring of the Jito pool
+  setNote(gone.length === 1 && gone[0].key === 'jito' && getCluster() === 'mainnet-beta' ? 'No validator would lose its place in the Jito pool now. This filter was removed.' : droppedText(gone, getCluster(), chipText));
 }
 
 function renderFilterChips() {

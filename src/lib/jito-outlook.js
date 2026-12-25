@@ -13,10 +13,17 @@ const SLOTS = 432000;
 const entryOf = (r) => r?.pool_ranks?.jito || null;
 const metaOf = (summary) => summary?.metrics?.pools?.pools?.jito || null;
 
+// The scoring that the outlook speaks of is over: a new outlook comes with the next epoch.
+let counted = false;
+export function setOutlook(summary) {
+  const m = metaOf(summary);
+  counted = m?.next?.scoring_epoch != null && m.source_epoch >= m.next.scoring_epoch;
+}
+
 /** keeps, loses, gets, out: what would happen to its place today; null without an outlook. */
 export function jitoVerdict(r) {
   const e = entryOf(r);
-  if (!e?.next) return null;
+  if (!e?.next || counted) return null;
   return e.next.place ? (e.in_set ? 'keeps' : 'gets') : (e.in_set ? 'loses' : 'out');
 }
 

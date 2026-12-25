@@ -211,7 +211,7 @@ export function poolInfo(r, pool, summary) {
       status = 'eligible, no place';
       if (meta.places != null) why = `Ranked outside the ${fmt(meta.places)} places`;
     } else if (!e.eligible) reasons.push(...jitoFailedText(e.failed));
-    if (typeof e.in_set === 'boolean' && meta.places != null) poolFacts.push(`${fmt(meta.places)} validators have a place now${meta.steward?.next_places ? `, ${fmt(meta.steward.next_places)} from epoch ${meta.steward.next_cycle_epoch}` : ''}`);
+    if (typeof e.in_set === 'boolean' && meta.places != null) poolFacts.push(`${fmt(meta.places)} validators have a place now${meta.steward?.next_places && meta.steward.next_places !== meta.places ? `, ${fmt(meta.steward.next_places)} from epoch ${meta.steward.next_cycle_epoch}` : ''}`);
     else if (meta.eligible != null) poolFacts.push(`${fmt(meta.eligible)} validators eligible${meta.places != null ? `, ${fmt(meta.places)} places` : ''}`);
     if (meta.source_epoch != null) poolFacts.push(`Scored in epoch ${meta.source_epoch}`);
   } else if (pool.key === 'shinobi') {
