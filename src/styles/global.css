@@ -269,6 +269,15 @@ html:not([data-theme]) {
 .sonda-tip .tip-warn { color: var(--status-warning); }
 .sonda-tip .tip-dim, .sonda-tip .tip-sub { color: var(--text-muted); }
 .sonda-tip .tip-sub { padding-left: 0.8em; }
+/* A card in a tooltip (setTipCard): a mark and a name in every line, the colour of the anchor on the edge */
+.sonda-tip.is-card { padding: 0.65rem 0.85rem; border-radius: 10px; font-family: var(--font-body); font-size: 0.82rem; white-space: normal; box-shadow: 0 10px 28px rgba(0,0,0,0.38); }
+.tc { display: grid; gap: 0.4rem; }
+.tc.has-colour { padding-left: 0.7rem; margin-left: -0.15rem; border-left: 3px solid var(--c); }
+.tc-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); }
+.tc-line:first-child { font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
+.tc-line small { font-family: var(--font-body); font-size: 0.78rem; font-weight: 400; color: var(--text-muted); }
+.tc-foot { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); }
+.tc-foot b { font-weight: 600; color: var(--text-primary); }
 
 /* Back-to-top button (created by BaseLayout script), visible after 800px of scroll */
 .to-top {

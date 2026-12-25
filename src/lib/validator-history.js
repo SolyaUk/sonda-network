@@ -13,6 +13,7 @@ import { countryName, flagMark, providerMark } from './places.js';
 import { dayText, fetchMoves, timesOf } from './history.js';
 import { flagImage, loadImage, nameOf } from './share.js';
 import { CLUSTER_SHORT } from './clusters.js';
+import { setTipCard } from './tooltip.js';
 
 const DAY = 86400000;
 const SHOWN = 6;
@@ -130,20 +131,31 @@ export async function renderValidatorHistory(el, record, cluster, summary) {
   for (const s of stays) time[s.country_code] = (time[s.country_code] || 0) + (s.t1 && s.t0 ? s.t1 - s.t0 : (s.to || s.from) - s.from + 1);
   const order = Object.keys(time).sort((a, b) => time[b] - time[a]);
   const color = (s) => { const i = order.indexOf(s.country_code); return i < 8 ? `var(--line-${i + 1})` : 'var(--text-muted)'; };
-  const row = (s) => `<div class="vh-row${s.to == null ? ' is-now' : ''}"><i style="--c:${color(s)}"></i>
+  const long = (s) => (s.fresh ? 'just arrived' : s.t0 != null ? span(s.t1 - s.t0) : plural((s.to ?? Math.max(s.from, summary?.epoch ?? 0)) - s.from + 1, 'epoch'));
+  const row = (s) => `<div class="vh-row${s.to == null ? ' is-now' : ''}" data-i="${stays.indexOf(s)}"><i style="--c:${color(s)}"></i>
       <span class="vh-place">${flagMark(s.country_code)}<span>${esc(s.city || countryName(s.country_code))}</span></span>
       <span class="vh-prov">${providerMark(s.provider, summary)}<span>${esc(s.provider)}</span></span>
       <span class="vh-when" data-tip="${esc(s.to == null ? `Since epoch ${s.from}` : `Epochs ${s.from} to ${s.to}`)}">${whenText(s)}</span>
-      <span class="vh-long"${s.fresh ? ' data-tip="It has just been seen here. This counts as a move after two epochs in the new place."' : ''}>${s.fresh ? 'just arrived' : s.t0 != null ? span(s.t1 - s.t0) : plural((s.to ?? Math.max(s.from, summary?.epoch ?? 0)) - s.from + 1, 'epoch')}</span></div>`;
+      <span class="vh-long"${s.fresh ? ' data-tip="It has just been seen here. This counts as a move after two epochs in the new place."' : ''}>${long(s)}</span></div>`;
+  // a piece of the strip says what its row says, and lights the row up while it is pointed at
+  const card = (s) => `<span class="tc has-colour" style="--c:${color(s)}">
+      <span class="tc-line">${flagMark(s.country_code)}<span>${esc(s.city || countryName(s.country_code))}</span>${s.city && s.city !== countryName(s.country_code) ? `<small>${esc(countryName(s.country_code))}</small>` : ''}</span>
+      <span class="tc-line">${providerMark(s.provider, summary)}<span>${esc(s.provider)}</span></span>
+      <span class="tc-foot">${whenText(s)}, <b>${long(s)}</b></span></span>`;
   const rows = [...stays].reverse();
   const countries = new Set(stays.map(s => s.country_code)).size;
   const draw = (all) => {
     el.innerHTML = `${stripHtml(stays, color)}<div class="vh-rows">${(all ? rows : rows.slice(0, SHOWN)).map(row).join('')}</div>${rows.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${rows.length}`}</button>` : ''}
       <p class="h-note">${stays.length === 1 ? 'It has not moved in the time we know.' : `${plural(stays.length, 'stay')} in ${plural(countries, 'country', 'countries')}.`}${stays.some(s => s.old) ? ' Until April 2026 from the archives of Jito and SFDP, by provider and country.' : ''} Short switches to a spare server are left out.</p>`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
+    el.querySelectorAll('.vh-strip i').forEach(piece => {
+      const i = piece.dataset.i;
+      setTipCard(piece, () => card(stays[i]));
+      for (const [type, on] of [['mouseenter', true], ['mouseleave', false]]) piece.addEventListener(type, () => el.querySelector(`.vh-row[data-i="${i}"]`)?.classList.toggle('is-lit', on));
+    });
   };
   draw(false);
-  el.shared = { rows, color, long: (s) => (s.fresh ? 'just arrived' : s.t0 != null ? span(s.t1 - s.t0) : ''), countries, summary, strip: stays, cluster };
+  el.shared = { rows, color, long: (s) => (s.fresh || s.t0 != null ? long(s) : ''), countries, summary, strip: stays, cluster };
   return true;
 }
 

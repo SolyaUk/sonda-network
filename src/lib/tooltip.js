@@ -12,6 +12,10 @@
  * {head}, {good}, {bad}, {warn}, {dim} or {sub}; the line is drawn in that tone. Plain
  * anchors show their text as it is, braces included.
  *
+ * Cards: setTipCard(el, draw) gives an anchor a small card instead of its text, with a flag, a
+ * logo or a colour. draw() returns markup made by our own code with every outside text escaped.
+ * The words of data-tip stay on the anchor: they are what is told where a card cannot be drawn.
+ *
  * Touch: tap on a [data-tip] or a .tooltip-icon toggles the tooltip, tap elsewhere or a
  * scroll of more than a few pixels hides it; a tap on a control (TAP_CONTROLS) acts instead.
  * Keyboard: focus on .tooltip-icon shows the box.
@@ -24,6 +28,9 @@ let tipEl = null;
 let anchor = null;          // element the plain tooltip is attached to
 let boxWrap = null;         // .tooltip-wrap whose .tooltip-box is currently open
 let lastScrollY = 0;
+
+const cards = new WeakMap();
+export function setTipCard(el, draw) { cards.set(el, draw); }
 
 function ensureEl() {
   if (tipEl) return tipEl;
@@ -98,7 +105,9 @@ function showTip(target) {
   const text = tipText(target);
   if (!text) return;
   const el = ensureEl();
-  fillTip(el, text, target.hasAttribute('data-tip-rich') && target.hasAttribute('data-tip'));
+  const card = cards.get(target);
+  el.classList.toggle('is-card', !!card);
+  if (card) el.innerHTML = card(); else fillTip(el, text, target.hasAttribute('data-tip-rich') && target.hasAttribute('data-tip'));
   anchor = target;
   el.classList.add('is-visible');
   fitWidth(el);

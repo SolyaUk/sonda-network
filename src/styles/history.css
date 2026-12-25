@@ -125,6 +125,8 @@
 .vh-strip { position: relative; height: 16px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--text-muted) 14%, var(--bg-card)); }
 .vh-strip i { position: absolute; top: 0; bottom: 0; background: var(--c); box-shadow: inset -2px 0 0 var(--bg-card); }
 .vh-strip i:hover { filter: brightness(1.15); }
+.vh-row { transition: background 0.12s; }
+.vh-row.is-lit { background: var(--bg-card-hover); box-shadow: 0 0 0 6px var(--bg-card-hover); border-radius: 4px; }
 .vh-years { position: relative; height: 1.2rem; margin: 0.2rem 0 0.5rem; font-family: var(--font-mono); font-size: 0.66rem; color: var(--text-muted); }
 .vh-years span { position: absolute; transform: translateX(-50%); }
 .vh-rows { display: flex; flex-direction: column; }
