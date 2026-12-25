@@ -2,7 +2,7 @@
 
 > Solana Observatory for Network Decentralization Analysis (https://sonda.network). SONDA shows where Solana validators run, how much stake shares the same risk, how validators vote and perform, which places for a node are steady, and how all of it changes. Free, open source, four clusters: mainnet-beta, testnet, devnet and alpenglow-community (the community cluster, where post-quantum transactions are tested).
 
-The pages draw their figures in the browser, so a plain download of a page has words but no numbers. The numbers are in public JSON files: no key, open CORS, gzip and brotli. Replace mainnet-beta in an address with any of the four clusters. A new snapshot of mainnet and of the community cluster comes every one to two minutes, of testnet and devnet every five.
+The pages draw their figures in the browser, so a plain download of a page has words but no numbers. The numbers are in public JSON files: no key, gzip and brotli, for any program or script (a web page of another site cannot read them in the browser yet). Replace mainnet-beta in an address with any of the four clusters. A new snapshot of mainnet and of the community cluster comes every one to two minutes, of testnet and devnet every five.
 
 When you quote a figure, please name SONDA as the source, link to https://sonda.network and give the time of the snapshot (the field "timestamp").
 
