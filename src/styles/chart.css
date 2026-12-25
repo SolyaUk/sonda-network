@@ -10,6 +10,10 @@
 .lc-line circle, .lc-dots circle { fill: var(--c); stroke: var(--bg-card); stroke-width: 2; }
 .lc-line.is-muted { opacity: 0.22; }
 .lc-line.is-strong path { stroke-width: 3; }
+.lchart .lc-area { fill: var(--c); fill-opacity: 0.12; stroke: none; }
+.lc-mark { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 2 4; }
+.lchart .lc-spot { fill: var(--status-warning); stroke: var(--bg-card); stroke-width: 1.5; }
+.lc-line .lc-over { fill: var(--c); stroke: none; }
 .lc-cross line { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; }
 .lc-dots .is-muted { opacity: 0.3; }
 .lchart-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; min-width: 170px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.7rem; font-size: 0.76rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); }

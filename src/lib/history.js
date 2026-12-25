@@ -34,6 +34,9 @@ export function dayText(t, now = Date.now()) {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${y !== new Date(now).getUTCFullYear() ? ` ${y}` : ''}`;
 }
 export const monthText = (t) => MONTHS[new Date(t).getUTCMonth()];
+/** "6 Feb 2024", "6 February 2024" */
+export const dateText = (t) => `${new Date(t).getUTCDate()} ${monthText(t)} ${new Date(t).getUTCFullYear()}`;
+export const longDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** Dates (days) as time stamps; several epochs of one day are spread over that day. */
 export function timesOf(dates) {

@@ -4,7 +4,12 @@
  * so a change of theme needs no redraw; a change of width draws it again.
  *
  * lineChart(el, { times, series: [{ key, name, color, values, muted, strong }], fmt, title, height })
- * returns { destroy }. values may hold null: the line is interrupted there.
+ * returns { destroy, point }. values may hold null: the line is interrupted there.
+ * Also: cap (values above it are drawn at the top with a mark), floor of the axis from 0 on,
+ * area (the space under the first line is tinted), marks [{ t, text }] (upright lines with a
+ * word), ticks [i] (small marks on the base line), rows(i) (rows of the tooltip in place of
+ * the lines: [{ name, text, color, strong }]) and onpoint(i or null), so that two charts with
+ * one time axis can point at the same moment: chart.point(i) shows it without a tooltip.
  */
 import { esc } from './ui.js';
 import { dayText, monthText } from './history.js';
@@ -19,6 +24,12 @@ function niceStep(max, ticks) {
 /** First days of months, or every seventh day when the period is short. */
 function timeTicks(t0, t1, room) {
   const out = [];
+  if (t1 - t0 > 420 * DAY) {
+    // quarters, the year in place of January
+    for (let d = new Date(t0), m = Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3 + 3, 1); m <= t1; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 3, 1)) out.push([m, new Date(m).getUTCMonth() ? monthText(m) : String(new Date(m).getUTCFullYear())]);
+    const every = Math.max(1, Math.ceil(out.length / Math.max(2, Math.floor(room / 62)))), year = Math.max(0, out.findIndex(([, text]) => /^\d/.test(text)));
+    return out.filter((_, i) => (i - year) % Math.min(every, 4) === 0);
+  }
   if (t1 - t0 > 75 * DAY) {
     const d = new Date(t0);
     for (let m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); m <= t1; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 1, 1)) out.push([m, monthText(m)]);
@@ -41,13 +52,14 @@ export function linePath(xs, values, y) {
 }
 
 export function lineChart(el, opts) {
-  const { times, series, fmt = (v) => `${v}`, title = '', height = 320 } = opts;
+  const { times, series, fmt = (v) => `${v}`, title = '', height = 320, cap = Infinity, marks = [], ticks: small = [] } = opts;
   const pad = { l: 40, r: 12, t: 12, b: 26 };
   const t0 = times[0], t1 = times[times.length - 1];
-  const top = Math.max(1e-9, ...series.flatMap(s => s.values.filter(v => v != null)));
-  const step = niceStep(top * 1.04, 4), yMax = Math.ceil((top * 1.04) / step) * step;
+  let top = 1e-9;
+  for (const s of series) for (const v of s.values) if (v != null && v > top) top = v;
+  const step = top > cap ? cap / 2 : niceStep(top * 1.04, height < 170 ? 2 : 4), yMax = top > cap ? cap : Math.ceil((top * 1.04) / step) * step;
   let xs = [], w = 0, at = null;
-  const y = (v) => pad.t + (height - pad.t - pad.b) * (1 - v / yMax);
+  const y = (v) => pad.t + (height - pad.t - pad.b) * (1 - Math.min(v, yMax) / yMax);
 
   el.classList.add('lchart');
   el.innerHTML = `<div class="lchart-plot" tabindex="0" role="img" aria-label="${esc(title)}"></div><div class="lchart-tip" hidden></div>`;
@@ -68,26 +80,48 @@ export function lineChart(el, opts) {
     const order = [...series].sort((a, b) => (a.strong ? 1 : 0) - (b.strong ? 1 : 0) || (b.muted ? 1 : 0) - (a.muted ? 1 : 0));
     const lines = order.map(s => {
       const last = s.values[s.values.length - 1];
-      return `<g class="lc-line${s.muted ? ' is-muted' : ''}${s.strong ? ' is-strong' : ''}" style="--c:${s.color}"><path d="${linePath(xs, s.values, y)}"/>${last != null ? `<circle cx="${xs[xs.length - 1].toFixed(1)}" cy="${y(last).toFixed(1)}" r="3"/>` : ''}</g>`;
+      return `<g class="lc-line${s.muted ? ' is-muted' : ''}${s.strong ? ' is-strong' : ''}" style="--c:${s.color}"><path d="${linePath(xs, s.values, y)}"/>${cap < Infinity ? s.values.map((v, i) => (v > yMax ? `<path class="lc-over" d="M${(xs[i] - 3.5).toFixed(1)} ${pad.t + 1}l3.5 -6 3.5 6z"/>` : '')).join('') : ''}${last != null ? `<circle cx="${xs[xs.length - 1].toFixed(1)}" cy="${y(last).toFixed(1)}" r="3"/>` : ''}</g>`;
     });
-    plot.innerHTML = `<svg width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" aria-hidden="true">${grid.join('')}${ticks.join('')}${lines.join('')}<g class="lc-cross" hidden><line y1="${pad.t}" y2="${height - pad.b}"/><g class="lc-dots"></g></g></svg>`;
-    if (at != null) show(at);
+    // the space under the first line, run by run
+    let area = '';
+    if (opts.area) {
+      let run = [];
+      for (let i = 0; i <= xs.length; i++) {
+        const v = series[0].values[i];
+        if (v != null && i < xs.length) { run.push(i); continue; }
+        if (run.length > 1) area += `M${xs[run[0]].toFixed(1)} ${y(0).toFixed(1)}${run.map(k => `L${xs[k].toFixed(1)} ${y(series[0].values[k]).toFixed(1)}`).join('')}L${xs[run[run.length - 1]].toFixed(1)} ${y(0).toFixed(1)}Z`;
+        run = [];
+      }
+      area = `<path class="lc-area" d="${area}" style="--c:${series[0].color}"/>`;
+    }
+    const upright = marks.filter(m => m.t > t0 && m.t < t1).map(m => {
+      const x = pad.l + inner * ((m.t - t0) / (t1 - t0 || 1)), right = x > w - 110;
+      return `<line class="lc-mark" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pad.t}" y2="${height - pad.b}"/>${m.text ? `<text x="${(x + (right ? -5 : 5)).toFixed(1)}" y="${pad.t + 9}" text-anchor="${right ? 'end' : 'start'}">${esc(m.text)}</text>` : ''}`;
+    });
+    const spots = small.map(i => `<path class="lc-spot" d="M${(xs[i] - 4).toFixed(1)} ${height - pad.b}l4 -7 4 7z"/>`);
+    plot.innerHTML = `<svg width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" aria-hidden="true">${grid.join('')}${ticks.join('')}${upright.join('')}${area}${lines.join('')}${spots.join('')}<g class="lc-cross" hidden><line y1="${pad.t}" y2="${height - pad.b}"/><g class="lc-dots"></g></g></svg>`;
+    if (at != null) show(at, quiet);
   }
 
-  function show(i) {
+  let quiet = false;
+  function show(i, still = false) {
+    quiet = still;
     at = Math.max(0, Math.min(times.length - 1, i));
     const x = xs[at], cross = plot.querySelector('.lc-cross');
     const rows = series.map(s => ({ s, v: s.values[at] })).filter(r => r.v != null).sort((a, b) => b.v - a.v);
     cross.removeAttribute('hidden');
     const line = cross.querySelector('line'); line.setAttribute('x1', x); line.setAttribute('x2', x);
     cross.querySelector('.lc-dots').innerHTML = rows.map(({ s, v }) => `<circle cx="${x.toFixed(1)}" cy="${y(v).toFixed(1)}" r="${s.strong ? 4.5 : 3.5}" style="--c:${s.color}"${s.muted ? ' class="is-muted"' : ''}/>`).join('');
-    tip.innerHTML = `<div class="lc-when">${esc(opts.when ? opts.when(at) : dayText(times[at], t1))}</div>` + rows.map(({ s, v }) => `<div class="lc-row${s.muted ? ' is-muted' : ''}${s.strong ? ' is-strong' : ''}"><i style="background:${s.color}"></i><span>${esc(s.name)}</span><b>${esc(fmt(v))}</b></div>`).join('');
+    if (still) { tip.hidden = true; return; }
+    opts.onpoint?.(at);
+    const told = opts.rows ? opts.rows(at) : rows.map(({ s, v }) => ({ name: s.name, text: fmt(v), color: s.color, strong: s.strong, muted: s.muted }));
+    tip.innerHTML = `<div class="lc-when">${esc(opts.when ? opts.when(at) : dayText(times[at], t1))}</div>` + told.map(r => `<div class="lc-row${r.muted ? ' is-muted' : ''}${r.strong ? ' is-strong' : ''}"><i${r.color ? ` style="background:${r.color}"` : ''}></i><span>${esc(r.name)}</span><b>${esc(r.text)}</b></div>`).join('');
     tip.hidden = false;
     // on the side with more room, never outside the chart
     const tw = tip.offsetWidth, left = x + 14 + tw <= w ? x + 14 : x - 14 - tw;
     tip.style.transform = `translate(${Math.round(Math.max(0, Math.min(w - tw, left)))}px, ${pad.t}px)`;
   }
-  function hide() { at = null; tip.hidden = true; plot.querySelector('.lc-cross')?.setAttribute('hidden', ''); }
+  function hide(still = false) { if (at != null && !still) opts.onpoint?.(null); at = null; tip.hidden = true; plot.querySelector('.lc-cross')?.setAttribute('hidden', ''); }
   function nearest(clientX) {
     const x = clientX - plot.getBoundingClientRect().left;
     let lo = 0, hi = xs.length - 1;
@@ -98,7 +132,7 @@ export function lineChart(el, opts) {
   plot.addEventListener('pointermove', (e) => show(nearest(e.clientX)));
   plot.addEventListener('pointerdown', (e) => show(nearest(e.clientX)));
   plot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); });
-  plot.addEventListener('blur', hide);
+  plot.addEventListener('blur', () => hide());
   plot.addEventListener('keydown', (e) => {
     const by = { ArrowLeft: -1, ArrowRight: 1, PageUp: -10, PageDown: 10 }[e.key];
     if (e.key === 'Escape') { hide(); return; }
@@ -111,7 +145,7 @@ export function lineChart(el, opts) {
   const watch = new ResizeObserver(() => { if (plot.clientWidth !== w) draw(); });
   watch.observe(plot);
   draw();
-  return { destroy() { watch.disconnect(); document.removeEventListener('pointerdown', away); el.innerHTML = ''; } };
+  return { point: (i) => (i == null ? hide(true) : show(i, true)), destroy() { watch.disconnect(); document.removeEventListener('pointerdown', away); el.innerHTML = ''; } };
 }
 
 /** Small line without axes: where a number was and where it is. */
@@ -142,6 +176,10 @@ export function paintLine(p, { times, values, color, fmt, marks = [] }, { x, y, 
   for (const { i, text, below } of marks) {
     const [a, b] = known[i], end = i === values.length - 1;
     ctx.save(); ctx.beginPath(); ctx.arc(a, b, 7, 0, 2 * Math.PI); ctx.fillStyle = p.color(color); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = p.color('bg-primary'); ctx.stroke(); ctx.restore();
-    p.text(text, end ? a + 4 : Math.max(x + left + 4, a), below ? b + 32 : b - 18, { size: 20, weight: 600, face: 'mono', align: end ? 'right' : i === 0 ? 'left' : 'center' });
+    const align = end ? 'right' : i === 0 ? 'left' : 'center', at = end ? a + 4 : Math.max(x + left + 4, a), foot = below ? b + 34 : b - 18, type = { size: 20, weight: 600, face: 'mono' };
+    p.font(20, 600, 'mono');
+    const wide = ctx.measureText(text).width;
+    p.box(at - (align === 'right' ? wide : align === 'center' ? wide / 2 : 0) - 5, foot - 19, wide + 10, 26, 5, 'bg-primary', 0.72);
+    p.text(text, at, foot, { ...type, align });
   }
 }

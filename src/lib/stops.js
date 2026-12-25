@@ -5,7 +5,7 @@
  */
 import { LAUNCH, STOPS } from '../data/mainnet-outages.js';
 import { fmt, plural } from './formatters.js';
-import { dayText, monthText } from './history.js';
+import { dateText, dayText } from './history.js';
 import { loadIfAny } from './load.js';
 import { esc } from './ui.js';
 import { CLUSTER_SHORT, clusterClass } from './clusters.js';
@@ -14,10 +14,6 @@ import { spanText } from './status.js';
 const DAY = 86400000;
 const at = (t) => (typeof t === 'number' ? t : Date.parse(t));
 const end = (e) => (e.to ? at(e.to) : at(e.from) + e.minutes * 60000);
-
-/** "6 Feb 2024", "6 February 2024" */
-export const dateText = (t) => `${new Date(t).getUTCDate()} ${monthText(t)} ${new Date(t).getUTCFullYear()}`;
-export const longDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** Stops of mainnet that SONDA has seen and the archive does not have yet, newest first. */
 let unwritten = [];

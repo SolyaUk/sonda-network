@@ -109,6 +109,12 @@ import Footer from '../components/Footer.astro';
           <h2 class="v-card-title is-who" id="v-history-title"></h2>
           <div id="v-history"></div>
         </div>
+        <!-- Stake, missed rewards and fees of up to 512 epochs, from the chain (mainnet) -->
+        <div class="v-card span-4" id="v-epochs-card" style="display:none">
+          <div class="v-card-head"><span class="v-card-tag">EPOCHS</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-epochs"></button></div></div>
+          <h2 class="v-card-title is-who" id="v-epochs-title"></h2>
+          <div id="v-epochs"></div>
+        </div>
         <div class="v-card span-2">
           <div class="v-card-tag">LOCATION</div>
           <h2 class="v-card-title">Where this validator runs</h2>
@@ -441,6 +447,7 @@ import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { votesOf, fmtMissed, missedTip, votingCellsHtml, votesScope } from '../lib/votes.js';
 import { ibrlCells } from '../lib/ibrl.js';
 import { historyPicture, renderValidatorHistory } from '../lib/validator-history.js';
+import { epochsPicture, renderEpochs } from '../lib/validator-epochs.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
 import { outlookHtml } from '../lib/jito-outlook.js';
@@ -493,6 +500,17 @@ async function renderHistoryCard(r, cluster) {
   const shown = await renderValidatorHistory(document.getElementById('v-history'), r, cluster, latestSummary).catch(() => false);
   document.getElementById('v-history-card').style.display = shown ? 'block' : 'none';
   if (shown) nameCard('history', r, cluster, (name) => `Where ${name} has been`, historyPicture);
+}
+// Epoch by epoch: one file per validator, written once per epoch, only on mainnet.
+let epochsFor = null;
+async function renderEpochsCard(r, cluster) {
+  if (epochsFor === `${cluster}/${r.vote_account}`) return;
+  epochsFor = `${cluster}/${r.vote_account}`;
+  const card = document.getElementById('v-epochs-card');
+  card.style.display = 'block';   // the charts need a width to be drawn
+  const shown = cluster === 'mainnet-beta' && r.vote_account && await renderEpochs(document.getElementById('v-epochs'), r).catch((e) => console.warn('[SONDA] epochs:', e));
+  card.style.display = shown ? 'block' : 'none';
+  if (shown) nameCard('epochs', r, cluster, (name) => `${name}, epoch by epoch`, epochsPicture);
 }
 async function renderNetwork(r, cluster) {
   const shown = await renderNetworkCard(document.getElementById('v-network'), r, cluster).catch(() => false);
@@ -813,6 +831,7 @@ function renderValidator(r, cluster, opts = {}) {
   renderPoolsCard(r);
   renderNetwork(r, cluster);
   renderHistoryCard(r, cluster);
+  renderEpochsCard(r, cluster);
 
   // Cross-cluster: search for this validator's identity/vote/testnet_pubkey across all
   // other clusters and surface every match. This works in both directions (mainnet→testnet

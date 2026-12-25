@@ -196,3 +196,15 @@
 #outages .story-header { flex-wrap: wrap; gap: 0.5rem 1rem; }
 #outages :is(.story-tag, .story-link) { white-space: nowrap; }
 #outages .story-acts { flex-wrap: wrap; gap: 0.3rem 0.9rem; }
+
+/* ---- a validator epoch by epoch (src/lib/validator-epochs.js) ---- */
+.ve-seg { margin: 0.2rem 0 0.9rem; }
+.ve-name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; margin: 0.5rem 0 0.2rem; font-size: 0.82rem; font-weight: 600; color: var(--text-primary); }
+.ve-key { font-size: 0.76rem; font-weight: 400; color: var(--text-secondary); }
+.ve-key i { display: inline-block; width: 14px; height: 3px; margin: 0 0.4rem 0 0.9rem; border-radius: 2px; vertical-align: 3px; background: var(--text-muted); }
+.ve-key i.is-own { margin-left: 0; background: var(--line-2); }
+.ve-fees { margin: 0.7rem 0 0.4rem; padding: 0; list-style: none; }
+.ve-fees li { display: grid; grid-template-columns: 9.5rem 4rem minmax(0, 1fr); gap: 0.2rem 1rem; align-items: baseline; padding: 0.4rem 0; border-top: 1px solid var(--border); font-size: 0.84rem; color: var(--text-secondary); }
+.ve-fees b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.ve-fees small { font-size: 0.8rem; color: var(--text-muted); }
+@media (max-width: 600px) { .ve-fees li { grid-template-columns: minmax(0, 1fr) auto; } .ve-fees small { grid-column: 1 / -1; } }
