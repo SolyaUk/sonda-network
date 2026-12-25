@@ -51,7 +51,7 @@ import '../styles/follow.css';
         <div class="section-header">
           <div>
             <h2 class="section-title">Live infrastructure status</h2>
-            <p class="section-desc">Reachability of critical Solana infrastructure endpoints</p>
+            <p class="section-desc">Block engines, BAM, public RPC and entrypoints: what answers right now</p>
           </div>
           <span class="section-links"><a href="/endpoints" class="section-link">Endpoints day by day →</a><a href="/outages" class="section-link">Outages →</a></span>
         </div>
@@ -96,8 +96,8 @@ import '../styles/follow.css';
       <section class="section" id="insights" data-collapsible="insights">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Insights</h2>
-            <p class="section-desc">Network signals at a glance</p>
+            <h2 class="section-title">Software and connections</h2>
+            <p class="section-desc">What validators run and what they are connected to</p>
           </div>
           <div class="watermark mono" id="watermark-insights" aria-hidden="true"></div>
         </div>
@@ -114,7 +114,7 @@ import '../styles/follow.css';
         <div class="section-header">
           <div>
             <h2 class="section-title">Votes and finality</h2>
-            <p class="section-desc">Whose votes make blocks final, and whose never arrive</p>
+            <p class="section-desc">Who signs the blocks, and how many votes are lost</p>
           </div>
           <div class="watermark mono" id="watermark-votes" aria-hidden="true"></div>
         </div>
@@ -143,7 +143,7 @@ import '../styles/follow.css';
             <div class="fin-rows" id="fin-rows"></div>
             <button type="button" class="fin-more" id="fin-more" hidden></button>
             <div class="fin-foot">
-              A certificate closes as soon as enough stake has signed. Votes from far away often come a moment later and are still paid for, so a small share of signatures means distance, not a fault.
+              A certificate closes as soon as enough stake has signed. Votes from far away often come a moment later, so their share of signatures is small. They are still paid for.
               <div class="votes-scope" id="fin-scope"></div>
             </div>
           </div>
@@ -152,7 +152,7 @@ import '../styles/follow.css';
               <span class="story-tag neutral-tag">Voting</span>
               <span class="tooltip-wrap">
                 <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Exact counts from on-chain vote rewards: a vote that brought no reward was missed. Votes that many validators lost together are left out, those are the leader's doing.</span>
+                <span class="tooltip-box">Counted from vote rewards on the chain: a vote without a reward is a missed one. Votes that many validators lost at the same moment are left out, because the cause is the leader.</span>
               </span>
             </div>
             <div class="story-title">Missed votes</div>
@@ -171,7 +171,7 @@ import '../styles/follow.css';
         <div class="section-header">
           <div>
             <h2 class="section-title">Decentralization metrics</h2>
-            <p class="section-desc">Academic indicators of network distribution</p>
+            <p class="section-desc">How evenly the stake is spread</p>
           </div>
         </div>
 
@@ -190,7 +190,7 @@ import '../styles/follow.css';
               HHI
               <span class="tooltip-wrap">
                 <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Herfindahl-Hirschman Index measures concentration on a 0–10000 scale. Below 1500 is competitive (green), 1500–2500 moderate (orange), above 2500 highly concentrated (red).</span>
+                <span class="tooltip-box">Herfindahl-Hirschman Index: how concentrated the stake is, from 0 to 10,000. Below 1,500 is low (green), up to 2,500 moderate (orange), above that high (red).</span>
               </span>
             </div>
             <div class="academic-tile-grid">
@@ -239,7 +239,7 @@ import '../styles/follow.css';
               Gini
               <span class="tooltip-wrap">
                 <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Gini coefficient measures stake inequality across validators on a 0–1 scale. 0 means all validators equal, 1 means one holds everything.</span>
+                <span class="tooltip-box">Gini coefficient: how unequal the stakes of validators are. 0 means that all are equal, 1 that one validator holds everything.</span>
               </span>
             </div>
             <div class="academic-tile-grid academic-tile-grid-1">
@@ -264,7 +264,7 @@ import '../styles/follow.css';
               Shannon
               <span class="tooltip-wrap">
                 <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Shannon entropy measures information-theoretic diversity. Normalized to 0–1: above 0.8 high diversity (green), 0.5–0.8 moderate, below 0.5 low diversity (red).</span>
+                <span class="tooltip-box">Shannon entropy: how evenly the stake is spread, from 0 to 1. Above 0.8 is high (green), from 0.5 to 0.8 moderate, below 0.5 low (red).</span>
               </span>
             </div>
             <div class="academic-tile-grid academic-tile-grid-1" style="gap: 0.4rem;">
@@ -405,7 +405,7 @@ import '../styles/follow.css';
         <div class="section-header">
           <div>
             <h2 class="section-title">Path to better decentralization</h2>
-            <p class="section-desc">How much stake would need to migrate to reach healthier thresholds</p>
+            <p class="section-desc">How much stake would have to move to meet the targets</p>
           </div>
           <div class="watermark mono" id="watermark-path" aria-hidden="true"></div>
         </div>
@@ -469,13 +469,13 @@ import '../styles/follow.css';
                 <h2 class="about-roadmap-title">About SONDA</h2>
               </div>
               <p class="about-text">
-                SONDA shows where Solana runs and how well it does there: the validators, the providers and datacenters behind them, and the services they depend on. It watches four clusters: mainnet, testnet, devnet and the community cluster, where changes of the protocol are tried first.
+                SONDA is a map and a monitor of the Solana network: its validators, the providers and datacenters that host them, and the services they depend on. It covers four clusters: mainnet, testnet, devnet and the community cluster, where changes of the protocol are tried first.
               </p>
               <p class="about-text">
-                Databases of addresses are often wrong about a node. So its location is compared across four of them, and proven by ping where that is possible. Stake and votes come from the chain itself, the rest from Jito, DoubleZero, the Solana Foundation and the stake pools. The path of a validator goes back to 2021, <span class="mono" id="about-epoch-count">900+</span> epochs.
+                Databases of IP addresses are often wrong about where a node is, so SONDA compares four of them and checks the place by ping where that is possible. Stake and votes come from the chain, the rest from Jito, DoubleZero, the Solana Foundation and the stake pools. The history of a validator goes back to 2021, <span class="mono" id="about-epoch-count">900+</span> epochs.
               </p>
               <p class="about-text">
-                New figures come every minute or two for mainnet and the community cluster, and every five minutes for testnet and devnet. The code and the data are free to use, just name SONDA as the source. <a href="/methodology" class="link">How every figure is made</a>
+                Mainnet and the community cluster are updated every minute or two, testnet and devnet every five minutes. The code and the data are free to use, just name SONDA as the source. <a href="/methodology" class="link">How the numbers are counted</a>
               </p>
 
               <div class="about-clusters" id="about-clusters">
@@ -1740,7 +1740,7 @@ function renderMainnetStories(records: any[], d: any): string {
         <span class="story-tag dz-tag">DoubleZero</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Multicast lets a validator broadcast new block fragments (shreds) to many peers at once over DoubleZero's private fiber. Faster propagation, less wasted bandwidth.</span>
+          <span class="tooltip-box">With multicast a validator sends the pieces of a new block (shreds) to many peers at once over the private fiber of DoubleZero, so blocks spread faster.</span>
         </span>
       </div>
       <div class="story-title">Validators broadcasting shreds via multicast</div>
@@ -1763,7 +1763,7 @@ function renderMainnetStories(records: any[], d: any): string {
         <span class="story-tag bam-tag">Jito BAM</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Jito BAM (Block Assembly Marketplace) is Jito's auction-based block-building system. Connected validators delegate block construction to BAM nodes for higher MEV capture and reduced inclusion latency.</span>
+          <span class="tooltip-box">BAM (Block Assembly Marketplace) is a system of Jito where separate nodes put blocks together. A connected validator leaves the order of transactions in its blocks to them.</span>
         </span>
       </div>
       <div class="story-title">Validators connected to Jito BAM block-builder</div>
@@ -1790,7 +1790,7 @@ function renderMainnetStories(records: any[], d: any): string {
         <span class="story-tag both-tag">Coverage Matrix</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Active validators grouped by Jito BAM and DoubleZero adoption. Both together is the cutting-edge configuration. Counts active validators only.</span>
+          <span class="tooltip-box">Voting validators by what they use: BAM, DoubleZero, both or none.</span>
         </span>
       </div>
       <div class="story-title">BAM × DoubleZero adoption</div>
@@ -1809,7 +1809,7 @@ function renderMainnetStories(records: any[], d: any): string {
         <span class="story-tag neutral-tag">Software</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Most validator clients are based on Agave (originally Solana Labs, now maintained by Anza). Jito, BAM, Frankendancer, Rakurai, and Harmonic are forks adding specific features. Firedancer is the only fully independent implementation, by Jump Crypto.</span>
+          <span class="tooltip-box">Most clients are versions of Agave, which Anza maintains: Jito, BAM, Rakurai and Harmonic add their own features to it. Firedancer by Jump is written from scratch, Frankendancer joins its networking to Agave.</span>
         </span>
         ${consensusBadgeHtml(d)}
       </div>
@@ -1823,7 +1823,7 @@ function renderMainnetStories(records: any[], d: any): string {
         <span class="story-tag sfdp-tag">SFDP</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Solana Foundation Delegation Program. Validators in Approved status receive delegation from the Foundation. The TestnetOnboarded queue is now closed but some who completed it are still active on mainnet.</span>
+          <span class="tooltip-box">The Solana Foundation Delegation Program (SFDP) gives stake to approved validators. It no longer takes new ones from testnet, but some of those who came that way still run on mainnet.</span>
         </span>
       </div>
       <div class="story-title">Foundation delegation state</div>
@@ -1931,8 +1931,8 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
 
   const whatIsTitle = cluster === 'testnet' ? 'What is testnet?' : 'What is devnet?';
   const whatIsText = cluster === 'testnet'
-    ? 'Solana testnet is where validator clients and protocol changes are tested before mainnet: new releases and feature gates land here, and the cluster is restarted on purpose with each release. SFDP-approved validators are required to run a testnet node alongside their mainnet one. Stake here has no real economic value.'
-    : 'Solana devnet is the playground for application developers: a public test validator at network scale. It follows testnet on protocol changes rather than leading them, keeps a steadier cadence so apps can keep up, and its tokens have no value. Validators here support the developer ecosystem.';
+    ? 'New versions of validator clients and changes of the protocol are tried here before mainnet, and the cluster is restarted on purpose for new releases. Validators approved by SFDP have to run a node here as well. The tokens have no value.'
+    : 'Devnet is for developers of applications. Changes of the protocol come here after testnet, so apps have time to adapt. The tokens have no value.';
 
   // 4th card content depends on cluster
   let fourthCard: string;
@@ -1943,7 +1943,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
              <span class="story-tag sfdp-tag">SFDP linked</span>
              <span class="tooltip-wrap">
                <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-               <span class="tooltip-box">Cross-cluster lookup. Maps testnet validators to mainnet SFDP identities through the testnet_pubkey field.</span>
+               <span class="tooltip-box">Testnet validators whose key is named in a mainnet record of SFDP.</span>
              </span>
            </div>
            <div class="story-title">Testnet validators linked to SFDP mainnet identities</div>
@@ -2022,7 +2022,7 @@ function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' |
         <span class="story-tag neutral-tag">Software</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">${cluster === 'testnet' ? 'Validator versions on testnet. Variety here is expected: testnet is where new releases get tested.' : 'Validator versions on devnet. Often runs the most recent betas, release candidates, or experimental builds.'}</span>
+          <span class="tooltip-box">${cluster === 'testnet' ? 'Versions on testnet. Many different ones are normal here: new releases are tested on this cluster first.' : 'Versions on devnet. Betas and release candidates are normal here.'}</span>
         </span>
         ${consensusBadgeHtml(d)}
       </div>
@@ -2111,7 +2111,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
         <span class="story-tag neutral-tag">Features</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Activated features control protocol behavior. Pending features have an on-chain account but are not yet activated.</span>
+          <span class="tooltip-box">Active features are switched on for the whole cluster. Pending ones are already on the chain and wait for their epoch.</span>
         </span>
       </div>
       <div class="story-title">Protocol features</div>
@@ -2168,7 +2168,7 @@ function renderAlpenglowStories(records: any[], d: any): string {
         <span class="story-tag neutral-tag">Software</span>
         <span class="tooltip-wrap">
           <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Validators here run pre-release builds with the features under test. Versions diverge as new builds land.</span>
+          <span class="tooltip-box">Validators here run builds that are not released yet, so versions differ more than on other clusters.</span>
         </span>
         ${consensusBadge}
       </div>
@@ -2274,7 +2274,7 @@ async function renderTestnetSfdpLinkedCard(testnetRecords: any[]) {
       <span class="story-tag sfdp-tag">SFDP linked</span>
       <span class="tooltip-wrap">
         <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-        <span class="tooltip-box">Cross-cluster lookup: testnet validators whose identity_pubkey matches the testnet_pubkey field on a mainnet SFDP record. The mainnet sfdp_state shows where each one currently stands.</span>
+        <span class="tooltip-box">Testnet validators whose key is named in a mainnet record of SFDP, by the state of that record now.</span>
       </span>
     </div>
     <div class="story-title">Testnet validators linked to mainnet SFDP identities</div>
@@ -2887,7 +2887,7 @@ function renderPath(d: any) {
   const topCountries = Object.entries(stakeByCountry).filter(([k]) => k !== 'OFFLINE').sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 3);
   const top3CountryPct = topCountries.reduce((acc, [, val]) => acc + Number(val), 0);
   const inWords = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] || '');
-  const top3CountryNames = inWords(topCountries.map(([cc]) => countryName(cc)));
+  const top3CountryNames = inWords(topCountries.map(([cc]) => inSentence(cc)));
 
   const topCities = Object.entries(stakeByCity).filter(([k]) => k !== 'OFFLINE').sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 2);
   const top2CityPct = topCities.reduce((acc, [, val]) => acc + Number(val), 0);
@@ -2898,24 +2898,24 @@ function renderPath(d: any) {
       name: `${topAsnName} concentration`, current: topAsnPct, target: 25,
       severity: topAsnPct > 25 ? 'crit' : topAsnPct > 15 ? 'warn' : 'good',
       explainer: topAsnPct > 25
-        ? `${(topAsnPct - 25).toFixed(1)}% of network stake would need to migrate from ${topAsnName} to other providers.`
-        : `Within healthy threshold. To stay safe as the network grows, keep every provider below 25%.`,
+        ? `${(topAsnPct - 25).toFixed(1)}% of all stake would have to move from ${topAsnName} to other providers.`
+        : `Within the target.`,
       target_label: 'SFDP requirement: under 25%',
     },
     {
       name: `Top 3 countries combined`, current: top3CountryPct, target: 50,
       severity: top3CountryPct > 50 ? 'warn' : 'good',
       explainer: top3CountryPct > 50
-        ? `${(top3CountryPct - 50).toFixed(1)}% of network stake would need to relocate from ${top3CountryNames} to other countries.`
-        : `Within reasonable diversification range.`,
-      target_label: 'Target: under 50% (geographic diversification)',
+        ? `${(top3CountryPct - 50).toFixed(1)}% of all stake would have to move from ${top3CountryNames} to other countries.`
+        : `Within the target.`,
+      target_label: 'Target: under 50%',
     },
     {
       name: `Top 2 cities combined`, current: top2CityPct, target: 25,
       severity: top2CityPct > 25 ? 'crit' : top2CityPct > 15 ? 'warn' : 'good',
       explainer: top2CityPct > 25
-        ? `${(top2CityPct - 25).toFixed(1)}% of network stake would need to relocate out of ${top2CityNames}.`
-        : `Distribution across cities is healthy.`,
+        ? `${(top2CityPct - 25).toFixed(1)}% of all stake would have to move out of ${top2CityNames}.`
+        : `Within the target.`,
       target_label: 'Target: under 25%',
     },
   ];
@@ -3002,7 +3002,7 @@ function renderGeo(d: any) {
   if (geoDesc) {
     const cc = Object.keys(v.country_distribution || {}).filter(c => c !== '??').length;
     const an = Object.keys(v.asn_distribution || {}).length;
-    geoDesc.textContent = `${fmt(cc)} countries and ${fmt(an)} network providers represented.`;
+    geoDesc.textContent = `${fmt(cc)} countries, ${fmt(an)} providers`;
   }
   renderLocationCheck(v.location_check);
 }
@@ -3015,7 +3015,7 @@ function renderLocationCheck(c: any) {
   el.hidden = !(c?.proven > 0);
   if (el.hidden) return;
   const tip = 'A city is proven when probes in at least two networks there reach the node within 2 ms and no other answer contradicts it';
-  el.innerHTML = `Four databases say where a node stands, then ping checks it: <b data-tip="${tip}">${fmt(c.proven)} of ${fmt(c.online)}</b> locations proven so far${c.corrected > 0 ? `, <b>${fmt(c.corrected)}</b> of them corrected because the databases were wrong` : ''}.`;
+  el.innerHTML = `Databases say where a node is, and ping checks it: <b data-tip="${tip}">${fmt(c.proven)} of ${fmt(c.online)}</b> locations are proven so far${c.corrected > 0 ? `, <b>${fmt(c.corrected)}</b> of them were wrong in the databases` : ''}.`;
 }
 
 // Provider list and count grouped by ASN NUMBER from validators.json records.
@@ -3071,7 +3071,7 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
   if (geoDesc) {
     const v = d?.metrics?.validators || {};
     const cc = Object.keys(v.country_distribution || {}).filter(c => c !== '??').length;
-    geoDesc.textContent = `${fmt(cc)} countries and ${fmt(agg.length)} network providers represented.`;
+    geoDesc.textContent = `${fmt(cc)} countries, ${fmt(agg.length)} providers`;
   }
 }
 
@@ -3268,44 +3268,44 @@ function setupAcademicTooltips(dec: any) {
     'hhi-country': () => {
       const v = dec.hhi_country?.value;
       const r = hhiRating(v);
-      return v != null ? `HHI by country: ${v.toFixed(0)}\n${r.label} · scale 0–10000` : 'No data';
+      return v != null ? `HHI by country: ${v.toFixed(0)}\n${r.label} · scale 0 to 10,000` : 'No data';
     },
     'hhi-asn': () => {
       const v = dec.hhi_asn?.value;
       const r = hhiRating(v);
-      return v != null ? `HHI by ASN: ${v.toFixed(0)}\n${r.label} · scale 0–10000` : 'No data';
+      return v != null ? `HHI by ASN: ${v.toFixed(0)}\n${r.label} · scale 0 to 10,000` : 'No data';
     },
     'gini': () => {
       const v = dec.gini_validators?.value;
       const r = giniRating(v);
-      return v != null ? `Gini: ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data';
+      return v != null ? `Gini: ${v.toFixed(3)}\n${r.label} · scale 0 to 1` : 'No data';
     },
     'shannon-country': () => {
       const v = dec.shannon_country?.normalized;
       const r = shannonRating(v);
-      return v != null ? `Shannon (country): ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data';
+      return v != null ? `Shannon (country): ${v.toFixed(3)}\n${r.label} · scale 0 to 1` : 'No data';
     },
     'shannon-asn': () => {
       const v = dec.shannon_asn?.normalized;
       const r = shannonRating(v);
-      return v != null ? `Shannon (ASN): ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data';
+      return v != null ? `Shannon (ASN): ${v.toFixed(3)}\n${r.label} · scale 0 to 1` : 'No data';
     },
     'shannon-provider': () => {
       const v = dec.shannon_provider?.normalized;
       const a = dec.shannon_asn?.normalized;
       const r = shannonRating(v);
-      return v != null ? `Shannon (provider): ${v.toFixed(3)}\n${r.label} · scale 0–1${a != null ? ` · by ASN: ${a.toFixed(3)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data';
+      return v != null ? `Shannon (provider): ${v.toFixed(3)}\n${r.label} · scale 0 to 1${a != null ? ` · by ASN: ${a.toFixed(3)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data';
     },
     'hhi-provider': () => {
       const v = dec.hhi_provider?.value;
       const a = dec.hhi_asn?.value;
       const r = hhiRating(v);
-      return v != null ? `HHI by provider: ${v.toFixed(0)}\n${r.label} · scale 0–10000${a != null ? ` · by ASN: ${a.toFixed(0)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data';
+      return v != null ? `HHI by provider: ${v.toFixed(0)}\n${r.label} · scale 0 to 10,000${a != null ? ` · by ASN: ${a.toFixed(0)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data';
     },
     'shannon-validator': () => {
       const v = dec.shannon_validator?.normalized;
       const r = shannonRating(v);
-      return v != null ? `Shannon (validator): ${v.toFixed(3)}\n${r.label} · scale 0–1` : 'No data';
+      return v != null ? `Shannon (validator): ${v.toFixed(3)}\n${r.label} · scale 0 to 1` : 'No data';
     },
   };
 

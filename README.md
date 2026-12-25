@@ -4,7 +4,7 @@
 
 Public dashboard for **SONDA**, the Solana Observatory for Network Decentralization Analysis.
 
-Solana validator network analytics: network snapshots across mainnet, testnet, devnet and the community cluster (post-quantum), verified, mapped and turned into tactical insight for validators.
+Analytics of the Solana validator network for mainnet, testnet, devnet and the community cluster.
 
 Live at **[sonda.network](https://sonda.network)**.
 
@@ -12,7 +12,7 @@ Live at **[sonda.network](https://sonda.network)**.
 
 SONDA maps the Solana network: where validators run, who hosts them, how concentrated stake is by country, city and network provider, how validators perform, and how live infrastructure (DoubleZero, Jito BAM, Solana RPC, Harmonic) is doing.
 
-It is built around questions that an operator has to answer: where to run a node, which places are steady, what a move would change, which pools would delegate there. The list of validators starts with those who make the network harder to stop, not with the largest. Every figure is a fact that can be checked, and the [methodology](https://sonda.network/methodology) says how it is made. An overall score for validators and datacenters, with public weights, is on the [roadmap](https://sonda.network/#about).
+It is built around questions that an operator has to answer: where to run a node, which places are steady, what a move would change, which pools would delegate there. The list of validators starts with those that make the network harder to stop, the largest ones do not come first. The [methodology](https://sonda.network/methodology) says how the numbers are counted. An overall score for validators and datacenters, with public weights, is on the [roadmap](https://sonda.network/#about).
 
 The data is collected and cross-checked by an independent backend (four geolocation sources and pings that prove a city, Solana RPC, DoubleZero, Jito, SFDP and the other sources listed in the site footer), then published as JSON to [data.sonda.network](https://data.sonda.network). This repository is the public dashboard that reads that data.
 
@@ -35,7 +35,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 
 ## Pages
 
-- `/` overview: chain vitals, what stands out now, live infrastructure, insights, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. Someone who follows validators (the star next to a name) sees here how they are doing and what has changed since the last visit. On the community cluster also the share and size of post-quantum transactions
+- `/` overview: chain vitals, what stands out now, live infrastructure, software and connections of validators, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. Someone who follows validators (the star next to a name) sees here how they are doing and what has changed since the last visit. On the community cluster also the share and size of post-quantum transactions
 - `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, a map to pick continents and cities, ranges of stake, shared risk, commissions, age and missed votes, sorting, live refresh; on mainnet also ranks in five stake pools (Jito, xSHIN, SOL Strategies, JPool, JagPool) and who would lose a place at the next scoring of the Jito pool
 - `/validator?id=<vote account>` validator profile: what it does for the network, the places it has been in (on mainnet from archives back to 2021), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool, stake, missed vote rewards and fees epoch by epoch since May 2024
 - `/datacenters` network providers with locations, hosted validators, infrastructure, performance, places in the pools and the change of their share of stake in 30 days
@@ -44,7 +44,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/history` shares of stake since April 2026 by provider, country, city and client, the shared risk and what moved it, every move of a validator, common outages
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
-- `/methodology` how every figure is made, what it rests on and what it cannot tell
+- `/methodology` how the numbers are counted: sources, checks and limits
 - `/embed/validator?id=<vote account>` a small live card of one validator for an `<iframe>` on another site; the code to paste is under Share on the page of the validator
 
 Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, the outages, four cards of a validator.
@@ -148,7 +148,7 @@ and the files that change once per epoch from `data.sonda.network/epochs/{cluste
 - `trends.json`: shares of stake, concentration and shared risk per epoch
 - `moves.json`: where every validator was and when it moved
 - `record.json`: outages and changes of commission of every validator
-- `outages.json`: validators of one provider that went dark together, and how steady every place is
+- `outages.json`: validators of one provider that went offline together, and how steady every place is
 - `halts.json`: times when the whole cluster made no blocks
 - `endpoints.json`: availability and breaks of every public endpoint, day by day
 - `series/<vote account>.json` and `series/axis.json`: stake, performance and commissions of a validator for up to 512 epochs, dates and medians (mainnet)

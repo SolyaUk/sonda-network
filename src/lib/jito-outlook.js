@@ -101,6 +101,6 @@ export function outlookHtml(r, summary) {
       ${advice ? `<p class="jo-advice">${advice}</p>` : ''}
     </div>
     ${table}
-    <p class="jo-note">${proof} Commissions, votes and BAM can change until then, so this is not a promise. <a href="/methodology#jito-outlook">How it works</a></p>
+    <p class="jo-note">${proof} Commissions, votes and BAM can still change before the scoring. <a href="/methodology#jito-outlook">How it works</a></p>
   </div>`;
 }

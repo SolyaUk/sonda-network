@@ -25,7 +25,7 @@ const DATASET = {
 };
 ---
 
-<BaseLayout ogImage="/og/methodology.jpg" first={['current/~/network_summary']} title="Methodology · SONDA" description="How SONDA finds out where Solana validators run, how it measures decentralization, missed votes, finality and performance, and what these numbers cannot tell.">
+<BaseLayout ogImage="/og/methodology.jpg" first={['current/~/network_summary']} title="Methodology · SONDA" description="How SONDA counts its numbers: locations of Solana validators, decentralization, missed votes, finality, performance and stake pools. Sources, checks and limits.">
   <Header activePage="methodology" />
   <StatusStrip />
   <ClusterBanner />
@@ -122,7 +122,7 @@ const DATASET = {
           <p>A small provider with one bad server looks worse than a large one with ten. The number of validators next to the average helps to judge.</p>
           <div data-file="series/axis" hidden>
             <h3 id="epochs">Epoch by epoch</h3>
-            <p>On mainnet the ValidatorHistory accounts of Jito keep up to 512 epochs of every validator, back to 7 May 2024. From them the page of a validator draws its stake, its fees and the share of possible vote rewards that it missed, next to the validator in the middle of the same epoch. Until epoch 1063 these are vote credits against the best validator of the epoch. From epoch 1064, when mainnet changed to Alpenglow, they are rewards against what its stake and its leader slots could bring, the way the Jito pool counts it. A line on the chart divides the two, because they do not measure the same.</p>
+            <p>On mainnet the ValidatorHistory accounts of Jito keep up to 512 epochs of every validator, back to 7 May 2024. From them the page of a validator draws its stake, its fees and the share of possible vote rewards that it missed, next to the median validator of the same epoch. Until epoch 1063 these are vote credits against the best validator of the epoch. From epoch 1064, when mainnet changed to Alpenglow, they are rewards against what its stake and its leader slots could bring, the way the Jito pool counts it. A line on the chart divides the two, because they do not measure the same.</p>
           </div>
         </section>
 
@@ -131,7 +131,7 @@ const DATASET = {
           <p>A list sorted by stake or by a performance score puts exchanges and private nodes on top. The figures here answer another question: does stake given to this validator make Solana harder to stop? They are facts that anyone can check, without weights. SONDA has no score of its own yet: one for validators and one for datacenters are on the <a href="/#about">roadmap</a>, with weights that everybody can see.</p>
           <h3 id="shared-risk">Shared risk</h3>
           <p>The share of stake that sits with the same provider or in the same country as a validator, its own stake included: everything that one failure there can take down together with it. Both kinds of failure have happened. On 12 August 2026 <a href="https://decrypt.co/375404" target="_blank" rel="noopener">a wrong route at the provider TeraSwitch</a> took almost 29% of stake offline for half an hour. In November 2022 the provider Hetzner cut off its Solana servers, and more than 20% of stake was gone within a day. In January 2022 Kazakhstan, then the second largest home of Bitcoin mining, switched off its internet. The city lies in the country, so it adds nothing to the figure and is shown apart.</p>
-          <p>The figure of the network is the average over stake: how much shares its provider or country with an average SOL. Stake given to a validator below the average always lowers the figure of the network, and stake given to one above it always raises it. That is arithmetic, not an opinion.</p>
+          <p>The figure of the network is the average over stake: how much shares its provider or country with an average SOL. Stake given to a validator below the average always lowers the figure of the network, and stake given to one above it always raises it.</p>
           <p>On the <a href="/history#risk">history page</a> every change of the figure is split into three parts that add up exactly: validators that moved, stake that was delegated somewhere else, validators that came and left.</p>
           <h3 id="online">Time online</h3>
           <p>Every minute (every five on testnet and devnet) we see whether a validator with stake is delinquent. The percentage covers the last 90 days, the record goes back to 25 May 2026. Time in which SONDA itself was not running is left out, and a break shorter than a minute can be missed. Before Alpenglow vote credits show the same thing from another side, so we compared 52,449 pairs of validator and epoch: where we saw a validator offline, the chain shows the lost credits, without an exception.</p>
@@ -165,16 +165,16 @@ const DATASET = {
           <p>Where a validator was before April 2026 comes from the archives of Jito and of the Solana Foundation, on mainnet back to 2021. They name cities differently, so there a place is a provider in a country. The archives have gaps: some older validators are missing from them, and for others they begin only in 2023.</p>
           <div data-file="outages" hidden>
             <h3 id="outages">Common outages</h3>
-            <p>Since 25 May 2026 we also know for every minute which validators were delinquent. A common outage is a moment when at least three validators of one provider, a third of all that it has in a city, or at least seven in all its cities, were delinquent at the same time after they had gone dark within three minutes of each other. Moments when the whole network stumbled do not count, nor do servers that stayed off for more than a day. Waves less than an hour apart are one event.</p>
+            <p>Since 25 May 2026 we also know for every minute which validators were delinquent. A common outage is a moment when at least three validators of one provider, a third of all that it has in a city, or at least seven in all its cities, were delinquent at the same time after they had gone offline within three minutes of each other. Moments when the whole network stumbled do not count, nor do servers that stayed off for more than a day. Waves less than an hour apart are one event.</p>
             <p>Days when the whole of mainnet stopped are another matter: they are listed on the page of <a href="/outages">outages</a>, from the public reports, since the launch in 2020.</p>
-            <p>How steady a place is, we judge by the validator in the middle: how many minutes it was offline in the last 90 days. One bad server or one careless operator does not change that number. Only validators that have been in the place for at least 30 days are asked.</p>
-            <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>We see that validators went dark together, not why. The reason can be the provider, a network between them, or one operator with several servers.</li><li>Outages shorter than a minute can be missed, and when SONDA itself was not running, the event says so. That is how it was on 12 August: we had no data for the first half an hour<span data-has="no-chain">, so our record has only the last minutes of the outage and less stake than was offline at its height</span><span data-has="chain" hidden>. The size of such an outage is counted from the vote credits on the chain: until Alpenglow every slot that a validator voted on brought it credits, so they tell who was silent and for how long</span>.</li></ul></div>
+            <p>How steady a place is, we judge by the median validator: how many minutes it was offline in the last 90 days. One bad server does not change that number. Only validators that have been in the place for at least 30 days are asked.</p>
+            <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>The reason of a common outage is not visible from outside. It can be the provider, a network in between, or one operator with several servers.</li><li>Outages shorter than a minute can be missed, and when SONDA itself was not running, the event says so. That is how it was on 12 August: we had no data for the first half an hour<span data-has="no-chain">, so our record has only the last minutes of the outage and less stake than was offline at its height</span><span data-has="chain" hidden>. The size of such an outage is counted from the vote credits on the chain: until Alpenglow every slot that a validator voted on brought it credits, so they tell who was silent and for how long</span>.</li></ul></div>
           </div>
         </section>
 
         <section id="pools">
           <h2><a href="#pools">Stake pools</a></h2>
-          <p>Ranks and scores are those of the pools themselves; we do not make our own. They are read every half an hour, and the stake of a pool is read from its accounts on chain.</p>
+          <p>Ranks and scores come from the pools themselves. They are read every half an hour, and the stake of a pool is read from its accounts on chain.</p>
           <div class="md-table"><table>
             <thead><tr><th>Pool</th><th>Where the rank comes from</th></tr></thead>
             <tbody>
@@ -227,7 +227,7 @@ const DATASET = {
               <tr data-file="outages" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/outages.json</code></a></td><td>Common outages of a provider, and how steady every place is</td></tr>
               <tr data-file="halts" hidden><td><a href="https://data.sonda.network/epochs/testnet/halts.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/halts.json</code></a></td><td>Times when a whole cluster made no blocks</td></tr>
               <tr data-file="endpoints" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/endpoints.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/endpoints.json</code></a></td><td>Availability and breaks of every public endpoint, day by day</td></tr>
-              <tr data-file="series/axis" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/series/axis.json" target="_blank" rel="noopener"><code>/epochs/mainnet-beta/series/&lt;vote account&gt;.json</code></a></td><td>Stake, performance and fees of one validator for up to 512 epochs; axis.json has the dates and the validator in the middle</td></tr>
+              <tr data-file="series/axis" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/series/axis.json" target="_blank" rel="noopener"><code>/epochs/mainnet-beta/series/&lt;vote account&gt;.json</code></a></td><td>Stake, performance and fees of one validator for up to 512 epochs; axis.json has the dates and the median validator</td></tr>
               <tr data-file="index" hidden><td><a href="https://data.sonda.network/epochs/mainnet-beta/index.json" target="_blank" rel="noopener"><code>/epochs/&lt;cluster&gt;/index.json</code></a></td><td>List of the full snapshots that are kept next to it, one per epoch, with checksums</td></tr>
             </tbody>
           </table></div>

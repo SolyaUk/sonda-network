@@ -96,7 +96,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
       <p class="h-lead" id="ts-lead"></p>
       <ul class="ts-rows" id="ts-rows"></ul>
       <button type="button" class="h-more" id="ts-more" hidden></button>
-      <p class="h-note">New versions are tried here first, and a stop can be a planned restart. We see when a cluster made no blocks, not why.</p>
+      <p class="h-note">New versions are tried here first, and a stop can be a planned restart. SONDA sees when a cluster made no blocks, but not the reason.</p>
     </section>
 
     <p class="page-footnote">Stops come from the public reports linked above and the incident feed of <a href="https://status.solana.com/history" target="_blank" rel="noopener">status.solana.com</a>, last compared on {dateText(CHECKED)}. Since 24 April 2026 SONDA watches the clusters itself<span id="ou-watch"></span>. Weeks of congestion, as in January 2022, are not in the list: blocks went on. Open data: <a href="/outages.json">outages.json</a>. Something is missing or wrong? Tell <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>

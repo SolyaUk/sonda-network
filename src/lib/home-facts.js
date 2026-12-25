@@ -40,7 +40,7 @@ export function factsOf(summary, records, trends, cluster) {
   const out = [], c = encodeURIComponent(cluster), m = summary?.metrics || {};
   const add = (key, tag, html, href, pic = '') => out.push({ key, tag, html, href, pic });
 
-  if (m.post_quantum?.pq_share_pct != null && m.post_quantum.txs) add('quantum', 'Post-quantum', `<b>${pct(m.post_quantum.pq_share_pct)}</b> of transactions carry post-quantum signatures, ready for the day a quantum computer breaks the old ones`, '#insights', squaresPic(m.post_quantum.pq_share_pct));
+  if (m.post_quantum?.pq_share_pct != null && m.post_quantum.txs) add('quantum', 'Post-quantum', `<b>${pct(m.post_quantum.pq_share_pct)}</b> of transactions carry post-quantum signatures, which a quantum computer cannot forge`, '#insights', squaresPic(m.post_quantum.pq_share_pct));
 
   const cities = citiesOf(records), half = halfAround(cities), first = continentsOf(cities)[0];
   if (half) add('map', 'Map', `Half of all stake sits within <b>${kmText(half.km)}</b> of ${esc(half.city.city)}`, '#geography', mapStrip(cities, { ...half.city, km: half.km }));

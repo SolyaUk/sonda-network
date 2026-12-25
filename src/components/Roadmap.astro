@@ -7,21 +7,21 @@ interface Phase { name: string; when: string; state: 'done' | 'now' | 'ahead'; t
 
 const PHASES: Phase[] = [
   { name: 'First scripts', when: '2023 to March 2026', state: 'done', tag: 'Done',
-    text: 'Written to find a better home for the Solya validator: they compared datacenters by how validators do there. They grew into a pipeline that checks where every node runs.' },
+    text: 'Written to choose a datacenter for the Solya validator by the results of validators that already run there. They grew into a pipeline that checks the location of every node.' },
   { name: 'The site', when: 'April to May 2026', state: 'done', tag: 'Done',
-    text: 'sonda.network opens with four clusters: how decentralized each of them is, and how the services that validators depend on are doing.' },
+    text: 'sonda.network opens with four clusters: decentralization metrics and the state of the services that validators depend on.' },
   { name: 'Every validator and datacenter', when: 'May to December 2026', state: 'done', tag: 'Done',
-    text: 'Lists with filters, a page for each of them, and an answer to what a validator does for the network.',
+    text: 'Lists with filters and a page for every validator and every provider.',
     done: [['Validators', '/validators'], ['Datacenters', '/datacenters'], ['Map', '/#geography'], ['Shared risk', '/#sr-card'], ['Votes and finality', '/#votes-section'], ['Methodology', '/methodology'], ['Following', '/validators']] },
   { name: 'History', when: 'since December 2026', state: 'now', tag: 'In progress',
-    text: 'Who moved, what stopped, and what a validator did in every epoch.',
+    text: 'Moves of validators, outages, and the results of every validator by epoch.',
     done: [['Places and moves', '/history'], ['Outages', '/outages'], ['Endpoints', '/endpoints'], ['Where to run a node', '/where']],
     next: ['Epoch by epoch for providers', 'How to join a cluster'] },
   { name: 'Open data', when: '', state: 'ahead', tag: 'Planned',
-    text: 'The data is open as files today. Next comes what makes it easy to use elsewhere.',
+    text: 'The data is already open as files. An API and downloads will make it easier to use in other projects.',
     next: ['Public API', 'Downloads', 'Credits for tools built on SONDA', 'Pages for search engines and AI'] },
   { name: 'Validator Score and Datacenter Score', when: '', state: 'ahead', tag: 'Vision',
-    text: 'One score for a validator and one for a datacenter, with public weights: anyone will be able to repeat the count.',
+    text: 'One score for a validator and one for a datacenter, with public weights, so that anyone can repeat the count.',
     next: ['Ratings', 'A stake pool that delegates by the score', 'Alerts', 'More languages'] },
 ];
 ---

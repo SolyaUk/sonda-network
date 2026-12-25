@@ -3,7 +3,7 @@
  *   events  moments since May 2026 when several validators of one provider went dark within
  *           three minutes of each other. Where SONDA itself had no data, chain (1.3) has the
  *           size counted from the vote credits, and it may reach over several providers;
- *   places  every provider in a city: how long its validator in the middle was offline in
+ *   places  every provider in a city: how long its median validator was offline in
  *           90 days, how many never were, how much stake shares the risk of a newcomer, and
  *           (1.3) how many validators came and left in 90 days.
  * We see that they went dark together, not why: the texts say that and nothing more.
@@ -73,7 +73,7 @@ export function eventsHtml(events, { summary = null, cluster = '', provider = nu
     return `<div class="ot-row">
       <span class="ot-when" data-tip="UTC">${dayText(t)}, ${time(t)}</span>
       ${people ? '' : `<a class="ot-prov" href="/datacenter?provider=${slugOf(e.provider)}&cluster=${encodeURIComponent(cluster)}">${providerMark(e.provider, summary)}<span>${esc(e.provider)}</span></a>`}
-      <span class="ot-what"><b>${fmt(x.validators)}</b> ${x.of ? `of ${fmt(x.of)} ` : ''}validators went dark together for <b>${x.least ? 'at least ' : x.about ? 'about ' : ''}${duration(x.minutes)}</b>${e.chain && provider ? `, ${plural(e.chain.validators, 'validator')} and ${share(e.chain.stake_pct)} of all stake with those of other providers` : ''}
+      <span class="ot-what"><b>${fmt(x.validators)}</b> ${x.of ? `of ${fmt(x.of)} ` : ''}validators went offline together for <b>${x.least ? 'at least ' : x.about ? 'about ' : ''}${duration(x.minutes)}</b>${e.chain && provider ? `, ${plural(e.chain.validators, 'validator')} and ${share(e.chain.stake_pct)} of all stake with those of other providers` : ''}
         <span class="ot-cities">${cities}</span>
         ${who.length ? `<span class="ot-who" data-tip="${esc(who.slice(0, 30).join('\n'))}">${esc(who.slice(0, 4).join(', '))}${who.length > 4 ? ` and ${who.length - 4} more` : ''}</span>` : ''}
         ${e.chain ? `<span class="ot-blind">SONDA itself saw only the end of it, so the size is counted from the vote credits on the chain.${source}</span>` : e.blind_before_min ? `<span class="ot-blind">SONDA had no data for the ${plural(e.blind_before_min, 'minute')} before: more validators may have been offline, and for longer.${source}</span>` : ''}
@@ -86,10 +86,10 @@ export function eventsHtml(events, { summary = null, cluster = '', provider = nu
 /** The first sentence above the events. */
 export function eventsLead(data) {
   const n = data.events.length, big = data.events.map(e => ({ start: e.start, ...eventSize(e) })).sort((a, b) => b.stake - a.stake)[0];
-  if (!n) return `Since ${dayText(Date.parse(`${data.since}T00:00:00Z`))} no group of validators of one provider went dark together`;
-  return `Since ${dayText(Date.parse(`${data.since}T00:00:00Z`))} it happened <b>${plural(n, 'time')}</b> that several validators of one provider went dark in the same minutes${big.stake >= 1 ? `. The largest took <b>${big.least ? 'at least ' : ''}${share(big.stake)}</b> of stake offline on ${dayText(big.start * 1000)}` : ''}`;
+  if (!n) return `Since ${dayText(Date.parse(`${data.since}T00:00:00Z`))} no group of validators of one provider went offline together`;
+  return `Since ${dayText(Date.parse(`${data.since}T00:00:00Z`))} several validators of one provider went offline at the same time on <b>${plural(n, 'occasion')}</b>${big.stake >= 1 ? `. The largest took <b>${big.least ? 'at least ' : ''}${share(big.stake)}</b> of stake offline on ${dayText(big.start * 1000)}` : ''}`;
 }
-export const EVENTS_NOTE = 'Counted when at least three validators and a third of a provider in one city, or seven in all its cities, went dark within three minutes. We see that they went dark together, not why: it can be the provider, a network in between, or one operator with several servers.';
+export const EVENTS_NOTE = 'An outage is counted when at least three validators and a third of a provider in one city, or seven in all its cities, go offline within three minutes. The reason is not visible from outside: it can be the provider, a network in between, or one operator with several servers.';
 
 const FEW = 3;   // validators watched for a month, fewer say little about a place
 
@@ -102,12 +102,12 @@ export async function renderProviderOutages(el, { provider, cluster, summary, pe
   const known = places.filter(p => p.watched >= FEW), since = dayText(Date.parse(`${data.since}T00:00:00Z`)), SHOWN = 4;
   const moves = (p) => { const m = movedIn90(p); return m ? `<small class="wh-moved" data-tip="${esc(m.tip)}">${m.text}</small>` : ''; };
   const rows = known.map(p => `<div class="ot-place"><span>${flagMark(p.country_code)}<span>${esc(p.city)}${moves(p)}</span></span><span><b>${duration(p.offline_90d_min)}</b> offline</span><span><b>${p.never_offline_90d}</b> of ${p.watched} never down</span></div>`).join('');
-  const lead = events.length ? `Since ${since} several validators here went dark in the same minutes <b>${plural(events.length, 'time')}</b>` : `Since ${since} its validators never went dark together`;
+  const lead = events.length ? `Since ${since} several validators here went offline at the same time on <b>${plural(events.length, 'occasion')}</b>` : `Since ${since} its validators never went offline together`;
   const draw = (all) => {
     el.innerHTML = `<p class="h-lead">${lead}</p>
       <div class="ot-cols${events.length && rows ? '' : ' is-one'}">${events.length ? `<div><div class="ot-list is-one">${eventsHtml(events, { summary, cluster, provider, people, limit: all ? 0 : SHOWN })}</div>
       ${events.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${events.length}`}</button>` : ''}</div>` : ''}
-      ${rows ? `<div class="ot-places"><div class="ot-places-h" data-tip="Offline time of the validator in the middle, over the last 90 days\nAsked are all that stood here for a month or longer in that time, also those that have left since">The validator in the middle, last 90 days</div>${rows}</div>` : ''}</div>
+      ${rows ? `<div class="ot-places"><div class="ot-places-h" data-tip="Time offline of the median validator in the last 90 days\nCounted over all that were here for a month or longer in that time, also those that have left since">Median time offline, last 90 days</div>${rows}</div>` : ''}</div>
       <p class="h-note">${EVENTS_NOTE} <a href="/where">Compare places for a node</a></p>`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
   };

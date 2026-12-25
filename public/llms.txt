@@ -18,7 +18,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [trends.json](https://data.sonda.network/epochs/mainnet-beta/trends.json): shares of stake by country, provider, city and client, and concentration, since April 2026
 - [moves.json](https://data.sonda.network/epochs/mainnet-beta/moves.json): where every validator was and when it moved
 - [record.json](https://data.sonda.network/epochs/mainnet-beta/record.json): outages and changes of commission of every validator
-- [outages.json](https://data.sonda.network/epochs/mainnet-beta/outages.json): validators of one provider that went dark together, and how steady every place is (mainnet only)
+- [outages.json](https://data.sonda.network/epochs/mainnet-beta/outages.json): validators of one provider that went offline together, and how steady every place is (mainnet only)
 - [Stops of mainnet](https://sonda.network/outages.json): every outage of Solana mainnet since 2020 with its length, cause and the public report
 - [halts.json](https://data.sonda.network/epochs/testnet/halts.json): times since 24 April 2026 when a cluster made no blocks (testnet, devnet and alpenglow-community have them)
 - [endpoints.json](https://data.sonda.network/epochs/mainnet-beta/endpoints.json): how every endpoint of Jito, Harmonic and Solana answered checks once a minute, day by day for 90 days
@@ -40,6 +40,6 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 
 ## Method and code
 
-- [Methodology](https://sonda.network/methodology/): how every figure is made, what it rests on and what it cannot tell
+- [Methodology](https://sonda.network/methodology/): how the numbers are counted: sources, checks and limits
 - [Collector](https://github.com/SolyaUk/sonda): code of the pipeline, fields of the files in the readme (MIT)
 - [Site](https://github.com/SolyaUk/sonda-network): code of the pages (MIT)

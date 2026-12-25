@@ -14,7 +14,7 @@ body { width: 1200px; height: 630px; overflow: hidden; background: var(--bg); co
 .glow { position: absolute; inset: 0; background: radial-gradient(900px 620px at 100% 0, rgba(59,130,246,.2), transparent 70%), radial-gradient(700px 520px at 88% 100%, rgba(167,139,250,.13), transparent 70%); }
 #art { position: absolute; inset: 0; }
 .type { position: absolute; left: 64px; top: 0; bottom: 0; width: 600px; display: flex; flex-direction: column; justify-content: center; gap: 24px; padding-bottom: 8px; }
-h1 { font: 700 80px/1 SG; letter-spacing: -.03em; text-wrap: balance; }
+h1 { font: 700 80px/1 SG; letter-spacing: -.03em; text-wrap: balance; white-space: pre-line; }
 p { font: 400 30px/1.38 IN; color: var(--ink2); max-width: 520px; text-wrap: pretty; }
 .brand { position: absolute; left: 64px; top: 52px; display: flex; align-items: center; gap: 16px; font: 700 34px/1 SG; letter-spacing: .01em; }
 .brand img { width: 52px; height: 52px; border-radius: 12px; }
@@ -36,15 +36,15 @@ import { DOTS } from '/lib/world-dots-fine.js';
 import { archive } from '/lib/stops.js';
 
 const PAGES = {
-  where: ['Where to run a node', 'Every place with validators today: the risk a newcomer would share, and how steady it has been.', 'sonda.network/where'],
+  where: ['Where to run a node', 'Places with Solana validators compared: shared risk, outages, what stake pools think of them.', 'sonda.network/where'],
   datacenters: ['Who hosts Solana validators', 'Providers with their stake, cities and outages.', 'sonda.network/datacenters'],
-  history: ['How the stake moves', 'Between providers, countries, cities and clients, epoch by epoch.', 'sonda.network/history'],
-  validators: ['Every Solana validator', 'First those that make the network harder to stop.', 'sonda.network/validators'],
-  endpoints: ['Do the endpoints answer?', 'Jito, BAM, Harmonic and the public RPC of Solana, day by day and region by region.', 'sonda.network/endpoints'],
-  outages: ['Is Solana down?', 'The state of every cluster now, and every stop of mainnet since the launch in 2020.', 'sonda.network/outages'],
-  methodology: ['How every figure is made', 'Where the data comes from, how it is checked, and what it cannot tell.', 'sonda.network/methodology'],
-  validator: ['One validator, up close', 'What it does for the network, where it has been and how it votes.', 'sonda.network'],
-  datacenter: ['One provider, city by city', 'How steady every place is, and how its share of stake has changed.', 'sonda.network'],
+  history: ['How the stake moves', 'Between providers, countries, cities and clients since April 2026.', 'sonda.network/history'],
+  validators: ['Every Solana validator', 'Location, time online, fees, missed votes and ranks in stake pools.', 'sonda.network/validators'],
+  endpoints: ['Solana endpoints', 'Status and uptime of Jito, BAM, Harmonic and the public RPC, by region.', 'sonda.network/endpoints'],
+  outages: ['Is Solana down?', 'The state of every cluster now, and all mainnet outages since 2020.', 'sonda.network/outages'],
+  methodology: ['How the numbers are counted', 'Sources, checks and limits of the data.', 'sonda.network/methodology'],
+  validator: ['Solana\nvalidator', 'Location, time online, fees, missed votes and ranks in stake pools.', 'sonda.network'],
+  datacenter: ['Solana hosting provider', 'Its cities, outages, share of stake and all its validators.', 'sonda.network'],
 };
 const GOOD = '#22c55e', SOME = '#fbbf24', BAD = '#fb7185', LINES = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'];
 const page = new URLSearchParams(location.search).get('p'), [title, line, address] = PAGES[page];

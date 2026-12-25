@@ -37,7 +37,7 @@ export function providerPreview(rows, wanted, cluster) {
   const stake = mine.reduce((a, r) => a + (r.stake_pct || 0), 0), cities = new Map();
   for (const r of mine) if (r.city) cities.set(r.city, (cities.get(r.city) || 0) + (r.stake_pct || 0));
   const top = [...cities].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c);
-  return { title: `${mine[0].provider} · Solana validators`, text: `${count(mine.length, 'validator')} with ${pct(stake)} of ${stakeOwner(cluster)} stake${cities.size > 1 ? ` in ${count(cities.size, 'city', 'cities')}, most of it in ${top.join(', ')}` : top.length ? ` in ${top[0]}` : ''}. How steady the places are, how they have changed and what stake pools make of them.`, path: `/datacenter/?provider=${encodeURIComponent(wanted)}` };
+  return { title: `${mine[0].provider} · Solana validators`, text: `${count(mine.length, 'validator')} with ${pct(stake)} of ${stakeOwner(cluster)} stake${cities.size > 1 ? ` in ${count(cities.size, 'city', 'cities')}, most of it in ${top.join(', ')}` : top.length ? ` in ${top[0]}` : ''}. With its outages, the history of its stake and the opinion of stake pools about every city.`, path: `/datacenter/?provider=${encodeURIComponent(wanted)}` };
 }
 
 const find = {

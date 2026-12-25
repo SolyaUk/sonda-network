@@ -8,7 +8,7 @@ import '../styles/world-map.css';
 import '../styles/ranges.css';
 ---
 
-<BaseLayout ogImage="/og/validators.jpg" first={['current/~/network_summary', 'current/~/validators']} title="Validators · SONDA" description="Every Solana validator, first those that make the network harder to stop: shared risk, time online, commission and its record, missed votes, location, client and ranks in stake pools, with filters.">
+<BaseLayout ogImage="/og/validators.jpg" first={['current/~/network_summary', 'current/~/validators']} title="Validators · SONDA" description="Every Solana validator: location, provider, time online, commission, missed votes, client and ranks in stake pools. The list starts with those that make the network harder to stop.">
   <Header activePage="validators" />
   <StatusStrip />
   <ClusterBanner />
@@ -56,7 +56,7 @@ import '../styles/ranges.css';
             </div>
             <div class="story vagg-card">
               <div class="story-header"><span class="story-tag cluster-tag">Ranges</span></div>
-              <div class="story-title">Narrow by a number</div>
+              <div class="story-title">Filter by numbers</div>
               <div class="vr-ranges" id="vr-ranges"></div>
             </div>
           </div>
@@ -550,10 +550,10 @@ function poolRowsHtml() {
 // stop; the label says in what order the list stands and why. For delegators: who takes
 // nothing, was never down, never raised its commission. Several picks narrow the list, and
 // the order inside stays the same.
-const NET_STRIP_TIP = 'By default the list starts with validators that make the network harder to stop:\nthe fewest failed checks, then the least shared risk, then the least time offline, then the smaller stake\nNo weights and no points: every figure is a fact you can check';
+const NET_STRIP_TIP = 'By default the list starts with validators that make the network harder to stop:\nthe fewest failed checks, then the least shared risk, then the least time offline, then the smaller stake';
 const PICK_GROUPS = [
   { label: 'For the network', tip: NET_STRIP_TIP, picks: ['checks', 'risk'] },
-  { label: 'For delegators', tip: 'Three facts about what you get and how safe it is\nPick all three to see who keeps nothing for itself, was never down and never changed the terms', picks: ['fees', 'outages', 'raised'] },
+  { label: 'For delegators', tip: 'For those who delegate stake\nAll three together: validators that take no fees, were never down and never raised their fees', picks: ['fees', 'outages', 'raised'] },
   { label: 'Yours', tip: 'Validators that you follow', picks: ['following'] },
 ];
 const NET_PICKS = [

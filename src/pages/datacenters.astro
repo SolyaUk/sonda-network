@@ -181,6 +181,7 @@ import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { dropMissing, droppedText, noMatchHtml } from '../lib/filters.js';
 import { revealByVersion } from '../lib/since.js';
 import { changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
+import { inSentence } from '../lib/places.js';
 const params = new URLSearchParams(window.location.search);
 let allRecords = [];
 let providers = [];
@@ -417,7 +418,7 @@ function providerHref(e) { return `/datacenter?provider=${e.slug || slugOf(e.pro
 // provider filtered by that country.
 function flagsRow(e, max = 12) {
   const shown = e.countries.slice(0, max);
-  return `<div class="p-flags-row">${shown.map(c => `<a class="p-flag-link" href="${esc(providerHref(e))}&country=${esc(c.cc)}" aria-label="${esc(`${e.provider} in ${c.country}`)}">${circleFlagSvg(c.cc.toLowerCase(), { tip: e.net_only ? `${c.country}: ${c.nodes} network node${c.nodes === 1 ? '' : 's'}` : `${c.country}: ${c.count} validators here` })}</a>`).join('')}${e.countries.length > max ? `<span class="p-more">+${e.countries.length - max}</span>` : ''}</div>`;
+  return `<div class="p-flags-row">${shown.map(c => `<a class="p-flag-link" href="${esc(providerHref(e))}&country=${esc(c.cc)}" aria-label="${esc(`${e.provider} in ${inSentence(c.cc)}`)}">${circleFlagSvg(c.cc.toLowerCase(), { tip: e.net_only ? `${c.country}: ${c.nodes} network node${c.nodes === 1 ? '' : 's'}` : `${c.country}: ${c.count} validators here` })}</a>`).join('')}${e.countries.length > max ? `<span class="p-more">+${e.countries.length - max}</span>` : ''}</div>`;
 }
 
 function renderRowP(e, pos, maxCount) {
@@ -553,9 +554,9 @@ function renderCards(all, filtered) {
   const basis = providerPerfBasis(all);
   const PERF_TEXT = {
     ibrl: { title: 'Average IBRL by provider', sub: 'best average', show: fmtIbrl,
-      tips: ['Providers with the highest average IBRL', 'Average IBRL above the middle of all providers', 'Average IBRL below the middle of all providers', 'Providers with the lowest average IBRL'] },
+      tips: ['Providers with the highest average IBRL', 'Average IBRL above the median of all providers', 'Average IBRL below the median of all providers', 'Providers with the lowest average IBRL'] },
     skip: { title: 'Average skip rate by provider', sub: 'lowest average', show: v => `${v.toFixed(2)}%`,
-      tips: ['Providers with the lowest average skip rate', 'Average skip rate better than the middle of all providers', 'Average skip rate worse than the middle of all providers', 'Providers with the highest average skip rate'] },
+      tips: ['Providers with the lowest average skip rate', 'Average skip rate better than the median of all providers', 'Average skip rate worse than the median of all providers', 'Providers with the highest average skip rate'] },
   };
   let perfCard = '';
   if (basis) {

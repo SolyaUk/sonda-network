@@ -11,7 +11,7 @@ import '../styles/provider-pools.css';
 import '../styles/share.css';
 ---
 
-<BaseLayout ogImage="/og/where.jpg" first={['current/~/network_summary', 'current/mainnet-beta/validators', 'epochs/mainnet-beta/outages']} title="Where to run a node · SONDA" description="Places where Solana validators run today: how much stake shares the risk of a newcomer, how long its validators were offline in 90 days, and which places went dark together.">
+<BaseLayout ogImage="/og/where.jpg" first={['current/~/network_summary', 'current/mainnet-beta/validators', 'epochs/mainnet-beta/outages']} title="Where to run a node · SONDA" description="Datacenters and cities where Solana validators run, compared for a new node: shared risk, time offline in 90 days, common outages, what stake pools think of the place.">
   <Header activePage="where" />
   <StatusStrip />
   <ClusterBanner />
@@ -56,9 +56,9 @@ const s = { data: null, rows: [], since: '', average: null, summary: null, sort:
 const COLUMNS = [
   ['place', 'Place', 1, 'City and provider', r => `${r.city} ${r.provider}`.toLowerCase()],
   ['risk', 'Shared risk', 1, 'How much of all stake is at the same provider or in the same country: what a newcomer would share\nThe lower it is, the more your node does for the network', r => r.shared_fate_pct],
-  ['offline', 'Offline, 90 days', 1, 'How long the validator in the middle was offline in 90 days\nOne bad server or one careless operator does not change this figure', r => r.offline_90d_min],
+  ['offline', 'Offline, 90 days', 1, 'How long the median validator was offline in 90 days\nOne bad server does not change this figure', r => r.offline_90d_min],
   ['never', 'Never down', -1, 'Validators without one outage in 90 days, of all that stood here for a month or longer in that time, also those that have left since', r => (r.watched ? r.never_offline_90d / r.watched : null)],
-  ['events', 'Went dark together', 1, 'How many times since May 2026 several validators of the provider went dark here in the same minutes', r => r.events],
+  ['events', 'Down together', 1, 'How many times since May 2026 several validators of the provider went offline here at the same time', r => r.events],
   ['missed', 'Missed votes', 1, 'Average of the validators here, last full epoch', r => r.missed],
   ['xshin', 'xSHIN score', -1, 'How far the place is from the rest of the stake, by the count of the xSHIN pool: median of the validators here\nGreen = enough for the pool by location alone', r => r.pools.xshin],
   ['penalty', 'StakeWiz penalty', -1, 'Points that the StakeWiz score takes off for a crowded network and city: median of the validators here\nSOL Strategies delegates by that score', r => r.pools.penalty],
@@ -68,7 +68,7 @@ const COLUMNS = [
 const PICKS = [
   ['risk', 'Below the average risk', r => below(r)],
   ['steady', `Up to ${STEADY} minutes offline`, r => r.offline_90d_min != null && r.offline_90d_min <= STEADY],
-  ['calm', 'Never dark together', r => r.events === 0],
+  ['calm', 'Never down together', r => r.events === 0],
 ];
 
 const below = (r) => r.shared_fate_pct != null && s.average != null && r.shared_fate_pct < s.average;
@@ -97,7 +97,7 @@ function draw() {
       ${cell('risk', 'Shared risk', r.shared_fate_pct == null ? '<span class="wh-dim">too new</span>' : `<span class="wh-risk ${below(r) ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
       ${cell('offline', 'Offline, 90 days', r.offline_90d_min == null ? '<span class="wh-dim">too new</span>' : `<b class="${!few && r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`)}
       ${cell('never', 'Never down', r.watched ? `<b>${r.never_offline_90d}</b> <span class="wh-dim">of ${r.watched}</span>` : '<span class="wh-dim">\u2014</span>')}
-      ${cell('events', 'Went dark together', r.events == null ? '<span class="wh-dim">too new</span>' : r.events ? `<b class="is-warn" data-tip="${esc(`Since ${s.since}, ${r.events_90d ? (r.events_90d === r.events ? 'all in the last 90 days' : `${fmt(r.events_90d)} in the last 90 days`) : 'none in the last 90 days'}`)}">${plural(r.events, 'time')}</b>` : '<span class="wh-dim">never</span>')}
+      ${cell('events', 'Down together', r.events == null ? '<span class="wh-dim">too new</span>' : r.events ? `<b class="is-warn" data-tip="${esc(`Since ${s.since}, ${r.events_90d ? (r.events_90d === r.events ? 'all in the last 90 days' : `${fmt(r.events_90d)} in the last 90 days`) : 'none in the last 90 days'}`)}">${plural(r.events, 'time')}</b>` : '<span class="wh-dim">never</span>')}
       ${cell('missed', 'Missed votes', r.missed == null ? '<span class="wh-dim">\u2014</span>' : `<b class="${r.missed >= 1 ? 'is-warn' : ''}">${fmtMissed(r.missed)}</b>`)}
       ${cell('xshin', 'xSHIN score', xshinScoreHtml(r.pools))}
       ${cell('penalty', 'StakeWiz penalty', penaltyHtml(r.pools))}
@@ -120,7 +120,7 @@ function draw() {
 function lead() {
   const all = s.rows.filter(r => r.watched >= ENOUGH), best = all.filter(r => PICKS.every(([, , f]) => f(r))).sort((a, b) => a.shared_fate_pct - b.shared_fate_pct);
   const names = best.slice(0, 3).map(r => `${esc(r.city)} at ${esc(r.provider)}`);
-  $('wh-lead').innerHTML = `Validators of Solana run in <b>${fmt(s.rows.length)}</b> places today, a place being one provider in one city. We have watched ${fmt(all.length)} of them long enough to compare. <b>${fmt(best.length)}</b> are below the average risk, steady, and never went dark together${names.length ? `: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}${best.length > 3 ? ' lead them' : ''}` : ''}.`;
+  $('wh-lead').innerHTML = `Solana validators run in <b>${fmt(s.rows.length)}</b> places today. A place is one provider in one city. ${fmt(all.length)} of them have enough validators to compare, and <b>${fmt(best.length)}</b> pass every check: the shared risk is below the average, nodes are rarely offline and never went down together.${names.length ? ` ${best.length > 3 ? 'The best are' : best.length > 1 ? 'These are' : 'This is'} ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.` : ''}`;
 }
 
 function write() {
@@ -137,7 +137,7 @@ function read() {
 }
 
 // The first places of the list as a picture, in the order and with the filters of the page.
-const PICK_WORDS = { risk: 'below the average shared risk', steady: `up to ${STEADY} minutes offline in 90 days`, calm: 'never dark together' };
+const PICK_WORDS = { risk: 'below the average shared risk', steady: `up to ${STEADY} minutes offline in 90 days`, calm: 'never down together' };
 function picture() {
   const list = shown(), first = list.slice(0, 7), of = s.rows.length, where = [...s.picks].filter(k => CONTINENTS[k]).map(k => CONTINENTS[k]), words = [...s.picks].filter(k => PICK_WORDS[k]).map(k => PICK_WORDS[k]);
   const what = [...words, where.length ? `in ${where.join(' or ')}` : '', s.q.trim() ? `"${s.q.trim()}"` : ''].filter(Boolean).join(', '), n = plural(list.length, 'place');
@@ -175,7 +175,7 @@ async function load() {
   s.rows = joinPlaces(data, vals.records, summary);
   visible(true);
   lead(); draw();
-  $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology#shared-risk">methodology</a>, as is <a href="/methodology#outages">how steady a place is</a>. We see that validators went dark together, not why. This is what the validators there went through, not a promise for a new server. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
+  $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology#shared-risk">methodology</a>, as is <a href="/methodology#outages">how steady a place is</a>. SONDA sees that validators went offline together, but not the reason. How a place did in the past does not guarantee anything for a new server. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
 }
 
 $('wh-head').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; if (s.sort === b.dataset.sort) s.dir = -s.dir; else { s.sort = b.dataset.sort; s.dir = Number(b.dataset.dir); } write(); draw(); });
