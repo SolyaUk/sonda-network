@@ -20,6 +20,8 @@ const {
   // files of data.sonda.network that the page reads first; ~ stands for the chosen cluster,
   // a file named with its cluster is for that cluster only
   first = [],
+  // name of the files with the words of the page: /<words>.json, .md and .csv (lib/words-page.js)
+  words = '',
 } = Astro.props;
 const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
 ---
@@ -48,6 +50,7 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
     // The data is on its way before the scripts that will read it: load() in lib/load.js takes the answers.
     const known = (c) => clusters.includes(c) && c;
     const cluster = known(new URLSearchParams(location.search).get('cluster')) || known(localStorage.getItem('sonda-cluster')) || clusters[0];
+    document.documentElement.dataset.cluster = cluster === clusters[0] ? 'mainnet' : cluster;
     const cache = performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'no-cache' : 'default';
     window.sondaEarly = {};
     for (const file of first) {
@@ -71,6 +74,7 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
   <meta property="og:image:alt" content={title} />
   <meta property="og:site_name" content="SONDA" />
   {canonical && <link rel="canonical" href={address} />}
+  {words && [['text/markdown', 'md'], ['application/json', 'json'], ['text/csv', 'csv']].map(([type, end]) => <link rel="alternate" type={type} href={`/${words}.${end}`} />)}
   {canonical && <meta property="og:url" content={address} />}
   <meta property="og:type" content="website" />
 
@@ -142,7 +146,7 @@ const address = new URL(Astro.url.pathname, 'https://sonda.network').href;
           "alternateName": "Solana Observatory for Network Decentralization Analysis",
           "url": "https://sonda.network",
           "logo": "https://sonda.network/logo-500.png",
-          "description": "Free and open source data on Solana validators: where they run, who hosts them and how they vote",
+          "description": "Open data on where Solana validators run, how they vote and how much stake one failure can take down. Free, open source, no token.",
           "sameAs": ["https://x.com/SondaNetwork", "https://t.me/sonda_network_events", "https://github.com/SolyaUk/sonda-network", "https://github.com/SolyaUk/sonda"]
         },
         { "@type": "WebSite", "name": "SONDA", "url": "https://sonda.network", "publisher": { "@id": "https://sonda.network/#sonda" } }

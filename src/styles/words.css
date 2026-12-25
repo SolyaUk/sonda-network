@@ -1,0 +1,32 @@
+/* The words of a page (src/components/Words.astro). They speak of mainnet, so on another cluster they are not shown. */
+html[data-cluster]:not([data-cluster="mainnet"]) [data-words] { display: none; }
+.wd-lead { font-family: var(--font-display); font-size: 1.12rem; line-height: 1.55; font-weight: 500; color: var(--text-primary); max-width: 66rem; margin: 0 0 1.2rem; text-wrap: pretty; }
+.wd-lead b { font-weight: 600; color: var(--accent-ink); }
+.wd-lead[hidden], .wd[hidden] { display: none; }
+.wd { margin-top: 2.2rem; }
+.hero-compact .wd-lead { margin: 0.75rem 0 0.2rem; }
+.container > .wd { margin: 1rem 0 2.6rem; }
+.wd-asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.wd-asks > div { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem 1.3rem 1.25rem; }
+.wd-asks h2 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; line-height: 1.35; margin: 0 0 0.5rem; color: var(--text-primary); }
+.wd-asks p { margin: 0; max-width: 46rem; font-size: 0.92rem; line-height: 1.65; color: var(--text-secondary); }
+.wd-asks b { color: var(--text-primary); font-weight: 600; }
+.wd-table { margin-top: 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
+.wd-table summary { padding: 0.8rem 1.3rem; font-size: 0.88rem; color: var(--text-secondary); cursor: pointer; }
+.wd-table summary:hover { color: var(--text-primary); }
+.wd-scroll { max-height: 32rem; overflow: auto; border-top: 1px solid var(--border); overscroll-behavior-x: contain; }
+.wd-table table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.wd-table th { position: sticky; top: 0; background: var(--bg-card); text-align: left; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+.wd-table th, .wd-table td { padding: 0.45rem 0.9rem; border-bottom: 1px solid var(--border); }
+.wd-table th:first-child, .wd-table td:first-child { padding-left: 1.3rem; }
+.wd-table .is-num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+.wd-table td a { color: var(--text-primary); text-decoration: none; }
+.wd-table td a:hover { color: var(--accent-ink); }
+.wd-cite { margin: 0.9rem 0 0; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
+.wd-cite a { color: var(--accent-ink); }
+.wd-cite .copy-btn { vertical-align: -0.2em; }
+.wd-cite > span:first-child { margin-right: 0.8rem; }
+@media (max-width: 700px) {
+  .wd-lead, .wh-lead[id], .jp-lead[id], .ep-lead[id] { font-size: 1.02rem; line-height: 1.55; }
+  .wd-table th, .wd-table td { padding: 0.45rem 0.65rem; }
+}

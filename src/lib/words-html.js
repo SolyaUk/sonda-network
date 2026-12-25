@@ -1,0 +1,54 @@
+/**
+ * The words of a page (words.js) as HTML, Markdown, CSV and JSON. The function of Cloudflare
+ * Pages writes the HTML into the slots [data-words] of the page and answers /<page>.json,
+ * .md and .csv; the page of the Jito pool draws the same slots again when its data change.
+ */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bold = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<b>$1</b>');
+const bare = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1');
+/** Sentences as HTML, the figures in bold. */
+export const say = (sentences) => sentences.map(bold).join(' ');
+const plain = (sentences) => sentences.map(bare).join(' ');
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const day = (at) => `${+at.slice(8, 10)} ${MONTHS[at.slice(5, 7) - 1]} ${at.slice(0, 4)}`;
+const source = (w) => `SONDA, ${w.page}, ${day(w.at)}, ${w.at.slice(11, 16)} UTC`;
+const show = ([key, , read], r) => (r[key] == null ? '' : read ? read(r[key]) : String(r[key]));
+
+const COPY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+
+function tableHtml(w) {
+  const { columns, rows, name } = w.table, isWord = (c) => !c[2];
+  return `<details class="wd-table"><summary>${esc(name)}, as a table</summary><div class="wd-scroll"><table><thead><tr>${columns.map(c => `<th${isWord(c) ? '' : ' class="is-num"'}>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${columns.map((c, i) => { const t = esc(show(c, r)); return `<td${isWord(c) ? '' : ' class="is-num"'}>${!i && r.href ? `<a href="${esc(r.href)}">${t}</a>` : t}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
+
+/** What goes into the slots of the page: lead at the top, body at the end, and a slot for each question that has its own. */
+export function slotsOf(w) {
+  const out = { lead: say(w.lead) }, asks = w.asks.filter(a => !a[2]), files = `/${w.file}`;
+  for (const [, a, slot] of w.asks) if (slot) out[slot] = say(a);
+  out.body = `${asks.length ? `<div class="wd-asks">${asks.map(([q, a]) => `<div><h2>${esc(q)}</h2><p>${say(a)}</p></div>`).join('')}</div>` : ''}${tableHtml(w)}
+<p class="wd-cite"><span>${esc(source(w))} <button type="button" class="copy-btn" data-copy="${esc(source(w))}" data-tip="Copy, to name the source" aria-label="Copy the name of the source">${COPY}</button></span> <span>Same data: <a href="${files}.csv">CSV</a>, <a href="${files}.json">JSON</a>, <a href="${files}.md">Markdown</a></span></p>`;
+  return out;
+}
+
+const cell = (t) => String(t).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').replace(/</g, '&lt;');
+export function markdown(w) {
+  const { columns, name } = w.table, rows = w.table.all || w.table.rows;
+  return `# ${w.title}\n\n${plain(w.lead)}\n\n${w.asks.map(([q, a]) => `## ${q}\n\n${plain(a)}\n\n`).join('')}## ${w.table.all ? `${w.title}, all ${rows.length}` : name}\n\n| ${columns.map(c => cell(c[1])).join(' | ')} |\n|${columns.map(() => '---').join('|')}|\n${rows.map(r => `| ${columns.map(c => cell(show(c, r))).join(' | ')} |`).join('\n')}\n\nSource: ${source(w)}\nHow it is counted: https://sonda.network/methodology/\n`;
+}
+
+/** What a column is called in the files: a name of its own where the key only stands for one (a provider in the table of months). */
+const fieldOf = (w, key) => w.table.named?.[key] ? w.table.named[key].toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_pct' : key;
+function records(w) {
+  return (w.table.all || w.table.rows).map(({ href, ...r }) => (w.table.named ? Object.fromEntries(Object.entries(r).map(([k, v]) => [fieldOf(w, k), v])) : r));
+}
+/** A name chosen by an operator must not become a formula in a spreadsheet. */
+const field = (v) => { if (v == null) return ''; const t = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+export function csv(w) {
+  const rows = records(w), keys = Object.keys(rows[0] || {});
+  return `${keys.join(',')}\n${rows.map(r => keys.map(k => field(r[k])).join(',')).join('\n')}\n`;
+}
+export function json(w) {
+  const rows = records(w);
+  return `${JSON.stringify({ title: w.title, page: w.page, as_of: w.at, cluster: 'mainnet-beta', epoch: w.epoch, summary: plain(w.lead), questions: w.asks.map(([question, a]) => ({ question, answer: plain(a) })), rows, source: 'SONDA', how: 'https://sonda.network/methodology/', cite: `SONDA, ${w.page}, ${day(w.at)}` }).replace(/\},\{/g, '},\n{')}\n`;
+}

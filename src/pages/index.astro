@@ -5,6 +5,7 @@ import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Roadmap from '../components/Roadmap.astro';
 import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
 import '../styles/home-votes.css';
 import '../styles/chart.css';
 import '../styles/world-map.css';
@@ -13,7 +14,7 @@ import '../styles/facts.css';
 import '../styles/follow.css';
 ---
 
-<BaseLayout first={['current/~/network_summary', 'current/~/validators', 'epochs/~/trends']}>
+<BaseLayout words="overview" first={['current/~/network_summary', 'current/~/validators', 'epochs/~/trends']}>
   <Header activePage="overview" />
   <StatusStrip />
   <ClusterBanner />
@@ -25,6 +26,7 @@ import '../styles/follow.css';
       <section class="hero-compact">
         <div>
           <h1 class="hero-title">SONDA: Solana Observatory for Network Decentralization Analysis</h1>
+          <Words part="lead" />
         </div>
       </section>
 
@@ -459,6 +461,8 @@ import '../styles/follow.css';
       </section>
 
       <!-- ABOUT + ROADMAP -->
+      <Words />
+
       <section class="section" id="about">
         <div class="about-roadmap-card">
           <div class="about-roadmap-grid">
@@ -515,6 +519,7 @@ import '../styles/follow.css';
               <div class="about-tags">
                 <span class="about-tag">Open source</span>
                 <span class="about-tag">Free to use</span>
+                <span class="about-tag">No token</span>
                 <span class="about-tag">Name SONDA as the source</span>
               </div>
               <p class="about-built-by">

@@ -35,7 +35,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [History](https://sonda.network/history/): how the stake moves between providers, countries, cities and clients
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020 (this page has its words and numbers in the HTML)
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
-- [Jito pool](https://sonda.network/jito-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
+- [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
 - One validator: https://sonda.network/validator/?id=<vote account or identity>
 - One provider: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
 - A small live card of one validator for an iframe of 420 x 160 on another site: https://sonda.network/embed/validator/?id=<vote account>

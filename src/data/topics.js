@@ -10,7 +10,7 @@ export const PAGES = [
   ['History', 'How the stake moves', '/history', 'trends changes over time moves migration', 'history'],
   ['Outages', 'State of the clusters, stops of mainnet', '/outages', 'is solana down status halt halted stopped incident downtime restart', 'outage'],
   ['Endpoints', 'Block engines, BAM, public RPC', '/endpoints', 'rpc uptime entrypoint relayer shred receiver harmonic jito url status', 'endpoints'],
-  ['Jito pool', 'Who keeps a place at the next scoring', '/jito-pool', 'jitosol steward stake pool scoring rank place bam commission', 'seats'],
+  ['Jito pool', 'Who keeps a place at the next scoring', '/jito-stake-pool', 'jitosol steward stake pool scoring rank place bam commission', 'seats'],
   ['Methodology', 'How the numbers are counted', '/methodology', 'sources how data checks limits documentation docs', 'book'],
 ];
 

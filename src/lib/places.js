@@ -5,24 +5,9 @@
 import { providerLogoUrl } from './data.js';
 import { esc } from './ui.js';
 import { circleFlagSvg, slugOf } from './validator-table.js';
+import { countryName, inSentence } from './countries.js';
 
-// Safari and Firefox call these "Hong Kong SAR China" and "Macao SAR China", Chrome does not
-const PLAIN = { HK: 'Hong Kong', MO: 'Macao' };
-let regionNames = null;
-export function countryName(cc) {
-  if (!/^[A-Z]{2}$/.test(cc || '')) return 'Unresolved';
-  if (PLAIN[cc]) return PLAIN[cc];
-  try {
-    regionNames = regionNames || new Intl.DisplayNames(['en'], { type: 'region' });
-    return regionNames.of(cc) || cc;
-  } catch { return cc; }
-}
-
-/** For a sentence: "the Netherlands", "the United States", "Germany" */
-export function inSentence(cc) {
-  const name = countryName(cc);
-  return /^(United |Netherlands|Philippines|Bahamas|Maldives|Seychelles|Dominican Republic|Isle of Man|Cayman Islands|Faroe Islands)/.test(name) ? `the ${name}` : name;
-}
+export { countryName, inSentence };
 
 export const flagMark = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? circleFlagSvg(cc.toLowerCase()) : '');
 

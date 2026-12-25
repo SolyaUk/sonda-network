@@ -161,10 +161,12 @@ function linksHtml(r) {
   return `<div class="vlinks" data-tip="${esc(tip)}">${dots}</div>`;
 }
 
+/** A name may break before a bracket or a sign, and never between a word and the flag or emoji that touches it. */
+const breakable = (name) => esc(name).replace(/(\S)([([|+@_])/g, '$1<wbr>$2').replace(/([\p{L}\p{N}])(?=\p{Extended_Pictographic}|\p{RI})/gu, '$1\u2060');
 function nameHtml(r, opts = {}) {
   const size = opts.size || '';
   // a long name takes a second line in a smaller size; what does not fit there either is in the tooltip
-  if (r.name) return `<span class="vname ${size}${[...r.name].length > 13 ? ' is-long' : ''}" data-tip-ellipsis>${esc(r.name).replace(/(\S)([([|+@_])/g, '$1<wbr>$2')}</span>${copyButtonHtml(r.name, 'Copy name')}`;
+  if (r.name) return `<span class="vname ${size}${[...r.name].length > 13 ? ' is-long' : ''}" data-tip-ellipsis>${breakable(r.name)}</span>${copyButtonHtml(r.name, 'Copy name')}`;
   return `<span class="vname vname-id ${size}" data-tip="${whyHidden(r) ? `Its published name is not shown\n${whyHidden(r)}` : 'No name registered on-chain; this is the identity pubkey'}">${shortenIdentity(r.identity_pubkey, 6, 6)}</span>${copyButtonHtml(r.identity_pubkey, 'Copy identity')}`;
 }
 

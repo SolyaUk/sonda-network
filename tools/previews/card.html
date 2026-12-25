@@ -43,7 +43,7 @@ const PAGES = {
   endpoints: ['Solana endpoints', 'Status and uptime of Jito, BAM, Harmonic and the public RPC, by region.', 'sonda.network/endpoints'],
   outages: ['Is Solana down?', 'The state of every cluster now, and all mainnet outages since 2020.', 'sonda.network/outages'],
   methodology: ['How the numbers are counted', 'Sources, checks and limits of the data.', 'sonda.network/methodology'],
-  'jito-pool': ['A place in the Jito pool', 'Who keeps it at the next scoring, who loses it, and what to change in time.', 'sonda.network/jito-pool'],
+  'jito-stake-pool': ['A place in the Jito pool', 'Who keeps it at the next scoring, who loses it, and what to change in time.', 'sonda.network/jito-stake-pool'],
   validator: ['Solana\nvalidator', 'Location, time online, fees, missed votes and ranks in stake pools.', 'sonda.network'],
   datacenter: ['Solana hosting provider', 'Its cities, outages, share of stake and all its validators.', 'sonda.network'],
 };
@@ -134,7 +134,7 @@ const DRAW = {
       ${[...checks].map((v, k) => `<g transform="translate(${318 + k * 40} 35)">${v === '1' ? tick(14, 1) : '<circle r="14" fill="rgba(255,255,255,.05)"/><path d="M-5 0h10" stroke="#8c89a3" stroke-width="3" stroke-linecap="round"/>'}</g>`).join('')}</g>`).join(''));
   },
   // the places of the pool, the line under the last one, those who are left out, and one seat that is looked for
-  'jito-pool'() {
+  'jito-stake-pool'() {
     const X = 676, S = 40, C = 13, seat = (i, y, fill, o) => `<rect x="${X + (i % C) * S}" y="${y + Math.floor(i / C) * S}" width="31" height="31" rx="7" fill="${fill}" fill-opacity="${o}"/>`, at = 56;
     show(`${range(C * 9, i => seat(i, 40, GOOD, (0.4 + 0.3 * noise(i)).toFixed(2))).join('')}<rect x="${X + (at % C) * S - 5}" y="${35 + Math.floor(at / C) * S}" width="41" height="41" rx="11" fill="none" stroke="#fff" stroke-width="3.5"/>${seat(at, 40, GOOD, 1)}
       <path d="M${X} 418H1200" stroke="#c4c1d4" stroke-opacity=".6" stroke-width="2.5" stroke-dasharray="4 9" stroke-linecap="round"/>${range(C * 3 - 5, i => seat(i, 440, '#f97316', (0.55 + 0.35 * noise(i + 300)).toFixed(2))).join('')}`);

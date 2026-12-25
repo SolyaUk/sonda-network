@@ -4,10 +4,11 @@ import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
 import '../styles/page.css';
 ---
 
-<BaseLayout ogImage="/og/datacenters.jpg" first={['current/~/network_summary', 'current/~/validators', 'current/~/infrastructure', 'epochs/~/trends']} title="Solana validators by datacenter and hosting provider | SONDA" description="How much Solana stake sits at TeraSwitch, Cherry Servers, OVHcloud and every other host, in which cities, and how the shares changed in 30 days.">
+<BaseLayout words="datacenters" ogImage="/og/datacenters.jpg" first={['current/~/network_summary', 'current/~/validators', 'current/~/infrastructure', 'epochs/~/trends']} title="Solana validators by datacenter and hosting provider | SONDA" description="How much Solana stake sits at TeraSwitch, Cherry Servers, OVHcloud and every other host, in which cities, and how the shares changed in 30 days.">
   <Header activePage="datacenters" />
   <StatusStrip />
   <ClusterBanner />
@@ -17,10 +18,11 @@ import '../styles/page.css';
     <a href="/" class="back-link" id="back-link">&larr; Back to overview</a>
 
     <section class="page-hero">
-      <h1 class="page-title">Datacenters</h1>
+      <h1 class="page-title">Solana validators by hosting provider</h1>
     </section>
 
     <!-- one-line summary of the cluster's hosting picture -->
+    <Words part="lead" />
     <div class="vsummary-line" id="dcs-summary">Loading providers…</div>
     <p class="dcs-where" data-since="3.18" hidden>Choosing a place for a node? <a href="/where">Where to run a node &rarr;</a></p>
 
@@ -61,6 +63,7 @@ import '../styles/page.css';
     <div class="no-match" id="dcs-no-match" hidden></div>
 
     <p class="page-footnote">Provider = the company validators rent from, counted across all of its networks (ASNs). Stake share is measured against the whole cluster; SFDP asks validators to avoid providers above 25%. How shares changed since April is on the <a href="/history">history page</a>, how providers are told apart in the <a href="/methodology#locations">methodology</a>.</p>
+    <Words />
   </main>
   <Footer />
 </BaseLayout>

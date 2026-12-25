@@ -4,23 +4,24 @@ import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
 import '../styles/page.css';
 import '../styles/chart.css';
 import '../styles/history.css';
 import '../styles/jito-outlook.css';
 import '../styles/share.css';
-import '../styles/jito-pool.css';
+import '../styles/jito-stake-pool.css';
 ---
 
-<BaseLayout ogImage="/og/jito-pool.jpg" first={['current/~/network_summary', 'current/mainnet-beta/jito']} title="Who keeps a place in the Jito stake pool | SONDA" description="The Jito stake pool scores Solana validators once in ten epochs and gives its stake to the best. Find yours: does it keep its place at the next scoring, and if not, what to change and by when.">
-  <Header activePage="validators" part="jito-pool" />
+<BaseLayout words="jito-stake-pool" ogImage="/og/jito-stake-pool.jpg" first={['current/~/network_summary', 'current/mainnet-beta/jito']} title="Jito stake pool: which validators keep a place | SONDA" description="See who keeps one of the 250 places in the Jito stake pool, who drops out at the next scoring and what to change to get in.">
+  <Header activePage="validators" part="jito-stake-pool" />
   <StatusStrip />
   <ClusterBanner />
 
   <main class="page-main jp">
     <a href="/validators" class="back-link" id="back-link">&larr; All validators</a>
     <section class="page-hero"><h1 class="page-title">Who keeps a place in the Jito stake pool</h1></section>
-    <p class="jp-lead" id="jp-lead">Loading the forecast…</p>
+    <p class="jp-lead" id="jp-lead" data-words="lead">Loading the forecast…</p>
 
     <div class="jp-body" id="jp-body" hidden>
       <section class="jp-top">
@@ -37,8 +38,8 @@ import '../styles/jito-pool.css';
         </div>
       </section>
       <section class="jp-card" id="price">
-        <h2 class="jp-title">What the last place costs</h2>
-        <p class="jp-say" id="jp-price-say"></p>
+        <h2 class="jp-title">What does the last place cost?</h2>
+        <p class="jp-say" id="jp-price-say" data-words="cost"></p>
         <p class="jp-cap">Average commission on MEV of the last validator with a place</p>
         <div class="jp-chart" id="jp-chart"></div>
       </section>
@@ -47,12 +48,9 @@ import '../styles/jito-pool.css';
         <div class="jp-wrap"><table class="jp-table"><thead><tr><th>#</th><th>Validator</th><th data-tip="The highest of the last 30 epochs, as the pool takes it">Commission</th><th data-tip="The average of the last 30 epochs at the time of the scoring">MEV, average</th><th data-tip="Epochs with votes at the time of the scoring">Age</th><th>At the scoring</th></tr></thead><tbody id="jp-rows"></tbody></table></div>
         <button type="button" class="h-more" id="jp-more" hidden></button>
       </section>
-      <section class="jp-card jp-how">
-        <h2 class="jp-title">How it is counted</h2>
-        <ul id="jp-how"></ul>
-      </section>
     </div>
     <p class="page-footnote" id="jp-note" hidden></p>
+    <Words />
   </main>
   <Footer />
 </BaseLayout>
@@ -65,6 +63,8 @@ import { startAutoRefresh } from '../lib/refresh.js';
 import { logoHtml } from '../lib/validator-table.js';
 import { followedIn, initFollow } from '../lib/follow.js';
 import { fetchJito, forgetJito, pct, verdictOf, wayText, whyText, changeText } from '../lib/jito.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
 import { suggest } from '../lib/suggest.js';
 import { lineChart } from '../lib/line-chart.js';
 import { dateText, dayText, longDate } from '../lib/history.js';
@@ -85,11 +85,10 @@ const epochTime = (e) => (s.d.scoring_at + (e - s.d.scoring_epoch - 0.5) * 86400
 /** "16 hours" until the next epoch, '' when it should have begun already. */
 const untilNext = () => { const h = (epochTime(s.d.epoch + 1) - Date.now()) / 3600000; return h > 1 && h < 30 ? plural(Math.round(h), 'hour') : ''; };
 
-// ---------- the sentence at the top ----------
-function lead() {
-  const d = s.d, f = d.forecast, left = (d.scoring_at * 1000 - Date.now()) / DAY, when = new Date(d.scoring_at * 1000);
-  const clock = `${when.getUTCDate()} ${when.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })}, about ${when.toISOString().slice(11, 16)} UTC`;
-  $('jp-lead').innerHTML = `Once in ten epochs the pool scores its validators and gives its <b>${fmtCompact(d.pool_sol)} SOL</b> to the best of them. The next scoring is in epoch <b>${d.scoring_epoch}</b>, on ${clock}${left > 1 ? ` (in ${plural(Math.round(left), 'day')})` : left > 0 ? ` (in ${plural(Math.max(1, Math.round(left * 24)), 'hour')})` : ''}, ${d.shares_now > d.places ? `and the number of places falls from <b>${fmt(d.shares_now)}</b> to <b>${fmt(d.places)}</b>` : `for <b>${fmt(d.places)}</b> places`}. If everybody stays as they are, <b>${fmt(f.keep)}</b> keep their place, <b>${fmt(f.lose)}</b> lose it and <b>${fmt(f.come)}</b> ${f.come === 1 ? 'comes' : 'come'} in.`;
+// ---------- the words, the same as the server writes into the page ----------
+function words() {
+  const slots = slotsOf(wordsOf('/jito-stake-pool/', { jito: s.d }));
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
 }
 
 // ---------- your validator ----------
@@ -153,8 +152,6 @@ function seats() {
 function price() {
   const d = s.d, past = d.history || [], next = [{ epoch: d.scoring_epoch, last_place: d.forecast.last_place }, ...(d.forecast.later || [])], now = past[past.length - 1];
   const mev = (x) => x?.last_place?.mev_commission_avg ?? null, all = [...past, ...next], times = all.map(x => epochTime(x.epoch)), top = d.forecast.last_place.commission_max;
-  const cuts = past.reduce((a, x) => a + (x.mev_cuts || 0), 0), gone = next.find(x => mev(x) === 0);
-  $('jp-price-say').innerHTML = `The pool sorts by commission first and by the commission on MEV second. With a commission of ${pct(top)}${now ? ` the last place had an average of ${pct(mev(past[0]))} on MEV on ${dayText(epochTime(past[0].epoch))} and has <b>${pct(mev(now))}</b> today` : ''}. At the scoring it will be <b>${pct(mev(next[0]))}</b>${gone && gone !== next[0] ? `, and in epoch ${gone.epoch} already 0%, if nobody changes anything more` : ''}.${cuts ? ` In the last ${plural(past.length, 'epoch')} validators of the pool lowered theirs ${plural(cuts, 'time')}.` : ''}`;
   s.chart?.destroy();
   const line = (from, to) => all.map((x, i) => (i >= from && i <= to ? mev(x) : null)), z = past.length - 1;
   s.chart = lineChart($('jp-chart'), {
@@ -188,16 +185,9 @@ function table() {
   more.textContent = s.all ? 'Show fewer' : `Show all ${fmt(list.length)}`;
 }
 
-function how() {
-  const d = s.d, k = d.rules, t = d.tried, p = d.proof;
-  $('jp-how').innerHTML = [
-    `A validator has to pass every rule: a commission of ${pct(k.commission_max)} or less in all of the last ${k.window_epochs} epochs, ${pct(k.mev_commission_max)} or less on MEV, BAM in ${k.bam_epochs_min} of the last ${k.bam_window} epochs, at least ${pct(k.votes_ratio_min_pct)} of the possible rewards for votes.`,
-    `Those that pass are sorted by the highest commission of ${k.window_epochs} epochs, then by the average commission on MEV, then by age, then by the rewards collected. The first ${fmt(d.places)} get equal shares.`,
-    `A lower commission on MEV changes the average from the next epoch on. A lower commission helps only after ${k.window_epochs} epochs.`,
-    p?.compared ? `SONDA repeats these rules on the same accounts of the chain: for the scoring of epoch ${p.scoring_epoch} ${p.match_pct >= 100 ? `all ${fmt(p.compared)}` : `${p.match_pct}% of ${fmt(p.compared)}`} scores came out the same.` : '',
-    t?.of ? `The same forecast, made ${plural(t.epochs_ahead, 'epoch')} before that scoring, had ${fmt(t.right)} of the ${fmt(t.of)} places right.` : '',
-  ].filter(Boolean).map(x => `<li>${x}</li>`).join('');
-  $('jp-note').innerHTML = `Counted ${dateText(d.checked * 1000)}, ${new Date(d.checked * 1000).toISOString().slice(11, 16)} UTC, again every six hours. More about it in the <a href="/methodology#jito-outlook">methodology</a>. Data: <a href="https://data.sonda.network/current/mainnet-beta/jito.json" target="_blank" rel="noopener">jito.json</a>.`;
+function note() {
+  const d = s.d, t = d.tried;
+  $('jp-note').innerHTML = `${t?.of ? `The same forecast, made ${plural(t.epochs_ahead, 'epoch')} before the last scoring, had ${fmt(t.right)} of the ${fmt(t.of)} places right. ` : ''}Counted ${dateText(d.checked * 1000)}, ${new Date(d.checked * 1000).toISOString().slice(11, 16)} UTC, again every six hours. More about it in the <a href="/methodology#jito-outlook">methodology</a>.`;
 }
 
 // ---------- the picture for a post ----------
@@ -206,7 +196,7 @@ function picture() {
   return {
     title: 'Who keeps a place in the Jito stake pool', subtitle: `Scoring of epoch ${d.scoring_epoch}, about ${longDate(d.scoring_at * 1000)}`, file: 'sonda-jito-pool',
     footer: 'If everybody stays as they are. One square is one validator', text: `The Jito stake pool ${d.shares_now > d.places ? `leaves ${fmt(d.places)} places of ${fmt(d.shares_now)}` : `has ${fmt(d.places)} places`} at the scoring of epoch ${d.scoring_epoch}. Check whether your validator keeps its place:`,
-    url: 'https://sonda.network/jito-pool',
+    url: 'https://sonda.network/jito-stake-pool',
     draw(p, { w, pad }) {
       const cols = 42, cell = (w - 2 * pad) / cols, box = (list, y) => { list.forEach((x, i) => p.box(pad + (i % cols) * cell, y + Math.floor(i / cols) * cell, cell - 4, cell - 4, 5, tone[verdictOf(x)] || 'text-muted', verdictOf(x) === 'keeps' ? 0.75 : 1)); return y + Math.ceil(list.length / cols) * cell; };
       let y = box(place, 186);
@@ -221,14 +211,15 @@ async function load() {
   const cluster = getCluster();
   window.sondaSetClusterBanner?.(cluster);
   fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  const off = (text) => { $('jp-body').hidden = $('jp-note').hidden = true; $('jp-lead').innerHTML = text; };
-  if (cluster !== 'mainnet-beta') { off('The Jito stake pool works on mainnet. <a href="/jito-pool?cluster=mainnet-beta">Open mainnet</a>'); return; }
+  const off = (text) => { $('jp-body').hidden = $('jp-note').hidden = document.querySelector('.wd').hidden = true; $('jp-lead').innerHTML = text; delete $('jp-lead').dataset.words; };
+  if (cluster !== 'mainnet-beta') { off('The Jito stake pool works on mainnet. <a href="/jito-stake-pool?cluster=mainnet-beta">Open mainnet</a>'); return; }
   const d = await fetchJito();
   if (cluster !== getCluster()) return;
   if (!d) { off('There is no forecast at the moment. The <a href="/validators?cluster=mainnet-beta&sort=jito">list of validators</a> has their ranks in the pool.'); return; }
   s.d = d;
   $('jp-body').hidden = $('jp-note').hidden = false;
-  lead(); seats(); picks(); answer(); price(); table(); how();
+  $('jp-lead').dataset.words = 'lead';
+  words(); seats(); picks(); answer(); price(); table(); note();
 }
 
 $('jp-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;

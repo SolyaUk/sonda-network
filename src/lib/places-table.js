@@ -12,9 +12,9 @@ import { placeInPools } from './provider-pools.js';
 import { inPool, POOLS } from './pools.js';
 import { duration, eventsOf, share } from './outages.js';
 import { flagImage, loadImage } from './share.js';
+import { ENOUGH, STEADY } from './place-limits.js';
 
-export const ENOUGH = 3;      // validators watched for a month, fewer say little about a place
-export const STEADY = 10;     // minutes offline in 90 days
+export { ENOUGH, STEADY };
 
 const keyOf = (p, c, cc) => `${p}|${c}|${cc}`;
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);

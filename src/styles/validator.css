@@ -12,7 +12,7 @@
 .wm-pin circle:nth-child(3) { fill: var(--c, var(--cluster-accent)); stroke: var(--bg-card); stroke-width: 1.6; }
 @media (max-width: 960px) { .v-head-map { display: none; } }
 /* what it is connected to */
-.vpill small { font-family: var(--font-mono); font-size: 0.94em; font-weight: 500; letter-spacing: 0; text-transform: none; margin-left: 0.45em; opacity: 0.85; }
+.vpill small { font-family: var(--font-mono); font-size: 0.94em; font-weight: 500; letter-spacing: 0; text-transform: none; margin-left: 0.45em; }
 .vpill[data-tip] { cursor: help; }
 .vpill-off { background: transparent; color: var(--text-muted); border: 1px dashed var(--border-accent, var(--border)); font-weight: 500; }
 

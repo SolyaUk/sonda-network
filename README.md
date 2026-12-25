@@ -44,7 +44,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/history` shares of stake since April 2026 by provider, country, city and client, the shared risk and what moved it, every move of a validator, common outages
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
-- `/jito-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
+- `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
 - `/methodology` how the numbers are counted: sources, checks and limits
 - `/embed/validator?id=<vote account>` a small live card of one validator for an `<iframe>` on another site; the code to paste is under Share on the page of the validator
 
@@ -83,7 +83,7 @@ npm run preview    # preview the built site locally
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer
   layouts/      BaseLayout: document shell, theme init, shared UI init
-  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-pool, methodology, 404;
+  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, methodology, 404;
                 embed/validator is the card for other sites
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
                 topics.js: pages, their parts and ready lists by the words people look for them with
@@ -109,7 +109,7 @@ src/
     pools-picture.js    the ranks of a validator in the pools, as a picture
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
-    jito.js             the same for the whole pool, with what has to change (/jito-pool)
+    jito.js             the same for the whole pool, with what has to change (/jito-stake-pool)
     suggest.js          suggestions of a search field: arrows, Enter, roles for screen readers
     search.js           search over the whole site, opened from the header, by / or Ctrl+K
     share.js            draws a card as a picture and opens a post with it

@@ -4,20 +4,21 @@ import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
 import '../styles/page.css';
 import '../styles/history.css';
 import '../styles/endpoints.css';
 ---
 
-<BaseLayout ogImage="/og/endpoints.jpg" first={['current/~/network_summary', 'current/~/infrastructure', 'epochs/~/endpoints']} title="Jito block engine, BAM and Solana RPC status by region | SONDA" description="Which Jito block engines, BAM nodes, Harmonic and Solana RPC endpoints answer now, and how they answered day by day for 90 days. Checked once a minute.">
+<BaseLayout words="endpoints" ogImage="/og/endpoints.jpg" first={['current/~/network_summary', 'current/~/infrastructure', 'epochs/~/endpoints']} title="Jito block engine, BAM and Solana RPC status by region | SONDA" description="Which Jito block engines, BAM nodes, Harmonic and Solana RPC endpoints answer now, and how they answered day by day for 90 days. Checked once a minute.">
   <Header activePage="overview" part="endpoints" />
   <StatusStrip />
   <ClusterBanner />
 
   <main class="page-main">
     <a href="/" class="back-link" id="back-link">&larr; Overview</a>
-    <section class="page-hero"><h1 class="page-title">Endpoints</h1></section>
-    <p class="h-lead ep-lead" id="ep-lead">Loading endpoints…</p>
+    <section class="page-hero"><h1 class="page-title">Jito, BAM and Solana RPC endpoints: status</h1></section>
+    <p class="h-lead ep-lead" id="ep-lead" data-words="lead">Loading endpoints…</p>
     <div class="ep-picks" id="ep-picks" role="group" aria-label="Region" hidden></div>
     <div class="ep-grid" id="ep-grid"></div>
     <div class="page-footnote" id="ep-note" hidden>
@@ -26,6 +27,7 @@ import '../styles/endpoints.css';
       <p>Who hosts all this: <a href="/datacenters?infra=net">providers with network infrastructure</a>. When a whole cluster stood still: <a href="/outages">outages</a>.</p>
       <p data-past>Open data: <a id="ep-json" href="https://data.sonda.network/epochs/mainnet-beta/endpoints.json" target="_blank" rel="noopener">endpoints.json</a>.</p>
     </div>
+    <Words />
   </main>
   <Footer />
 </BaseLayout>
@@ -38,10 +40,12 @@ import { fmt } from '../lib/formatters.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { esc } from '../lib/ui.js';
 import { endpointCards, endpointRows, endpointsLead } from '../lib/endpoints.js';
+import { endpoints as endpointWords } from '../lib/words.js';
+import { say } from '../lib/words-html.js';
 
 const $ = (id) => document.getElementById(id);
 let drawn = '';
-let rows = [], history = null, summary = null, city = new URLSearchParams(location.search).get('region') || '';
+let rows = [], history = null, summary = null, records = null, city = new URLSearchParams(location.search).get('region') || '';
 
 function pick(name) {
   city = name;
@@ -54,11 +58,14 @@ function draw() {
   // regions where at least two services have something, the most of them first
   const cities = [...rows.reduce((m, r) => (r.city ? m.set(r.city, (m.get(r.city) || 0) + 1) : m), new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (city && !cities.some(([c]) => c === city)) pick('');
-  // the minute that changes nothing leaves the page alone: focus, tips and a selection stay
+  // on mainnet the same words as in the page that the server sends, with the time of the last check
+  const words = getCluster() === 'mainnet-beta' && summary && endpointWords({ infra: records, endpoints: history, summary });
+  $('ep-lead').innerHTML = words ? say(words.lead) : endpointsLead(rows, history);
+  delete $('ep-lead').dataset.words;
+  // the minute that changes nothing leaves the rest alone: focus, tips and a selection stay
   const now = JSON.stringify([getCluster(), city, history?.meta?.updated, !!summary, rows.map(r => [r.key, r.up, r.city, r.host, r.nodes])]);
   if (now === drawn) return;
   drawn = now;
-  $('ep-lead').innerHTML = endpointsLead(rows, history);
   $('ep-picks').hidden = cities.length < 4;
   $('ep-picks').innerHTML = [['', rows.length], ...cities.filter(([, n]) => n > 1)].map(([c, n]) => `<button type="button" data-city="${esc(c)}" aria-pressed="${c === city}">${esc(c || 'All regions')} <b>${fmt(n)}</b></button>`).join('');
   $('ep-grid').innerHTML = endpointCards(rows, history, summary, getCluster(), city);
@@ -82,13 +89,14 @@ async function load() {
   if (cluster !== getCluster()) return;
   if (sum) { summary = sum; window.sondaUpdateStrip?.(sum); }
   if (!infra && rows.length) return;   // keep what is shown until the next try
-  history = past;
+  history = past; records = infra;
   rows = infra ? endpointRows(infra, past) : [];   // days without the state of now say nothing about now
   $('ep-json').href = `${R2_BASE}/epochs/${cluster}/endpoints.json`;
   if (rows.length) {
     draw();
     return;
   }
+  delete $('ep-lead').dataset.words;
   $('ep-lead').textContent = infra ? `No public endpoints are known on ${clusterInText(cluster)}.` : 'The data did not load. The page tries again every minute.';
   $('ep-grid').innerHTML = drawn = '';
   $('ep-picks').hidden = $('ep-note').hidden = true;

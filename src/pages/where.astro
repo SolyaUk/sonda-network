@@ -4,6 +4,7 @@ import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
 import '../styles/page.css';
 import '../styles/vtable.css';
 import '../styles/where.css';
@@ -11,15 +12,15 @@ import '../styles/provider-pools.css';
 import '../styles/share.css';
 ---
 
-<BaseLayout ogImage="/og/where.jpg" first={['current/~/network_summary', 'current/mainnet-beta/validators', 'epochs/mainnet-beta/outages']} title="Where to run a Solana validator: datacenters compared | SONDA" description="Every provider and city where Solana validators run: how much stake would share a failure with you, how long nodes were offline in 90 days, who came and left.">
+<BaseLayout words="where" ogImage="/og/where.jpg" first={['current/~/network_summary', 'current/mainnet-beta/validators', 'epochs/mainnet-beta/outages']} title="Where to run a Solana validator: datacenters compared | SONDA" description="Every provider and city where Solana validators run: how much stake would share a failure with you, how long nodes were offline in 90 days, who came and left.">
   <Header activePage="where" />
   <StatusStrip />
   <ClusterBanner />
 
   <main class="page-main">
     <a href="/datacenters" class="back-link" id="back-link">&larr; All datacenters</a>
-    <section class="page-hero"><h1 class="page-title">Where to run a node</h1></section>
-    <p class="wh-lead" id="wh-lead">Loading places…</p>
+    <section class="page-hero"><h1 class="page-title">Where to run a Solana node</h1></section>
+    <p class="wh-lead" id="wh-lead" data-words="lead">Loading places…</p>
 
     <div class="wh-bar" id="wh-bar" hidden>
       <input type="search" class="filter-search" id="wh-q" placeholder="City, country or provider" aria-label="Search a place" autocomplete="off" />
@@ -29,6 +30,7 @@ import '../styles/share.css';
     <div class="wh-wrap" id="wh-wrap" hidden><table class="wh-table"><thead id="wh-head"></thead><tbody id="wh-body"></tbody></table></div>
     <div class="wh-empty" id="wh-empty" hidden></div>
     <p class="page-footnote" id="wh-note" hidden></p>
+    <Words />
   </main>
   <Footer />
 </BaseLayout>
@@ -46,6 +48,8 @@ import { xshinScoreHtml, penaltyHtml } from '../lib/provider-pools.js';
 import { dayText } from '../lib/history.js';
 import { duration, fetchOutages, forgetOutages, movedIn90, share } from '../lib/outages.js';
 import { drawPlaces, ENOUGH, joinPlaces, STEADY } from '../lib/places-table.js';
+import { placesLead } from '../lib/words.js';
+import { say } from '../lib/words-html.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 
 const $ = (id) => document.getElementById(id);
@@ -118,9 +122,8 @@ function draw() {
 }
 
 function lead() {
-  const all = s.rows.filter(r => r.watched >= ENOUGH), best = all.filter(r => PICKS.every(([, , f]) => f(r))).sort((a, b) => a.shared_fate_pct - b.shared_fate_pct);
-  const names = best.slice(0, 3).map(r => `${esc(r.city)} at ${esc(r.provider)}`);
-  $('wh-lead').innerHTML = `Solana validators run in <b>${fmt(s.rows.length)}</b> places today. A place is one provider in one city. ${fmt(all.length)} of them have enough validators to compare, and <b>${fmt(best.length)}</b> pass every check: the shared risk is below the average, nodes are rarely offline and never went down together.${names.length ? ` ${best.length > 3 ? 'The best are' : best.length > 1 ? 'These are' : 'This is'} ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.` : ''}`;
+  $('wh-lead').innerHTML = say(placesLead(s.rows, s.average));
+  delete $('wh-lead').dataset.words;   // from here on these words are of the chosen cluster
 }
 
 function write() {
@@ -153,7 +156,7 @@ function picture() {
 function visible(on, text = '') {
   if (!on) $('wh-share').hidden = true;
   ['wh-bar', 'wh-count', 'wh-wrap', 'wh-note'].forEach(id => { $(id).hidden = !on; });
-  if (!on) $('wh-lead').innerHTML = text;
+  if (!on) { $('wh-lead').innerHTML = text; delete $('wh-lead').dataset.words; }
 }
 
 async function load() {

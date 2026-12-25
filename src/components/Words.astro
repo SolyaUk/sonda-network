@@ -1,0 +1,7 @@
+---
+// The page in words and numbers: questions people ask, a table, the name of the source. Empty here;
+// a function of Cloudflare Pages fills every [data-words] before the page leaves the server (lib/words-page.js).
+import '../styles/words.css';
+const { part = 'body' } = Astro.props;
+---
+{part === 'body' ? <section class="wd" data-words="body" aria-label="This page in words and numbers" hidden></section> : <p class="wd-lead" data-words={part} hidden></p>}

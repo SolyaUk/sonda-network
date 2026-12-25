@@ -1,4 +1,4 @@
-/* Who keeps a place in the Jito stake pool (src/pages/jito-pool.astro) */
+/* Who keeps a place in the Jito stake pool (src/pages/jito-stake-pool.astro) */
 .jp { max-width: 1180px; }
 .jp-lead { font-family: var(--font-display); font-size: 1.12rem; line-height: 1.55; font-weight: 500; color: var(--text-primary); max-width: 62rem; margin: 0 0 1.4rem; }
 .jp-lead b { font-weight: 600; color: var(--cluster-accent); }
