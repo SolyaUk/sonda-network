@@ -1,0 +1,167 @@
+---
+// What has changed on mainnet in the last seven days, and in every finished week since April 2026:
+// the function in functions/week/ serves this same page as /week/<year>-W<nn>/ with its own words.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/history.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/year.css';
+import '../styles/week.css';
+---
+
+<BaseLayout words="week" ogImage="/og/week.jpg" title="Solana validators this week: moves, fees, outages | SONDA" description="Which Solana validators came, left, moved or raised their commission in the last seven days, where the stake went, what failed. Every week since April 2026.">
+  <Header activePage="history" part="week" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp wk">
+    <a href="/history/" class="back-link">&larr; History</a>
+    <section class="page-hero"><h1 class="page-title" id="wk-h1">Solana validators this week</h1></section>
+    <p class="jp-lead" id="wk-lead" data-words="lead">Loading the week…</p>
+    <nav class="wk-nav" id="wk-nav" aria-label="Other weeks" hidden></nav>
+
+    <div class="jp-body" id="wk-body" hidden>
+      <section class="jp-card" id="weeks">
+        <div class="jp-head"><h2 class="jp-title">Week by week</h2><ul class="wk-key" aria-hidden="true"><li class="is-in">came</li><li class="is-out">left</li></ul></div>
+        <div class="wk-weeks" id="wk-weeks"></div>
+      </section>
+
+      <section class="jp-card" id="stake">
+        <h2 class="jp-title">Where the stake went</h2>
+        <p class="jp-say">The largest changes in points of all stake: moves of validators and new delegations together.</p>
+        <div class="yr-places wk-places" id="wk-shares"></div>
+      </section>
+
+      <div class="wk-two">
+        <section class="jp-card" id="came"><h2 class="jp-title" id="wk-came-h">Who came</h2><ul class="wk-people" id="wk-came"></ul></section>
+        <section class="jp-card" id="left"><h2 class="jp-title" id="wk-left-h">Who left</h2><ul class="wk-people" id="wk-left"></ul></section>
+      </div>
+
+      <section class="jp-card" id="moves">
+        <h2 class="jp-title" id="wk-moves-h">Who moved</h2>
+        <p class="jp-say" id="wk-moves-say"></p>
+        <div class="mv-list" id="wk-moves"></div>
+        <button type="button" class="h-more" id="wk-more" hidden></button>
+      </section>
+
+      <section class="jp-card" id="commission">
+        <h2 class="jp-title">Commission</h2>
+        <div class="wk-cols" id="wk-fees"></div>
+        <p class="jp-hint">The rewards of an epoch are paid by the commission that stood when the epoch before it began, so a raise is known at least one epoch before anybody pays it. The commission on MEV counts at once.</p>
+      </section>
+
+      <section class="jp-card" id="network">
+        <h2 class="jp-title">Outages and new rules</h2>
+        <div id="wk-network"></div>
+      </section>
+
+      <section class="jp-card wk-feed">
+        <h2 class="jp-title">Hear about it as it happens</h2>
+        <p class="jp-say">Outages, new rules, raises of the commission and one message for every epoch: in the <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener">Telegram channel</a> or as a <a href="https://data.sonda.network/events.xml">feed</a> for a reader or Slack. Every validator has a feed of its own on its page.</p>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+import { loadIfAny } from '../lib/load.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { logoHtml, slugOf } from '../lib/validator-table.js';
+import { shortKey, solShort } from '../lib/cards.js';
+import { countryHref, countryName, flagMark, providerMark } from '../lib/places.js';
+import { movesHtml } from '../lib/moves-list.js';
+import { eventsHtml } from '../lib/outages.js';
+import { steep, WEEK_ID, weekOf, weekPath, weekRange } from '../lib/week.js';
+
+const M = 'mainnet-beta', $ = (id) => document.getElementById(id), SHOWN = 12;
+const asked = location.pathname.split('/').find(x => WEEK_ID.test(x)) || null;
+const record = (x) => ({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null });
+const nameOf = (x) => x.name || shortKey(x.identity || x.vote), pct = (v) => `${Number(v.toFixed(2))}%`;
+const town = (name) => (name === 'Frankfurt am Main' ? 'Frankfurt' : name), points = (v) => `${v > 0 ? '+' : '-'}${Math.abs(v).toFixed(Math.abs(v) < 0.095 ? 2 : 1)}`;
+const personHtml = (x, middle) => `<li><a href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=${M}">${logoHtml(record(x), 26)}<span class="wk-name">${esc(nameOf(x))}</span></a>${middle}<b data-tip="Its stake at that time">${solShort(x.stake_sol)} SOL</b></li>`;
+const placeHtml = (p) => (p ? `<span class="wk-place">${flagMark(p.country_code)}<span>${esc(town(p.city))}<small>${esc(p.provider)}</small></span></span>` : '<span class="wk-place"></span>');
+const NOBODY = (text) => `<li class="is-none">${text}</li>`;
+
+let summary = null;
+const MARKS = {
+  city: ['Cities', (k) => [flagMark(k.slice(-2)), town(k.replace(/, [A-Z]{2}$/, '')), `/validators/?cluster=${M}&city=${encodeURIComponent(k.replace(/, [A-Z]{2}$/, ''))}`]],
+  provider: ['Hosting providers', (k) => [providerMark(k, summary), k, `/datacenter/?provider=${slugOf(k)}`]],
+  country: ['Countries', (k) => [flagMark(k), countryName(k), countryHref(k, M)]],
+  client: ['Software', (k) => ['', k, `/validators/?cluster=${M}&client=${encodeURIComponent(k)}`]],
+};
+function drawShares(w) {
+  $('wk-shares').innerHTML = Object.entries(MARKS).map(([dim, [title, mark]]) => {
+    const s = w.shares[dim] || {}, rows = [...(s.up || []).slice(0, 4), ...(s.down || []).slice(0, 4).reverse()].filter(r => !/^(unknown|null)/i.test(r.name)), top = Math.max(...rows.map(r => Math.abs(r.change)), 0.1);
+    return `<div><h3 class="yr-h3">${title}</h3>${rows.length ? `<ul>${rows.map(r => { const [icon, name, href] = mark(r.name); return `<li><a href="${esc(href)}"><span class="yr-name">${icon}<span>${esc(name)}</span></span><span class="yr-by" aria-hidden="true"><i class="${r.change > 0 ? 'is-up' : 'is-down'}" style="width:${((50 * Math.abs(r.change)) / top).toFixed(1)}%"></i></span><b>${points(r.change)}</b><small>${pct(Number(r.stake_pct[0].toFixed(1)))} to ${pct(Number(r.stake_pct[1].toFixed(1)))}</small></a></li>`; }).join('')}</ul>` : '<p class="jp-hint">No change worth a line.</p>'}</div>`;
+  }).join('');
+}
+
+/** A column for every finished week, each leads to its page. */
+function drawWeeks(index) {
+  const weeks = [...(index?.weeks || [])].reverse(), top = Math.max(...weeks.flatMap(w => [w.came, w.left]), 1);
+  $('weeks').hidden = weeks.length < 2;
+  let month = '';
+  $('wk-weeks').innerHTML = weeks.map(w => {
+    const m = w.to.slice(0, 7), first = m !== month, here = w.week === asked;
+    month = m;
+    return `<a href="${weekPath(w.week)}"${here ? ' aria-current="page"' : ''}${first ? ` data-month="${new Date(`${m}-15`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })}"` : ''} aria-label="${esc(`${weekRange(w.from, w.to)}: ${w.came} came, ${w.left} left`)}" data-tip="${esc(`${weekRange(w.from, w.to)}\n${plural(w.came, 'validator')} came, ${w.left} left, ${w.moved} moved\n${fmt(w.validators)} at the end`)}"><i class="is-in" style="height:${((100 * w.came) / top).toFixed(0)}%"></i><i class="is-out" style="height:${((100 * w.left) / top).toFixed(0)}%"></i></a>`;
+  }).join('');
+}
+
+function drawNav(index) {
+  const weeks = index?.weeks || [], at = weeks.findIndex(w => w.week === asked), before = asked ? weeks[at + 1] : weeks[0], after = asked ? (at > 0 ? weeks[at - 1] : null) : null;
+  if (!weeks.length || (asked && at < 0)) return;
+  $('wk-nav').innerHTML = `${before ? `<a href="${weekPath(before.week)}" rel="prev">&larr; ${weekRange(before.from, before.to)}</a>` : '<span></span>'}${after ? `<a href="${weekPath(after.week)}" rel="next">${weekRange(after.from, after.to)} &rarr;</a>` : asked ? '<a href="/week/" rel="next">The last seven days &rarr;</a>' : ''}`;
+  $('wk-nav').hidden = false;
+}
+
+function draw(w) {
+  const lead = document.querySelector('#wk-lead');
+  $('wk-h1').textContent = asked ? `Solana validators, ${w.range}` : 'Solana validators this week';
+  // the words of the server stand; without them the page says the main thing itself
+  if (/^Loading/.test(lead.textContent)) lead.innerHTML = `In the week from ${w.range}, <b>${w.came.length}</b> ${w.came.length === 1 ? 'validator' : 'validators'} came to Solana, <b>${w.left.length}</b> left and <b>${w.moved.length}</b> moved to another city or host. <b>${fmt(w.validators)}</b> ${asked ? 'ran at the end of the week' : 'run now'}.`;
+  drawShares(w);
+  $('wk-came-h').textContent = `${w.came.length || 'Nobody'} came`;
+  $('wk-left-h').textContent = `${w.left.length || 'Nobody'} left`;
+  $('wk-came').innerHTML = w.came.map(x => personHtml(x, placeHtml(x.place))).join('') || NOBODY('No new validator has got stake.');
+  $('wk-left').innerHTML = w.left.map(x => personHtml(x, placeHtml(x.place))).join('') || NOBODY('Everybody who voted at the beginning still votes.');
+
+  const people = new Map(w.moved.map(m => [m.vote, record(m)])), moves = w.moved.map(m => ({ epoch: m.epoch, time: Date.parse(m.date), vote: m.vote, identity: m.identity, a: m.from, b: m.to, stake: m.stake_pct }));
+  let all = false;
+  const showMoves = () => { $('wk-moves').innerHTML = movesHtml(all ? moves : moves.slice(0, SHOWN), { summary, cluster: M, people }); $('wk-more').hidden = moves.length <= SHOWN; $('wk-more').textContent = all ? 'Show the largest' : `Show all ${moves.length}`; };
+  $('wk-moves-h').textContent = `${w.moved.length || 'Nobody'} moved`;
+  $('wk-moves-say').textContent = `The largest first.${w.back ? ` ${w.back === 1 ? 'One more has' : `${w.back} more have`} gone back to a place used before, most often after a visit to a spare server.` : ''}`;
+  $('wk-moves-say').hidden = !w.moved.length;
+  $('wk-more').onclick = () => { all = !all; showMoves(); };
+  showMoves();
+
+  const feeRow = (c) => personHtml(c, `<span class="wk-fee ${c.to > c.from ? 'is-raise' : 'is-cut'}"><small>${pct(c.from)}</small><i>&rarr;</i>${pct(c.to)}</span>`), byStake = (list) => [...list].sort((a, b) => b.stake_sol - a.stake_sol);
+  const feeList = (list, limit) => (list.length ? `${byStake(list).slice(0, limit).map(feeRow).join('')}${list.length > limit ? `<li class="is-none">and ${list.length - limit} more</li>` : ''}` : '');
+  const feeCol = (title, raised, lowered, none) => `<div><h3 class="yr-h3">${title}</h3><p class="jp-say">${raised.length || lowered.length ? `${raised.length || 'Nobody'} raised it, ${lowered.length || 'nobody'} lowered it.` : none}</p><ul class="wk-people is-fees">${feeList(raised, 8)}${feeList(lowered, 8)}</ul></div>`;
+  $('wk-fees').innerHTML = feeCol('On staking rewards', w.raised, w.lowered, 'Nobody changed it.') + feeCol('On MEV', w.mevRaised, w.mevLowered, 'Nobody changed it.');
+
+  const rules = w.opened.map(g => `<li><span class="wk-rule">${esc(g.title)}${g.simds?.length ? `<small>${g.simds.map(n => `SIMD-${esc(n)}`).join(', ')}</small>` : ''}</span><b>${g.ready_pct == null ? '' : pct(Number(g.ready_pct.toFixed(1)))}</b></li>`).join('');
+  $('wk-network').innerHTML = `<h3 class="yr-h3">${w.outages.length ? `${plural(w.outages.length, 'common outage')}` : 'No common outage'}</h3>${w.outages.length ? `<div class="ot-list">${eventsHtml(w.outages, { summary, cluster: M })}</div>` : '<p class="jp-say">No provider had several validators silent at once.</p>'}
+    <h3 class="yr-h3">${w.opened.length ? plural(w.opened.length, 'new rule') : 'No new rule'}</h3>${rules ? `<p class="jp-say">Went live on mainnet, with the stake that was ready on the day.</p><ul class="wk-rules">${rules}</ul>` : '<p class="jp-say">Nothing was switched on. <a href="/upgrades/">What comes next</a></p>'}`;
+  $('wk-body').hidden = false;
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  bootstrapCluster();
+  const [doc, index, sum] = await Promise.all([loadIfAny(asked ? `/epochs/${M}/weeks/${asked}.json` : `/epochs/${M}/week.json`), loadIfAny(`/epochs/${M}/weeks/index.json`), fetchSummary(M).catch(() => null)]);
+  summary = sum;
+  if (sum && window.sondaUpdateStrip) window.sondaUpdateStrip(sum);
+  const w = weekOf(doc);
+  if (index) { drawNav(index); drawWeeks(index); }
+  if (w) draw(w); else if (/^Loading/.test($('wk-lead').textContent)) $('wk-lead').innerHTML = asked ? `There is no page for this week. <a href="/week/">See the last seven days</a>` : 'The figures of this week are not available right now.';
+});
+</script>
