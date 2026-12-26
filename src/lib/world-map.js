@@ -246,25 +246,63 @@ const pinOf = ([x, y], px, color = '') => `<g class="wm-pin"${color ? ` style="-
  *   way     keys of the places in the order of the stays
  */
 export function wayMap(places, way, { w = 460, h = 260 } = {}) {
+  const { b, px, arcs, shown } = wayIn(places, way, w, h), f = (v) => v.toFixed(1);
+  const land = Object.values(landIn(b, everyFor(px, 3.6))).flat().map(([x, y]) => `M${f(x)} ${f(y)}h0`).join('');
+  const names = namesIn(shown, b, px, { count: 9, bare: true }).map(n => `<text x="${f(n.x)}" y="${f(n.y)}" text-anchor="${n.anchor}" dominant-baseline="central" font-size="${(11 * px).toFixed(2)}" stroke-width="${(3 * px).toFixed(2)}">${esc(n.c.name)}</text>`).join('');
+  const spots = [...shown].reverse().map(({ c, x, y, r }) => (c.now ? `<g data-place="${esc(c.key)}" data-tip="${esc(c.name)}">${pinOf([x, y], px, c.color)}</g>` : `<g data-place="${esc(c.key)}" data-tip="${esc(c.name)}"><circle class="wm-stay" style="--c:${c.color}" cx="${f(x)}" cy="${f(y)}" r="${(r * px).toFixed(2)}"/></g>`)).join('');
+  return `<svg viewBox="${b.map(f).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * everyFor(px, 3.6) * 0.5).toFixed(2)}"/><g class="wm-way" stroke-width="${(1.5 * px).toFixed(2)}">${arcs.map(({ p, c, q }) => `<path d="M${f(p[0])} ${f(p[1])}Q${f(c[0])} ${f(c[1])} ${f(q[0])} ${f(q[1])}"/>`).join('')}</g>${spots}<g class="wm-names">${names}</g></svg>`;
+}
+/** What of the map a drawing of w by h shows, the arcs between the places and their circles: r on the drawing, not on the map; least = how close it may come. */
+function wayIn(places, way, w, h, least = 0.62) {
   const at = new Map(places.map(p => [p.key, project(p.lon, p.lat)])), xs = [...at.values()].map(p => p[0]), ys = [...at.values()].map(p => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   // as close as the grid of dots allows, and never wider than the world
-  const W = Math.min(WORLD[2] + 30, Math.max(w * 0.62, (x1 - x0) * 1.32, (y1 - y0) * 1.5 * (w / h))), H = (W * h) / w, px = W / w;
-  const cx = Math.min(WORLD[0] + WORLD[2] - W / 2 + 15, Math.max(WORLD[0] + W / 2 - 15, (x0 + x1) / 2)), b = [cx - W / 2, (y0 + y1) / 2 - H / 2, W, H];
-  const land = Object.values(landIn(b, everyFor(px, 3.6))).flat().map(([x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join('');
-  const long = Math.max(...places.map(p => p.days)), r = (p) => (p.now ? 6 : 3 + 7 * Math.sqrt(p.days / long)) * px;
-  const seen = new Set(), arcs = [];
+  const W = Math.min(WORLD[2] + 30, Math.max(w * least, (x1 - x0) * 1.32, (y1 - y0) * 1.5 * (w / h))), H = (W * h) / w;
+  const cx = Math.min(WORLD[0] + WORLD[2] - W / 2 + 15, Math.max(WORLD[0] + W / 2 - 15, (x0 + x1) / 2));
+  const long = Math.max(...places.map(p => p.days)), seen = new Map(), arcs = [];
   for (let i = 1; i < way.length; i++) {
     const [p, q] = [way[i - 1], way[i]].map(k => at.get(k)), id = [way[i - 1], way[i]].sort().join('|');
-    if (!p || !q || way[i - 1] === way[i] || seen.has(id)) continue;
-    seen.add(id);
-    const dx = q[0] - p[0], dy = q[1] - p[1], bend = 0.2 * (dx >= 0 ? 1 : -1);
-    arcs.push(`<path d="M${p[0].toFixed(1)} ${p[1].toFixed(1)}Q${(p[0] + dx / 2 + dy * bend).toFixed(1)} ${(p[1] + dy / 2 - dx * bend).toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}"/>`);
+    if (!p || !q || way[i - 1] === way[i]) continue;
+    const had = seen.get(id);
+    if (had) { if (had.to !== way[i]) had.both = true; continue; }
+    const dx = q[0] - p[0], dy = q[1] - p[1], bend = 0.2 * (dx >= 0 ? 1 : -1), arc = { p, c: [p[0] + dx / 2 + dy * bend, p[1] + dy / 2 - dx * bend], q, to: way[i], both: false };
+    seen.set(id, arc); arcs.push(arc);
   }
-  const shown = [...places].sort((a, c) => (c.now ? 1 : 0) - (a.now ? 1 : 0) || c.days - a.days).map(p => ({ c: { ...p, city: p.name }, x: at.get(p.key)[0], y: at.get(p.key)[1], r: p.now ? 11 : r(p) / px }));
-  const names = namesIn(shown, b, px, { count: 9, bare: true }).map(n => `<text x="${n.x.toFixed(1)}" y="${n.y.toFixed(1)}" text-anchor="${n.anchor}" dominant-baseline="central" font-size="${(11 * px).toFixed(2)}" stroke-width="${(3 * px).toFixed(2)}">${esc(n.c.name)}</text>`).join('');
-  const spots = [...shown].reverse().map(({ c, x, y }) => (c.now ? `<g data-place="${esc(c.key)}" data-tip="${esc(c.name)}">${pinOf([x, y], px, c.color)}</g>` : `<g data-place="${esc(c.key)}" data-tip="${esc(c.name)}"><circle class="wm-stay" style="--c:${c.color}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r(c).toFixed(2)}"/></g>`)).join('');
-  return `<svg viewBox="${b.map(v => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * everyFor(px, 3.6) * 0.5).toFixed(2)}"/><g class="wm-way" stroke-width="${(1.5 * px).toFixed(2)}">${arcs.join('')}</g>${spots}<g class="wm-names">${names}</g></svg>`;
+  const shown = [...places].sort((a, c) => (c.now ? 1 : 0) - (a.now ? 1 : 0) || c.days - a.days).map(p => ({ c: { ...p, city: p.name }, x: at.get(p.key)[0], y: at.get(p.key)[1], r: p.now ? 11 : 3 + 7 * Math.sqrt(p.days / long) }));
+  return { b: [cx - W / 2, (y0 + y1) / 2 - H / 2, W, H], px: W / w, arcs, shown };
+}
+/**
+ * The same way on a canvas, for a picture to share: room = where it has to fit. The land runs on
+ * around it and fades out towards the words on the left; an arc that was gone one way only has an
+ * arrow in its middle.
+ */
+export async function wayPicture(p, places, way, room, { w, h }) {
+  const { b, arcs, shown } = wayIn(places, way, room.w / 1.6, room.h / 1.6, places.length > 1 ? 0.4 : 0.62), px = b[2] / room.w, dots = 6.5;
+  if (wantsFine(px, dots)) await askFine();
+  const all = [b[0] - room.x * px, b[1] - room.y * px, w * px, h * px], { ctx } = p, X = (x) => (x - all[0]) / px, Y = (y) => (y - all[1]) / px, every = everyFor(px, dots);
+  const clear = (v) => Math.max(0, Math.min(1, v));
+  ctx.save(); ctx.fillStyle = p.color('text-muted');
+  for (const pts of Object.values(landIn(all, every))) for (const [x, y] of pts) {
+    const a = 0.4 * clear((X(x) - room.x + 130) / 150) * clear((Y(y) - room.y + 40) / 60);
+    if (a < 0.02) continue;
+    ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(X(x), Y(y), (0.25 * GRID.step * every) / px, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.globalAlpha = 0.6; ctx.strokeStyle = p.color('text-secondary'); ctx.lineWidth = 2.4; ctx.lineCap = ctx.lineJoin = 'round';
+  for (const { p: [ax, ay], c: [cx, cy], q: [bx, by], both } of arcs) {
+    ctx.beginPath(); ctx.moveTo(X(ax), Y(ay)); ctx.quadraticCurveTo(X(cx), Y(cy), X(bx), Y(by)); ctx.stroke();
+    const mx = X((ax + 2 * cx + bx) / 4), my = Y((ay + 2 * cy + by) / 4), dx = X(bx) - X(ax), dy = Y(by) - Y(ay), len = Math.hypot(dx, dy);
+    if (both || len < 46) continue;
+    ctx.save(); ctx.translate(mx, my); ctx.rotate(Math.atan2(dy, dx)); ctx.beginPath(); ctx.moveTo(-5, -7); ctx.lineTo(4, 0); ctx.lineTo(-5, 7); ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+  const dot = (x, y, r, alpha) => { ctx.globalAlpha = alpha; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); };
+  for (const { c, x, y, r } of [...shown].reverse()) {
+    ctx.save(); ctx.fillStyle = ctx.strokeStyle = p.color(c.color);
+    if (c.now) { dot(X(x), Y(y), 29, 0.16); dot(X(x), Y(y), 17, 0.32); dot(X(x), Y(y), 8, 1); ctx.strokeStyle = p.color('bg-primary'); ctx.lineWidth = 2.4; ctx.stroke(); } else { dot(X(x), Y(y), r * 1.5, 0.55); ctx.globalAlpha = 1; ctx.lineWidth = 1.6; ctx.stroke(); }
+    ctx.restore();
+  }
+  const size = 19, names = namesIn(shown.map(o => ({ ...o, r: o.r * 1.6 })), b, px, { count: 9, bare: true, size });
+  mapPictureNames(p, { X, Y, g: null, names: names.map(n => ({ ...n, share: '' })), size });
 }
 
 /** Kilometres in words: to 5, never less than 10. */

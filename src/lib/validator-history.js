@@ -17,7 +17,7 @@ import { flagImage, loadImage, nameOf } from './share.js';
 import { CLUSTER_SHORT } from './clusters.js';
 import { setTipCard } from './tooltip.js';
 import { fetchSeries } from './validator-epochs.js';
-import { citiesOf, wayMap } from './world-map.js';
+import { citiesOf, wayMap, wayPicture } from './world-map.js';
 
 const DAY = 86400000;
 const SHOWN = 6;
@@ -131,9 +131,10 @@ export function placesOnMap(stays, record, records, color) {
   for (const s of stays) {
     const now = s.to == null, at = (now && s === stays[stays.length - 1] && coordsOf(record)) || known.get(`${s.city}|${s.country_code}`) || s.at || country.get(s.country_code);
     if (!at) continue;
-    // two providers in one city are one circle
-    const key = `${at.lat.toFixed(1)}|${at.lon.toFixed(1)}`, days = Math.max(1, s.t0 != null && s.t1 != null ? (s.t1 - s.t0) / DAY : (s.to ?? s.from) - s.from + 1);
-    const p = places.get(key) || { key, name: s.city || countryName(s.country_code), lat: at.lat, lon: at.lon, days: 0, stays: [] };
+    // two providers in one city are one circle, although two sources put the city a few kilometres apart
+    const near = [...places.values()].find(p => p.country === s.country_code && (p.name === (s.city || countryName(s.country_code)) || (Math.abs(p.lat - at.lat) < 0.1 && Math.abs(p.lon - at.lon) < 0.1)));
+    const key = near?.key || `${at.lat.toFixed(1)}|${at.lon.toFixed(1)}`, days = Math.max(1, s.t0 != null && s.t1 != null ? (s.t1 - s.t0) / DAY : (s.to ?? s.from) - s.from + 1);
+    const p = places.get(key) || { key, name: s.city || countryName(s.country_code), country: s.country_code, lat: at.lat, lon: at.lon, days: 0, stays: [] };
     p.days += days; p.now = now; p.color = color(s); p.stays.push(stays.indexOf(s)); places.set(key, p);
     way.push(key);
   }
@@ -217,13 +218,13 @@ export async function renderValidatorHistory(el, record, cluster, summary, recor
     });
   };
   draw(false);
-  el.shared = { rows, color, long: (s) => (s.fresh || s.t0 != null ? long(s) : ''), countries, summary, strip: stays, cluster };
+  el.shared = { rows, color, long: (s) => (s.fresh || s.t0 != null ? long(s) : ''), countries, summary, strip: stays, cluster, places, way };
   return true;
 }
 
-/** The same as a picture for openShare(): the strip with its years and the latest stays. */
+/** The same as a picture for openShare(): the strip with its years, the latest stays and, next to them, its way over the map. */
 export function historyPicture(el, record) {
-  const { rows, color, long, countries, summary, strip, cluster } = el.shared, shown = rows.slice(0, SHOWN), now = rows[0], name = nameOf(record);
+  const { rows, color, long, countries, summary, strip, cluster, places, way } = el.shared, shown = rows.slice(0, SHOWN), now = rows[0], name = nameOf(record);
   const oldest = strip.find(s => s.t0 != null), first = oldest?.t0, last = strip[strip.length - 1].t1, since = !first ? '' : oldest.rough ? String(new Date(first).getUTCFullYear()) : monthYear(first);
   const where = cluster === 'mainnet-beta' ? '' : ` on ${CLUSTER_SHORT[cluster] || cluster}`;
   const place = now.city || countryName(now.country_code), all = `${plural(rows.length, 'stay')} in ${plural(countries, 'country', 'countries')}`;
@@ -247,17 +248,28 @@ export function historyPicture(el, record) {
         y += 78;
       }
       const images = await Promise.all(shown.map(s => Promise.all([flagImage(s.country_code), loadImage(providerLogoUrl(summary, s.provider, ''))])));
-      const room = h - 70 - y, step = Math.min(88, room / shown.length);
-      y += Math.max(0, room - step * shown.length) * 0.3;
+      const room = h - 70 - y, map = places.length > 0, right = map ? pad + 545 : w - pad, step = Math.min(map ? 76 : 88, room / shown.length);
+      if (map) await wayPicture(p, places, way, { x: right + 48, y: y + 4, w: w - pad - right - 48, h: room - 8 }, { w, h });
+      y += Math.max(0, room - step * shown.length) * (map ? 0.42 : 0.3);
       shown.forEach((s, i) => {
-        const mid = y + step * (i + 0.5), base = mid + 8, [flag, logo] = images[i];
-        if (i) p.line([[pad, mid - step / 2], [w - pad, mid - step / 2]], 1, 'border');
+        const mid = y + step * (i + 0.5), base = mid + 8, [flag, logo] = images[i], town = s.city || countryName(s.country_code), when = whenText(s), now_ = s.to == null ? 'text-primary' : 'text-secondary';
+        if (i) p.line([[pad, mid - step / 2], [right, mid - step / 2]], 1, 'border');
         p.box(pad, mid - 8, 16, 16, 5, color(s));
-        p.round(flag, pad + 34, mid - 16, 32, s.country_code[0]);
-        p.text(s.city || countryName(s.country_code), pad + 80, base, { size: 25, weight: 500, max: 300 });
+        p.round(flag, pad + 34, mid - 17, 34, s.country_code[0]);
+        if (map) {
+          // next to the map a stay takes two lines: the place and when, the host and how long
+          p.font(17, 400, 'mono'); const wide = p.ctx.measureText(when).width;
+          p.text(town, pad + 84, mid - 3, { size: 24, weight: 500, max: right - pad - 84 - wide - 18 });
+          p.round(logo, pad + 84, mid + 6, 20, s.provider[0]);
+          p.text(s.provider, pad + 112, mid + 22, { size: 18, fill: 'text-secondary', max: 270 });
+          p.text(when, right, mid - 4, { size: 17, face: 'mono', fill: now_, align: 'right' });
+          p.text(long(s), right, mid + 21, { size: 16, face: 'mono', fill: 'text-muted', align: 'right', max: 140 });
+          return;
+        }
+        p.text(town, pad + 80, base, { size: 25, weight: 500, max: 300 });
         p.round(logo, pad + 400, mid - 16, 32, s.provider[0]);
         p.text(s.provider, pad + 446, base, { size: 23, fill: 'text-secondary', max: 268 });
-        p.text(whenText(s), w - pad - 150, base, { size: 18, face: 'mono', fill: s.to == null ? 'text-primary' : 'text-secondary', align: 'right', max: 280 });
+        p.text(when, w - pad - 150, base, { size: 18, face: 'mono', fill: now_, align: 'right', max: 280 });
         p.text(long(s), w - pad, base, { size: 18, face: 'mono', fill: 'text-muted', align: 'right', max: 140 });
       });
     },
