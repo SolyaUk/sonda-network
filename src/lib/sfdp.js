@@ -7,8 +7,10 @@
 import { codeOf } from './clients.js';
 import { LISTED, ON_MAINNET } from '../data/metrics-listed.js';
 
-export const CRITERIA = 'https://solana.org/delegation-criteria', ANSWER = 'https://solana.org/validators-search', METRICS_DOCS = 'https://docs.anza.xyz/clusters/available';
-export const LIMIT = { commission_pct: 5, mev_commission_pct: 10, votes_pct: 95, votes_from: '2027-01-04', votes_from_sol: 25000, metrics_hours: 5, provider_pct: 25, site_pct: 15, others_sol: 300000, months: 12, places: 100 };
+export const CRITERIA = 'https://solana.org/delegation-criteria', ANSWER = 'https://solana.org/validators-search', JUDGED = 'https://solana.org/sfdp-validators/', METRICS_DOCS = 'https://docs.anza.xyz/clusters/available';
+export const LIMIT = { commission_pct: 5, mev_commission_pct: 10, votes_pct: 95, votes_from: '2027-01-04', votes_from_sol: 25000, metrics_hours: 5, provider_pct: 25, site_pct: 15, others_sol: 1000000, months: 12, places: 100 };
+/** The criteria ask for up to a million SOL from others, and the Foundation has applied that to epoch 1123; its FAQ still says so much. */
+export const FAQ_OTHERS_SOL = 300000;
 /** The limits of now: those that the collector knows (metrics.sfdp.rules) come first, the Foundation changes them. */
 export const limitsOf = (program) => ({ ...LIMIT, ...Object.fromEntries(Object.entries(program?.rules || {}).filter(([k, v]) => k in LIMIT && v != null)) });
 /** [epoch, Agave, Firedancer, when it begins]: for the days before the collector knows them. */
@@ -49,28 +51,48 @@ export const siteOf = (r) => { const g = r.geolocation || {}, city = g.metro || 
 export const landedOf = (r) => { const v = r.votes?.previous; return !v?.possible ? null : v.admitted === false ? 0 : 100 * (1 - (v.missed || 0) / v.possible); };
 /** The validator in the middle of the network by the same count. */
 export const middleOf = (records) => { const v = records.map(landedOf).filter(x => x > 0).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : null; };
-/** Votes against the validator in the middle, 100 = as many: by the rewards of an epoch as the Foundation counts, or by our own count. */
+/** Votes against the validator in the middle, 100 = as many, by our own count of every vote. */
 export function votesOf(r, middle) {
-  if (r.sfdp?.votes_pct != null) return r.sfdp.votes_pct;
   const v = landedOf(r);
   return v == null || !middle ? null : (100 * v) / middle;
 }
-/**
- * That share in words, with one digit: the announcement of the Foundation says "average", its FAQ "median", and
- * the two are 0.1 apart. A share below the limit is never written as the limit.
- */
+/** That share in words, with one digit; a share below the limit is never written as the limit. */
 export const votesShare = (v, limit = LIMIT.votes_pct) => (v >= 99.95 ? '100%' : `${v < limit && +v.toFixed(1) >= limit ? (limit - 0.1).toFixed(1) : v.toFixed(1)}%`);
-/** Is a validator of the program below the limit of votes in the last epoch that is counted. */
-export const fewVotes = (r, limit = LIMIT.votes_pct) => !!r.sfdp?.votes_count && r.sfdp.votes_pct != null && r.sfdp.votes_pct < limit;
+/** Does the collector already make votes_pct from the votes themselves (3.29.0): a record, or the list of fields of sfdp.json. */
+export const countedByVotes = (x) => (Array.isArray(x) ? x.includes('votes_now_pct') : !!x && 'votes_now_pct' in x);
 
+/** An epoch has as many slots, and a validator votes once for each; so close to the limit is worth a word. */
+const SLOTS = 432000, NEAR = 2;
 /**
- * Was a validator on the Foundation's list of those that send no metrics: { on: ['mainnet', 'testnet'], as_of, testnet }.
- * testnet = its testnet node has been looked up too. The collector's own answer comes first, then the list of December.
+ * How a validator of the program stands with its votes, the most urgent first: { state, epoch, pct, lost, minutes }, null when
+ * they are not measured (little stake) or not known yet.
+ *   "lost"     this epoch cannot reach the limit any more: lost = the part of all its votes that is gone, pct = what is left at most
+ *   "running"  it does not vote now, and in so many minutes it comes to that
+ *   "low"      the last epoch that is over had less than the limit
+ *   "losing"   it votes, and this epoch has almost lost what it may
+ *   "near"     the last epoch had hardly more than the limit
+ *   "fine"
+ * The last epoch is what the collector makes of it as the Foundation does (votes_pct), else our own count of every vote. Before version
+ * 3.29.0, which also brought votes_now_pct, votes_pct came from rewards and showed only half of what was lost: it is not used.
  */
-export function metricsOf(r) {
-  const x = r.sfdp?.metrics_listed;
-  return x ? { on: ['mainnet', 'testnet'].filter(k => x[k]), as_of: x.as_of || LISTED.as_of, testnet: true } : { on: ON_MAINNET.has(r.identity_pubkey) ? ['mainnet'] : [], as_of: LISTED.as_of, testnet: false };
+export function standingOf(r, summary) {
+  const p = summary?.metrics?.sfdp, L = limitsOf(p), may = 100 - L.votes_pct, now = r.votes, prev = now?.previous, chain = summary?.metrics?.chain || {}, ms = chain.slot_time_ms || chain.slot_time_ms_typical;
+  if (!isMember(r) || !(r.sfdp?.votes_count ?? sol(r) >= L.votes_from_sol)) return null;
+  const theirs = countedByVotes(r.sfdp) && r.sfdp.votes_pct != null, seen = prev && (prev.admitted === false || prev.possible) && (summary.metrics.votes?.previous?.watched_pct ?? 0) >= 95;
+  const pct = theirs ? r.sfdp.votes_pct : !seen ? null : prev.admitted === false ? 0 : 100 * (1 - (prev.missed_own || 0) / prev.possible), over = { epoch: theirs ? p?.votes_epoch ?? null : prev?.epoch ?? null, pct, lost: null, minutes: null };
+  const runs = now?.epoch === summary?.epoch && (now.admitted === false || now.possible) ? { epoch: now.epoch, lost: now.admitted === false ? 100 : (100 * (now.missed_own || 0)) / SLOTS, minutes: null } : null;
+  if (runs) runs.pct = 100 - runs.lost;
+  if (runs && runs.lost >= may) return { state: 'lost', ...runs };
+  if (runs && r.delinquent && ms) { const left = (((may - runs.lost) / 100) * SLOTS * ms) / 60000; return { state: 'running', ...runs, minutes: left > 20 ? Math.round(left / 5) * 5 : Math.max(1, Math.round(left)) }; }
+  if (pct != null && pct < L.votes_pct) return { state: 'low', ...over };
+  if (runs && runs.lost >= may - NEAR) return { state: 'losing', ...runs };
+  return pct == null ? null : { state: pct < L.votes_pct + NEAR ? 'near' : 'fine', ...over };
 }
+/** Below the limit, in this epoch or in the last one. */
+export const isBelow = (x) => x?.state === 'lost' || x?.state === 'low';
+
+/** Was a validator of mainnet on the list of those that send no metrics, which the Foundation posted in December: { listed, as_of }. */
+export const metricsOf = (r) => ({ listed: ON_MAINNET.has(r.identity_pubkey), as_of: LISTED.as_of });
 
 /**
  * The testnet node of a member, as it is now (the program counts ten epochs of it): { ok, why }, null when it is not known.
@@ -90,13 +112,13 @@ export function testnetOf(r) {
  * testnet node that is in trouble now;
  * null = cannot be seen from outside. soon = not in force yet.
  */
-export function checksOf(r, { shares, needs, limits: LIMIT, middle = null, now = Date.now() }) {
-  const [need, ...later] = needs, g = r.geolocation || {}, place = r.sfdp?.place, host = place?.provider_pct ?? shares.provider.get(g.provider), site = place?.site_pct ?? shares.site.get(siteOf(r)), test = testnetOf(r), votes = votesOf(r, middle), x = r.stake_sources, others = x?.foundation_pct == null ? null : sol(r) * (1 - x.foundation_pct / 100);
+export function checksOf(r, { shares, needs, limits: LIMIT, middle = null, summary = null, now = Date.now() }) {
+  const [need, ...later] = needs, g = r.geolocation || {}, place = r.sfdp?.place, host = place?.provider_pct ?? shares.provider.get(g.provider), site = place?.site_pct ?? shares.site.get(siteOf(r)), test = testnetOf(r), stands = summary && standingOf(r, summary), votes = stands ? stands.pct : votesOf(r, middle), x = r.stake_sources, others = x?.foundation_pct == null ? null : sol(r) * (1 - x.foundation_pct / 100);
   const next = later.find(n => softwareOk(r, n) === false) || later[0], counted = r.sfdp?.votes_count ?? sol(r) >= LIMIT.votes_from_sol, ahead = now < Date.parse(LIMIT.votes_from), under = (v, limit, else_ = false) => (v == null ? null : v <= limit || else_);
   return [
     { key: 'software', state: softwareOk(r, need), value: r.version, need },
     ...(next ? [{ key: 'next', state: softwareOk(r, next), value: r.version, need: next, soon: true }] : []),
-    { key: 'votes', state: !counted ? true : votes == null ? null : votes >= LIMIT.votes_pct, value: counted ? votes : null, small: !counted, soon: ahead },
+    { key: 'votes', state: !counted ? true : votes == null ? null : votes >= LIMIT.votes_pct, value: counted ? votes : null, stands: counted ? stands : null, small: !counted, soon: ahead },
     { key: 'metrics', state: null, value: isMember(r) ? metricsOf(r) : null, soon: ahead },
     { key: 'commission', state: under(r.commission, LIMIT.commission_pct), value: r.commission },
     { key: 'mev', state: under(r.mev_commission == null ? null : r.mev_commission / 100, LIMIT.mev_commission_pct), value: r.mev_commission == null ? null : r.mev_commission / 100 },

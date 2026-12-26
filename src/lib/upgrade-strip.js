@@ -5,9 +5,9 @@
  * program needs when it is newer than the one the validator runs.
  */
 import { esc } from './ui.js';
-import { displayClient } from './formatters.js';
+import { displayClient, plural } from './formatters.js';
 import { FAMILY, plainOf, readinessOf, simdText } from './upgrades.js';
-import { fewVotes, isMember, limitsOf, updateOf, votesShare } from './sfdp.js';
+import { limitsOf, standingOf, updateOf, votesShare } from './sfdp.js';
 import { longDate } from './history.js';
 
 /** "The Foundation's program needs Agave 4.5.2 from epoch 1129, about 30 December", '' for everybody who has nothing to do. */
@@ -17,16 +17,21 @@ export function programText(r, summary) {
   const when = x.now ? 'now' : `from epoch ${x.from}${x.begins ? `, about ${longDate(x.begins).replace(/ \d{4}$/, '')}` : ''}`;
   return x.needed ? `The Foundation's program needs ${x.needed} ${when}` : `The Foundation's program does not take this client ${when}`;
 }
-const NEAR = 2;
 /**
- * For a member with fewer votes than the program will take, or with hardly more: { low, share, limit, title, text }, null for
- * everybody else. Votes are those of the last epoch that the chain has counted to its end.
+ * For a member of the Foundation's program whose votes are below what the program will take, or close to it, in this epoch or
+ * in the last one: { low, big, small, title, text, short }, null for everybody else. low = it is below.
  */
 export function votesNote(r, summary, now = Date.now()) {
-  const p = summary?.metrics?.sfdp, { votes_pct: limit, votes_from } = limitsOf(p), v = r.sfdp?.votes_pct;
-  if (!isMember(r) || !r.sfdp?.votes_count || v == null || v >= limit + NEAR) return null;
-  const low = fewVotes(r, limit), from = Date.parse(votes_from), when = now < from ? `from ${longDate(from).replace(/ \d{4}$/, '')} it has to be` : 'it has to be', share = votesShare(v, limit), had = `It had ${share} of the average votes${p?.votes_epoch ? ` in epoch ${p.votes_epoch}` : ''}`;
-  return { low, share, limit, title: `${low ? 'Below' : 'Close to'} the Foundation's limit`, text: low ? `${had}. ${when[0].toUpperCase()}${when.slice(1)} at least ${limit}%, or the Foundation takes its stake away until it is.` : `${had}, and ${when} at least ${limit}%.` };
+  const x = standingOf(r, summary);
+  if (!x || x.state === 'fine') return null;
+  const { votes_pct: limit, votes_from } = limitsOf(summary.metrics.sfdp), from = Date.parse(votes_from), ahead = now < from ? `from ${longDate(from).replace(/ \d{4}$/, '')} ` : '', up = (t) => t[0].toUpperCase() + t.slice(1);
+  const share = votesShare(x.pct ?? 0, limit), gone = `${(x.lost ?? 0).toFixed(1)}%`, inEpoch = x.epoch ? ` in epoch ${x.epoch}` : '', may = `${100 - limit}%`, takes = `${up(`${ahead}the Foundation`)} takes its stake away from a validator with less than ${limit}%, until it has them again.`;
+  if (x.state === 'lost') return x.lost >= 99.95 ? { low: true, big: '0%', small: `needs ${limit}%`, title: "Below the Foundation's limit in this epoch", text: `It does not vote in epoch ${x.epoch}. ${takes}`, short: `Below the Foundation's limit: no votes in epoch ${x.epoch}` }
+    : { low: true, big: share, small: `at most, needs ${limit}%`, title: "Below the Foundation's limit in this epoch", text: `It has already missed ${gone} of the votes of epoch ${x.epoch}, so at most ${share} are left. ${takes}`, short: `Below the Foundation's limit: at most ${share} of the votes of epoch ${x.epoch}` };
+  if (x.state === 'running') return { low: false, big: `${x.minutes} min`, small: 'to the limit', title: "It does not vote now, and the Foundation's limit is near", text: `In about ${plural(x.minutes, 'minute')} it will have missed ${may} of the votes of epoch ${x.epoch}. ${takes}`, short: `About ${plural(x.minutes, 'minute')} left before the Foundation's limit of votes` };
+  if (x.state === 'losing') return { low: false, big: gone, small: `missed, ${may} is the limit`, title: "Close to the Foundation's limit in this epoch", text: `It has already missed ${gone} of the votes of epoch ${x.epoch}, and ${ahead}${may} is all that it may miss.`, short: `Close to the Foundation's limit: ${gone} of the votes of epoch ${x.epoch} missed` };
+  const low = x.state === 'low', had = `Its votes${inEpoch} were ${share} of the cluster median`;
+  return { low, big: share, small: `needs ${limit}%`, title: `${low ? 'Below' : 'Close to'} the Foundation's limit`, text: low ? `${had}. ${up(`${ahead}they have to be at least ${limit}%, or the Foundation takes its stake away until they are.`)}` : `${had}, and ${ahead}they have to be at least ${limit}%.`, short: `${low ? 'Below' : 'Close to'} the Foundation's limit: votes at ${share} of the median` };
 }
 export function upgradeStripHtml(r, summary) {
   const u = summary?.metrics?.upgrades, x = readinessOf(r, u), program = programText(r, summary);

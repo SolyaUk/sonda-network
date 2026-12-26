@@ -69,7 +69,8 @@ import { fmtStakeSol, logoHtml } from '../lib/validator-table.js';
 import { fmtMissed, missedPct, NOT_ADMITTED_TIP, notMeasured, votesScope } from '../lib/votes.js';
 import { breaksHtml, breaksOf } from '../lib/works-card.js';
 import { RANGES } from '../lib/ranges.js';
-import { fewVotes, limitsOf, votesShare } from '../lib/sfdp.js';
+import { isBelow, limitsOf, standingOf } from '../lib/sfdp.js';
+import { votesNote } from '../lib/upgrade-strip.js';
 import { wordsOf } from '../lib/words.js';
 import { slotsOf } from '../lib/words-html.js';
 import { suggest } from '../lib/suggest.js';
@@ -83,7 +84,7 @@ const byId = (id) => s.rows.find(r => r.vote_account === id || r.identity_pubkey
 const now = (r) => (r.votes?.epoch != null ? r.votes : null), last = (r) => r.votes?.previous || null;
 
 function words() {
-  const slots = slotsOf(wordsOf('/missed-votes/', { summary: s.sum, cards: s.cards, sfdp: { fields: ['votes_pct', 'votes_count'], rows: s.program } }) || { lead: [], asks: [] });
+  const slots = slotsOf(wordsOf('/missed-votes/', { summary: s.sum, cards: s.cards, sfdp: { fields: ['vote', 'votes_pct', 'votes_count'], rows: s.program } }) || { lead: [], asks: [] });
   document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
   $('mo-out').hidden = !slots.out;
 }
@@ -130,12 +131,12 @@ function bands() {
   $('mo-bands').innerHTML = list.map(b => { const here = r && b.mine.includes(r), body = `<span>${b.name}</span><div><i style="width:${((100 * b.n) / top).toFixed(1)}%"></i></div><b>${fmt(b.n)}</b><small>${fmtShare(b.pct)} of stake</small>${here ? `<em>${esc(nameOf(r))} is here</em>` : ''}`; return `<li class="${b.lo >= 1 ? 'is-bad' : ''}${here ? ' is-here' : ''}">${b.n ? `<a href="/validators/?cluster=${M}&missed=${b.lo}..${b.hi}" data-tip="Open these validators">${body}</a>` : `<a>${body}</a>`}</li>`; }).join('');
 }
 const cell = (e) => (!e ? '\u2013' : e.admitted === false ? '<span class="mo-dim">not in the set</span>' : !e.possible ? '<span class="mo-dim">not measured</span>' : `<b class="${!e.missed_own ? 'is-good' : shareOf(e) >= 1 ? 'is-bad' : ''}">${e.missed_own ? said(e) : 'none'}</b>`);
-/** Does it have fewer votes than the Foundation's program will take: by the last epoch that the chain has counted to its end. */
-const few = (r) => fewVotes(r, limitsOf(s.sum.metrics.sfdp).votes_pct);
+/** Does it have fewer votes than the Foundation's program will take: in this epoch, when it cannot reach the limit any more, or in the last one. */
+const few = (r) => isBelow(standingOf(r, s.sum));
 function table() {
-  const m = s.sum.metrics.votes, limit = limitsOf(s.sum.metrics.sfdp).votes_pct, low = s.rows.filter(few), list = s.few && low.length ? low : s.rows, tip = (r) => `It had ${votesShare(r.sfdp.votes_pct, limit)} of the average votes in epoch ${s.sum.metrics.sfdp?.votes_epoch ?? m.previous?.epoch}. The Foundation's program asks for at least ${limit}%`;
+  const m = s.sum.metrics.votes, limit = limitsOf(s.sum.metrics.sfdp).votes_pct, low = s.rows.filter(few), list = s.few && low.length ? low : s.rows, tip = (r) => votesNote(r, s.sum).text;
   $('mo-tabs').hidden = !low.length;
-  $('mo-tabs').innerHTML = [[false, `All ${fmt(s.rows.length)}`], [true, `${fmt(low.length)} below ${limit}%`]].map(([on, t]) => `<button type="button" data-few="${on ? 1 : ''}" aria-pressed="${on === (list === low)}"${on ? ` data-tip="Validators of the Foundation's program with less than ${limit}% of the average votes"` : ''}>${t}</button>`).join('');
+  $('mo-tabs').innerHTML = [[false, `All ${fmt(s.rows.length)}`], [true, `${fmt(low.length)} below ${limit}%`]].map(([on, t]) => `<button type="button" data-few="${on ? 1 : ''}" aria-pressed="${on === (list === low)}"${on ? ` data-tip="Validators of the Foundation's program with votes below ${limit}% of the cluster median, in this epoch or in the last one"` : ''}>${t}</button>`).join('');
   $('mo-h-now').textContent = m.now ? `Epoch ${m.now.epoch}, so far` : 'Now'; $('mo-h-last').textContent = m.previous ? `Epoch ${m.previous.epoch}` : 'Last epoch';
   $('mo-rows').innerHTML = list.slice(0, s.shown).map((r, i) => { const a = now(r), b = last(r), sign = a?.finality_pct ?? b?.finality_pct;
     return `<tr data-vote="${esc(r.vote_account)}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="${href(r)}">${logoHtml(r, 26)}<span>${esc(nameOf(r))}</span></a>${few(r) ? `<a class="mo-few" href="/sfdp/?id=${encodeURIComponent(r.vote_account)}" data-tip="${esc(tip(r))}">below ${limit}%</a>` : ''}</td><td data-label="Epoch ${m.now?.epoch ?? ''}">${cell(a)}</td><td data-label="Epoch ${m.previous?.epoch ?? ''}">${cell(b)}</td><td data-label="In certificates">${sign == null ? '\u2013' : percent(sign, sign < 9.95 ? 1 : 0)}</td><td data-label="Stake">${fmtStakeSol(r.activated_stake_lamports || 0)} SOL</td></tr>`; }).join('');
@@ -165,7 +166,7 @@ async function load() {
   if (sum) window.sondaUpdateStrip?.(sum);
   const rows = (vals?.records || []).filter(r => r.vote_account && (r.activated_stake_lamports || 0) > 0 && r.votes), m = sum?.metrics?.votes;
   if (!rows.length || !(m?.previous?.measured || m?.now?.measured)) { if (!s.sum) { $('mo-lead').textContent = GONE; delete $('mo-lead').dataset.words; } return; }
-  Object.assign(s, { sum, cards, program: vals.records.filter(r => r.sfdp).map(r => [r.sfdp.votes_pct, r.sfdp.votes_count]), rows: rows.sort((a, b) => b.activated_stake_lamports - a.activated_stake_lamports) });
+  Object.assign(s, { sum, cards, program: vals.records.filter(r => r.sfdp).map(r => [r.vote_account, r.sfdp.votes_pct, r.sfdp.votes_count]), rows: rows.sort((a, b) => b.activated_stake_lamports - a.activated_stake_lamports) });
   $('mo-body').hidden = false;
   words(); answer(); bands(); table(); picks();
 }

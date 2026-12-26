@@ -339,7 +339,7 @@ function renderAhead(r) {
   const few = document.getElementById('v-few-votes'), x = votesNote(r, latestSummary);
   few.hidden = !x;
   few.className = `v-ahead${x && !x.low ? ' is-near' : ''}`;
-  few.innerHTML = x ? `<div class="va-two" aria-hidden="true"><b>${x.share}</b><span>needs ${x.limit}%</span></div><p><b>${x.title}</b>${x.text} <a href="/sfdp/?id=${encodeURIComponent(r.vote_account)}">All rules &rarr;</a></p>` : '';
+  few.innerHTML = x ? `<div class="va-two" aria-hidden="true"><b>${x.big}</b><span>${x.small}</span></div><p><b>${x.title}</b>${x.text} <a href="/sfdp/?id=${encodeURIComponent(r.vote_account)}">All rules &rarr;</a></p>` : '';
 }
 async function renderNetwork(r, cluster) {
   const card = document.getElementById('v-network-card');

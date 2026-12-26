@@ -1,7 +1,7 @@
 /**
  * The identities that did not send their metrics when the Solana Foundation looked, a list that it posted
  * on 23 December 2026 (UTC): 32 validators of mainnet, and 31 nodes of testnet that are only counted here.
- * It is a state of that day. The collector can bring a newer one with every validator: sfdp.metrics_listed.
+ * It is a state of that day.
  */
 export const LISTED = { as_of: '2026-12-23', count: { mainnet: 32, testnet: 31 } };
 export const ON_MAINNET = new Set(`

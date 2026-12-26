@@ -62,7 +62,7 @@ export function todoOf(r, summary) {
   const program = programText(r, summary);
   if (program) out.push({ tone: updateOf(r, summary).now ? DOWN : TODO, text: program, tip: 'Without it the Foundation takes its stake away until the validator is updated' });
   const votes = votesNote(r, summary);
-  if (votes) out.push({ tone: votes.low ? DOWN : TODO, text: `${votes.title}: ${votes.share} of the average votes`, tip: votes.text });
+  if (votes) out.push({ tone: votes.low ? DOWN : TODO, text: votes.short, tip: votes.text });
   return out;
 }
 
