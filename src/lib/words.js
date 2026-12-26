@@ -31,7 +31,8 @@ import { clientLines, joinClients, joinLines, pastLines } from './past-lines.js'
 import { spanText } from './status.js';
 import { byPlace, lastYear, LINE_SOL, yearsLater } from './survival.js';
 import { steep, weekEvents, weekOf } from './week.js';
-import { limitsOf, METRICS_DOCS, versionsOf } from './sfdp.js';
+import { fewVotes, limitsOf, METRICS_DOCS, versionsOf, votesShare } from './sfdp.js';
+import { LISTED } from '../data/metrics-listed.js';
 import { behind, FAMILY, findFeature, INFLATION, inflationAt, plainOf, simdText, stepsOf, storagePrice, tokenAccountText, USUAL, versionOf, yearsToFloor } from './upgrades.js';
 
 const SITE = 'https://sonda.network';
@@ -410,7 +411,14 @@ function stakingRewards({ summary: s, cards }) {
 }
 
 // ---------- missed votes ----------
-function missedVotes({ summary: s, cards }) {
+/** What the Foundation's program asks of the votes from January on, and how many of its validators had them, in sentences. */
+function programVotes(s, file) {
+  const p = s.metrics.sfdp, L = limitsOf(p), at = (k) => file?.fields?.indexOf(k) ?? -1, rows = at('votes_pct') < 0 ? [] : file.rows.map(r => ({ sfdp: { votes_pct: r[at('votes_pct')], votes_count: r[at('votes_count')] } })).filter(r => r.sfdp.votes_count && r.sfdp.votes_pct != null), few = rows.filter(r => fewVotes(r, L.votes_pct)).length, low = rows.length && votesShare(Math.min(...rows.map(r => r.sfdp.votes_pct)), L.votes_pct);
+  return [`${Date.parse(s.timestamp) < Date.parse(L.votes_from) ? 'From' : 'Since'} ${day(Date.parse(L.votes_from))} the Solana Foundation wants at least [[${L.votes_pct}%]] of the cluster average from every validator in ${link('its program', '/sfdp/')} with ${num(L.votes_from_sol)} SOL or more.`,
+    ...(low && p?.votes_epoch ? [few ? `In epoch ${p.votes_epoch}, [[${num(few)}]] of [[${num(rows.length)}]] had fewer, the lowest [[${low}]].` : `In epoch ${p.votes_epoch} all [[${num(rows.length)}]] of them passed, the lowest with [[${low}]].`] : []),
+    ...(mayMiss(s) ? [`For a validator that otherwise misses nothing, ${100 - L.votes_pct}% is about [[${mayMiss(s)}]] minutes offline in an epoch.`] : [])];
+}
+function missedVotes({ summary: s, cards, sfdp }) {
   const m = s?.metrics?.votes, last = m?.previous, now = m?.now, e = last?.measured ? last : now, rows = readCards(cards).filter(r => r.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol);
   if (!e?.measured || e.missed_own_pct_by_stake == null || !rows.some(r => r.missed_votes_pct != null)) return null;
   const share = (v) => `${v < 0.095 ? v.toFixed(3) : v.toFixed(2)}%`, partly = e.watched_pct != null && e.watched_pct < 95;
@@ -425,7 +433,7 @@ function missedVotes({ summary: s, cards }) {
       ['Why do vote credits no longer show who votes well?', ['Since Alpenglow votes are not transactions any more, and credits grow with stake: they show how big a validator is.', 'SONDA reads every vote account once in 20 seconds and divides the growth of its credits by the price of one vote, which gives the exact number of votes.', 'A vote that at least 5% of validators lost at once is the fault of the block and is left out.'], 'credits'],
       ['What does a missed vote cost?', ['The reward for it. Every vote that the network accepts pays a validator the same amount all epoch long, so one that misses 1% of its votes earns 1% less for voting, and its stakers get that much less too.', 'A validator that is far away and comes too late for the certificate of a block is still paid.'], 'cost'],
       ...(out ? [['Who does not vote at all?', [`[[${num(out)}]] validators are outside the voting set of this epoch: when it was formed, they had no 0.8 SOL for the epoch ticket or no BLS key.`, 'They cannot vote, so they are not counted here.'], 'out']] : []),
-      ['How many votes does the Foundation\'s program ask for?', [`${Date.parse(s.timestamp) < Date.parse(limitsOf(s.metrics.sfdp).votes_from) ? `From ${day(Date.parse(limitsOf(s.metrics.sfdp).votes_from))} at` : 'At'} least ${limitsOf(s.metrics.sfdp).votes_pct}% of what the validator in the middle has, in every epoch.`, ...(mayMiss(s) ? [`For one that otherwise misses nothing that is about [[${mayMiss(s)}]] minutes offline in an epoch.`] : []), `SONDA ${link('checks every validator of the program', '/sfdp/')}.`]],
+      ['How many votes does the Foundation\'s program ask for?', programVotes(s, sfdp), 'program'],
     ],
     table: { name: 'Missed votes of the 100 validators with the most stake', columns: [C.name, C.city, C.provider, C.stake, ['missed_votes_pct', `Missed in epoch ${e.epoch}`, (v) => pctShort(v, v < 0.1 ? 3 : 2)]], rows: rows.slice(0, 100).map(row), all: rows.map(row) },
   };
@@ -760,10 +768,10 @@ function sfdpPage({ summary: s, sfdp: file, cards, counted = null }) {
   const oldest = `no Agave older than [[${asked.agave}]] and no Firedancer older than [[${asked.firedancer}]]${late == null || !members ? '' : late ? `: [[${num(late)}]] of them ${next ? 'still have to update' : 'run something older'}` : ', and all of them are ready'}`;
   const lead = [...(members ? [`On ${day(s.timestamp)}, [[${num(members)}]] validators are in ${name}.`] : []),
     next ? `From epoch [[${next.epoch}]], which begins ${begins ? about(begins) : 'soon'}, ${members ? 'it' : name} takes ${oldest}.` : `${members ? 'It' : up(name)} takes ${oldest}.`,
-    `${ahead ? `From ${day(Date.parse(LIMIT.votes_from))} it also asks` : 'It also asks'} for at least [[${LIMIT.votes_pct}%]] of the votes of the validator in the middle${!ahead && p?.votes_below != null && p.votes_epoch ? `: ${p.votes_below ? `[[${num(p.votes_below)}]] had fewer` : 'nobody had fewer'} in epoch ${p.votes_epoch}` : ''}.`];
+    `${ahead ? `From ${day(Date.parse(LIMIT.votes_from))} it also asks` : 'It also asks'} for at least [[${LIMIT.votes_pct}%]] of the average votes and for metrics every hour${!ahead && p?.votes_below != null && p.votes_epoch ? `: ${p.votes_below ? `[[${num(p.votes_below)}]] had fewer` : 'nobody had fewer'} in epoch ${p.votes_epoch}` : ''}.`];
   const stakes = counted?.largest_pct == null ? readCards(cards).map(r => r.stake_sol || 0) : [], largest = counted?.largest_pct ?? (stakes.length ? (100 * Math.max(...stakes)) / stakes.reduce((a, b) => a + b, 0) : null);
   const rules = [['Software', `Agave ${need.agave} or Firedancer ${need.firedancer}, or newer; no Frankendancer`, `epoch ${need.epoch}`], ...(next ? [['Software, next', `Agave ${next.agave} or Firedancer ${next.firedancer}, or newer`, `epoch ${next.epoch}${begins ? `, about ${day(begins)}` : ''}`]] : []),
-    ['Votes', `${LIMIT.votes_pct}% of the validator in the middle in every epoch, from ${num(LIMIT.votes_from_sol)} SOL of stake on`, day(Date.parse(LIMIT.votes_from))], ['Metrics', `every hour, no more than ${LIMIT.metrics_hours} hours missing in an epoch`, day(Date.parse(LIMIT.votes_from))],
+    ['Votes', `at least ${LIMIT.votes_pct}% of the cluster average in every epoch, from ${num(LIMIT.votes_from_sol)} SOL of stake on`, day(Date.parse(LIMIT.votes_from))], ['Metrics', `every hour, no more than ${LIMIT.metrics_hours} hours missing in an epoch`, day(Date.parse(LIMIT.votes_from))],
     ['Commission', `${LIMIT.commission_pct}% or less`, 'in force'], ['Commission on MEV', `${LIMIT.mev_commission_pct}% or less`, 'in force'], ['Hosting provider', `holds less than ${LIMIT.provider_pct}% of all stake, and so does its network (ASN)`, 'in force'], ['Datacenter', `holds ${LIMIT.site_pct}% of all stake or less`, 'in force'],
     ['Stake from others', `${num(LIMIT.others_sol)} SOL or less`, 'in force'], ['Testnet', 'a testnet node of the same operator meets its own rules in 5 of the last 10 epochs', 'in force'], ['Answers', 'the operator answers the Foundation within 24 hours', 'in force']];
   const FAILS = { version: 'software', commission: 'commission', mev_commission: 'commission on MEV', votes: 'votes' }, rows = file?.rows?.length && file.fields ? file.rows.map(r => Object.fromEntries(file.fields.map((k, i) => [k, r[i]]))) : null;
@@ -771,15 +779,15 @@ function sfdpPage({ summary: s, sfdp: file, cards, counted = null }) {
   return {
     title: "Does my validator meet the rules of the Foundation's program?", at: s.timestamp, epoch: s.epoch, lead,
     asks: [
-      ['What does the program ask for?', [`Agave ${need.agave} or Firedancer ${need.firedancer}, or newer, and no Frankendancer${next ? `; from epoch ${next.epoch} Agave ${next.agave} or Firedancer ${next.firedancer}` : ''}.`, `A commission of ${LIMIT.commission_pct}% or less, and of ${LIMIT.mev_commission_pct}% or less on MEV.`, `A hosting provider with less than ${LIMIT.provider_pct}% of all stake and a datacenter with ${LIMIT.site_pct}% or less.`, `No more than ${num(LIMIT.others_sol)} SOL of stake from others, a testnet node that meets its own rules in 5 of the last 10 epochs, and an operator who answers the Foundation within 24 hours.`, `${ahead ? `From ${day(Date.parse(LIMIT.votes_from))} also` : 'Also'} ${LIMIT.votes_pct}% of the votes of the validator in the middle, and metrics every hour.`], 'rules'],
-      ['How are votes counted under Alpenglow?', ['A vote lands when the reward certificate of a block counts it.', 'Votes are no longer transactions, so the Foundation estimates their number from the vote rewards of the epoch and compares it with the validator in the middle of the network.', `SONDA does the same and also ${link('counts the votes one by one', '/missed-votes/')}.`, 'Between 1 November and 23 December 2026 one validator of the program had too few in a typical epoch, and 34 had too few at least once.', `Validators with less than ${num(LIMIT.votes_from_sol)} SOL of stake are not measured.`]],
+      ['What does the program ask for?', [`Agave ${need.agave} or Firedancer ${need.firedancer}, or newer, and no Frankendancer${next ? `; from epoch ${next.epoch} Agave ${next.agave} or Firedancer ${next.firedancer}` : ''}.`, `A commission of ${LIMIT.commission_pct}% or less, and of ${LIMIT.mev_commission_pct}% or less on MEV.`, `A hosting provider with less than ${LIMIT.provider_pct}% of all stake and a datacenter with ${LIMIT.site_pct}% or less.`, `No more than ${num(LIMIT.others_sol)} SOL of stake from others, a testnet node that meets its own rules in 5 of the last 10 epochs, and an operator who answers the Foundation within 24 hours.`, `${ahead ? `From ${day(Date.parse(LIMIT.votes_from))} also` : 'Also'} ${LIMIT.votes_pct}% of the average votes, and metrics every hour.`], 'rules'],
+      ['How are votes counted under Alpenglow?', ['A vote lands when the reward certificate of a block counts it.', 'Votes are no longer transactions, so the Foundation estimates their number from the vote rewards of the epoch.', 'Its announcement compares it with the cluster average, its FAQ with the median, and the two are 0.1% apart.', `SONDA takes the median and also ${link('counts the votes one by one', '/missed-votes/')}.`, 'Between 1 November and 23 December 2026 one validator of the program had too few in a typical epoch, and 34 had too few at least once.', `Validators with less than ${num(LIMIT.votes_from_sol)} SOL of stake are not measured.`]],
       ...(mayMiss(s) ? [['How many votes may a validator miss?', [`${100 - LIMIT.votes_pct}% of the votes are about [[${mayMiss(s)}]] minutes offline in an epoch.`, ...(largest ? [`But votes can be lost without being offline: if the largest validator never hears yours, that alone is [[${one(largest)}]] of them.`] : [])]]] : []),
-      ['What does "metrics every hour" mean?', [`The validator sends its metrics to the server of the Solana project, and no more than ${LIMIT.metrics_hours} hours of an epoch may be missing.`, `In Agave that is the variable ${code('SOLANA_METRICS_CONFIG')}, in Firedancer the setting ${code('solana_metrics_config')}; the value for each cluster is in the ${link('documentation of Anza', METRICS_DOCS)}.`, 'SONDA cannot see whether yours arrive.']],
+      ['What does "metrics every hour" mean?', [`The validator sends its metrics to the server of the Solana project, and no more than ${LIMIT.metrics_hours} hours of an epoch may be missing.`, `In Agave that is the variable ${code('SOLANA_METRICS_CONFIG')}, in Firedancer the setting ${code('solana_metrics_config')}; the value for each cluster is in the ${link('documentation of Anza', METRICS_DOCS)}.`, `SONDA cannot see whether yours arrive, but the Foundation can: on ${day(Date.parse(LISTED.as_of))} it posted the keys that were not reporting, [[${LISTED.count.mainnet}]] on mainnet and [[${LISTED.count.testnet}]] on testnet.`, 'Look up a validator of the program here to see whether it was on that list.']],
       ['What happens when a rule is broken?', ['The Foundation takes its stake away until the validator meets all the rules again; after ten epochs without it the place in the program is gone.', 'The version is read when an epoch begins: an update in the middle of one counts from the next.']],
       ['How long can a validator stay in the program?', [`Up to ${LIMIT.months} months, or until it has more than ${num(LIMIT.others_sol)} SOL of stake from others.`, `Since 6 November 2026 the program takes at most ${LIMIT.places} validators at a time: those outside the new limits leave it week by week, and may apply to stay.`]],
     ],
     table: all ? {
-      name: 'Validators of the program that have to update', columns: [C.name, C.stake, ['client', 'Client'], ['version', 'Version'], ['needs_version', 'Needs'], ['from_epoch', 'From epoch', String], ['votes_pct', 'Votes, % of the middle', (v) => v.toFixed(2)]],
+      name: 'Validators of the program that have to update', columns: [C.name, C.stake, ['client', 'Client'], ['version', 'Version'], ['needs_version', 'Needs'], ['from_epoch', 'From epoch', String], ['votes_pct', 'Votes, % of the median', (v) => v.toFixed(2)]],
       rows: all.filter(x => x.from_epoch != null).slice(0, 50), all,
     } : { name: 'What the program asks for', columns: [['rule', 'Rule'], ['limit', 'What it asks for'], ['since', 'Since']], rows: rules.map(([rule, limit, since]) => ({ rule, limit, since })) },
   };
@@ -925,7 +933,7 @@ export const WORDS = {
   ...Object.fromEntries(PLACES.map(cc => [placePath(cc), { file: placePath(cc).slice(1, -1), read: { summary: `${NOW}network_summary`, cards: `${NOW}cards` }, say: inPlace(cc) }])),
   '/decentralization/': { file: 'decentralization', read: { summary: `${NOW}network_summary`, trends: `${PAST}trends`, pace: `?${PAST}pace` }, say: decentralization },
   '/clients/': { file: 'clients', read: { trends: `${PAST}trends` }, say: clientsPage },
-  '/missed-votes/': { file: 'missed-votes', read: { summary: `${NOW}network_summary`, cards: `${NOW}cards` }, say: missedVotes },
+  '/missed-votes/': { file: 'missed-votes', read: { summary: `${NOW}network_summary`, cards: `${NOW}cards`, sfdp: `${NOW}sfdp` }, say: missedVotes },
   '/staking-rewards/': { file: 'staking-rewards', read: { summary: `${NOW}network_summary`, cards: `${NOW}cards` }, say: stakingRewards },
   '/jagpool/': { file: 'jagpool', read: { jag: `${NOW}jagpool` }, say: jagPool },
   '/upgrades/': { file: 'upgrades', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases`, calendar: '?calendar' }, say: upgradesPage },

@@ -5,6 +5,7 @@
  * collector reads it every hour (metrics.sfdp.versions). Only numbers and strings here, no page.
  */
 import { codeOf } from './clients.js';
+import { LISTED, ON_MAINNET } from '../data/metrics-listed.js';
 
 export const CRITERIA = 'https://solana.org/delegation-criteria', ANSWER = 'https://solana.org/validators-search', METRICS_DOCS = 'https://docs.anza.xyz/clusters/available';
 export const LIMIT = { commission_pct: 5, mev_commission_pct: 10, votes_pct: 95, votes_from: '2027-01-04', votes_from_sol: 25000, metrics_hours: 5, provider_pct: 25, site_pct: 15, others_sol: 300000, months: 12, places: 100 };
@@ -54,6 +55,22 @@ export function votesOf(r, middle) {
   const v = landedOf(r);
   return v == null || !middle ? null : (100 * v) / middle;
 }
+/**
+ * That share in words, with one digit: the announcement of the Foundation says "average", its FAQ "median", and
+ * the two are 0.1 apart. A share below the limit is never written as the limit.
+ */
+export const votesShare = (v, limit = LIMIT.votes_pct) => (v >= 99.95 ? '100%' : `${v < limit && +v.toFixed(1) >= limit ? (limit - 0.1).toFixed(1) : v.toFixed(1)}%`);
+/** Is a validator of the program below the limit of votes in the last epoch that is counted. */
+export const fewVotes = (r, limit = LIMIT.votes_pct) => !!r.sfdp?.votes_count && r.sfdp.votes_pct != null && r.sfdp.votes_pct < limit;
+
+/**
+ * Was a validator on the Foundation's list of those that send no metrics: { on: ['mainnet', 'testnet'], as_of, testnet }.
+ * testnet = its testnet node has been looked up too. The collector's own answer comes first, then the list of December.
+ */
+export function metricsOf(r) {
+  const x = r.sfdp?.metrics_listed;
+  return x ? { on: ['mainnet', 'testnet'].filter(k => x[k]), as_of: x.as_of || LISTED.as_of, testnet: true } : { on: ON_MAINNET.has(r.identity_pubkey) ? ['mainnet'] : [], as_of: LISTED.as_of, testnet: false };
+}
 
 /**
  * The testnet node of a member, as it is now (the program counts ten epochs of it): { ok, why }, null when it is not known.
@@ -80,7 +97,7 @@ export function checksOf(r, { shares, needs, limits: LIMIT, middle = null, now =
     { key: 'software', state: softwareOk(r, need), value: r.version, need },
     ...(next ? [{ key: 'next', state: softwareOk(r, next), value: r.version, need: next, soon: true }] : []),
     { key: 'votes', state: !counted ? true : votes == null ? null : votes >= LIMIT.votes_pct, value: counted ? votes : null, small: !counted, soon: ahead },
-    { key: 'metrics', state: null, soon: ahead },
+    { key: 'metrics', state: null, value: isMember(r) ? metricsOf(r) : null, soon: ahead },
     { key: 'commission', state: under(r.commission, LIMIT.commission_pct), value: r.commission },
     { key: 'mev', state: under(r.mev_commission == null ? null : r.mev_commission / 100, LIMIT.mev_commission_pct), value: r.mev_commission == null ? null : r.mev_commission / 100 },
     { key: 'provider', state: host == null ? null : host < LIMIT.provider_pct || 'over', value: host },

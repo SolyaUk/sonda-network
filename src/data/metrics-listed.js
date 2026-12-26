@@ -1,0 +1,19 @@
+/**
+ * The identities that did not send their metrics when the Solana Foundation looked, a list that it posted
+ * on 23 December 2026 (UTC): 32 validators of mainnet, and 31 nodes of testnet that are only counted here.
+ * It is a state of that day. The collector can bring a newer one with every validator: sfdp.metrics_listed.
+ */
+export const LISTED = { as_of: '2026-12-23', count: { mainnet: 32, testnet: 31 } };
+export const ON_MAINNET = new Set(`
+  2Eq6YD8P8QXTeoz9h6JHjgZ55t8RSxNdx4waMDCoPmQU 2jS8AX38m8F9C5juToW1FmTufEbb1DfDzZJj9HSJcWwo 2t53LvZfskcpXkdwLaBnfZLbNgyVHPu2BNFpcRBaEBhM
+  3WDh9HgusCujDmXCVhophLrHvoKHQd1Sd4uFHz1Awo35 3YX7PQuESmR2h95FDgjahEQjyCBhmY1Ts2MsrM1Kg9DS 3tzpLMWRkWucvTRWU5PjgKzN1iwJuV69yCCjmuuo4gTk
+  5pZvwjSpGYCxpJeySwSbSAji7kZe4YntL7rQvXM3YcNT 6VE9GiQPPkaYLJZ7eNKYbmtsxGj8gvuBJHnQYiU3aRMy 7HMHSdQkjDwz9Q5zAhEy83uzW3XHJchjdpMYapKXcKt5
+  91oPXTs2oq8VvJpQ5TnvXakFGnnJSpEB6HFWDtSctwMt AurseT3W3tk1dATBWAXtWR6oubBgECqintfcvP74teU3 GFXVa19rX6iwfs3sLS5UvX9Exu2usRsG4V5MRMDRo23V
+  HnwMGBAw5PxaX56eSYc969MorEy2NzEMPLkmBkdnJmeq SFundNVpuWk89g211WKUZGkuu4BsKSp7PbnmRsPZLos SLNDCSGTEsA6KHpgR32MBt9UAurZnVSJGUtW2tRpdU2
+  capyS1jerxhFp1RehdWRG6kbWi8bnWF3fkEG2RGLsQf cybi55ebub37HZW9YmRaLh59Lh3kqaLTsEBQwW6vFkC kyzzzgRymGpePUsLyr48kQHt53kh5CSfRH1qfvz1xgj
+  meshRrDTME9cL2FSQ9E56EncfkZ7vL8apwcCFsw3o6Y parafiUS6h6oLhCFwhjvEmQJKw8pF1iXsxMJdTq46dS ppppoqHcHVzigV6SK4856BAsNxhTAi32hqQQWrziyHE
+  rsbp8zMHbGCpLoRktmsjspYv77VcjxAzH1KxPCD9BiU 2zykwzzo1pd3H2oSj5j5SRLTvmpa9Nr2S2Bh8tTVd5Tq 61QB1Evn9E3noQtpJm4auFYyHSXS5FPgqKtPgwJJfEQk
+  6qwYjs5vCSEKaTMBbHinnW8fvdGj1r8cpzPoAV1EHKsw 6xUK9Nbonr4eoJNtHGoUEMmYKoPz5mipKzyDBv6deX4d 9dH6wfdJVgnDcbCUjT8rkmejAzTnGQaFarmLfvBYXANK
+  CZanBzZHFzrGY5qKzaX3CNhJ5smHEMTWFFnoeUi4J6dr EydLxzdWfD434DDxZYXkTcajvK5VKH7p6CofEDCRUkJ4 Fy7RCjDdFLG8wLn7TBKbccaKwYX1FetdSoVDREdUHf5o
+  Stakex4B2tpDHPWGvV1dninfiaYCGdakgTknpzPitLh nymsGg7ZXcYBwGYKZL8qEHk9PQ8sAkKvnXgUNLPyGDV
+`.trim().split(/\s+/));
