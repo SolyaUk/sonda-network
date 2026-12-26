@@ -92,7 +92,7 @@ const byId = (id) => s.rows.find(r => r.vote_account === id || r.identity_pubkey
 const example = () => byId(SOLYA) || s.rows.find(r => geo(r).measured);
 
 function words() {
-  const slots = slotsOf(wordsOf('/validator-location/', { summary: s.sum, cards: s.cards }) || { lead: [], asks: [] });
+  const slots = slotsOf(wordsOf('/validator-location/', { summary: s.sum, cards: s.cards, pace: s.pace }) || { lead: [], asks: [] });
   document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
   $('vl-files').hidden = !s.cards?.fields?.includes('lat');
 }
@@ -214,11 +214,11 @@ async function load() {
   window.sondaSetClusterBanner?.(cluster);
   if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
   // the page is about mainnet on every cluster
-  const [sum, vals, cards] = await Promise.all([fetchSummary(M).catch(() => null), fetchValidators(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null)]);
+  const [sum, vals, cards, pace] = await Promise.all([fetchSummary(M).catch(() => null), fetchValidators(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null), loadIfAny(`/epochs/${M}/pace.json`)]);
   if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
   const rows = (vals?.records || []).filter(r => r.vote_account && r.geolocation?.city && ecef(r.geolocation.latitude, r.geolocation.longitude));
   if (!rows.length || !sum?.metrics?.validators?.location_check?.online) { if (!s.sum) { $('vl-lead').textContent = GONE; delete $('vl-lead').dataset.words; } return; }
-  Object.assign(s, { sum, cards, rows: rows.sort((a, b) => (b.activated_stake_lamports || 0) - (a.activated_stake_lamports || 0)) });
+  Object.assign(s, { sum, cards, pace, rows: rows.sort((a, b) => (b.activated_stake_lamports || 0) - (a.activated_stake_lamports || 0)) });
   $('vl-body').hidden = false;
   words(); answer(); lie(); steps(); known(); mistakes(); table(); picks();
 }

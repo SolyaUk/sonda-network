@@ -111,11 +111,11 @@ function night() {
 }
 
 function now() {
-  const t = all(), n = t.epochs.length - 1, back = firstOf(timesOf(t.dates), 30), rows = Object.entries(t.by.client).map(([name, x]) => ({ name, pct: x.stake_pct[n] || 0, validators: x.validators[n] || 0, was: x.stake_pct[back] || 0 })).filter(r => r.validators > 0).sort((a, b) => b.pct - a.pct), top = Math.max(...rows.map(r => r.pct), 1);
+  const t = all(), n = t.epochs.length - 1, back = firstOf(timesOf(t.dates), 30), rows = Object.entries(t.by.client).map(([name, x]) => ({ name, pct: x.stake_pct[n] || 0, validators: x.validators[n] || 0, was: x.stake_pct[back] || 0 })).filter(r => r.validators > 0).sort((a, b) => b.pct - a.pct), top = Math.max(...rows.map(r => r.pct), 1), left = 100 - rows.reduce((a, r) => a + r.pct, 0);   // the file names only clients that had a part worth a line
   $('cl-now').innerHTML = rows.map(r => {
     const inner = `<i style="background:${clientColor(r.name)}"></i><span>${esc(r.name === 'Unknown' ? 'Not known' : r.name)}</span>`, d = Math.round(10 * r.pct) / 10 - Math.round(10 * r.was) / 10;
     return `<li>${r.name === 'Unknown' ? `<span class="cl-name">${inner}</span>` : `<a class="cl-name" href="/validators/?cluster=${M}&client=${encodeURIComponent(r.name)}">${inner}</a>`}<b>${pct(r.pct)}</b><div aria-hidden="true"><i style="width:${((100 * r.pct) / top).toFixed(1)}%;background:${clientColor(r.name)}"></i></div><small>${plural(r.validators, 'validator')}${CODES[codeOf(r.name)] ? `, ${CODES[codeOf(r.name)]}` : ''}</small><small data-tip="Share of stake: ${r.was.toFixed(1)}% 30 days ago, ${r.pct.toFixed(1)}% now">${Math.abs(d) < 0.05 ? 'as 30 days ago' : `${points(d)} in 30 days`}</small></li>`;
-  }).join('');
+  }).join('') + (left >= 0.05 ? `<li class="cl-rest"><span class="cl-name"><span>Others</span></span><b>${pct(left)}</b><small>together</small></li>` : '');
 }
 
 function firedancer() {

@@ -28,6 +28,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 |---|---|
 | ![Map: half of all Solana stake sits within 360 km of Frankfurt am Main](docs/pictures/map.jpg) | ![Card of the Solya validator: shared risk, time online, record of commission, five checks](docs/pictures/validator.jpg) |
 | ![Where to run a Solana node: places compared by shared risk, time offline and location score](docs/pictures/places.jpg) | ![Days that Solana mainnet ran before each of its stops since 2020](docs/pictures/outages.jpg) |
+| ![Of the 789 validators that ran on 1 January 2026, 264 are still where they were](docs/pictures/year.jpg) | ![Shared risk of Solana stake since May 2024: how much of it stands at the same provider or in the same country](docs/pictures/shared-risk.jpg) |
 
 ## Audience
 
@@ -41,16 +42,22 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, a map to pick continents and cities, ranges of stake, shared risk, commissions, age and missed votes, sorting, live refresh; on mainnet also ranks in five stake pools (Jito, xSHIN, SOL Strategies, JPool, JagPool) and who would lose a place at the next scoring of the Jito pool
 - `/validator?id=<vote account>` validator profile: what it does for the network, the places it has been in (on mainnet from archives back to 2021), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool, stake, missed vote rewards and fees epoch by epoch since May 2024
 - `/datacenters` network providers with locations, hosted validators, infrastructure, performance, places in the pools and the change of their share of stake in 30 days
-- `/datacenter?provider=<slug>` one provider: its stake and validators since May 2024, who came and who left month by month, time offline next to the network, common outages, how the pools see it city by city, cities, networks, validators
+- `/datacenter?provider=<slug>` one provider: its stake and validators since May 2024, who came and who left month by month, time offline next to the network, common outages, what it has announced on its status page, how the pools see it city by city, cities, networks, validators
 - `/where` places for a node, a provider in a city, compared: shared risk of a newcomer, time offline in 90 days, common outages, location scores of the pools
-- `/history` shares of stake by provider, country, city and client, on mainnet since May 2024; how many validators there are and how much the largest places hold; the shared risk and what moved it, every move of a validator since April 2026, common outages
+- `/history` shares of stake by provider, country, city and client, on mainnet since May 2024, by provider and country since May 2021; how many validators there are and how much the largest places hold; the shared risk and what moved it, every move of a validator since April 2026, common outages
 - `/decentralization` how decentralized Solana is: who holds a third of the stake, by which parts of the world it lies, the number of validators, what a failure of the largest would do, where the middle of the stake is; `/clients` which software runs it, by stake and by validators. Both since May 2024, every epoch in `/decentralization.csv` and `/clients.csv`
 - `/in/<place>` the validators of one country or of a city that is counted like one (`/in/germany`, `/in/hong-kong`): their stake, cities and hosts, the share since May 2024, which places there are steady; the list of these pages is `src/data/places.js`
-- `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April; the list is open data, `/outages.json`
+- `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April, the times when mainnet ran and many of its blocks were missing; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/join` what a new node needs to join a cluster today: shred version, entrypoints, who gives a snapshot and how old it is, ready options for Agave and Firedancer, what became of the validators that the documentation names
+- `/sfdp` the rules of the Solana Foundation Delegation Program checked for each of its validators: find one and see every rule that can be seen from outside, who has to update before which epoch, how many do not meet a rule now
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
+- `/moving` whether it matters where a validator runs: vote rewards, blocks and stake after every move since May 2024, next to peers, and what followed another commission or an outage
+- `/departures` hours in which many validators left one hosting provider at once: how many and with how much stake, minute by minute, where they went, whether the network felt it
+- `/validator-earnings` how much stake a validator needs: what an epoch brings next to the ticket that it costs, with a calculator and a look-up
+- `/week` what changed on mainnet in the last seven days: who came, left, moved or raised the commission, where the stake went. `/week/2026-W51/` is a finished week: the same page, the function in `functions/week/` gives it its words, title and address
+- `/solana-validators-2026` the year of mainnet in figures: who stayed, moved, stopped and came, where the stake went, clients, releases and outages. Drawn when the site is built from `src/data/year-2026.json`, which `node tools/year.mjs 2026` makes from the public files
 - `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting
 - `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
 - `/validator-location` for SIMD-0674, by which validators will write their location on chain: the place of every validator, what proves it and the three numbers it would register; what a false place looks like from outside
@@ -123,6 +130,7 @@ src/
     pools-picture.js    the ranks of a validator in the pools, as a picture
     provider-pools.js   what the pools make of a place
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
+    sfdp.js             the rules of the Foundation's program and how each is checked (/sfdp)
     jito.js             the same for the whole pool, with what has to change (/jito-stake-pool)
     rewards.js          what validators passed on to stakers: groups of them, where the reward of one went (/staking-rewards)
     decentralization.js, clients.js   parts of the world, the middle of the stake, whose code a client goes back to (/decentralization, /clients)
@@ -160,11 +168,20 @@ src/
     words.js            what a page says: sentences with the answer, questions people ask, a table; only strings and numbers
     words-html.js       the same as HTML, Markdown, CSV and JSON
     words-page.js       the function that writes them into the pages and answers /<page>.md, .json and .csv;
-                        data/past-months.json and past-lines.json (tools/past-months.mjs) are what it knows of the time before our own snapshots
-    mcp.js              the MCP server: ten tools that read the public files; node tools/mcp-check.mjs <address> checks it
+                        data/past-months.json, past-lines.json and past-2021.json (tools/past-months.mjs) are what it knows of the time before our own snapshots
+    mcp.js              the MCP server: thirteen tools that read the public files; node tools/mcp-check.mjs <address> checks it
     link-preview.js     the function of the pages of one validator and one provider, and the sitemap of these pages
     countries.js        names of countries, also inside a sentence
     join.js             how to join a cluster: the lines of a start script, whose snapshots to take (/join)
+    year.js             a year of mainnet in sentences, cards and rows, from data/year-<year>.json (tools/year.mjs)
+    structured.js       schema.org: the way to a page and its open data
+    week.js             a week of mainnet: its dates, lists and rows (epochs/mainnet-beta/week.json, weeks/)
+    events.js, timeline.js   what has happened to one validator, one line for each event, and its feed
+    commission-ahead.js a commission that is changed and not paid yet
+    earnings.js         what an epoch brings to a validator next to its ticket
+    decisions.js        what followed a move, another commission or an outage (after_move.json, what_followed.json, block_income.json)
+    survival.js         who still votes after half a year and a year, by stake and by place
+    calendar.js         dates of releases, new rules and scorings, and the calendars that keep them
     endpoint-rows.js, place-limits.js   what the pages and their words count the same way
     place-proof.js      how the place of a validator is known, in one sentence
   styles/       global.css and cards.css for every page, the rest by page or component
@@ -182,10 +199,11 @@ The dashboard reads three files per cluster from `data.sonda.network/current/{cl
 - `validators.json`: one record per validator
 - `infrastructure.json`: DoubleZero devices, Jito, Harmonic and Solana endpoints
 
-`current/mainnet-beta/jito.json` has the next scoring of the Jito pool for every validator at once. The files that change once per epoch are in `data.sonda.network/epochs/{cluster}/`:
+`current/mainnet-beta/jito.json` has the next scoring of the Jito pool for every validator at once, `current/mainnet-beta/sfdp.json` the rules of the Foundation's program and who meets them. The files that change once per epoch are in `data.sonda.network/epochs/{cluster}/`:
 
 - `trends.json`: shares of stake, concentration and shared risk per epoch
-- `past.json`: the same for mainnet from May 2024 to our first own snapshot in April 2026, found from the addresses that the chain keeps
+- `past.json`: the same for mainnet from May 2024 to our first own snapshot in April 2026, found from the addresses that the chain keeps; `past_2021.json`: from May 2021 to May 2024, out of public records of the Solana Foundation and Marinade Finance
+- `past_voted.json`: in which epochs every validator voted, from May 2024 to April 2026
 - `providers/<slug>.json` and `providers/axis.json`: one provider epoch by epoch, and the whole network to compare with
 - `moves.json`: where every validator was and when it moved
 - `record.json`: outages and changes of commission of every validator
@@ -194,6 +212,8 @@ The dashboard reads three files per cluster from `data.sonda.network/current/{cl
 - `endpoints.json`: availability and breaks of every public endpoint, day by day
 - `series/<vote account>.json` and `series/axis.json`: stake, performance and commissions of a validator for up to 512 epochs, dates and medians (mainnet)
 - `index.json`: the full snapshots that are kept, one per epoch, with checksums
+
+`datasets/*.csv` is the history as tables for spreadsheets and pandas; `datasets/index.json` says what every column means, and `src/data/datasets.json` keeps a copy of it for the page `/data` (`src/lib/tables.js`).
 
 `cards.json` (all validators in short rows) gives the words for previews of links and the figures of the live card. `rpc.json` (RPC nodes) is published next to them and is not used by the dashboard yet. The files are produced by the backend in [SolyaUk/sonda](https://github.com/SolyaUk/sonda).
 

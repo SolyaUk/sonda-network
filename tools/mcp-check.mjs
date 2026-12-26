@@ -5,7 +5,7 @@ const post = async (body, headers = {}) => { const r = await fetch(U, { method: 
 const modern = (method, params = {}, h = {}) => post({ jsonrpc: '2.0', id: 7, method, params: { ...params, _meta: META } }, { 'MCP-Protocol-Version': V, 'Mcp-Method': method, ...(params.name ? { 'Mcp-Name': params.name } : {}), ...h });
 let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : extra); };
 let r = await modern('server/discover'); check('discover', r.status === 200 && r.body.result.resultType === 'complete' && r.body.result.supportedVersions.includes(V) && r.body.result.ttlMs > 0 && r.body.result._meta['io.modelcontextprotocol/serverInfo'].name === 'sonda', JSON.stringify(r).slice(0, 300));
-r = await modern('tools/list'); check('tools/list', r.status === 200 && r.body.result.tools.length === 10 && r.body.result.cacheScope === 'public'); console.log('     size of tools/list', JSON.stringify(r.body.result.tools).length, 'chars');
+r = await modern('tools/list'); check('tools/list', r.status === 200 && r.body.result.tools.length === 13 && r.body.result.cacheScope === 'public'); console.log('     size of tools/list', JSON.stringify(r.body.result.tools).length, 'chars');
 r = await modern('tools/call', { name: 'network_overview', arguments: {} }); check('tools/call', r.status === 200 && r.body.result.structuredContent.source === 'SONDA', JSON.stringify(r).slice(0, 300));
 r = await modern('tools/call', { name: 'network_overview' }, { 'Mcp-Name': '=?base64?' + btoa('network_overview') + '?=' }); check('base64 name', r.status === 200 && !r.body.error);
 r = await modern('tools/call', { name: 'network_overview' }, { 'Mcp-Name': 'other' }); check('name mismatch -32020', r.status === 400 && r.body.error.code === -32020);
@@ -18,7 +18,7 @@ r = await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, { 'MCP-P
 r = await post('{'); check('not json -32700', r.status === 400 && r.body.error.code === -32700);
 r = await post([{ jsonrpc: '2.0', id: 1, method: 'ping' }]); check('batch refused', r.status === 400);
 r = await post({ jsonrpc: '2.0', id: 'a', method: 'ping' }); check('legacy ping', r.status === 200 && r.body.id === 'a' && Object.keys(r.body.result).length === 0);
-r = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { 'MCP-Protocol-Version': '2025-06-18' }); check('legacy list', r.body.result.tools.length === 10 && !r.body.result.resultType);
+r = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { 'MCP-Protocol-Version': '2025-06-18' }); check('legacy list', r.body.result.tools.length === 13 && !r.body.result.resultType);
 r = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { 'MCP-Protocol-Version': '2024-01-01' }); check('legacy unknown version 400', r.status === 400);
 r = await post({ jsonrpc: '2.0', id: 3, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'x', version: '1' } } }); check('initialize with an old version', r.body.result.protocolVersion === '2025-11-25');
 r = await modern('tools/call', { name: 'find_validators', arguments: { limit: 500 } }); check('bad argument is said in words', r.body.result.isError && /1 to 50/.test(r.body.result.content[0].text), JSON.stringify(r.body).slice(0, 200));
@@ -30,7 +30,12 @@ r = await ask('compare_places', { hosting_provider: 'Latitude', limit: 50 }); ch
 r = await ask('find_validators', { country: 'NL', limit: 50 }); check('NL is the Netherlands only', r.validators.length > 9 && r.validators.every(v => v.country === 'Netherlands'));
 r = await ask('find_validators', { country: 'UK', limit: 50 }); check('UK is known', r.validators.length > 9 && r.validators.every(v => v.country === 'United Kingdom'));
 r = await ask('stake_history', { what: 'country', names: ['the United States', 'uk', 'Japan'], step: 'year' }); check('names of countries', r.series.map(x => x.name).join() === 'United States,United Kingdom,Japan', JSON.stringify(r.series).slice(0, 200));
+r = await ask('stake_history', { what: 'totals', step: 'year' }); check('since 2021', r.dates[0].startsWith('2021-05') && r.validators[0] === null && r.validators[1] > 900 && /^Solana had [\d,]+ validators on 1?\d \w+ 202[12]/.test(r.answer) && /Marinade/.test(r.note), JSON.stringify([r.answer, r.validators]));
+r = await ask('stake_history', { what: 'hosting_provider', names: ['Hetzner'], from: '2022-10' }); check('Hetzner in 2022', r.dates[0].startsWith('2022-10') && r.series[0].stake_pct[0] > 15 && r.series[0].stake_pct[2] < 8, JSON.stringify(r.series[0].stake_pct.slice(0, 4)));
 r = await ask('stake_history', { what: 'city', names: ['Frankfurt', 'amsterdam'], step: 'year' }); check('names of cities', r.series[0].name.startsWith('Frankfurt') && r.series[1].name.startsWith('Amsterdam'));
+r = await ask('week_on_solana', {}); check('the week', r.came.length >= 0 && /came to Solana/.test(r.answer), JSON.stringify(r).slice(0, 200));
+r = await modern('tools/call', { name: 'week_on_solana', arguments: { week: '2020-W01' } }); check('a week without a file is said in words', r.body.result.isError && /finished weeks/.test(r.body.result.content[0].text), JSON.stringify(r.body).slice(0, 200));
+r = await ask('validator_economics', { stake_sol: 100000, commission_pct: 0 }); check('what a validator earns', r.stake_that_covers_the_ticket_sol > 10000 && /remain|missing/.test(r.answer), JSON.stringify(r).slice(0, 200));
 const o = await fetch(U, { method: 'OPTIONS' }); check('OPTIONS 204 + CORS', o.status === 204 && o.headers.get('access-control-allow-origin') === '*'); const d = await fetch(U, { method: 'DELETE' }); check('DELETE 405', d.status === 405 && d.headers.get('allow').includes('POST'));
 const g = await fetch(U, { headers: { accept: 'text/event-stream' } }), h = await fetch(U); check('GET for a stream 405, for a reader the page', g.status === 405 && h.status === 200 && h.headers.get('content-type').includes('text/html'), `${g.status} ${h.status}`);
 console.log(bad ? `${bad} FAILED` : 'all passed');

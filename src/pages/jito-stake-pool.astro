@@ -195,7 +195,7 @@ function note() {
 function picture() {
   const d = s.d, { place, lose } = seated(), f = d.forecast, tone = { keeps: 'status-good', comes: 'line-1', loses: 'status-warning' };
   return {
-    title: 'Who keeps a place in the Jito stake pool', subtitle: `Scoring of epoch ${d.scoring_epoch}, about ${longDate(d.scoring_at * 1000)}`, file: 'sonda-jito-pool',
+    title: 'Who keeps a place in the stake pool', face: `/pools/jito-${document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}.png`, wide: true, subtitle: `Scoring of epoch ${d.scoring_epoch}, about ${longDate(d.scoring_at * 1000)}`, file: 'sonda-jito-pool',
     footer: 'If everybody stays as they are. One square is one validator', text: `The Jito stake pool ${d.shares_now > d.places ? `leaves ${fmt(d.places)} places of ${fmt(d.shares_now)}` : `has ${fmt(d.places)} places`} at the scoring of epoch ${d.scoring_epoch}. Check whether your validator keeps its place:`,
     url: 'https://sonda.network/jito-stake-pool/',
     draw(p, { w, pad }) {

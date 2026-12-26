@@ -160,7 +160,7 @@ async function spots() {
 function picture() {
   const p = s.d.pool, list = parts(), all = list.reduce((a, x) => a + x.v, 0) || 1, cities = citiesOf(onMap(), p.stake_sol * 1e9);
   return {
-    title: 'Validators of JagPool', subtitle: `${plural(s.rows.length, 'validator')}, ${solText(p.stake_sol)} of stake from the pool`, file: 'sonda-jagpool', footer: 'The circles are the stake from the pool',
+    title: 'Validators of JagPool', face: '/pools/jagpool.png', subtitle: `${plural(s.rows.length, 'validator')}, ${solText(p.stake_sol)} of stake from the pool`, file: 'sonda-jagpool', footer: 'The circles are the stake from the pool',
     text: `Every validator of @JagPool with its rank, stake and proven place.`, url: 'https://sonda.network/jagpool/',
     async draw(q, pic) {
       const { w, h, pad } = pic, map = await mapPicture(q, { cities, view: 'fit' }, { x: pad, y: 168, w: w - 2 * pad, h: 330 }, pic);

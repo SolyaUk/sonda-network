@@ -244,5 +244,5 @@
 .filter-chip.is-not { border-style: dashed; border-color: color-mix(in srgb, var(--status-critical) 55%, transparent); background: color-mix(in srgb, var(--status-critical) 8%, transparent); }
 .chip-not { font-family: var(--font-mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--status-critical); margin-right: 0.35rem; }
 @media (hover: none) { .vagg-not { display: none !important; } .vagg-row.is-excluded .vagg-not, .bar-row.is-excluded .vagg-not, .stacked-legend-item.is-excluded .vagg-not { display: inline-flex !important; } }
-@media (forced-colors: active) { .ft-bar i, .ft-knobs, .ft-knobs * { forced-color-adjust: none; } }
+@media (forced-colors: active) { .ft-bar i, .ft-knobs, .ft-knobs * { forced-color-adjust: none; } .ft.is-on { outline: 2px solid Highlight; outline-offset: -2px; } }
 @media (max-width: 350px) { .ft-name { font-size: 0.8rem; } }

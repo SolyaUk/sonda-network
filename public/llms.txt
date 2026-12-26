@@ -12,10 +12,14 @@ The main pages say their numbers for mainnet in the HTML itself: a few sentences
 - How decentralized Solana is: how many validators, hosting providers, cities and countries hold a third of the stake; the CSV has every epoch since May 2024: https://sonda.network/decentralization.md, .json, .csv
 - Validators in one place: https://sonda.network/in/germany.md, .json, .csv; the same for netherlands, united-states, japan, singapore, united-kingdom, hong-kong, lithuania, france, sweden, canada, poland, ireland, norway, mexico, slovakia, romania, brazil
 - Missed votes of every validator in the last full epoch: https://sonda.network/missed-votes.md, .json, .csv
+- What a place changes for a validator, by continent and city: vote rewards, income from blocks, stake after 90 days next to peers, who is still there a year later: https://sonda.network/moving.md, .json, .csv
+- What an epoch brings to validators next to the 0.8 SOL ticket they pay for it, by stake: https://sonda.network/validator-earnings.md, .json, .csv
+- What changed among validators in the last seven days: https://sonda.network/week.md, .json, .csv; every finished week since April 2026 as data: https://data.sonda.network/epochs/mainnet-beta/weeks/index.json
 - Clients by share of stake: https://sonda.network/clients.md, .json; every epoch since May 2024 in https://sonda.network/clients.csv
 - Endpoints of Jito, BAM and Solana: https://sonda.network/endpoints.md, .json, .csv
 - What a new node needs to join a cluster (shred version, entrypoints, nodes that give a fresh snapshot): https://sonda.network/join.md, .json, .csv
 - The next scoring of the Jito stake pool: https://sonda.network/jito-stake-pool.md, .json, .csv
+- The rules of the Solana Foundation Delegation Program and when each comes into force: https://sonda.network/sfdp.md, .json, .csv
 - Next upgrades of Solana and the share of stake that is ready for each: https://sonda.network/upgrades.md, .json, .csv
 - What stakers really got in the last 30 epochs, validator by validator: https://sonda.network/staking-rewards.md, .json, .csv
 - The faster inflation cut (SIMD-0550): readiness, who has to update, what changes for stakers: https://sonda.network/inflation-cut.md, .json, .csv
@@ -32,12 +36,19 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [validators.json](https://data.sonda.network/current/mainnet-beta/validators.json): one record per validator. geolocation (country, city, metro, provider, asn), activated_stake_lamports, client_type, version, votes.missed_own_pct, uptime.online_90d_pct, commission_record, shared_fate.pct (how much stake shares a provider, a city or a country with this validator), pool_ranks
 - [cards.json](https://data.sonda.network/current/mainnet-beta/cards.json): every validator in one short row (name, place, stake, commissions, shared risk, time online, missed votes); the names of the columns are in "fields"
 - [infrastructure.json](https://data.sonda.network/current/mainnet-beta/infrastructure.json): endpoints of Solana, Jito and Harmonic, devices of DoubleZero
+- [sfdp.json](https://data.sonda.network/current/mainnet-beta/sfdp.json): the validators of the Solana Foundation Delegation Program (SFDP), mainnet only. "program" has the oldest versions of Agave and Firedancer allowed in this epoch and in later ones, the limits and how many validators do not meet each; one row per validator ("fields" names the columns): what it does not meet now, which version it needs from which epoch, its votes against the validator in the middle
 - [jito.json](https://data.sonda.network/current/mainnet-beta/jito.json): the next scoring of the Jito stake pool, mainnet only. One row per validator ("fields" names the columns): its rank then, whether it has a place, the rules it fails, the smallest change that gives a place ("way"); "forecast" has the totals and the last place. Counted anew every six hours
+
+## The history in tables
+
+- CSV, one row is one fact, mainnet since May 2021 or later, new rows once an epoch: https://data.sonda.network/datasets/network.csv, and in the same place providers, countries, cities, clients, validators, validator_places, commissions, outages, halts, feature_gates. What every column means and how many rows there are: [index.json](https://data.sonda.network/datasets/index.json)
 
 ## History, one step per epoch
 
 - [trends.json](https://data.sonda.network/epochs/mainnet-beta/trends.json): shares of stake by country, provider, city and client, and concentration, since 24 April 2026
 - [past.json](https://data.sonda.network/epochs/mainnet-beta/past.json): the same for mainnet from 9 May 2024 to 21 April 2026 (epochs 613 to 960), found from the addresses that the chain keeps. It ends right before trends.json begins, so the arrays can be joined
+- [past_2021.json](https://data.sonda.network/epochs/mainnet-beta/past_2021.json): the same for mainnet from 11 May 2021 to 7 May 2024 (epochs 180 to 612), made from public records of the Solana Foundation and Marinade Finance. It ends right before past.json begins. No clients; validators are counted from 7 September 2021; the provider is reliable, the country is right for about nine tenths of the stake, the city for about eight
+- [past_voted.json](https://data.sonda.network/epochs/mainnet-beta/past_voted.json): in which epochs from May 2024 to April 2026 every validator voted
 - One hosting provider epoch by epoch (stake, rank, validators, who came and left, time offline): https://data.sonda.network/epochs/mainnet-beta/providers/<name in lower case with hyphens>.json; dates and the list of files are in [axis.json](https://data.sonda.network/epochs/mainnet-beta/providers/axis.json)
 - [moves.json](https://data.sonda.network/epochs/mainnet-beta/moves.json): where every validator was and when it moved
 - [record.json](https://data.sonda.network/epochs/mainnet-beta/record.json): outages and changes of commission of every validator
@@ -48,6 +59,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [endpoints.json](https://data.sonda.network/epochs/mainnet-beta/endpoints.json): how every endpoint of Jito, Harmonic and Solana answered checks once a minute, day by day for 90 days
 - One validator epoch by epoch since May 2024 (stake, performance, commissions): https://data.sonda.network/epochs/mainnet-beta/series/<vote account>.json; dates and medians are in [axis.json](https://data.sonda.network/epochs/mainnet-beta/series/axis.json)
 - [releases.json](https://data.sonda.network/epochs/mainnet-beta/releases.json): how fast mainnet took every release of Agave since May 2024, and how much of the stake was ready for every feature on the day it went live
+- [survival.json](https://data.sonda.network/epochs/mainnet-beta/survival.json): of the validators that voted in the first epoch of each month since May 2024 how many still did 90, 180 and 365 days later, by stake and by place
 - [index.json](https://data.sonda.network/epochs/mainnet-beta/index.json): the full snapshots that are kept, one per epoch, with checksums; a file named there is at https://data.sonda.network/epochs/mainnet-beta/ and then its name
 
 ## Pages
@@ -56,19 +68,25 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Validators](https://sonda.network/validators/): every validator, first those that make the network harder to stop, with filters
 - [Datacenters](https://sonda.network/datacenters/): hosting providers with stake, cities, outages and the change in 30 days
 - [Where to run a node](https://sonda.network/where/): places compared by shared risk, time offline and what stake pools make of them
-- [History](https://sonda.network/history/): how the stake has moved between providers, countries, cities and clients since May 2024
-- [How decentralized is Solana](https://sonda.network/decentralization/): who holds a third of the stake, where it has moved since May 2024, how many validators there are, what a failure of the largest would do, where the middle of the stake is
+- [History](https://sonda.network/history/): how the stake has moved between providers, countries, cities and clients since May 2024, and between providers and countries since May 2021
+- [How decentralized is Solana](https://sonda.network/decentralization/): who holds a third of the stake, where it has moved since May 2024, how many validators there are and why there are fewer than in 2023, what a failure of the largest would do, where the middle of the stake is
 - [Solana validators in Germany](https://sonda.network/in/germany/): every validator there with its city and host, the share of all stake since May 2024, which places there are steady. The same page for [the Netherlands](https://sonda.network/in/netherlands/), [the United States](https://sonda.network/in/united-states/), [Japan](https://sonda.network/in/japan/), [Singapore](https://sonda.network/in/singapore/), [the United Kingdom](https://sonda.network/in/united-kingdom/), [Hong Kong](https://sonda.network/in/hong-kong/), [Lithuania](https://sonda.network/in/lithuania/), [France](https://sonda.network/in/france/), [Sweden](https://sonda.network/in/sweden/), [Canada](https://sonda.network/in/canada/), [Poland](https://sonda.network/in/poland/), [Ireland](https://sonda.network/in/ireland/), [Norway](https://sonda.network/in/norway/), [Mexico](https://sonda.network/in/mexico/), [Slovakia](https://sonda.network/in/slovakia/), [Romania](https://sonda.network/in/romania/), [Brazil](https://sonda.network/in/brazil/)
 - [Which software runs Solana](https://sonda.network/clients/): every client by stake and validators since May 2024, the share of Firedancer code and of Agave code
 - [Outages](https://sonda.network/outages/): the state of the four clusters now and every stop of mainnet since the launch in 2020
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
 - [Where to get a Solana snapshot, and how to join a cluster](https://sonda.network/join/): who gives a fresh snapshot of mainnet, testnet, devnet and the community cluster right now, the shred version, entrypoints that answer, which known validators of the Agave docs still work, ready options for Agave and Firedancer, what "Unable to find any RPC peers" means
-- [Next upgrades](https://sonda.network/upgrades/): the queue of features for mainnet in plain words, how much of the stake is ready for each, which versions they need, the next release
+- [Next upgrades](https://sonda.network/upgrades/): the queue of features for mainnet in plain words, how much of the stake is ready for each, which versions they need, the next release, and every date that is known for testnet, devnet and mainnet; as a calendar to subscribe to: https://data.sonda.network/calendar.ics
 - [What stakers really got](https://sonda.network/staking-rewards/): how much of the possible reward each validator passed on in the last 30 epochs, measured on chain, with a calculator
+- [How Solana's validators changed in 2026](https://sonda.network/solana-validators-2026/): of those who ran on 1 January how many stayed, moved or stopped, who came, where the stake went, which software it runs, outages and releases of the year; as data: https://sonda.network/solana-validators-2026.json, .csv and .md
+- [Does it matter where a Solana validator runs?](https://sonda.network/moving/): vote rewards before and after more than 4,000 moves since May 2024, what blocks bring by place, the stake 30, 90 and 180 days after a move, another commission or an outage next to peers (mainnet)
+- [When validators leave a hosting provider all at once](https://sonda.network/departures/): the two hours of 2026 in which that happened, at TeraSwitch on 12 August and at Latitude.sh on 7 December after a break-in there: how many validators with how much stake left, minute by minute, where they went, whether Solana felt it (mainnet)
+- [How much stake a Solana validator needs](https://sonda.network/validator-earnings/): what validators really earn in an epoch against the price of its ticket, a calculator, a look-up of any validator, how many small ones are still there a year later, how many rest on the Solana Foundation (mainnet)
+- [Solana validators this week](https://sonda.network/week/): validators that came, left, moved or changed their commission in the last seven days, where the stake went, outages and new rules; every finished week has its page, for example https://sonda.network/week/2026-W51/
 - [Missed votes](https://sonda.network/missed-votes/): how many votes every validator missed in this epoch and in the last one, how many missed none, what a missed vote costs (mainnet)
 - [When the inflation cut starts](https://sonda.network/inflation-cut/): readiness for SIMD-0550, where it is on, what it changes for stakers
 - [Registering the location of a validator](https://sonda.network/validator-location/): SIMD-0674, by which validators write their location into the vote account and the network cannot check it: the place of each one proven by ping, the ECEF coordinates to register, who has to sign, when it starts (mainnet)
 - [Is Solana quantum resistant](https://sonda.network/post-quantum/): readiness for post-quantum signatures and votes, the plan, the transactions that carry them already
+- [SFDP rules](https://sonda.network/sfdp/): the rules of the Solana Foundation Delegation Program (SFDP) checked for each of its validators: version by epoch, votes, commission, network and datacenter; who still has to update; one validator: https://sonda.network/sfdp/?id=<vote account>
 - [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
 - One validator, its main figures in the HTML: https://sonda.network/validator/?id=<vote account or identity>
 - One provider with the table of its validators: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
@@ -76,12 +94,12 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 
 ## Method and code
 
-- [Open data](https://sonda.network/data/): every public file, how old it is, examples for Google Sheets, Python, JavaScript and the shell
+- [Open data](https://sonda.network/data/): the history of the network since May 2021 as CSV tables with the meaning of every column, every public file, how old it is, examples for Google Sheets, Python, JavaScript and the shell
 - [Methodology](https://sonda.network/methodology/): how the numbers are counted: sources, checks and limits
-- [Collector](https://github.com/SolyaUk/sonda): code of the pipeline, fields of the files in the readme (MIT)
+- [Collector](https://github.com/SolyaUk/sonda): code of the pipeline (MIT); [every file and field](https://github.com/SolyaUk/sonda/blob/main/docs/DATA.md), [what changed](https://github.com/SolyaUk/sonda/blob/main/CHANGELOG.md)
 - [Site](https://github.com/SolyaUk/sonda-network): code of the pages (MIT)
 
 ## For assistants
 
-- MCP server: https://sonda.network/mcp (Streamable HTTP, no key, read only). Ten tools: overview of the network, search over validators, one validator, places for a node, how to join a cluster, next upgrades and who is ready, the Jito stake pool, outages, history of stake since May 2024, endpoints
+- MCP server: https://sonda.network/mcp (Streamable HTTP, no key, read only). Thirteen tools: overview of the network, search over validators, one validator, places for a node, how to join a cluster, next upgrades and who is ready, the Jito stake pool, the rules of the Foundation's program, outages, history of stake since May 2024, endpoints, what changed in a week, what a validator earns, whether its place matters and what its decisions bring
 - [openapi.json](https://sonda.network/openapi.json): the public files described for programs

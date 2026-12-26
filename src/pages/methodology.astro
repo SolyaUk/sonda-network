@@ -6,10 +6,11 @@ import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/page.css';
 import '../styles/methodology.css';
+import { COMPARED, comparedText } from '../data/compared.js';
 
 const TOC = [
   ['snapshots', 'Snapshots'], ['locations', 'Locations'], ['decentralization', 'Decentralization'], ['votes', 'Votes and finality'],
-  ['performance', 'Performance'], ['rewards', 'Staking rewards'], ['network', 'For the network'], ['history', 'History and moves'], ['pools', 'Stake pools'], ['infrastructure', 'Infrastructure and software'],
+  ['performance', 'Performance'], ['rewards', 'Staking rewards'], ['earnings', 'What a validator earns', 'earnings'], ['decisions', 'What followed a decision', 'what_followed'], ['network', 'For the network'], ['history', 'History and moves'], ['pools', 'Stake pools'], ['infrastructure', 'Infrastructure and software'],
   ['upgrades', 'Readiness for upgrades'], ['post-quantum', 'Post-quantum signatures'], ['data', 'Open data'],
 ];
 const REPO = 'https://github.com/SolyaUk/sonda';
@@ -53,6 +54,7 @@ const REPO = 'https://github.com/SolyaUk/sonda';
           <p>Light in fiber goes about 100 km there and back in a millisecond, so no answer can come sooner than the distance allows. A detour makes an answer later, never earlier. That is why a fast answer proves that a server is near, while a slow one proves nothing.</p>
           <p>We ask probes of <a href="https://globalping.io/" target="_blank" rel="noopener">Globalping</a> near the place that the databases name, and if they are not close, probes all over the world. A location is proven when probes of two different networks in one city get an answer within 2 ms and no other answer contradicts them. Six packets are sent and the fastest one counts; nodes that ignore ping are asked by TCP on their gossip port. In a few cities there are probes of only one network. There one answer within 0.5 ms has to be enough, and the page of the validator names a single network.</p>
           <p>A proven location wins over every database. If they had named another place, more than 60 km away, their version stays on the page of the validator. Every address is measured again once a week. We tried the method on an invented world: with 3% of probes listed in a wrong place, 30,000 attempts gave no false proof; with 10% there were three.</p>
+          <p><a href={COMPARED.url} target="_blank" rel="noopener">{COMPARED.name}</a> measures the round trip to validators on its own. {comparedText()}</p>
           <div data-has="basis" hidden>
             <h3 id="proof">Nodes that do not answer</h3>
             <p>A node may ignore ping and still give its place away. Addresses are routed in blocks of 256 at least, so a whole block stands in one place: when its neighbours in the block are proven, the node is where they are. Of 446 addresses proven by ping whose neighbours were proven too, 442 stood in the city that the neighbours named, and the other four in a town 55 km from it. Then we look at the way to the node: when the last routers before it are named after a city and it answers within a millisecond after them, seen from two networks, it is in that city. If the node never answers at all, its routers can only confirm the city that databases name. And some providers say it themselves: Amazon and Google publish the region of every address, others have a data center in one city of a country only. What is left rests on the databases, and the page of the validator says so.</p>
@@ -83,6 +85,11 @@ const REPO = 'https://github.com/SolyaUk/sonda';
             <li><b>Gini</b>: 0% when every validator holds the same stake, 100% when one holds everything.</li>
             <li><b>Shannon evenness</b>: the entropy of the shares divided by its largest possible value, so 1 means that all are equal.</li>
           </ul>
+          <div data-file="pace" hidden>
+            <h3 id="pace">What distance costs</h3>
+            <p>Leaders take turns of four blocks. Under Alpenglow a leader starts when 60% of the stake has signed the block before its own, so the farther it is from most of the stake, the longer it waits. The chain is its own clock: once in 200 slots we ask at which second a block was made. Between two answers lie 50 turns, and the schedule says who led them. An epoch gives about 2,160 such readings, the rounding to a second evens out, and the time that a turn takes in one place next to another comes out to within a few milliseconds. Places are compared on the same software, because that makes a turn longer or shorter too.</p>
+            <p>A city is on the list when it has at least ten leaders and none of them has more than a third of its turns, or it would be the speed of one server. The range is that of 95% certainty. The share of time is by how much all turns together would be shorter if every one of them were led from Europe.</p>
+          </div>
           <h3 id="middle">The middle of the stake</h3>
           <p>Every city is a weight on the globe, as heavy as the stake in it. The middle is the point under which such a globe would balance, the way economists find the centre of the world economy. Half of the stake lies inside the smaller of the two circles around Frankfurt that <a href="/decentralization/#middle">the map</a> shows, and lay inside the larger one in May 2024.</p>
           <p>A provider is marked elevated from 15% of stake and critical from 25%, the limit of the Solana Foundation Delegation Program.</p>
@@ -131,6 +138,28 @@ const REPO = 'https://github.com/SolyaUk/sonda';
           <div class="md-cant"><p><b>What this cannot tell</b></p><p>What a stake will bring next year. Rewards get smaller together with inflation, and a validator may change its commission.</p></div>
         </section>
 
+        <section id="earnings" data-file="earnings" hidden>
+          <h2><a href="#earnings">What a validator earns</a></h2>
+          <p>For every validator of mainnet we add up what the last ten finished epochs brought it: its commission as it arrived on the chain, the fees of the transactions in its blocks, its part of the tips of Jito and payments that go past the blocks. The blocks are counted by <a href="https://trillium.so" target="_blank" rel="noopener">Trillium</a>. Next to it stands the price of the ticket: under Alpenglow a vote account pays the same sum for every epoch in which its validator votes, however much stake it has.</p>
+          <p>How much stake covers the ticket is counted from the sum of all blocks and rewards of the network for 100,000 SOL of stake. Who leads a slot is drawn by lot, so a small validator earns more in one epoch and less in another. To see how many rest on the Solana Foundation, the same is counted without the stake that it delegates.</p>
+          <div class="md-cant"><p><b>What this cannot tell</b></p><p>What the server and the work cost, and what an operator gives back to its stakers.</p></div>
+        </section>
+
+        <section id="decisions" data-file="what_followed" hidden>
+          <h2><a href="#decisions">What followed a decision</a></h2>
+          <h3>Vote rewards after a move</h3>
+          <p>We compare what a validator earned by voting in the ten epochs before a move and in the ten after it, each time as the distance to the validator in the middle of that epoch, so a bad week of the whole network blames nobody. The same is done for validators that stayed where they were for as long: this shows how much such a figure changes by itself. Those that had voted much worse than the middle before the move, by half a point of 100 or more, are counted apart: most of them moved because something was wrong.</p>
+          <h3>Stake after a move, another commission or an outage</h3>
+          <p>Every case is set against its peers: validators that had about the same stake in the same epoch, at most 1.4 times more or less, and did nothing of the kind. "Better than 70 of 100 peers" means that its stake grew more, or fell less, than that of 70. The range is where the figure lies with a certainty of 95%, and when it covers 50 we say that there is no clear difference. Changes that hundreds of validators made at the same time, because the Solana Foundation had asked for them, are left out.</p>
+          <h3>Blocks by place</h3>
+          <p>What a slot of a leader brings in one place is compared with other places on the same software, because the software decides who sends tips. Over the last ten epochs, by the figures of Trillium, and only where at least ten validators stand: among fewer, one unusual server would decide it.</p>
+          <div data-file="survival" hidden>
+            <h3 id="stay">Who is still there</h3>
+            <p>For the first epoch of every month since May 2024 we take all validators that voted in it and had 1,000 SOL of stake or more, and look which of them vote 90, 180 and 365 days later. A place is compared with validators of the same size that ran elsewhere on the same day: small ones stop more often, and without this a place with many small ones would look worse than it is. Hosting providers are not judged by it, because a client that leaves the network does not leave because of its host.</p>
+          </div>
+          <div class="md-cant"><p><b>What this cannot tell</b></p><p>What was the cause. A validator that lowers its commission may also write to stake pools or answer its stakers better, and whoever goes to a rare place may have been more serious about it from the start.</p></div>
+        </section>
+
         <section id="network">
           <h2><a href="#network">What a validator does for the network</a></h2>
           <p>A list sorted by stake or by a performance score puts exchanges and private nodes on top. The figures here answer another question: does stake given to this validator make Solana harder to stop? They are facts that anyone can check, without weights. SONDA has no score of its own yet: one for validators and one for datacenters are on the <a href="/#about">roadmap</a>, with weights that everybody can see.</p>
@@ -171,9 +200,15 @@ const REPO = 'https://github.com/SolyaUk/sonda';
           </ul>
           <div data-file="past" hidden>
             <h3 id="past">Mainnet since May 2024</h3>
-            <p>The chain remembers more than our own snapshots. The ValidatorHistory program of Jito writes down the address, the stake and the client of every validator in every epoch and keeps 512 of them. With the tables of networks (<a href="https://iptoasn.com" target="_blank" rel="noopener">iptoasn.com</a>) and of locations (<a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>, the Lite edition) of the same months this gives the provider, the country and the city of 2,291 validators from 9 May 2024 to 21 April 2026, epochs 613 to 960.</p>
-            <p>We tried it on epochs that we have seen ourselves: the provider was right for 99.3 to 100% of the stake, the country for 98.1 to 99.7%, the city for 96.6 to 98%. A validator that has closed its vote account since then cannot be read any more. Those had 3.5% of the stake in May 2024 and less than 1% since September 2025; the number of validators and the total stake are corrected for them.</p>
+            <p>The chain remembers more than our own snapshots. The ValidatorHistory program of Jito writes down the address, the stake and the client of every validator in every epoch and keeps 512 of them. With the tables of networks (<a href="https://iptoasn.com" target="_blank" rel="noopener">iptoasn.com</a>) and of locations (<a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>, the Lite edition) of the same months this gives the provider, the country and the city of every validator from 9 May 2024 to 21 April 2026, epochs 613 to 960.</p>
+            <p>We tried it on epochs that we have seen ourselves: the provider was right for 99.3 to 100% of the stake, the country for 98.1 to 99.7%, the city for 96.6 to 98%. A validator counts in an epoch when it voted in it. Those that have closed their vote accounts since were found by their addresses in open archives of those years; a few are left, ten in an epoch at most, of which only the number is known.</p>
             <div class="md-cant"><p><b>What this cannot tell</b></p><p>From January to March 2026, in epochs 908 to 938, the client of Jito said that it ran BAM even where it did not. Jito with and without BAM cannot be told apart there, so neither has a line.</p></div>
+          </div>
+          <div data-file="past_2021" hidden>
+            <h3 id="since-2021">Mainnet since May 2021</h3>
+            <p>What the chain no longer remembers others wrote down at the time. The delegation program of the Solana Foundation (<a href="https://github.com/solana-foundation/stake-o-matic" target="_blank" rel="noopener">stake-o-matic</a>) recorded in every epoch each datacenter with its stake and its validators, and Marinade Finance (<a href="https://github.com/marinade-finance/staking-status" target="_blank" rel="noopener">staking-status</a>, <a href="https://github.com/marinade-finance/delegation-strategy-pipeline" target="_blank" rel="noopener">delegation-strategy-pipeline</a>) the stake and the votes of every validator. Together they cover epochs 180 to 612, from 11 May 2021 to 7 May 2024; three epochs are missing. Validators are counted from 7 September 2021, before that only the stake is known.</p>
+            <p>The provider is reliable there, because networks were found by addresses even then. Countries and cities came from the location database of the day, and about servers it was often wrong. Where we know the address of a validator, we could learn what a name in those records really stood for, and corrected it. The country is right for about nine tenths of the stake and the city for about eight, so take the cities of those years as a rough picture. The clients are not known.</p>
+            <p>We compared the result with what the Foundation reported then: 1,921 validators against its 1,915 at the start of August 2022, a Nakamoto coefficient of 31 in both the same month, and 29.7% of the stake in the United States against its 29.2% in September 2023.</p>
           </div>
           <p>The archives of Jito and of the Solana Foundation tell where a validator was even earlier, on mainnet back to 2021. They name cities differently, so there a place is a provider in a country. They have gaps: some older validators are missing, and for others they begin only in 2023.</p>
           <div data-file="outages" hidden>
@@ -183,7 +218,12 @@ const REPO = 'https://github.com/SolyaUk/sonda';
               <p>For mainnet the list goes back to 9 December 2024. The chain itself kept that record: until Alpenglow every slot that a validator voted on brought it credits, so for each epoch, about two days, they tell how many minutes of votes a validator lost. There an outage is an epoch in which at least three operators in one place, and at least half of those who had a validator there, lost votes together, and the chance of a coincidence is less than one in a million. Operators are counted, not servers: one who restarts ten of his own does not make an outage of the place. When all places are mixed at random, the method finds nothing. The hour of such an outage is not known, only the epoch.</p>
               <p>Where a provider has written about an outage itself, there is a link to its words: work announced beforehand, an incident or a repair.</p>
             </div>
-            <p>Days when the whole of mainnet stopped are another matter: they are listed on the page of <a href="/outages/">outages</a>, from the public reports, since the launch in 2020.</p>
+            <div data-file="departures" hidden>
+              <h3 id="departures">When many leave a host at once</h3>
+              <p>The same record of every minute shows <a href="/departures/">hours in which a provider was left</a>: at least 2% of all stake goes from one provider to at least two others within an hour, moved by three operators or more, 1% of it without the largest of them, and hardly anybody comes the other way. At least half of all moves of that hour have to start there, so an evening when everybody goes to a spare server for a new release does not count. Between 25 May and 24 December 2026 mainnet saw 27,301 changes of address, and two hours were like that.</p>
+              <p>How many operators there were is an estimate: validators that have travelled the same way within the same 20 minutes on at least two other days are taken for one. The list of who belongs together is not published.</p>
+            </div>
+            <p>Days when the whole of mainnet stopped are another matter: they are listed on the page of <a href="/outages/">outages</a>, from the public reports, since the launch in 2020. There is also when the chain ran and at least 5% of its blocks were missing for ten minutes in a row. The share of missing blocks that explorers show is counted from the start of the epoch, and a bad hour disappears in a day; we take the difference of two readings, so it is that of the last ten minutes.</p>
             <p>How steady a place is, we judge by the median validator: how many minutes it was offline in the last 90 days. One bad server does not change that number. Only validators that have been in the place for at least 30 days are asked.</p>
             <div class="md-cant"><p><b>What this cannot tell</b></p><ul><li>The reason of a common outage is not visible from outside. It can be the provider, a network in between, or one operator with several servers.</li><li>Outages shorter than a minute can be missed, and when SONDA itself was not running, the event says so. That is how it was on 12 August 2026: we had no data for the first half an hour<span data-has="no-chain">, so our record has only the last minutes of the outage and less stake than was offline at its height</span><span data-has="chain" hidden>. The size of such an outage is counted from the vote credits on the chain: until Alpenglow every slot that a validator voted on brought it credits, so they tell who was silent and for how long</span>.</li></ul></div>
           </div>
@@ -240,7 +280,7 @@ const REPO = 'https://github.com/SolyaUk/sonda';
 
         <section id="data">
           <h2><a href="#data">Open data</a></h2>
-          <p>The site has no data of its own: it reads the same public files that anyone can read. All of them, with examples for a spreadsheet, Python and the shell, are on the page of <a href="/data/">open data</a>. The fields are described in the <a href={`${REPO}#output-format`} target="_blank" rel="noopener">readme of the collector</a>. When you use the data, please name SONDA as the source.</p>
+          <p>The site has no data of its own: it reads the same public files that anyone can read. All of them, with examples for a spreadsheet, Python and the shell, are on the page of <a href="/data/">open data</a>. The fields are described <a href={`${REPO}/blob/main/docs/DATA.md`} target="_blank" rel="noopener">file by file</a>. When you use the data, please name SONDA as the source.</p>
           <p>Found a mistake, a node in a wrong city, a provider with a wrong name? Tell us in <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener">Telegram</a>, on <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">X</a> or open an <a href={`${REPO}/issues`} target="_blank" rel="noopener">issue</a>.</p>
         </section>
       </div>

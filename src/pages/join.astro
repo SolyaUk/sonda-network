@@ -48,8 +48,8 @@ import '../styles/join.css';
         <div class="jp-head"><h2 class="jp-title">Who gives a snapshot now?</h2><div class="seg" id="jo-near" role="group" aria-label="Near which part of the world"></div></div>
         <p class="jp-say" id="jo-who"></p>
         <div class="jo-map" id="jo-map"></div>
-        <div id="jo-named-box" hidden><h3 class="jo-h3" id="jo-named-title"></h3><ul class="jo-list" id="jo-named"></ul></div>
-        <div id="jo-others-box" hidden><h3 class="jo-h3" id="jo-others-title"></h3><ul class="jo-list" id="jo-others"></ul></div>
+        <div id="jo-named-box" hidden><h3 class="jo-h3" id="jo-named-title">Named by the documentation of Agave</h3><ul class="jo-list" id="jo-named"></ul></div>
+        <div id="jo-others-box" hidden><h3 class="jo-h3" id="jo-others-title">Others who give one</h3><ul class="jo-list" id="jo-others"></ul></div>
         <button type="button" class="h-more" id="jo-more" hidden></button>
         <p class="gp-hint" id="jo-when"></p>
       </section>
@@ -156,7 +156,7 @@ function givers(d) {
   $('jo-named-box').hidden = !named;
   if (named) {
     $('jo-named-title').innerHTML = `Named by the <a href="${esc(safeUrl(d.docs.url) || DOCS)}" target="_blank" rel="noopener">documentation of Agave</a>: ${named.give === named.all ? `all ${fmt(named.all)} give one` : named.give ? `${fmt(named.give)} of ${fmt(named.all)} ${named.give === 1 ? 'gives' : 'give'} one` : `none of the ${fmt(named.all)} gives one`}`;
-    $('jo-named').innerHTML = [...inDocs].sort((a, b) => Number(!!b.gives) - Number(!!a.gives)).map(v => { const x = from.get(v.identity); return x ? rowHtml(x, d, ids, v.operator) : idleHtml(v, d); }).join('');
+    $('jo-named').innerHTML = inDocs.filter(v => !s.near || !from.has(v.identity) || continentOf(from.get(v.identity).country_code) === s.near).sort((a, b) => Number(!!b.gives) - Number(!!a.gives)).map(v => { const x = from.get(v.identity); return x ? rowHtml(x, d, ids, v.operator) : idleHtml(v, d); }).join('');
   }
   const others = d.sources.filter(x => !x.in_docs && (!s.near || continentOf(x.country_code) === s.near)), first = [...others.filter(x => ids.includes(x.identity)), ...others.filter(x => !ids.includes(x.identity))], shown = s.all ? first : first.slice(0, FEW);
   $('jo-others-box').hidden = !others.length;
