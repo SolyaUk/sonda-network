@@ -47,6 +47,13 @@ import '../styles/group.css';
       <!-- the main figures of the validators in view, each next to the network -->
       <section class="v-card v-among" id="dc-stats"></section>
 
+      <!-- work ahead and incidents, in the words of the provider -->
+      <section class="v-card" id="dc-announced-card" hidden>
+        <span class="v-card-tag">Status page</span>
+        <h2 class="v-card-title is-who" data-who="What # has announced">What it has announced</h2>
+        <div id="dc-announced"></div>
+      </section>
+
       <section class="v-card dc-cities-card" id="dc-cities-card">
         <div class="gp-head"><div><span class="v-card-tag">Place</span><h2 class="v-card-title is-who" id="dc-cities-title">Where it hosts validators</h2></div><div class="dc-countries" id="dc-countries"></div></div>
         <div class="gp-body">
@@ -68,6 +75,7 @@ import '../styles/group.css';
         <span class="v-card-tag">Outages</span>
         <h2 class="v-card-title is-who" data-who="How steady # is">How steady it is</h2>
         <div id="dc-outages"></div>
+        <p class="gp-hint" id="dc-departures"></p>
       </section>
 
       <!-- places in the performance pools and what they think of the location (mainnet) -->
@@ -214,7 +222,8 @@ import { placeMap, placeRowsHtml } from '../lib/group-places.js';
 import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { renderProviderHistory } from '../lib/provider-history.js';
 import { fetchOutages, renderProviderOutages } from '../lib/outages.js';
-import { fetchNotices, noteLine, noteOf } from '../lib/notices.js';
+import { announcedHtml, fetchNotices, noteLine, noteOf } from '../lib/notices.js';
+import { departureLine } from '../lib/departures-view.js';
 import { providerPicture } from '../lib/places-table.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { providerTitle } from '../lib/cards.js';
@@ -353,7 +362,8 @@ function renderHeader(e) {
     headMapFor = key;
     document.getElementById('dc-head-map').innerHTML = allProviderRecords.length ? mapStrip(citiesOf(dcRecords), null, { w: 560, h: 236, own: citiesOf(allProviderRecords, dcClusterStake) }) : '';
     renderPresence(e, getCluster());
-    fetchNotices().then(list => { if (headMapFor !== key) return; const box = document.getElementById('dc-notice'), html = noteLine(noteOf(list, e.provider)); box.innerHTML = html; box.hidden = !html; });
+    fetchNotices().then(list => { if (headMapFor !== key) return; const box = document.getElementById('dc-notice'), html = noteLine(noteOf(list, e.provider)); box.innerHTML = html; box.hidden = !html; const said = announcedHtml(list, e.provider, getCluster()); document.getElementById('dc-announced').innerHTML = said; document.getElementById('dc-announced-card').hidden = !said; });
+    departureLine(e.provider, getCluster()).then(html => { if (headMapFor === key) document.getElementById('dc-departures').innerHTML = html; });
   }
 }
 

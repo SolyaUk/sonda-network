@@ -66,3 +66,19 @@
   .gp-rows:has(.gp-nodes > *) .gp-bar { grid-column: 1; }
 }
 @media (forced-colors: active) { .gf-bar *, .gp-bar, .gp-bar i { forced-color-adjust: none; } .gf-bar u { background: CanvasText !important; } }
+
+/* what a provider has announced on its status page (src/lib/notices.js) */
+.an-rows { list-style: none; margin: 0.9rem 0 0; padding: 0; }
+.an-row { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.2rem 1rem; padding: 0.65rem 0; border-top: 1px solid var(--border); font-size: 0.9rem; }
+.an-row:first-child { border-top: 0; }
+.an-when { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; color: var(--accent-amber); }
+.an-when.is-now { color: var(--status-warning); }
+.an-what { min-width: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+.an-what a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.an-what a:hover { text-decoration-color: currentColor; }
+.an-what small { display: block; margin-top: 0.15rem; font-size: 0.78rem; color: var(--text-muted); }
+.an-many { font-size: 0.8rem; color: var(--text-secondary); text-align: right; }
+.an-many b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.an-more { margin-top: 0.6rem; font-size: 0.84rem; }
+.an-more summary { width: fit-content; cursor: pointer; color: var(--text-secondary); }
+@media (max-width: 620px) { .an-row { grid-template-columns: 5.2rem minmax(0, 1fr); } .an-many { grid-column: 2; text-align: left; } .an-many:empty { display: none; } }
