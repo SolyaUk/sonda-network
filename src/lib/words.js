@@ -388,7 +388,7 @@ function missedVotes({ summary: s, cards }) {
   if (!e?.measured || e.missed_own_pct_by_stake == null || !rows.some(r => r.missed_votes_pct != null)) return null;
   const share = (v) => `${v < 0.095 ? v.toFixed(3) : v.toFixed(2)}%`, partly = e.watched_pct != null && e.watched_pct < 95;
   const row = (r) => ({ name: cardName(r), vote_account: r.vote, city: townOf(r) || null, country_code: r.country_code, provider: r.provider, stake_sol: Math.round(r.stake_sol), missed_votes_pct: r.missed_votes_pct, href: `/validator/?id=${r.vote}` });
-  const lead = [`In epoch [[${e.epoch}]]${partly ? `, of which SONDA has watched ${Math.round(e.watched_pct)}%,` : ''} [[${num(e.missed_nothing)}]] of [[${num(e.measured)}]] Solana validators ${e === now && last !== now && !last ? 'have not missed' : 'did not miss'} a single vote of their own.`,
+  const lead = [`In epoch [[${e.epoch}]]${partly ? `, of which SONDA has watched ${Math.round(e.watched_pct)}%,` : ','} [[${num(e.missed_nothing)}]] of [[${num(e.measured)}]] Solana validators ${e === now && last !== now && !last ? 'have not missed' : 'did not miss'} a single vote of their own.`,
     `Counted by stake, validators missed [[${share(e.missed_own_pct_by_stake)}]] of all votes.`];
   if (e === last && now?.measured) lead.push(`Epoch ${now.epoch} is under way: [[${num(now.missed_nothing)}]] of [[${num(now.measured)}]] have missed none so far.`);
   const out = now?.not_admitted?.validators;
@@ -466,7 +466,7 @@ function postQuantum({ summary: s, community: c, releases }) {
   if (!tx) return null;
   const today = Date.parse(s.timestamp), plans = today < PQ_PLAN.over ? 'plans' : 'planned', next = nextRelease(s.metrics.upgrades), days = daysTo95(releases), ready = tx.ready_stake_pct || 0, lead = [];
   if (tx.active) lead.push(`For wallets, yes: mainnet has taken transactions with post-quantum signatures since epoch [[${tx.epoch}]].`, f.finality?.active ? 'The votes of validators have them too.' : 'The votes of validators do not have them yet.');
-  else lead.push('Not yet.', `On ${day(s.timestamp)} ${tx.id ? `validators with [[${one(ready)}]] of the mainnet stake run software that knows post-quantum signatures` : `[[${ready ? one(ready) : '0%'}]] of the mainnet stake runs software with post-quantum signatures, because no release of Agave or Firedancer has them`}.`, `The Solana Foundation ${plans} them for ${PQ_PLAN.month}.`);
+  else lead.push('Not yet.', `On ${day(s.timestamp)}, ${tx.id ? `validators with [[${one(ready)}]] of the mainnet stake run software that knows post-quantum signatures` : `[[${ready ? one(ready) : '0%'}]] of the mainnet stake runs software with post-quantum signatures, because no release of Agave or Firedancer has them`}.`, `The Solana Foundation ${plans} them for ${PQ_PLAN.month}.`);
   const when = [];
   if (!tx.active && next) when.push(`The next big release, Agave ${next.release}, is due on mainnet from [[${day(next.recommended[0])}]]${next.activations?.[0] ? `, and its features can go live from [[${day(next.activations[0], next.activations[0].slice(0, 4) !== next.recommended[0].slice(0, 4))}]]` : ''}.`);
   if (!tx.active && days) when.push(`The last six releases reached ${USUAL}% of the stake [[${days[0] === days[1] ? many(days[0], 'day') : `${days[0]} to ${many(days[1], 'day')}`}]] after the call to update.${tx.id ? '' : ` If the new signatures come with ${next ? next.release : 'one of the next'}, readiness stays at zero until then and goes up almost at once.`}`);
@@ -540,7 +540,7 @@ function decentralization({ summary: s, trends: t, past }) {
   if (lost && lost.was - lost.now >= 2) moved.push(`The share of ${inPlaceOf(inSentence(lost.cc), lost.cc)} fell from [[${one(lost.was)}]] to [[${one(lost.now)}]].`);
 
   const jan = januaries(dates), counts = v.country_distribution || {}, change = Object.keys({ ...first.country, ...counts }).filter(known).map(cc => ({ cc, was: first.country[cc]?.[0] || 0, now: counts[cc] || 0 })).sort((p, q) => (p.now - p.was) - (q.now - q.was)), less = change[0], more = change[change.length - 1];
-  const many_ = [`[[${num(v.total)}]] are online on ${day(s.timestamp)}.`, `In ${start} there were [[${num(L.validators[0])}]]${jan.length ? `, ${list(jan.map(i => `in January ${dates[i].slice(0, 4)} [[${num(L.validators[i])}]]`))}` : ''}.`];
+  const many_ = [`[[${num(v.total)}]] are online on ${day(s.timestamp)}.`, `There were ${list([`[[${num(L.validators[0])}]] in ${start}`, ...jan.map(i => `[[${num(L.validators[i])}]] in January ${dates[i].slice(0, 4)}`)])}.`];
   if (less.now < less.was) many_.push(`${up(inSentence(less.cc))} lost the most, from [[${num(less.was)}]] to [[${num(less.now)}]].`);
   if (more.now > more.was && first.country[more.cc]) many_.push(`${up(inSentence(more.cc))} grew from [[${num(more.was)}]] to [[${num(more.now)}]].`);
 
