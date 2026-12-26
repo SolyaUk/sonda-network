@@ -2,6 +2,7 @@
  * What the status label says about the cluster and about our own data: LIVE, DELAYED,
  * DEGRADED or HALTED, with the reason for the tooltip.
  */
+import { grouped } from './plain.js';
 
 // Mainnet and the community cluster get a snapshot every minute, testnet and devnet every
 // five, so the limit differs: a cycle or two that failed is no reason to call the data late.
@@ -40,7 +41,7 @@ export const RESTART_STAKE_PCT = 80;
 export function degradedReason(summary) {
   const chain = summary?.metrics?.chain || {};
   const off = chain.delinquent_stake_pct, lag = chain.finality_lag_slots;
-  if (lag > 1000) return `finality is ${lag.toLocaleString('en-US')} slots behind the newest block.`;
+  if (lag > 1000) return `finality is ${grouped(lag)} slots behind the newest block.`;
   const share = off != null ? `${off.toFixed(1)}% of stake does not vote.` : 'a large part of stake does not vote.';
   return summary?.consensus?.mode === 'alpenglow'
     ? `${share} From 20% on, blocks need a second round of votes to become final; at 40% finality stops.`

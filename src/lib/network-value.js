@@ -9,6 +9,7 @@
  * the average over stake. Stake given to a validator below it lowers it, above it raises it.
  */
 import { plural } from './formatters.js';
+import { longDay } from './plain.js';
 import { esc } from './ui.js';
 
 /** Order of validator lists. false brings back the list by IBRL. */
@@ -58,7 +59,7 @@ export function onlineTip(r) {
   if (!u) return 'Time online: watched for less than a week';
   return [`{head}Online ${onlineText(u.online_90d_pct)} of the last 90 days`,
     u.offline_90d_min ? `${minutesText(u.offline_90d_min)} offline in ${plural(u.outages_90d, 'outage')}` : 'Not one outage',
-    `{dim}Watched since ${new Date(u.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`].join('\n');
+    `{dim}Watched since ${longDay(u.since)}`].join('\n');
 }
 
 // ---------- what a delegator asks first ----------

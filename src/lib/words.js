@@ -21,6 +21,7 @@ import { sharesThen, timesOf } from './history.js';
 import { JAG_GROUPS, jagFromFile, partName, proofOf, provenOf, RECORD_FROM } from './jagpool.js';
 import { bestOf, entriesOf, joinFile, namedCount, picksOf, sizeText } from './join.js';
 import { ENOUGH, STEADY, togetherIn, YEARS } from './place-limits.js';
+import { order } from './plain.js';
 import { clientLines, joinClients, joinLines, pastLines } from './past-lines.js';
 import { spanText } from './status.js';
 import { behind, FAMILY, findFeature, INFLATION, inflationAt, plainOf, simdText, stepsOf, storagePrice, tokenAccountText, USUAL, versionOf, yearsToFloor } from './upgrades.js';
@@ -250,7 +251,7 @@ function history({ trends: t, moves, months: m }) {
   const says = [`By place ${place.d > 1 ? 'it is getting more crowded' : place.d < -1 ? 'it is getting less crowded' : 'little has changed'}: ${cityName(place.k)} had [[${one(place.was)}]] of the stake in ${since} and has [[${one(place.now)}]] now.`,
     `The largest hosting provider, ${host.k}, went from [[${one(host.was)}]] to [[${one(host.now)}]].`];
   // the two largest hosts of every epoch together: where they are now and when they had the most
-  const two = times.map((_, i) => { const v = provider.map(x => x.all[i] || 0).sort((p, q) => q - p); return v[0] + v[1]; }), top = Math.max(...two), past = old?.two_most, most = Math.max(top, past?.pct || 0), when = new Date(past?.pct === most ? past.date : times[two.indexOf(top)]);
+  const two = times.map((_, i) => { let a1 = 0, a2 = 0; for (const x of provider) { const v = x.all[i] || 0; if (v > a1) { a2 = a1; a1 = v; } else if (v > a2) a2 = v; } return a1 + a2; }), top = Math.max(...two), past = old?.two_most, most = Math.max(top, past?.pct || 0), when = new Date(past?.pct === most ? past.date : times[two.indexOf(top)]);
   if (old && most - two[n] >= 2) says.push(`The two largest together held [[${one(most)}]] at most, in ${MONTHS[when.getUTCMonth()]} ${when.getUTCFullYear()}, and have [[${one(two[n])}]] now.`);
   if (count[0] && count[n] && count[0] !== count[n]) says.push(`The number of validators ${count[n] < count[0] ? 'fell' : 'grew'} from [[${num(count[0])}]] to [[${num(count[n])}]].`);
   // one row per month: the first epoch of it, and the newest one at the end
@@ -289,7 +290,7 @@ export function endpoints({ infra, endpoints: past, summary: s }) {
     title: 'Jito, BAM and Solana RPC endpoints', at, epoch: s?.epoch, lead, asks: [],
     table: {
       name: 'Every endpoint by service and region', columns: [['service', 'Service'], ['region', 'Region'], ['provider', 'Host'], ['state', 'Now'], ['up_30d_pct', 'Up in 30 days', part], ['up_90d_pct', 'Up in 90 days', part], ['down_90d_min', 'No answer in 90 days', (v) => (v ? spanText(v) : 'never'), 'minutes']],
-      rows: rows.sort((x, y) => x.group.localeCompare(y.group) || x.region.localeCompare(y.region)).map(r => ({ service: endpointName(r), region: r.city || r.label || r.region, country_code: r.cc || null, provider: r.host || null, state: r.up == null ? 'not checked' : r.up ? 'answers' : 'does not answer', up_30d_pct: r.past?.up_30d_pct ?? null, up_90d_pct: r.past?.up_90d_pct ?? null, down_90d_min: r.past?.down_90d_min ?? null })),
+      rows: rows.sort((x, y) => order(x.group, y.group) || order(x.region, y.region)).map(r => ({ service: endpointName(r), region: r.city || r.label || r.region, country_code: r.cc || null, provider: r.host || null, state: r.up == null ? 'not checked' : r.up ? 'answers' : 'does not answer', up_30d_pct: r.past?.up_30d_pct ?? null, up_90d_pct: r.past?.up_90d_pct ?? null, down_90d_min: r.past?.down_90d_min ?? null })),
     },
   };
 }

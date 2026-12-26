@@ -12,6 +12,7 @@
  */
 import { loadIfAny } from './load.js';
 import { fmt, plural } from './formatters.js';
+import { longDay } from './plain.js';
 
 const cache = new Map();
 async function load(cluster, name) {
@@ -63,7 +64,7 @@ export function dayText(t, now = Date.now()) {
 export const monthText = (t) => MONTHS[new Date(t).getUTCMonth()];
 /** "6 Feb 2024", "6 February 2024" */
 export const dateText = (t) => `${new Date(t).getUTCDate()} ${monthText(t)} ${new Date(t).getUTCFullYear()}`;
-export const longDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const longDate = longDay;
 
 /** Dates (days) as time stamps; several epochs of one day are spread over that day. */
 export function timesOf(dates) {

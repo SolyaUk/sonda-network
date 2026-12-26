@@ -8,6 +8,7 @@
  * that the queue of the Agave team asks for. The official titles are written for developers;
  * PLAIN says the same in other words, checked against the text of every proposal.
  */
+import { order } from './plain.js';
 
 /** So much of the stake was ready for nearly every feature on the day that it went live on mainnet. */
 export const USUAL = 95;
@@ -69,7 +70,7 @@ export function plainOf(f, u) {
 export const tokenAccountText = tokenAccount;
 /** Every step of the price of storage, the oldest first: [{ sol, date, state: 'was' | 'now' | 'next' | 'later' }]; date is when it began. */
 export function priceSteps(u, releases) {
-  const on = (releases?.opened || []).filter(perByte).map(f => ({ n: perByte(f), date: f.date })).sort((a, b) => a.date.localeCompare(b.date)), now = storagePrice(u);
+  const on = (releases?.opened || []).filter(perByte).map(f => ({ n: perByte(f), date: f.date })).sort((a, b) => order(a.date, b.date)), now = storagePrice(u);
   if (on[on.length - 1]?.n !== now) return [];
   const ahead = (list, state) => (list || []).filter(f => perByte(f) && f.simds?.[0] === '0437').map(f => ({ n: perByte(f), date: null, state }));
   return [{ n: 6960, date: null, state: 'was' }, ...on.map(x => ({ ...x, state: x.n === now ? 'now' : 'was' })), ...ahead(u.queue, 'next'), ...ahead(u.later, 'later')].map(({ n, date, state }) => ({ sol: (BYTES * n) / 1e9, text: tokenAccount(n), date, state }));

@@ -9,6 +9,7 @@
  */
 import { cardName, findCard, pctShort as pct, providerTitle, readCards, solShort, townOf, validatorTitle } from './cards.js';
 import { CLUSTERS, clusterInText, stakeOwner } from './clusters.js';
+import { grouped } from './plain.js';
 import { crumbsOf, ldText } from './structured.js';
 import { slotsOf } from './words-html.js';
 import { providerWords, validatorWords, WORDS } from './words.js';
@@ -16,7 +17,7 @@ import { providerWords, validatorWords, WORDS } from './words.js';
 const SITE = 'https://sonda.network', DATA = 'https://data.sonda.network';
 
 const slug = (name) => String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const count = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const count = (n, one, many = `${one}s`) => `${grouped(n)} ${n === 1 ? one : many}`;
 
 /** Title, text and address of one validator; id is a vote account or an identity. */
 export function validatorPreview(rows, id, cluster) {

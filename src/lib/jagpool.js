@@ -4,6 +4,7 @@
  * Only strings and numbers here, so that the function of Cloudflare Pages can use it too.
  */
 import { continentOf } from './countries.js';
+import { order } from './plain.js';
 
 /** The groups in which the pool ranks validators, by their names. */
 export const JAG_GROUPS = { APAC: 'Asia-Pacific', LATAM: 'Latin America' };
@@ -19,7 +20,7 @@ export const partOrder = (a, b) => PART_KEYS.indexOf(a) - PART_KEYS.indexOf(b);
 export const partName = (key, short = false) => (short && JAG_PARTS[key]?.[2]) || JAG_PARTS[key]?.[0] || key.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 
 const sum = (list, f) => list.reduce((a, x) => a + (f(x) || 0), 0);
-const byRank = (a, b) => a.group.localeCompare(b.group) || (a.rank ?? 1e9) - (b.rank ?? 1e9);
+const byRank = (a, b) => order(a.group, b.group) || (a.rank ?? 1e9) - (b.rank ?? 1e9);
 function whole(rows, updated, net) {
   const parts = {}, groups = {}, stake = sum(rows, r => r.stake_sol), risky = rows.filter(r => r.shared_fate_pct != null && r.stake_sol > 0);
   for (const r of rows) { groups[r.group] = (groups[r.group] || 0) + 1; for (const [k, v] of Object.entries(r.parts || {})) parts[k] = (parts[k] || 0) + v; }

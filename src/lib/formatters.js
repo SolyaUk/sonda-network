@@ -1,8 +1,9 @@
 // src/lib/formatters.js
+import { grouped } from './plain.js';
 
 export function fmt(n) {
   if (n == null || Number.isNaN(n)) return '--';
-  return Number(n).toLocaleString('en-US');
+  return grouped(n);
 }
 
 export function pct(n, digits = 2) {

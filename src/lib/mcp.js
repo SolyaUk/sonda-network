@@ -18,6 +18,7 @@ import { agaveLines, behindMin, behindText, bestOf, entriesOf, firedancerLines, 
 import { ecef, PROOFS } from './ecef.js';
 import { hideNames } from './names.js';
 import { noteOf, noticesOf } from './notices.js';
+import { grouped, longDay } from './plain.js';
 import { plainOf } from './upgrades.js';
 
 const SITE = 'https://sonda.network', DATA = 'https://data.sonda.network';
@@ -56,7 +57,7 @@ async function cardsOf(ctx) {
 const round = (v, digits = 2) => (v == null ? null : Math.round(v * 10 ** digits) / 10 ** digits);   // toFixed makes 81.5 of 81.55
 /** For sentences: a share below one percent keeps two digits. */
 const pct = (v, digits = v > 0 && v < 1 ? 2 : 1) => `${round(v, digits)}%`;
-const many = (n, one, more = `${one}s`) => `${Number(n).toLocaleString('en-US')} ${n === 1 ? one : more}`;
+const many = (n, one, more = `${one}s`) => `${grouped(n)} ${n === 1 ? one : more}`;
 const plain = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const slug = (name) => plain(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 /** A country as people write it: two letters are a code, "de" must not find Sweden. */
@@ -67,7 +68,7 @@ function isCountry(code, asked) {
 }
 const inPlace = (city, code) => (!city ? inSentence(code) : city === country(code) ? city : `${city}, ${country(code)}`);
 const joined = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
-const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const day = longDay;
 const iso = (seconds) => new Date(seconds * 1000).toISOString();
 
 /** Address of a page of the site; mainnet needs no word about the cluster. */

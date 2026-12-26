@@ -156,6 +156,7 @@ src/
     refresh.js          in-place auto refresh
     shape.js            lists are drawn as a table or as cards, whichever is seen
     formatters.js       number formatting, client palette, rating thresholds
+    plain.js            numbers and dates in English without the slow functions of the browser
     words.js            what a page says: sentences with the answer, questions people ask, a table; only strings and numbers
     words-html.js       the same as HTML, Markdown, CSV and JSON
     words-page.js       the function that writes them into the pages and answers /<page>.md, .json and .csv;
