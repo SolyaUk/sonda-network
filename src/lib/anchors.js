@@ -3,7 +3,7 @@
  *
  * The pages are filled by scripts, so when the browser looks for a section named in the address
  * (/history/#outages) it is still hidden or far from its place. The page goes there again each time
- * something above it grows, until the visitor scrolls, taps or types.
+ * something above it grows, and once when it appears, until the visitor scrolls, taps or types.
  * A link to a place on the page that is open already scrolls there and unfolds its section.
  */
 const HANDS = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
@@ -22,11 +22,14 @@ function openAnchor() {
   const { hash } = location;
   // a reload and a step back return to where the visitor was
   if (hash.length < 2 || ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)) return;
-  const watch = new ResizeObserver(() => shown(hash)?.scrollIntoView({ behavior: 'instant', block: 'start' }));
-  const stop = () => { watch.disconnect(); for (const type of HANDS) removeEventListener(type, stop); };
+  const go = () => shown(hash)?.scrollIntoView({ behavior: 'instant', block: 'start' }), watch = new ResizeObserver(go);
+  // a page that has kept room for its data does not grow when they come: then the section itself is waited for
+  const came = new MutationObserver(() => { if (shown(hash)) { came.disconnect(); go(); } });
+  const stop = () => { watch.disconnect(); came.disconnect(); for (const type of HANDS) removeEventListener(type, stop); };
   for (const type of HANDS) addEventListener(type, stop, { passive: true });
   setTimeout(stop, 10000);
   watch.observe(document.body);
+  came.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 }
 
 /** Something above may have grown or shrunk on the way: at the end the place is put right, unless the visitor has taken over. */
