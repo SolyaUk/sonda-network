@@ -30,6 +30,14 @@ import '../styles/upgrades.css';
         <ol class="up-queue" id="up-queue"></ol>
         <p class="up-note" id="up-queue-note"></p>
       </section>
+      <section class="jp-card up-cal" id="calendar" hidden>
+        <div class="jp-head"><h2 class="jp-title">Coming up</h2><div class="seg" id="up-cal-pick" role="group" aria-label="Which cluster"></div></div>
+        <p class="jp-say" data-words="dates"></p>
+        <div class="up-lanes" id="up-lanes"></div>
+        <ol class="up-agenda" id="up-agenda"></ol>
+        <button type="button" class="h-more" id="up-cal-more" hidden></button>
+        <div class="up-take"><b>Add to your calendar</b><a class="up-btn" id="up-google" target="_blank" rel="noopener">Google</a><a class="up-btn" id="up-apps">Apple, Outlook</a><button type="button" class="up-btn" id="up-copy" data-copy="">Copy the address</button><a class="up-epochs" id="up-epochs" data-tip="When the next ten epochs of mainnet begin, by the pace of the last day: for those who wait for their stake">Only the epochs of mainnet</a><p>When Anza moves a date, it moves in your calendar too, within about a day.</p></div>
+      </section>
       <section class="jp-top">
         <div class="up-stack">
           <div class="jp-card jp-find">
@@ -72,7 +80,8 @@ import { fmt, plural } from '../lib/formatters.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { loadIfAny } from '../lib/load.js';
 import { initFollow } from '../lib/follow.js';
-import { esc } from '../lib/ui.js';
+import { esc, safeUrl } from '../lib/ui.js';
+import { CALENDARS, comingUp, EPOCHS_ICS, inDays, linksOf } from '../lib/calendar.js';
 import { dateText, dayText } from '../lib/history.js';
 import { epochEnd, wordsOf } from '../lib/words.js';
 import { slotsOf } from '../lib/words-html.js';
@@ -81,10 +90,10 @@ import { FAMILY, INFLATION, plainOf, readinessOf, simdLink, simdText, USUAL } fr
 import { daysText, missesHtml, priceBars, readyBar, releaseCurves, share, stepsHtml, usualBars, validatorFinder } from '../lib/upgrades-view.js';
 
 const $ = (id) => document.getElementById(id);
-const s = { sum: null, u: null, releases: null, chart: null, all: false }, FEW = 7;
+const s = { sum: null, u: null, releases: null, calendar: null, dates: 'all', every: false, chart: null, all: false }, FEW = 7, FIRST = 5;
 
 function words() {
-  const slots = slotsOf(wordsOf('/upgrades/', { summary: s.sum, releases: s.releases }));
+  const slots = slotsOf(wordsOf('/upgrades/', { summary: s.sum, releases: s.releases, calendar: s.calendar }));
   document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
 }
 const proposal = (f) => (f.simds?.length ? `<a href="${simdLink(f)}" target="_blank" rel="noopener" data-tip="${esc(f.title)}">${esc(simdText(f))}</a>` : `<span>${esc(f.title)}</span>`);
@@ -109,6 +118,38 @@ function queue() {
       ${stepsHtml(f, { small: true })}</li>`;
   }).join('');
   $('up-queue-note').textContent = `The names are ours, in plain words: the number of a proposal opens the official text. The mark on a bar is ${USUAL}% of the stake.`;
+}
+const shortDay = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+/** A title without the cluster, which stands next to it. */
+const titleOf = (e) => e.title.replace(/^(Mainnet|Testnet|Devnet): +/, '').replace(/^./, c => c.toUpperCase());
+const LANES = [['testnet', 'testnet'], ['devnet', 'devnet'], ['mainnet-beta', 'mainnet']], laneOf = Object.fromEntries(LANES);
+/** Dates that stand close to each other: a label goes above its dot, and if that is taken too, a little aside, so that none lies on another. */
+function apart() {
+  document.querySelectorAll('#up-lanes .up-lane').forEach(lane => {
+    const ends = { below: -Infinity, above: -Infinity };
+    lane.querySelectorAll('.up-date').forEach(e => {
+      const label = e.querySelector('small'); label.style.transform = '';
+      const r = label.getBoundingClientRect(), free = (k) => r.left >= ends[k] + 5, row = free('below') ? 'below' : free('above') ? 'above' : ends.below <= ends.above ? 'below' : 'above', aside = Math.max(0, ends[row] + 5 - r.left);
+      e.classList.toggle('is-above', row === 'above');
+      if (aside) label.style.transform = `translateX(${aside.toFixed(1)}px)`;
+      ends[row] = r.right + aside;
+    });
+  });
+}
+addEventListener('resize', () => requestAnimationFrame(apart));
+/** The dates that are known: a lane for every cluster, a list under them, and the calendar that keeps them. */
+function calendar() {
+  const all = comingUp(s.calendar), list = all.filter(e => s.dates === 'all' || e.cluster === s.dates), el = $('calendar');
+  el.hidden = !all.length;
+  if (!all.length) return;
+  const file = CALENDARS.find(([k]) => k === s.dates)[2], take = linksOf(file), now = Date.now(), end = Math.max(...all.map(e => e.t)), x = (t) => 1.5 + (95 * Math.max(0, t - now)) / Math.max(1, end - now);
+  $('up-cal-pick').innerHTML = CALENDARS.filter(([k]) => k === 'all' || all.some(e => e.cluster === k)).map(([k, name]) => `<button type="button" data-v="${k}" aria-pressed="${k === s.dates}">${name}</button>`).join('');
+  const starts = [], from = new Date(now); for (let m = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1)); m.getTime() < end; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1))) starts.push(m.getTime());
+  $('up-lanes').innerHTML = LANES.filter(([k]) => list.some(e => e.cluster === k)).map(([k, name]) => { const mine = list.filter(e => e.cluster === k); return `<div class="up-lane"><b>${name}</b><div><i class="up-line"></i>${starts.map(t => `<i class="up-month" style="left:${x(t).toFixed(2)}%"></i>`).join('')}${mine.map(e => `<span class="up-date is-${esc(e.kind)}" style="left:${x(e.t).toFixed(2)}%" data-tip="${esc(`${dateText(e.t)}, ${inDays(e)}\n${e.title}`)}"><u></u><small>${shortDay(e.t)}</small></span>`).join('')}</div></div>`; }).join('');
+  apart();
+  $('up-cal-more').hidden = list.length <= FIRST; $('up-cal-more').textContent = s.every ? 'Show fewer' : `Show all ${list.length}`;
+  $('up-agenda').innerHTML = list.slice(0, s.every ? list.length : FIRST).map(e => { const to = safeUrl(e.url), d = new Date(e.t); return `<li class="is-${esc(e.kind)}"><time datetime="${esc(e.day)}"><b>${d.getUTCDate()}</b>${shortDay(e.t).slice(-3)}</time><div><span class="up-lane-name">${esc(laneOf[e.cluster] || e.cluster || 'Solana')}</span><b>${to ? `<a href="${esc(to)}"${to.startsWith('https://sonda.network') ? '' : ' target="_blank" rel="noopener"'}>${esc(titleOf(e))}</a>` : esc(titleOf(e))}</b>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div><small>${inDays(e)}${e.hour ? `, about ${e.hour} UTC` : ''}</small></li>`; }).join('');
+  $('up-google').href = take.google; $('up-apps').href = take.apps; $('up-copy').dataset.copy = take.address; $('up-epochs').href = linksOf(EPOCHS_ICS).apps;
 }
 function release() {
   const next = (s.u.calendar || []).find(c => !c.recommended?.[1]), days = daysText(s.releases);
@@ -167,19 +208,21 @@ async function load() {
   window.sondaSetClusterBanner?.(cluster);
   if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
   // the page is about mainnet on every cluster
-  const [sum, releases] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/epochs/mainnet-beta/releases.json').catch(() => null)]);
+  const [sum, releases, dates] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/epochs/mainnet-beta/releases.json'), loadIfAny('/calendar.json')]);
   if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
   if (!sum?.metrics?.upgrades?.queue) { if (!s.sum) { $('up-lead').textContent = 'The queue of upgrades is not available at the moment. Please come later.'; delete $('up-lead').dataset.words; } return; }
-  Object.assign(s, { sum, releases, u: sum.metrics.upgrades });
+  Object.assign(s, { sum, releases, calendar: dates, u: sum.metrics.upgrades });
   $('up-body').hidden = false;
   $('queue').hidden = !s.u.queue.length;
-  words(); soon(); queue(); release(); lists(); finder.draw();
+  words(); soon(); queue(); calendar(); release(); lists(); finder.draw();
   $('token').hidden = !priceBars($('up-price'), releases, s.u);
   $('up-usual').hidden = !usualBars($('up-usual'), releases, s.u);
 }
 
 $('up-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
 $('up-share').addEventListener('click', () => { if (s.u) openShare(picture()); });
+$('up-cal-pick').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { s.dates = v; s.every = false; calendar(); $('up-cal-pick').querySelector('[aria-pressed="true"]').focus(); } });
+$('up-cal-more').addEventListener('click', () => { s.every = !s.every; calendar(); });
 $('up-later-more').addEventListener('click', () => { s.all = !s.all; lists(); });
 window.addEventListener('sonda:cluster-change', () => { finder.close(); load(); });
 
