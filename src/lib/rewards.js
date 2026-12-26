@@ -9,10 +9,14 @@ export const BANDS = [
   { key: 'part', from: 50, name: '50 to 90' }, { key: 'less', from: 0.05, name: 'less than 50' }, { key: 'none', from: -1, name: 'nothing' },
 ];
 const bandOf = (kept) => BANDS.find(b => kept >= b.from) || BANDS[BANDS.length - 1];
-/** [{ ...band, validators, stake_pct }], stake_pct of the stake of those that have a figure. A few accounts with less than 10 SOL are left out, nobody stakes with them. */
-export function bandsOf(rows) {
+/**
+ * [{ ...band, validators, stake_pct }], stake_pct of the stake of those that have a figure. A few accounts with less than 10 SOL are left out, nobody stakes with them.
+ * Who keeps everything is counted by the analyzer, keep_everything of metrics.rewards: the rows do not tell it from a validator that was down and earned nothing.
+ */
+export function bandsOf(rows, { keep_everything: keep } = {}) {
   const known = rows.filter(r => r.kept_pct != null && r.stake_sol >= 10), all = known.reduce((a, r) => a + (r.stake_sol || 0), 0) || 1, by = new Map(BANDS.map(b => [b.key, { ...b, validators: 0, stake_pct: 0 }]));
   for (const r of known) { const b = by.get(bandOf(r.kept_pct).key); b.validators++; b.stake_pct += (100 * (r.stake_sol || 0)) / all; }
+  if (keep) Object.assign(by.get('none'), keep);
   return [...by.values()];
 }
 /** SOL that an amount brings in a year at that pace, with the rewards left to work. */

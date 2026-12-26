@@ -136,7 +136,7 @@ function picks() {
 
 // ---------- everybody ----------
 function bands() {
-  const list = bandsOf(s.rows), top = Math.max(...list.map(b => b.stake_pct), 1);
+  const list = bandsOf(s.rows, s.w), top = Math.max(...list.map(b => b.stake_pct), 1);
   $('rw-bands').innerHTML = list.map(b => `<li class="is-${b.key}"><span>${b.name}</span><div><i style="width:${((100 * b.stake_pct) / top).toFixed(1)}%"></i></div><b>${b.stake_pct > 0 && b.stake_pct < 0.05 ? '<0.1' : b.stake_pct.toFixed(1)}%</b><small>${plural(b.validators, 'validator')}</small></li>`).join('');
 }
 function table() {
@@ -147,7 +147,7 @@ function table() {
 }
 
 function picture() {
-  const w = s.w, x = chosen(), apy = x?.apy_pct ?? w.median_apy_pct, list = bandsOf(s.rows), top = Math.max(...list.map(b => b.stake_pct), 1);
+  const w = s.w, x = chosen(), apy = x?.apy_pct ?? w.median_apy_pct, list = bandsOf(s.rows, s.w), top = Math.max(...list.map(b => b.stake_pct), 1);
   return {
     title: x ? cardName(x) : 'What do Solana stakers really get?', subtitle: x ? `What its stakers got over the last ${w.epochs} epochs` : `Paid over the last ${w.epochs} epochs, measured on chain`, file: 'sonda-staking-rewards', footer: 'The past, not a promise. MEV comes on top and is small',
     text: x ? `${cardName(x)} paid its stakers ${apy.toFixed(2)}% a year over the last ${w.epochs} epochs. The most a validator could pay was ${w.possible_apy_pct.toFixed(2)}%.` : `Staking SOL paid ${apy.toFixed(2)}% a year with the validator in the middle and ${w.possible_apy_pct.toFixed(2)}% at most, by the last ${w.epochs} epochs.`, url: `https://sonda.network/staking-rewards/${x ? `?id=${x.vote}` : ''}`,
