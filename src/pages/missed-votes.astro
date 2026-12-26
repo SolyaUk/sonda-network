@@ -88,7 +88,7 @@ function words() {
 
 // ---------- the answer ----------
 /** The share it missed; a few votes are never shown as nothing. */
-const shareOf = (e) => e.missed_own_pct || (e.possible ? (100 * (e.missed_own || 0)) / e.possible : null), said = (e) => (e.missed_own ? fmtMissed(shareOf(e)) : '0');
+const shareOf = (e) => e.missed_own_pct ?? (e.possible ? (100 * (e.missed_own || 0)) / e.possible : null), said = (e) => (e.missed_own ? fmtMissed(shareOf(e)) : '0');
 const countOf = (e) => (!e ? '' : e.admitted === false ? 'It was not in the voting set.' : !e.possible ? 'It could not be measured.' : e.missed_own ? `${fmt(e.missed_own)} of ${fmt(e.possible)} votes, ${said(e)}.` : `Not one of ${fmt(e.possible)} votes.`);
 function answer() {
   const r = chosen(), el = $('mo-answer');

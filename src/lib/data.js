@@ -123,11 +123,17 @@ function useMetro(data) {
   return data;
 }
 
+/** The file rounds the share of missed votes: one vote lost of 400,000 would read as none, so such a share is counted from the votes. */
+function exactMisses(records) {
+  for (const { votes: v } of records || []) for (const e of [v, v?.previous]) if (e?.missed_own_pct === 0 && e.missed_own > 0 && e.possible > 0) e.missed_own_pct = (100 * e.missed_own) / e.possible;
+}
+
 export async function fetchValidators(cluster = getCluster()) {
   const data = await loadJson(`/current/${cluster}/validators.json`);
   hideNames(data?.records);
   dropOldIbrl(data?.records);
   markAverage(data?.records);
+  exactMisses(data?.records);
   return useMetro(data);
 }
 
