@@ -1,0 +1,133 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import { longDate } from '../lib/history.js';
+import { TOLD } from '../lib/departures.js';
+import { NETWORK_FEED } from '../lib/events.js';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/departures.css';
+
+// a day that the page has words about is in the page itself, a new one is added by the script
+const DAYS = Object.entries(TOLD).map(([id, t]) => ({ id, ...t, long: longDate(Date.parse(t.day)) }));
+---
+
+<BaseLayout words="departures" ogImage="/og/departures.jpg" title="When Solana validators leave a hosting provider | SONDA" description="Twice in 2026 validators left a hosting provider all at once, in August and in December. When they went, where to, and whether the network felt it.">
+  <Header activePage="where" part="departures" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp dp">
+    <a href="/where/" class="back-link">&larr; Where to run a node</a>
+    <section class="page-hero"><h1 class="page-title">When validators leave a hosting provider all at once</h1></section>
+    <p class="jp-lead" id="dp-lead" data-words="lead">Loading the hours in which a host was left…</p>
+
+    <div class="jp-body" id="dp-body" hidden>
+      <div id="dp-new" hidden></div>
+      {DAYS.map(d => (
+        <section class="jp-card dp-day" id={d.id} hidden>
+          <div class="jp-head"><h2 class="jp-title">What happened at {d.provider} on {d.long}?</h2><button type="button" class="share-btn" data-share></button></div>
+          <p class="jp-say" data-words={`what-${d.id}`}></p>
+          <dl class="dp-facts"></dl>
+          <div class="dp-chart"></div>
+          <div class="dp-two">
+            <div><h3 class="dp-h3">Where did they go?</h3><p class="jp-say" data-words={`where-${d.id}`}></p><ul class="dp-to"></ul></div>
+            <div><h3 class="dp-h3">Did Solana feel it?</h3><p class="jp-say" data-words={`felt-${d.id}`}></p>{d.url && <p class="jp-hint">From the <a href={d.url} target="_blank" rel="noopener">status page of {d.provider}</a> and the minute record of SONDA.</p>}</div>
+          </div>
+        </section>
+      ))}
+
+      <section class="jp-card dp-next" id="next">
+        <h2 class="jp-title">How will I know next time?</h2>
+        <p class="jp-say" data-words="next"></p>
+        <div class="dp-ways"><a href="https://t.me/sonda_network_events" target="_blank" rel="noopener">Telegram channel</a><a href={NETWORK_FEED} target="_blank" rel="noopener">The same as a feed</a><a href="/datacenters/">Who stands where now</a></div>
+        <p class="jp-hint">SONDA looks for an hour in which at least 2% of all stake leaves one provider, by three operators or more, to at least two others, while hardly anybody comes. Whoever goes to a spare server for an upgrade does not count. <a href="/methodology/#departures">How it is counted</a></p>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, providerLogoUrl } from '../lib/data.js';
+import { loadIfAny } from '../lib/load.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { providerMark } from '../lib/places.js';
+import { esc } from '../lib/ui.js';
+import { lineChart, paintLine } from '../lib/line-chart.js';
+import { longDate } from '../lib/history.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { departuresOf, hourTicks, stairs } from '../lib/departures.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+
+const $ = (id) => document.getElementById(id), s = { doc: null, days: [], summary: null, charts: [], wide: null };
+const hm = (t) => new Date(t).toISOString().slice(11, 16), pct = (v) => `${v.toFixed(1)}%`, fine = (v) => `${v.toFixed(2).replace(/0$/, '')}%`, slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const span = (minutes) => (minutes < 60 ? `${Math.round(minutes)} min` : `${Math.floor(minutes / 60)} h${Math.round(minutes % 60) ? ` ${Math.round(minutes % 60)} min` : ''}`);
+
+function words() {
+  const w = wordsOf('/departures/', { departures: s.doc }), slots = w && slotsOf(w);
+  if (slots) document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html) { e.innerHTML = html; e.hidden = false; } });
+}
+
+/** A day that nobody has written about yet gets the same card. */
+function cardOf(e) {
+  const here = $(e.id);
+  if (here) return here;
+  $('dp-new').hidden = false;
+  $('dp-new').insertAdjacentHTML('beforeend', `<section class="jp-card dp-day" id="${esc(e.id)}"><div class="jp-head"><h2 class="jp-title">What happened at ${esc(e.provider)} on ${longDate(e.start * 1000)}?</h2><button type="button" class="share-btn" data-share></button></div><dl class="dp-facts"></dl><div class="dp-chart"></div><h3 class="dp-h3">Where did they go?</h3><ul class="dp-to"></ul></section>`);
+  return $(e.id);
+}
+
+/** What stands on the chart: when the provider said something, and when the rule of SONDA fired. */
+const marksOf = (e, small) => [...(e.told?.marks || (e.notice?.from ? [[Date.parse(e.notice.from), 'the provider says something is wrong', 'status page']] : [])).map(([t, long, short], i) => ({ t, text: small ? short : long, low: small && i === 1 })), { t: e.noticed * 1000, text: small ? 'the rule fires' : 'the rule of SONDA fires', ...(small ? { foot: true } : { low: true, left: true }) }].sort((a, b) => a.t - b.t);
+
+function drawDay(e) {
+  const card = cardOf(e), small = innerWidth < 700, points = stairs(e.steps), times = points.map(p => p[0]), w = e.wave, most = Math.max(...e.to.map(x => x.stake_pct));
+  card.hidden = false;
+  card.querySelector('.dp-facts').innerHTML = [[pct(e.left.stake_pct), 'of all stake left'], [fmt(e.left.validators), `${e.left.validators === 1 ? 'validator' : 'validators'} of ${fmt(e.before.validators)} there, about ${fmt(e.left.operators)} operators`],
+    w && w.to > w.from && w.stake_pct >= 0.6 * e.left.stake_pct ? [span((w.to - w.from) / 60), `for the largest part, ${fine(w.stake_pct)}`] : [span((e.end - e.start) / 60), 'from the first to the last'],
+    e.told?.advice ? [span((e.told.advice / 1000 - e.noticed) / 60), 'between the rule of SONDA and the advice of the company'] : [hm(e.noticed * 1000), `UTC, ${span((e.noticed - e.start) / 60)} after the first: the rule of SONDA fires`]].map(([v, t]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  s.charts.push(lineChart(card.querySelector('.dp-chart'), {
+    times, series: [{ key: 'p', name: 'Stake there', color: 'var(--cluster-accent)', values: points.map(p => p[2]) }], fmt: (v) => (Number.isInteger(v) ? `${v}%` : pct(v)), title: `Share of all Solana stake at ${e.provider}, from ${hm(times[0])} UTC on ${longDate(times[0])} to ${hm(times[times.length - 1])} on ${longDate(times[times.length - 1])}: from ${pct(e.before.stake_pct)} to ${pct(points[points.length - 1][2])}`, height: small ? 240 : 290, area: true,
+    xticks: hourTicks(times[0], times[times.length - 1], small ? 12 : 6), marks: marksOf(e, small),
+    when: (i) => `${points[i][3]} ${hm(times[i])} UTC, ${longDate(times[i])}`, rows: (i) => [{ name: `Stake at ${e.provider}`, text: fine(points[i][2]), color: 'var(--cluster-accent)', strong: true }, { name: 'Validators', text: fmt(points[i][1]) }],
+  }));
+  card.querySelector('.dp-to').innerHTML = e.to.map(x => `<li><a href="/datacenter/?provider=${encodeURIComponent(slug(x.provider))}">${providerMark(x.provider, s.summary)}<span>${esc(x.provider)}</span></a><i style="--w:${((100 * x.stake_pct) / most).toFixed(1)}%"></i><b>${x.stake_pct < 0.05 ? '<0.1%' : pct(x.stake_pct)}</b><small>${plural(x.validators, 'validator')}</small></li>`).join('');
+}
+function draw() {
+  s.wide = innerWidth; s.charts.splice(0).forEach(c => c.destroy());
+  $('dp-new').innerHTML = ''; $('dp-body').hidden = false;
+  words(); s.days.forEach(drawDay);
+  document.querySelectorAll('[data-share]').forEach(b => { b.innerHTML = `${SHARE_ICON}<span>Share</span>`; });
+}
+
+document.addEventListener('click', (ev) => {
+  const b = ev.target instanceof Element && ev.target.closest('[data-share]'), e = b && s.days.find(d => d.id === b.closest('.dp-day').id);
+  if (!e) return;
+  const points = stairs(e.steps), last = points.length - 1, w = e.wave, day = longDate(e.start * 1000), some = w && w.stake_pct >= 0.6 * e.left.stake_pct ? `${fine(w.stake_pct)} of it within ${span((w.to - w.from) / 60)}` : `about ${fmt(e.left.operators)} operators`;
+  openShare({ title: `Validators leave ${e.provider}`, face: providerLogoUrl(s.summary, e.provider, ''), subtitle: `${day}: ${plural(e.left.validators, 'validator')} with ${pct(e.left.stake_pct)} of all Solana stake, ${some}`, file: `validators-leave-${e.id}`, url: `https://sonda.network/departures/${e.told ? `#${e.id}` : ''}`, text: `On ${day}, ${plural(e.left.validators, 'validator')} with ${pct(e.left.stake_pct)} of all Solana stake left ${e.provider}, ${some}. Minute by minute:`,
+    draw: (p, { w: W, h, pad }) => paintLine(p, { times: points.map(q => q[0]), values: points.map(q => q[2]), color: 'cluster-accent', fmt: (v) => `${v}%`, xticks: hourTicks(points[0][0], points[last][0], 6), upright: marksOf(e, false).map(m => (m.left ? { ...m, text: `SONDA's rule`, row: 1 } : m)), marks: [{ i: last, text: pct(points[last][2]) }] }, { x: pad, y: 190, w: W - 2 * pad, h: h - 190 - 40 }) });
+});
+
+async function load() {
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const [doc, summary] = await Promise.all([loadIfAny('/epochs/mainnet-beta/departures.json'), fetchSummary('mainnet-beta').catch(() => null)]);
+  if (summary) window.sondaUpdateStrip?.(summary);
+  s.doc = doc; s.summary = summary; s.days = departuresOf(doc);
+  if (!s.days.length) { $('dp-lead').textContent = 'The record of these hours is not available at the moment. Please come later.'; return; }
+  draw();
+  if (location.hash.length > 1) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+}
+bootstrapCluster();
+load();
+let turn = 0;
+addEventListener('resize', () => { clearTimeout(turn); turn = setTimeout(() => { if (s.days.length && (innerWidth < 700) !== (s.wide < 700)) draw(); }, 200); });
+</script>
