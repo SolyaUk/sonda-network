@@ -1,0 +1,170 @@
+---
+// The year 2026 of Solana mainnet. Everything is drawn from data/year-2026.json when the site is
+// built (tools/year.mjs makes the file), so the page reads without a script; the chart of clients
+// and the picture to share need one.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import { TOLD } from '../lib/departures.js';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/words.css';
+import '../styles/year.css';
+import y from '../data/year-2026.json';
+import { countryHref, flagMark, providerMark } from '../lib/places.js';
+import { slugOf } from '../lib/validator-table.js';
+import { dayOf, groupsOf, htmlOf, inYear, labelOf, listOf, monthRows, num, one, plainOf, word, yearWords } from '../lib/year.js';
+import { dataset, ldText } from '../lib/structured.js';
+
+const w = yearWords(y), groups = groupsOf(y), PATH = '/solana-validators-2026/', SITE = 'https://sonda.network', M = 'mainnet-beta';
+const bold = htmlOf, bare = plainOf;
+const asOf = `${dayOf(y.to.date)} ${y.year}`;
+// a line of the year on a ground of zero; the days that have not come yet stay empty
+const W = 300, H = 58, xAt = (d) => (inYear(y, d) * W).toFixed(1);
+function spark(values) {
+  const top = Math.max(...values.filter(v => v != null)) * 1.08, yAt = (v) => (H - (v / top) * H).toFixed(1), runs = [];
+  values.forEach((v, i) => { if (v == null) return; if (i && values[i - 1] != null) runs.at(-1).push(i); else runs.push([i]); });
+  const line = runs.map(r => `M${r.map(i => `${xAt(y.dates[i])} ${yAt(values[i])}`).join('L')}`).join('');
+  return { line, area: runs.map(r => `M${xAt(y.dates[r[0]])} ${H}L${r.map(i => `${xAt(y.dates[i])} ${yAt(values[i])}`).join('L')}L${xAt(y.dates[r.at(-1)])} ${H}Z`).join('') };
+}
+// a square for every validator that ran on the first day or runs now
+const COLS = 55, squares = groups.flatMap(([kind, n]) => Array.from({ length: n }, () => kind)), ROWS = Math.ceil(squares.length / COLS);
+const waffle = groups.map(([kind]) => ({ kind, d: squares.map((k, i) => (k === kind ? `M${(i % COLS) * 10 + 1} ${Math.floor(i / COLS) * 10 + 1}h8v8h-8z` : '')).join('') }));
+const most = Math.max(...y.validators.by_month.flatMap(m => [m.came, m.left]));
+const KINDS = [['city', 'Cities'], ['provider', 'Hosting providers'], ['country', 'Countries']].map(([dim, name]) => {
+  const rows = [...y[dim].gained.slice(0, 5), ...y[dim].lost.slice(0, 5).reverse()], max = Math.max(...rows.map(r => Math.abs(r[2] - r[1])));
+  return { dim, name, rows: rows.map(([key, a, b]) => ({ key, a, b, by: b - a, wide: (100 * Math.abs(b - a)) / max, name: labelOf(dim, key), mark: dim === 'provider' ? providerMark(key, null).replace('<span ', `<span data-host="${key.replaceAll('"', '')}" `) : flagMark(dim === 'country' ? key : key.slice(-2)), href: dim === 'provider' ? `/datacenter/?provider=${slugOf(key)}&cluster=${M}` : dim === 'country' ? countryHref(key, M) : `/validators/?cluster=${M}&city=${encodeURIComponent(key.slice(0, -4))}` })) };
+});
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const iso = (t) => new Date(t * 1000).toISOString(), days = y.releases.filter(r => r.days != null), slowest = Math.max(...days.map(r => r.days));
+const LEFT = Object.values(TOLD).filter(d => d.day.startsWith(String(y.year))).sort((a, b) => (a.day < b.day ? -1 : 1));   // hours in which a host was left, those that are written about
+const worst = y.outages.reduce((a, e) => (e.stake_pct > a.stake_pct ? e : a)), hosts = Object.entries(y.outages.reduce((o, e) => { o[e.provider] = (o[e.provider] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]), often = hosts.filter(h => h[1] > 1), once = hosts.length - often.length, times = (n) => (n === 2 ? 'twice' : `${num(n)} times`);
+const said = listOf([...often.map(([h, n]) => `${h} ${times(n)}`), ...(once ? [`${word(once)} others once each`] : [])]);
+const rows = monthRows(y), fields = Object.keys(rows[0]);
+const HEADS = { date: 'Date', epoch: 'Epoch', validators: 'Validators', shared_risk_pct: 'Shared risk', jito_and_jitobam_pct: 'Jito and JitoBAM', firedancer_code_pct: 'Firedancer code', validators_with_a_third: 'Hold a third' };
+const show = (k, v) => (k === 'date' ? dayOf(v) : k.endsWith('_pct') ? one(v) : typeof v === 'number' ? num(v) : v), headOf = (k) => HEADS[k] || k.replace('_pct', '').replace(/^./, c => c.toUpperCase());
+const OPEN = dataset({ name: `Solana validators in ${y.year}, month by month`, about: `Solana mainnet in ${y.year}: how many validators ran, how much stake shares a provider or a country, the share of Frankfurt, stake on Jito and JitoBAM and on Firedancer code, by month.`, url: PATH, since: `${y.from.date}/${y.complete ? y.to.date : '..'}`, at: y.to.date, files: [['The table by months', 'text/csv', `${SITE}/solana-validators-2026.csv`], ['The same with every epoch, moves and outages', 'application/json', `${SITE}/solana-validators-2026.json`]] });
+---
+
+<BaseLayout ogImage="/og/solana-validators-2026.jpg" title={`How Solana's validators changed in ${y.year} | SONDA`} description={`Of ${num(y.validators.start)} Solana validators that began ${y.year}, ${num(groups[0][1])} still run where they ran. Who moved, who stopped, where the stake went and what software it runs, in figures.`} alternate={[['text/markdown', '/solana-validators-2026.md'], ['application/json', '/solana-validators-2026.json'], ['text/csv', '/solana-validators-2026.csv']]}>
+  <Header activePage="history" part="year-2026" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp yr">
+    <a href="/history/" class="back-link">&larr; History</a>
+    <section class="page-hero"><h1 class="page-title">{w.title}</h1></section>
+    <p class="jp-lead" set:html={w.lead.map(bold).join(' ')} />
+    <p class="yr-as">{y.complete ? `Mainnet, 1 January to ${asOf}.` : `Mainnet, 1 January to ${asOf}. The year is not over: the last figures come in January.`}</p>
+
+    <div class="jp-body">
+      <section class="jp-card yr-who" id="who">
+        <div class="jp-head"><h2 class="jp-title">Where are the {num(y.validators.start)} now?</h2><button type="button" class="share-btn" id="yr-share"></button></div>
+        <svg class="yr-waffle" viewBox={`0 0 ${COLS * 10} ${ROWS * 10}`} role="img" aria-label={groups.map(([, n, text]) => `${n} ${text}`).join(', ')}>{waffle.map(g => <path class={`is-${g.kind}`} d={g.d} />)}</svg>
+        <ul class="yr-key">{groups.map(([kind, n, text]) => <li><i class={`is-${kind}`}></i><b>{num(n)}</b><span>{text}</span></li>)}</ul>
+        <h3 class="yr-h3">Came and left, month by month</h3>
+        <div class="yr-months" role="img" aria-label={y.validators.by_month.map(m => `${MONTHS[m.month.slice(5) - 1]}: ${m.came} came, ${m.left} left`).join('; ')}>
+          {MONTHS.map((name, i) => { const m = y.validators.by_month[i]; return <div class="yr-m" data-tip={m && `${name}\n${m.came} came\n${m.left} left`}>
+            <span class="yr-up">{m && <><b>{m.came}</b><i class="is-new" style={`height:${(100 * m.came) / most}%`}></i></>}</span>
+            <span class="yr-down">{m && <><i class="is-gone" style={`height:${(100 * m.left) / most}%`}></i><b>{m.left}</b></>}</span>
+            <small>{name.slice(0, 3)}</small></div>; })}
+        </div>
+      </section>
+
+      <section class="yr-cards" id="numbers" aria-label="The year in figures">
+        {w.cards.map(c => { const s = c.line && spark(c.line); return <div class="jp-card yr-card">
+          <h2>{c.name}</h2>
+          <p class="yr-two"><span>{c.was}</span><svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="to" role="img"><path d="M1 6h17M13 1.5 18 6l-5 4.5" /></svg><b>{c.now}</b></p>
+          {s ? <svg class="yr-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"><path class="yr-area" d={s.area} /><path class="yr-line" d={s.line} /></svg>
+            : <div class="yr-bars" aria-hidden="true">{c.bars.map(r => <span><i style={`height:${(100 * r.days) / slowest}%`}></i></span>)}</div>}
+          <div class:list={['yr-axis', !s && 'is-bars']} aria-hidden="true">{s ? ['Jan', 'Apr', 'Jul', 'Oct'].map(t => <span>{t}</span>) : c.bars.map(r => <span>{r.release}</span>)}</div>
+          <p class="yr-say">{c.say}</p>
+        </div>; })}
+      </section>
+
+      <section class="jp-card" id="places">
+        <h2 class="jp-title">Where did the stake go?</h2>
+        <p class="jp-say">Share of the stake on 1 January and {y.complete ? 'at the end of the year' : 'now'}, the largest changes. Points are percent of all stake.</p>
+        <div class="yr-places">{KINDS.map(k => <div><h3 class="yr-h3">{k.name}</h3><ul>{k.rows.map(r => <li><a href={r.href}><span class="yr-name"><Fragment set:html={r.mark} /><span>{r.name}</span></span>
+          <span class="yr-by"><i class:list={[r.by > 0 ? 'is-up' : 'is-down']} style={`width:${(r.wide / 2).toFixed(1)}%`}></i></span><b class:list={[r.by > 0 ? 'is-up' : 'is-down']}>{r.by > 0 ? '+' : '-'}{Math.abs(r.by).toFixed(1)}</b><small>{r.a}% to {r.b}%</small></a></li>)}</ul></div>)}</div>
+      </section>
+
+      <section class="jp-card" id="software">
+        <h2 class="jp-title">What does the stake run on?</h2>
+        <p class="jp-say">Every client as a band, Firedancer code below, Agave code above. On {dayOf(y.alpenglow.date)} the network changed its consensus to Alpenglow, and for that one epoch {y.alpenglow.on_agave_code}% of the stake ran on Agave code. By then Frankendancer was gone.</p>
+        <div id="yr-clients" class="yr-chart"></div>
+        <p class="jp-hint"><a href="/clients/">Which software runs Solana, since May 2024</a></p>
+      </section>
+
+      <section class="jp-card" id="calendar">
+        <h2 class="jp-title">The calendar of the year</h2>
+        <p class="jp-say">{word(y.releases.length).replace(/^./, c => c.toUpperCase())} versions of Agave and {num(y.features)} new features came into use, and mainnet did not stop once. {num(y.outages.length)} times several validators of one provider went silent together: {said}. The larger the circle, the more stake.</p>
+        <div class="yr-cal">
+          <div class="yr-lane"><span class="yr-lane-name">New version of Agave on half of the stake</span><div class="yr-track">{y.releases.map(r => <span class="yr-rel" style={`left:${(100 * inYear(y, r.half)).toFixed(2)}%`} data-tip={`Agave ${r.release}\nhalf of the stake on ${dayOf(r.half)}\n95% on ${dayOf(r.most)}`} tabindex="0">{r.release}</span>)}</div></div>
+          <div class="yr-lane is-out"><span class="yr-lane-name">Outages that several validators had at once</span><div class="yr-track" role="img" aria-label={`${y.outages.length} outages: ${y.outages.map(e => `${e.provider} on ${dayOf(iso(e.t))}`).join(', ')}`}>{[...y.outages].sort((a, b) => b.stake_pct - a.stake_pct).map(e => <span class="yr-outage" style={`left:${(100 * inYear(y, iso(e.t))).toFixed(2)}%;--d:${(9 + 9 * Math.sqrt(e.stake_pct)).toFixed(1)}px`} data-worst={e === worst ? `${Math.round(e.stake_pct)}%` : undefined} data-tip={`${e.provider}${e.city ? `, ${e.city}` : ''}, ${dayOf(iso(e.t))}\n${e.validators} validators with ${e.stake_pct}% of the stake\n${e.minutes} ${e.minutes === 1 ? 'minute' : 'minutes'}`}></span>)}</div></div>
+          <div class="yr-scale" aria-hidden="true">{MONTHS.map((m, i) => <span style={`left:${(100 * inYear(y, `${y.year}-${String(i + 1).padStart(2, '0')}-01`)).toFixed(2)}%`}><b>{m[0]}</b>{m.slice(1, 3)}</span>)}</div>
+          <div class="yr-now" style={`left:${(100 * inYear(y, y.alpenglow.date)).toFixed(2)}%`}><span>Alpenglow</span></div>
+        </div>
+        <p class="jp-hint">The largest one: {dayOf(iso(worst.t))}, {worst.provider}, {worst.validators} validators with {one(worst.stake_pct)} of the stake for {worst.minutes} minutes. <a href="/history/?cluster=mainnet-beta#outages">All common outages</a>. {LEFT.length === 2 ? 'Twice' : `${word(LEFT.length).replace(/^./, c => c.toUpperCase())} times`} many validators left a provider at once, {LEFT.map((d, i) => `${i ? ' and ' : ''}${d.provider} on ${dayOf(d.day)}`).join('')}: <a href="/departures/">minute by minute</a>.</p>
+      </section>
+
+      <section class="wd-asks" aria-label="Questions">{w.asks.map(([q, a]) => <div><h2>{q}</h2><p set:html={a.map(bold).join(' ')} /></div>)}</section>
+
+      <details class="wd-table"><summary>The year month by month, as a table</summary><div class="wd-scroll"><table><thead><tr>{fields.map(k => <th class:list={[k !== 'date' && k !== 'largest_client' && 'is-num']}>{headOf(k)}</th>)}</tr></thead><tbody>{rows.map(r => <tr>{fields.map((k, i) => i ? <td class:list={[k !== 'largest_client' && 'is-num']}>{show(k, r[k])}</td> : <th scope="row">{show(k, r[k])}</th>)}</tr>)}</tbody></table></div></details>
+      <p class="wd-cite"><span>SONDA, {SITE}{PATH}, {asOf}</span> <span>Same data: <a href="/solana-validators-2026.csv">CSV</a>, <a href="/solana-validators-2026.json">JSON</a>, <a href="/solana-validators-2026.md">Markdown</a></span></p>
+      <p class="yr-note">A validator is counted while it votes; one that is back within eight epochs has not left. {y.validators.no_place > 0 && <>Where {num(y.validators.no_place)} of the {num(y.validators.start)} stood on 1 January is not known, and all of them have stopped. </>} A move is another provider or another city; a visit to a spare server for two epochs at most is not one. Places come from the addresses on the chain and are checked by ping since April: <a href="/methodology/">how the figures are counted</a>.</p>
+    </div>
+    <script is:inline type="application/ld+json" set:html={ldText(OPEN)} />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { clientColor } from '../lib/formatters.js';
+import { stacked } from '../lib/clients.js';
+import { stackChart } from '../lib/stack-chart.js';
+import { longDate, timesOf } from '../lib/history.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import y from '../data/year-2026.json';
+import { dayOf, groupsOf, yearWords } from '../lib/year.js';
+import { providerMark } from '../lib/places.js';
+
+// logos of the providers are named in the snapshot of mainnet
+fetchSummary('mainnet-beta').then(m => { if (m) document.querySelectorAll('[data-host]').forEach(e => { e.outerHTML = providerMark(e.dataset.host, m); }); }).catch(() => {});
+
+const el = document.getElementById('yr-clients'), pct = (v) => `${v.toFixed(1)}%`;
+const names = stacked(Object.keys(y.clients)), series = names.map(name => ({ key: name, name, color: clientColor(name), values: y.clients[name].map(v => v || 0) }));
+if (y.jito_or_jitobam) series.splice(names.indexOf('Jito') + 1, 0, { key: 'either', name: 'Jito or JitoBAM', color: clientColor('Jito'), hatch: [clientColor('Jito'), clientColor('JitoBAM')], values: y.jito_or_jitobam.map(v => v || 0) });
+stackChart(el, { times: timesOf(y.dates), series, fmt: pct, height: innerWidth < 700 ? 300 : 360, title: `Clients by share of the stake in ${y.year}`, marks: [{ t: Date.parse(y.alpenglow.date), text: 'Alpenglow' }], when: (i) => `${longDate(Date.parse(y.dates[i]))}, epoch ${y.epochs[i]}` });
+
+// ---------- the picture ----------
+const share = document.getElementById('yr-share'), w = yearWords(y), plain = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1');
+share.innerHTML = `${SHARE_ICON}<span>Share</span>`;
+share.addEventListener('click', () => openShare({
+  title: `Solana validators in ${y.year}`, subtitle: `What has become of the ${y.validators.start} that ran on 1 January`, file: `solana-validators-${y.year}`, url: 'https://sonda.network/solana-validators-2026/', footer: `Mainnet, 1 January to ${dayOf(y.to.date)} ${y.year}`,
+  text: plain(w.lead.join(' ')),
+  draw(p, { w: W, h: H, pad }) {
+    const groups = groupsOf(y), TONES = { same: 'line-1', moved: 'line-7', gone: 'border', new: 'line-3' }, all = groups.flatMap(([k, n]) => Array.from({ length: n }, () => k)), cols = 40, step = 16.4, x0 = pad, y0 = 176;
+    all.forEach((k, i) => p.box(x0 + (i % cols) * step, y0 + Math.floor(i / cols) * step, step - 3.4, step - 3.4, 2.5, TONES[k]));
+    const x = x0 + cols * step + 44;
+    groups.forEach(([k, n, text], i) => { const at = y0 + 34 + i * 92; p.box(x, at - 25, 26, 26, 5, TONES[k]); const wide = p.text(String(n), x + 42, at, { size: 44, weight: 700, face: 'display' }); p.text(text, x + 42, at + 30, { size: 19, fill: 'text-secondary', max: W - pad - x - 42 }); });
+  },
+}));
+
+async function strip() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  const m = await fetchSummary(cluster).catch(() => null);
+  if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m);
+}
+window.addEventListener('sonda:cluster-change', strip);
+bootstrapCluster();
+strip();
+startAutoRefresh(strip, { intervalMs: 120000 });
+</script>

@@ -6,6 +6,7 @@ import ClusterBanner from '../components/ClusterBanner.astro';
 import Roadmap from '../components/Roadmap.astro';
 import Footer from '../components/Footer.astro';
 import Words from '../components/Words.astro';
+import YearStrip from '../components/YearStrip.astro';
 import '../styles/home-votes.css';
 import '../styles/chart.css';
 import '../styles/world-map.css';
@@ -44,6 +45,7 @@ import '../styles/follow.css';
 
       <!-- what stands out now, counted from the same data; every sentence leads to its section -->
       <section class="facts" id="facts" aria-label="What stands out"></section>
+      <YearStrip />
 
       <!-- validators that this visitor follows (kept in the browser); hidden for everybody else -->
       <section class="fw" id="following" aria-label="Validators you follow" hidden></section>
@@ -427,7 +429,7 @@ import '../styles/follow.css';
             <h2 class="section-title">Geographic distribution</h2>
             <p class="section-desc" id="geo-desc">Validator count and stake share.</p>
           </div>
-          <span class="section-links"><a href="/history/" class="section-link">How it changed →</a><a href="/datacenters/" class="section-link">All datacenters →</a></span>
+          <span class="section-links"><a href="/week/" class="section-link">This week →</a><a href="/history/" class="section-link">Since May 2024 →</a><a href="/datacenters/" class="section-link">All datacenters →</a></span>
         </div>
         <!-- cities on a map, a circle is a share of stake (src/lib/world-map.js) -->
         <div class="geo-block geo-map-card" id="geo-map-card" hidden>

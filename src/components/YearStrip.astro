@@ -1,0 +1,13 @@
+---
+// One line about the year, leading to its page; on mainnet only.
+import y from '../data/year-2026.json';
+import { groupsOf, num } from '../lib/year.js';
+import '../styles/year-strip.css';
+const groups = groupsOf(y), all = groups.reduce((s, g) => s + g[1], 0);
+---
+<a class="ys" href="/solana-validators-2026/">
+  <span class="ys-tag">{y.year}</span>
+  <span class="ys-text">Of {num(y.validators.start)} validators only <b>{num(groups[0][1])}</b> are still where they were on 1 January</span>
+  <span class="ys-bar" aria-hidden="true">{groups.map(([kind, n]) => <i class={`is-${kind}`} style={`width:${((100 * n) / all).toFixed(1)}%`}></i>)}</span>
+  <span class="ys-go">The year in figures &rarr;</span>
+</a>
