@@ -60,6 +60,18 @@ h2.story-title { margin: 0; }
 .ou-steps b { font-weight: 600; color: var(--text-primary); }
 .ou-two .h-note { margin-top: auto; padding-top: 0.5rem; }
 
+/* ---- the chain ran, many blocks were missing ---- */
+#skipped { margin-top: 1rem; }
+#skipped[hidden] { display: none; }
+.sk-bars { position: relative; height: 84px; margin-top: 1.1rem; border-bottom: 1px solid var(--border-accent); }
+.sk-bars i { position: absolute; bottom: 0; width: 7px; margin-left: -3px; border-radius: 3px 3px 0 0; background: var(--status-warning); cursor: help; }
+.sk-axis { position: relative; height: 1.3rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.sk-axis span { position: absolute; top: 0.3rem; }
+.sk-rows { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.sk-row { display: grid; grid-template-columns: 7rem 4rem 7rem minmax(0, 1fr); align-items: baseline; gap: 0.2rem 1rem; padding: 0.6rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--text-secondary); }
+.sk-row b { font-family: var(--font-mono); font-weight: 600; color: var(--status-warning); }
+.sk-long { font-size: 0.84rem; color: var(--text-primary); }
+
 /* ---- test clusters ---- */
 #test-stops { margin-top: 1rem; }
 #test-stops[hidden] { display: none; }
@@ -98,4 +110,6 @@ h2.story-title { margin: 0; }
   .ou-call { grid-template-columns: minmax(0, 1fr); }
   .ou-call .ou-why { grid-column: 1; }
 }
+@media (max-width: 760px) { .sk-row { grid-template-columns: minmax(0, 1fr) auto auto; } .sk-row .ou-why { grid-column: 1 / -1; } }
 @media (max-width: 370px) { .ou-when small { display: block; margin-left: 0; } }
+@media (forced-colors: active) { .sk-bars i { forced-color-adjust: none; } }

@@ -80,7 +80,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
             <p class="ou-why">{r.what} <a href={r.source.url} {...out(r.source.url)}>{r.source.url.startsWith('/') ? 'See it on SONDA' : 'Report of the Foundation'}</a></p>
           </div>
         ))}
-        <p class="h-note">How much stake shares a provider or a country, and how that changes: <a href="/history/?cluster=mainnet-beta#risk">shared risk</a>. Places where a new node shares less of it: <a href="/where/">where to run a node</a>.</p>
+        <p class="h-note">How much stake shares a provider or a country, and how that changes: <a href="/history/?cluster=mainnet-beta#risk">shared risk</a>. Places where a new node shares less of it: <a href="/where/">where to run a node</a>. Hours in which <a href="/departures/">many validators left one provider at once</a>.</p>
       </section>
 
       <section class="story h-card" id="restart">
@@ -94,6 +94,16 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
         <p class="h-note">Since October 2026 mainnet runs on Alpenglow: finality slows down with 20% of the stake offline and stops with 40%. When a cluster stops, the cards above show since when, and how much stake is back.</p>
       </section>
     </div>
+
+    <section class="story h-card" id="skipped" hidden>
+      <div class="story-header"><span class="story-tag cluster-tag">Mainnet</span></div>
+      <h2 class="story-title">The chain ran, but many blocks were missing</h2>
+      <p class="h-lead" id="sk-lead"></p>
+      <div id="sk-bars"></div>
+      <ul class="sk-rows" id="sk-rows"></ul>
+      <button type="button" class="h-more" id="sk-more" hidden></button>
+      <p class="h-note"><span id="sk-note"></span>A block is missing when its leader makes none or the others turn it down. A few in a hundred always are; when it is many, transactions wait longer.</p>
+    </section>
 
     <section class="story h-card" id="test-stops" hidden>
       <div class="story-header"><span class="story-tag cluster-tag">Test clusters</span></div>
@@ -118,7 +128,7 @@ import { startAutoRefresh } from '../lib/refresh.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { haltedFor, liveState, RESTART_STAKE_PCT, spanText } from '../lib/status.js';
 import { dateText, longDate } from '../lib/history.js';
-import { addSeen, archive, fetchHalts, stopsPicture, testLead, testRows } from '../lib/stops.js';
+import { addSeen, archive, fetchHalts, skippedView, stopsPicture, testLead, testRows } from '../lib/stops.js';
 
 const seen = new Map();
 const w = window;
@@ -158,7 +168,15 @@ function drawLead() {
 }
 
 /** Our own records: a stop of mainnet that the archive does not have yet, and the test clusters. */
-let allTests = false;
+let allTests = false, allSkipped = false;
+function drawSkipped(file) {
+  const v = skippedView(file, allSkipped), $ = (id) => document.getElementById(id), more = $('sk-more');
+  $('skipped').hidden = !v;
+  if (!v) return;
+  $('sk-lead').innerHTML = v.lead; $('sk-bars').innerHTML = v.bars; $('sk-note').textContent = v.note; $('sk-rows').innerHTML = v.rows;
+  more.hidden = v.total <= v.few; more.textContent = allSkipped ? 'Show the worst' : `Show all ${v.total}`;
+  more.onclick = () => { allSkipped = !allSkipped; drawSkipped(file); };
+}
 async function drawSeen() {
   const files = Object.fromEntries(await Promise.all(CLUSTERS.map(async c => [c, await fetchHalts(c)])));
   const main = files['mainnet-beta'], fresh = main ? addSeen(main) : 0;
@@ -172,6 +190,7 @@ async function drawSeen() {
     document.querySelector('#stops .h-lead').innerHTML = `<b>${rows.length} stops</b> since March 2020, ${Math.round(minutes / 60)} hours altogether: ${share.toFixed(2)}% of the time`;
   }
   drawLead();
+  drawSkipped(main);
   const lead = testLead(files), short = testRows(files, 6), more = document.getElementById('ts-more');
   document.getElementById('test-stops').hidden = !lead;
   if (!lead) return;
