@@ -21,7 +21,7 @@ export const getStaticPaths = () => PLACES.map(cc => ({ params: { place: placePa
 const { cc } = Astro.props, here = inSentence(cc), file = placePath(cc).slice(1, -1);
 ---
 
-<BaseLayout words={file} ogImage={`/og/${file}.jpg`} first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators', 'epochs/mainnet-beta/trends', 'epochs/mainnet-beta/outages']} title={`Solana validators in ${here}: stake, cities, hosts | SONDA`} description={`Every Solana validator in ${here}: city, host, stake, fees and time online. The share of all stake since May 2024, and which places there are steady.`}>
+<BaseLayout only="mainnet" words={file} ogImage={`/og/${file}.jpg`} first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators', 'epochs/mainnet-beta/trends', 'epochs/mainnet-beta/outages']} title={`Solana validators in ${here}: stake, cities, hosts | SONDA`} description={`Every Solana validator in ${here}: city, host, stake, fees and time online. The share of all stake since May 2024, and which places there are steady.`}>
   <Header activePage="datacenters" part="in" />
   <StatusStrip />
   <ClusterBanner />
@@ -72,7 +72,7 @@ const { cc } = Astro.props, here = inSentence(cc), file = placePath(cc).slice(1,
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../../lib/data.js';
+import { bootstrapCluster, fetchSummary, fetchValidators } from '../../lib/data.js';
 import { countryName, placePath } from '../../lib/countries.js';
 import { PLACES } from '../../data/places.js';
 import { fetchPast, fetchTrends, forgetHistory, joinPast, longDate, timesOf } from '../../lib/history.js';
@@ -173,12 +173,9 @@ function others() {
 
 const GONE = 'The list of validators is not available at the moment. Please come later.';
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // the page is about mainnet on every cluster
+  window.sondaSetClusterBanner?.('mainnet-beta');
   const [sum, vals, cards, months] = await Promise.all([fetchSummary(M).catch(() => null), fetchValidators(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null), import('../../data/past-months.json').then(m => m.default).catch(() => null)]);
-  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   const records = (vals?.records || []).filter(r => r.vote_account && (r.activated_stake_lamports || 0) > 0);
   if (!sum || !records.length) { if (!s.sum) { $('pl-lead').textContent = GONE; delete $('pl-lead').dataset.words; } return; }
   Object.assign(s, { sum, cards, months, records, mine: records.filter(r => r.geolocation?.country_code === cc).sort((a, b) => b.activated_stake_lamports - a.activated_stake_lamports) });
@@ -202,7 +199,6 @@ $('pl-share').addEventListener('click', () => {
 $('pl-cities-more').addEventListener('click', (e) => { $('pl-cities').classList.add('is-expanded'); e.currentTarget.hidden = true; });
 $('pl-more').addEventListener('click', () => { s.shown = Infinity; table(); });
 $('pl-rows').addEventListener('click', (e) => { const r = e.target.closest('tr[data-href]'); if (r && !e.target.closest('a')) location.href = r.dataset.href; });
-window.addEventListener('sonda:cluster-change', () => { load(); });
 
 bootstrapCluster();
 load();

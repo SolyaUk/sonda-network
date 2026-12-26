@@ -13,7 +13,7 @@ import '../styles/jito-stake-pool.css';
 import '../styles/upgrades.css';
 ---
 
-<BaseLayout words="upgrades" ogImage="/og/upgrades.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/releases']} title="Next Solana upgrades: what is coming and who is ready | SONDA" description="The queue of features for Solana mainnet with the share of stake ready for each, the client versions they need and the dates of the next releases. Live.">
+<BaseLayout only="mainnet" words="upgrades" ogImage="/og/upgrades.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/releases']} title="Next Solana upgrades: what is coming and who is ready | SONDA" description="The queue of features for Solana mainnet with the share of stake ready for each, the client versions they need and the dates of the next releases. Live.">
   <Header activePage="upgrades" />
   <StatusStrip />
   <ClusterBanner />
@@ -75,7 +75,7 @@ import '../styles/upgrades.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { fmt, plural } from '../lib/formatters.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { loadIfAny } from '../lib/load.js';
@@ -204,12 +204,9 @@ function picture() {
 }
 
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // the page is about mainnet on every cluster
+  window.sondaSetClusterBanner?.('mainnet-beta');
   const [sum, releases, dates] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/epochs/mainnet-beta/releases.json'), loadIfAny('/calendar.json')]);
-  if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   if (!sum?.metrics?.upgrades?.queue) { if (!s.sum) { $('up-lead').textContent = 'The queue of upgrades is not available at the moment. Please come later.'; delete $('up-lead').dataset.words; } return; }
   Object.assign(s, { sum, releases, calendar: dates, u: sum.metrics.upgrades });
   $('up-body').hidden = false;
@@ -224,7 +221,6 @@ $('up-share').addEventListener('click', () => { if (s.u) openShare(picture()); }
 $('up-cal-pick').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { s.dates = v; s.every = false; calendar(); $('up-cal-pick').querySelector('[aria-pressed="true"]').focus(); } });
 $('up-cal-more').addEventListener('click', () => { s.every = !s.every; calendar(); });
 $('up-later-more').addEventListener('click', () => { s.all = !s.all; lists(); });
-window.addEventListener('sonda:cluster-change', () => { finder.close(); load(); });
 
 bootstrapCluster();
 initFollow(() => null);

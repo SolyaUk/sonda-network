@@ -13,7 +13,7 @@ import '../styles/provider-pools.css';
 import '../styles/share.css';
 ---
 
-<BaseLayout words="where" ogImage="/og/where.jpg" first={['current/~/network_summary', 'current/mainnet-beta/validators', 'epochs/mainnet-beta/outages']} title="Where to run a Solana validator: datacenters compared | SONDA" description="Every provider and city where Solana validators run: how much stake would share a failure with you, how long nodes were offline in 90 days, who came and left.">
+<BaseLayout only="mainnet" words="where" ogImage="/og/where.jpg" first={['current/~/network_summary', 'current/mainnet-beta/validators', 'epochs/mainnet-beta/outages']} title="Where to run a Solana validator: datacenters compared | SONDA" description="Every provider and city where Solana validators run: how much stake would share a failure with you, how long nodes were offline in 90 days, who came and left.">
   <Header activePage="where" />
   <StatusStrip />
   <ClusterBanner />
@@ -48,7 +48,7 @@ import '../styles/share.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary, fetchValidators } from '../lib/data.js';
 import { fmt, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
@@ -218,17 +218,11 @@ function visible(on, text = '') {
 }
 
 async function load() {
-  const cluster = getCluster();
+  const cluster = 'mainnet-beta';
   window.sondaSetClusterBanner?.(cluster);
   const summary = await fetchSummary(cluster).catch(() => null);
-  if (cluster !== getCluster()) return;
   if (summary) window.sondaUpdateStrip?.(summary);
-  if (cluster !== 'mainnet-beta') {
-    visible(false, 'Places are compared on mainnet only: on the other clusters operators often restart their nodes themselves, and that says nothing about the place. <a href="/where/?cluster=mainnet-beta">Open mainnet</a>');
-    return;
-  }
   const [data, vals, income, notices, pace] = await Promise.all([fetchOutages(cluster), fetchValidators(cluster).catch(() => null), loadIfAny('/epochs/mainnet-beta/block_income.json'), fetchNotices(), loadIfAny('/epochs/mainnet-beta/pace.json')]);
-  if (cluster !== getCluster()) return;
   s.notices = notices;
   if (!data) { visible(false, 'The comparison of places is not available at the moment. <a href="/datacenters/">All datacenters</a>'); return; }
   s.summary = summary; s.average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null;
@@ -242,7 +236,7 @@ async function load() {
   if (far) $('wh-pace').innerHTML = `<a href="/decentralization/#distance">Distance costs Solana ${far.cost.value.toFixed(1)}% of its time, and a validator none of its vote rewards &rarr;</a>`;
   visible(true);
   lead(); draw();
-  $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology/#shared-risk">methodology</a>, as is <a href="/methodology/#outages">how steady a place is</a>. SONDA sees that validators went offline together, but not the reason. How a place did in the past does not guarantee anything for a new server. The server is there? <a href="/join/">What a new node needs to join a cluster</a>. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
+  $('wh-note').innerHTML = `Places are compared on mainnet: on the other clusters operators often restart their nodes themselves, and that says nothing about the place. Shared risk is explained in the <a href="/methodology/#shared-risk">methodology</a>, as is <a href="/methodology/#outages">how steady a place is</a>. SONDA sees that validators went offline together, but not the reason. How a place did in the past does not guarantee anything for a new server. The server is there? <a href="/join/">What a new node needs to join a cluster</a>. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;
 }
 
 $('wh-head').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; if (s.sort === b.dataset.sort) s.dir = -s.dir; else { s.sort = b.dataset.sort; s.dir = Number(b.dataset.dir); } write(); draw(); });
@@ -253,7 +247,6 @@ $('wh-picks').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('wh-map').addEventListener('click', (e) => { const c = e.target.closest('[data-city]'); if (!c) return; s.q = s.q.trim() === c.dataset.city ? '' : c.dataset.city; $('wh-q').value = s.q; write(); draw(); });
 $('wh-q').addEventListener('input', (e) => { s.q = e.target.value; write(); draw(); });
 $('wh-body').addEventListener('click', (e) => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-href]'); if (tr) location.href = tr.dataset.href; });
-window.addEventListener('sonda:cluster-change', load);
 
 bootstrapCluster();
 read();

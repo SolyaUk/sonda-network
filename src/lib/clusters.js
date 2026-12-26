@@ -6,9 +6,19 @@
 export const CLUSTERS = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-community'];
 export const DEFAULT_CLUSTER = 'mainnet-beta';
 
+/** Pages that show the cluster chosen in the header: every page without "only" in its layout. */
+export const OF_EVERY = /^\/(?:(?:validators?|datacenters?|history|endpoints|join|data|embed)\/?)?$/;
+
+/** The cluster that a page is about whatever has been chosen, <BaseLayout only="...">; null on pages that show every cluster. */
+export function onlyCluster() {
+  const only = typeof document === 'undefined' ? null : document.documentElement.dataset.only;
+  return CLUSTERS.includes(only) ? only : null;
+}
+
 /** The one chosen in the header. */
 export function getCluster() {
   if (typeof window === 'undefined') return DEFAULT_CLUSTER;
+  if (onlyCluster()) return onlyCluster();
   const stored = localStorage.getItem('sonda-cluster');
   return CLUSTERS.includes(stored) ? stored : DEFAULT_CLUSTER;
 }

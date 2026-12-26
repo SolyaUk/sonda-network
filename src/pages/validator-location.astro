@@ -14,7 +14,7 @@ import '../styles/staking-rewards.css';
 import '../styles/validator-location.css';
 ---
 
-<BaseLayout words="validator-location" ogImage="/og/validator-location.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators']} title="Solana validator location registration (SIMD-0674) | SONDA" description="Solana wants validators to write their location on chain and cannot check it. See the place SONDA proved by ping and the numbers you would register.">
+<BaseLayout only="mainnet" words="validator-location" ogImage="/og/validator-location.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators']} title="Solana validator location registration (SIMD-0674) | SONDA" description="Solana wants validators to write their location on chain and cannot check it. See the place SONDA proved by ping and the numbers you would register.">
   <Header activePage="upgrades" part="validator-location" />
   <StatusStrip />
   <ClusterBanner />
@@ -63,7 +63,7 @@ import '../styles/validator-location.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary, fetchValidators } from '../lib/data.js';
 import { ecef, PROOFS, proofRows, soonestMs } from '../lib/ecef.js';
 import { fmt, fmtShare, plural } from '../lib/formatters.js';
 import { kmBetween } from '../lib/decentralization.js';
@@ -210,12 +210,9 @@ function picture() {
 
 const GONE = 'The places are not available at the moment. Please come later.';
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // the page is about mainnet on every cluster
+  window.sondaSetClusterBanner?.('mainnet-beta');
   const [sum, vals, cards, pace] = await Promise.all([fetchSummary(M).catch(() => null), fetchValidators(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null), loadIfAny(`/epochs/${M}/pace.json`)]);
-  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   const rows = (vals?.records || []).filter(r => r.vote_account && r.geolocation?.city && ecef(r.geolocation.latitude, r.geolocation.longitude));
   if (!rows.length || !sum?.metrics?.validators?.location_check?.online) { if (!s.sum) { $('vl-lead').textContent = GONE; delete $('vl-lead').dataset.words; } return; }
   Object.assign(s, { sum, cards, pace, rows: rows.sort((a, b) => (b.activated_stake_lamports || 0) - (a.activated_stake_lamports || 0)) });
@@ -229,7 +226,6 @@ $('vl-picks').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('vl-more').addEventListener('click', () => { s.shown = Math.min(s.rows.length, s.shown + 100); table(); });
 $('vl-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a, button')) { choose(r.dataset.vote); $('find').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
 document.addEventListener('sonda-follow', picks);
-window.addEventListener('sonda:cluster-change', () => { box.close(); load(); });
 
 bootstrapCluster();
 initFollow(() => null);

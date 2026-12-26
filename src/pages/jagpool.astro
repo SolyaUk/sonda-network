@@ -15,7 +15,7 @@ import '../styles/group.css';
 import '../styles/jagpool.css';
 ---
 
-<BaseLayout words="jagpool" ogImage="/og/jagpool.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/jagpool']} title="JagPool validators: rank, stake and proven place | SONDA" description="Every validator JagPool stakes with: its rank in the Asia-Pacific or Latin America group, what its stake is given for and proof by ping of where it stands.">
+<BaseLayout only="mainnet" words="jagpool" ogImage="/og/jagpool.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/jagpool']} title="JagPool validators: rank, stake and proven place | SONDA" description="Every validator JagPool stakes with: its rank in the Asia-Pacific or Latin America group, what its stake is given for and proof by ping of where it stands.">
   <Header activePage="validators" part="jagpool" />
   <StatusStrip />
   <ClusterBanner />
@@ -73,7 +73,7 @@ import '../styles/jagpool.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary, fetchValidators } from '../lib/data.js';
 import { countryName } from '../lib/countries.js';
 import { fmt, fmtCompact, nameOf, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
@@ -174,12 +174,10 @@ function picture() {
 }
 
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // the page is about mainnet on every cluster; all the records (3 MB) are read only when the small file is not there
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  // all the records (3 MB) are read only when the small file is not there
   const [sum, file] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/current/mainnet-beta/jagpool.json').catch(() => null)]);
-  if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   const d = jagFromFile(file) || jagFromRecords((await fetchValidators('mainnet-beta').catch(() => null))?.records, sum);
   if (!d) { if (!s.d) { $('jg-lead').textContent = 'The list of the pool is not available at the moment. Please come later.'; delete $('jg-lead').dataset.words; } return; }
   Object.assign(s, { d, rows: d.rows });
@@ -200,7 +198,6 @@ $('jg-tabs').addEventListener('click', (e) => { const b = e.target.closest('[dat
 $('jg-head').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; const key = b.dataset.sort; s.dir = s.sort === key ? -s.dir : Number(b.dataset.dir); s.sort = key; ranks(); $('jg-head').querySelector(`[data-sort="${key}"]`)?.focus(); });
 $('jg-more').addEventListener('click', () => { s.all = !s.all; ranks(); });
 $('jg-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) r.querySelector('a')?.click(); });
-window.addEventListener('sonda:cluster-change', load);
 
 bootstrapCluster();
 initFollow(() => null);

@@ -14,7 +14,7 @@ import '../styles/sfdp.css';
 import { ANSWER, CRITERIA } from '../lib/sfdp.js';
 ---
 
-<BaseLayout words="sfdp" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators']} ogImage="/og/sfdp.jpg" title="SFDP requirements: does your validator pass? | SONDA" description="The rules of the Solana Foundation Delegation Program checked on live data for each of its validators: version, votes, fees, place and outside stake.">
+<BaseLayout only="mainnet" words="sfdp" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators']} ogImage="/og/sfdp.jpg" title="SFDP requirements: does your validator pass? | SONDA" description="The rules of the Solana Foundation Delegation Program checked on live data for each of its validators: version, votes, fees, place and outside stake.">
   <Header activePage="validators" part="sfdp" />
   <StatusStrip />
   <ClusterBanner />
@@ -57,7 +57,7 @@ import { ANSWER, CRITERIA } from '../lib/sfdp.js';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, clientLabel, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { bootstrapCluster, clientLabel, fetchSummary, fetchValidators } from '../lib/data.js';
 import { feedUrl } from '../lib/events.js';
 import { loadIfAny } from '../lib/load.js';
 import { fmt, fmtCompact, nameOf, plural } from '../lib/formatters.js';
@@ -224,12 +224,9 @@ function picture() {
 }
 
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // the page is about mainnet on every cluster
+  window.sondaSetClusterBanner?.('mainnet-beta');
   const [sum, vals] = await Promise.all([fetchSummary(M).catch(() => null), fetchValidators(M).catch(() => null)]);
-  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   const all = (vals?.records || []).filter(r => r.vote_account), members = all.filter(isMember);
   if (!sum || !members.length) { if (!s.sum && !$('sf-lead').querySelector('b')) $('sf-lead').textContent = 'The list of the validators of the program is not available at the moment. Please come later.'; return; }
   LIMIT = limitsOf(sum.metrics.sfdp); s.testEpoch = sum.metrics.sfdp?.testnet?.epoch ?? null;
@@ -249,7 +246,6 @@ $('sf-more').addEventListener('click', () => { s.more = !s.more; table(); });
 $('sf-rows').addEventListener('click', (e) => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-vote]'); if (tr) choose(tr.dataset.vote); });
 const list = suggest($('sf-q'), { label: 'Validators', find: (q) => (s.sum ? find(q) : []), take: (vote) => { $('sf-q').value = ''; choose(vote, { quiet: true }); } });
 document.addEventListener('sonda-follow', () => { if (s.sum) picks(); });
-window.addEventListener('sonda:cluster-change', () => { list.close(); load(); });
 
 bootstrapCluster();
 initFollow(() => null);

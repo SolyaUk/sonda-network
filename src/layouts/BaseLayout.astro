@@ -8,7 +8,7 @@ import '@fontsource-variable/jetbrains-mono';
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import grotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
 import mono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
-import { CLUSTERS } from '../lib/clusters.js';
+import { CLUSTERS, DEFAULT_CLUSTER } from '../lib/clusters.js';
 import { R2_BASE } from '../lib/load.js';
 import { crumbsOf, datasetOf, ldText } from '../lib/structured.js';
 
@@ -24,6 +24,9 @@ const {
   first = [],
   // name of the files with the words of the page: /<words>.json, .md and .csv (lib/words-page.js)
   words = '',
+  // what the page is about when that is not the cluster chosen in the header: 'mainnet', or 'all' for
+  // a page that is the same for every cluster. It stands in the look of mainnet, and the choice is kept.
+  only = '',
   // the same page in another form that is not made from its words: [[type, address], ...]
   alternate = [],
 } = Astro.props;
@@ -32,7 +35,7 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
 ---
 
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-only={only ? DEFAULT_CLUSTER : undefined} data-about={only || undefined}>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -54,7 +57,7 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
 
     // The data is on its way before the scripts that will read it: load() in lib/load.js takes the answers.
     const known = (c) => clusters.includes(c) && c;
-    const cluster = known(new URLSearchParams(location.search).get('cluster')) || known(localStorage.getItem('sonda-cluster')) || clusters[0];
+    const cluster = known(document.documentElement.dataset.only) || known(new URLSearchParams(location.search).get('cluster')) || known(localStorage.getItem('sonda-cluster')) || clusters[0];
     document.documentElement.dataset.cluster = cluster === clusters[0] ? 'mainnet' : cluster;
     const cache = performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'no-cache' : 'default';
     window.sondaEarly = {};
@@ -120,6 +123,7 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
     // Shared tooltip engine for every page (data-tip attributes and (i) info boxes).
     import { initTooltips } from '../lib/tooltip.js';
     import { initAnchors } from '../lib/anchors.js';
+    import { keepCluster } from '../lib/keep-cluster.js';
     import { initCopyButtons, initStickyOffset, initCollapsibleSections, initSearchClear, showToast } from '../lib/ui.js';
     initTooltips();
     initCopyButtons();
@@ -127,6 +131,7 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
     initCollapsibleSections();
     initSearchClear();
     initAnchors();
+    keepCluster();
     if (window.sondaMe) showToast(window.sondaMe);
 
     // Back-to-top button: long lists (the full mainnet table) are a long way back up.

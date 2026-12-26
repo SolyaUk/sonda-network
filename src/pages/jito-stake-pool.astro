@@ -14,7 +14,7 @@ import '../styles/suggest.css';
 import '../styles/jito-stake-pool.css';
 ---
 
-<BaseLayout words="jito-stake-pool" ogImage="/og/jito-stake-pool.jpg" first={['current/~/network_summary', 'current/mainnet-beta/jito']} title="Jito stake pool: which validators keep a place | SONDA" description="See who keeps one of the 250 places in the Jito stake pool, who drops out at the next scoring and what to change to get in.">
+<BaseLayout only="mainnet" words="jito-stake-pool" ogImage="/og/jito-stake-pool.jpg" first={['current/~/network_summary', 'current/mainnet-beta/jito']} title="Jito stake pool: which validators keep a place | SONDA" description="See who keeps one of the 250 places in the Jito stake pool, who drops out at the next scoring and what to change to get in.">
   <Header activePage="validators" part="jito-stake-pool" />
   <StatusStrip />
   <ClusterBanner />
@@ -57,7 +57,7 @@ import '../styles/jito-stake-pool.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { fmt, fmtCompact, nameOf, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
@@ -209,13 +209,10 @@ function picture() {
 }
 
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  fetchSummary('mainnet-beta').then(m => { if (m) window.sondaUpdateStrip?.(m); }).catch(() => {});
   const off = (text) => { $('jp-body').hidden = $('jp-note').hidden = document.querySelector('.wd').hidden = true; $('jp-lead').innerHTML = text; delete $('jp-lead').dataset.words; };
-  if (cluster !== 'mainnet-beta') { off('The Jito stake pool works on mainnet. <a href="/jito-stake-pool/?cluster=mainnet-beta">Open mainnet</a>'); return; }
   const d = await fetchJito();
-  if (cluster !== getCluster()) return;
   if (!d) { off('There is no forecast at the moment. The <a href="/validators/?cluster=mainnet-beta&sort=jito">list of validators</a> has their ranks in the pool.'); return; }
   s.d = d;
   $('jp-body').hidden = $('jp-note').hidden = false;
@@ -232,7 +229,6 @@ $('jp-more').addEventListener('click', () => { s.all = !s.all; table(); });
 $('jp-rows').addEventListener('click', (e) => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-vote]'); if (tr) choose(tr.dataset.vote); });
 const list = suggest($('jp-q'), { label: 'Validators', find: (q) => (s.d ? find(q) : []), take: (vote) => { $('jp-q').value = ''; choose(vote, { quiet: true }); } });
 document.addEventListener('sonda-follow', () => { if (s.d) picks(); });
-window.addEventListener('sonda:cluster-change', () => { list.close(); load(); });
 
 bootstrapCluster();
 initFollow(() => null);

@@ -15,7 +15,7 @@ import { FIDELITY } from '../data/cited.js';
 const KINDS = [['validator', 'validators'], ['provider', 'hosting providers'], ['city', 'cities'], ['country', 'countries']];
 ---
 
-<BaseLayout words="decentralization" ogImage="/og/decentralization.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/trends', 'epochs/mainnet-beta/past']} title="How decentralized is Solana? Data since May 2024 | SONDA" description="How many validators, hosting providers, cities and countries it takes to hold a third of Solana's stake, epoch by epoch since May 2024. Charts and CSV.">
+<BaseLayout only="mainnet" words="decentralization" ogImage="/og/decentralization.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/trends', 'epochs/mainnet-beta/past']} title="How decentralized is Solana? Data since May 2024 | SONDA" description="How many validators, hosting providers, cities and countries it takes to hold a third of Solana's stake, epoch by epoch since May 2024. Charts and CSV.">
   <Header activePage="history" part="decentralization" />
   <StatusStrip />
   <ClusterBanner />
@@ -74,7 +74,7 @@ const KINDS = [['validator', 'validators'], ['provider', 'hosting providers'], [
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { cardName, readCards } from '../lib/cards.js';
 import { fetchPast, fetchTrends, forgetHistory, joinPast, longDate, monthText, timesOf } from '../lib/history.js';
 import { fmt } from '../lib/formatters.js';
@@ -212,12 +212,9 @@ $('dn-share-middle').addEventListener('click', () => {
 
 const GONE = 'The history of the stake is not available at the moment. Please come later.';
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // the page is about mainnet on every cluster
+  window.sondaSetClusterBanner?.('mainnet-beta');
   const [sum, cards] = await Promise.all([fetchSummary(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null)]);
-  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   if (sum && s.trends && s.trends.epochs[s.trends.epochs.length - 1] < sum.epoch) forgetHistory();
   const [trends, past, pace] = await Promise.all([fetchTrends(M).catch(() => null), fetchPast(M).catch(() => null), loadIfAny(`/epochs/${M}/pace.json`)]);
   if (!sum?.metrics?.validators?.stake_by_provider || !trends) { if (!s.sum) { $('dn-lead').textContent = GONE; delete $('dn-lead').dataset.words; } return; }
@@ -226,7 +223,6 @@ async function load() {
   draw();
 }
 
-window.addEventListener('sonda:cluster-change', () => { load(); });
 
 bootstrapCluster();
 load();

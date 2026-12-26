@@ -2,7 +2,7 @@ import { splitFilterValues, applyListFilter } from './ui.js';
 import { poolIdsOf, poolRankById, poolById, setPoolPlaces } from './pools.js';
 import { missedPct, notAdmitted } from './votes.js';
 import { jitoVerdict, setOutlook } from './jito-outlook.js';
-import { CLUSTERS, DEFAULT_CLUSTER, getCluster } from './clusters.js';
+import { CLUSTERS, DEFAULT_CLUSTER, getCluster, onlyCluster } from './clusters.js';
 import { isFollowed } from './follow.js';
 import { dropOldIbrl } from './ibrl.js';
 import { hideNames } from './names.js';
@@ -65,6 +65,13 @@ export function syncClusterToUrl(cluster) {
 
 export function bootstrapCluster() {
   if (typeof window === 'undefined') return DEFAULT_CLUSTER;
+  const only = onlyCluster();
+  if (only) {
+    // the page stays with its cluster, and what was chosen elsewhere is kept for the other pages
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('cluster')) { url.searchParams.delete('cluster'); window.history.replaceState(window.history.state, '', url); }
+    return only;
+  }
   const fromUrl = getClusterFromUrl();
   let cluster;
   if (fromUrl) {

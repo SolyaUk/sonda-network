@@ -50,7 +50,7 @@ const show = (k, v) => (k === 'date' ? dayOf(v) : k.endsWith('_pct') ? one(v) : 
 const OPEN = dataset({ name: `Solana validators in ${y.year}, month by month`, about: `Solana mainnet in ${y.year}: how many validators ran, how much stake shares a provider or a country, the share of Frankfurt, stake on Jito and JitoBAM and on Firedancer code, by month.`, url: PATH, since: `${y.from.date}/${y.complete ? y.to.date : '..'}`, at: y.to.date, files: [['The table by months', 'text/csv', `${SITE}/solana-validators-2026.csv`], ['The same with every epoch, moves and outages', 'application/json', `${SITE}/solana-validators-2026.json`]] });
 ---
 
-<BaseLayout ogImage="/og/solana-validators-2026.jpg" title={`How Solana's validators changed in ${y.year} | SONDA`} description={`Of ${num(y.validators.start)} Solana validators that began ${y.year}, ${num(groups[0][1])} still run where they ran. Who moved, who stopped, where the stake went and what software it runs, in figures.`} alternate={[['text/markdown', '/solana-validators-2026.md'], ['application/json', '/solana-validators-2026.json'], ['text/csv', '/solana-validators-2026.csv']]}>
+<BaseLayout only="mainnet" ogImage="/og/solana-validators-2026.jpg" title={`How Solana's validators changed in ${y.year} | SONDA`} description={`Of ${num(y.validators.start)} Solana validators that began ${y.year}, ${num(groups[0][1])} still run where they ran. Who moved, who stopped, where the stake went and what software it runs, in figures.`} alternate={[['text/markdown', '/solana-validators-2026.md'], ['application/json', '/solana-validators-2026.json'], ['text/csv', '/solana-validators-2026.csv']]}>
   <Header activePage="history" part="year-2026" />
   <StatusStrip />
   <ClusterBanner />
@@ -124,7 +124,7 @@ const OPEN = dataset({ name: `Solana validators in ${y.year}, month by month`, a
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { clientColor } from '../lib/formatters.js';
 import { stacked } from '../lib/clients.js';
 import { stackChart } from '../lib/stack-chart.js';
@@ -158,12 +158,10 @@ share.addEventListener('click', () => openShare({
 }));
 
 async function strip() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  const m = await fetchSummary(cluster).catch(() => null);
-  if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m);
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const m = await fetchSummary('mainnet-beta').catch(() => null);
+  if (m) window.sondaUpdateStrip?.(m);
 }
-window.addEventListener('sonda:cluster-change', strip);
 bootstrapCluster();
 strip();
 startAutoRefresh(strip, { intervalMs: 120000 });

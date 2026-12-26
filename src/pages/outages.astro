@@ -25,7 +25,7 @@ const OPEN = dataset({
 const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noopener' });
 ---
 
-<BaseLayout ogImage="/og/outages.jpg" first={['current/~/network_summary']} title="Is Solana down? Status now and every outage since 2020 | SONDA" description="When Solana stopped, for how long and why: every halt of mainnet since 2020, the size of each outage and the state of all clusters right now, live." alternate={[['application/json', '/outages.json']]}>
+<BaseLayout only="all" ogImage="/og/outages.jpg" first={['current/~/network_summary']} title="Is Solana down? Status now and every outage since 2020 | SONDA" description="When Solana stopped, for how long and why: every halt of mainnet since 2020, the size of each outage and the state of all clusters right now, live." alternate={[['application/json', '/outages.json']]}>
   <Header activePage="history" part="outages" />
   <StatusStrip />
   <ClusterBanner />
@@ -121,7 +121,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { CLUSTERS } from '../lib/clusters.js';
 import { fmt } from '../lib/formatters.js';
 import { startAutoRefresh } from '../lib/refresh.js';
@@ -204,20 +204,18 @@ async function drawSeen() {
 async function look(cluster) {
   try { seen.set(cluster, await fetchSummary(cluster)); } catch (e) { console.warn('[SONDA]', cluster, e); }
   drawCard(cluster);
-  if (cluster === 'mainnet-beta') drawLead();
-  if (cluster === getCluster() && seen.has(cluster)) w.sondaUpdateStrip?.(seen.get(cluster));
+  if (cluster !== 'mainnet-beta') return;
+  drawLead();
+  if (seen.has(cluster)) w.sondaUpdateStrip?.(seen.get(cluster));
 }
-const mark = () => document.querySelectorAll('.ou-card').forEach(el => { const on = el.dataset.cluster === getCluster(); el.classList.toggle('is-chosen', on); if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current'); });
 
 bootstrapCluster();
 drawLead();
 document.addEventListener('DOMContentLoaded', () => {
-  w.sondaSetClusterBanner?.(getCluster());
-  mark();
+  w.sondaSetClusterBanner?.('mainnet-beta');
   CLUSTERS.forEach(look);
   drawSeen();
   startAutoRefresh(() => CLUSTERS.forEach(look), { intervalMs: 60000 });
   startAutoRefresh(drawSeen, { intervalMs: 900000 });
 });
-window.addEventListener('sonda:cluster-change', () => { w.sondaSetClusterBanner?.(getCluster()); mark(); look(getCluster()); });
 </script>

@@ -18,7 +18,7 @@ import '../styles/departures.css';
 const DAYS = Object.entries(TOLD).map(([id, t]) => ({ id, ...t, long: longDate(Date.parse(t.day)) }));
 ---
 
-<BaseLayout words="departures" ogImage="/og/departures.jpg" title="When Solana validators leave a hosting provider | SONDA" description="Twice in 2026 validators left a hosting provider all at once, in August and in December. When they went, where to, and whether the network felt it.">
+<BaseLayout only="mainnet" words="departures" ogImage="/og/departures.jpg" title="When Solana validators leave a hosting provider | SONDA" description="Twice in 2026 validators left a hosting provider all at once, in August and in December. When they went, where to, and whether the network felt it.">
   <Header activePage="where" part="departures" />
   <StatusStrip />
   <ClusterBanner />

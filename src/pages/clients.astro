@@ -13,7 +13,7 @@ import '../styles/jito-stake-pool.css';
 import '../styles/clients.css';
 ---
 
-<BaseLayout words="clients" ogImage="/og/clients.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/trends', 'epochs/mainnet-beta/past']} title="Solana validator clients by stake, since May 2024 | SONDA" description="Which software runs Solana: the share of stake on Jito, BAM, Harmonic, Firedancer, Agave and others, now and epoch by epoch since May 2024. CSV included.">
+<BaseLayout only="mainnet" words="clients" ogImage="/og/clients.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/trends', 'epochs/mainnet-beta/past']} title="Solana validator clients by stake, since May 2024 | SONDA" description="Which software runs Solana: the share of stake on Jito, BAM, Harmonic, Firedancer, Agave and others, now and epoch by epoch since May 2024. CSV included.">
   <Header activePage="history" part="clients" />
   <StatusStrip />
   <ClusterBanner />
@@ -55,7 +55,7 @@ import '../styles/clients.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { fetchPast, fetchTrends, firstOf, forgetHistory, joinPast, longDate, points, timesOf } from '../lib/history.js';
 import { clientColor, fmt, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
@@ -155,12 +155,9 @@ $('cl-share').addEventListener('click', () => {
 
 const GONE = 'The history of the clients is not available at the moment. Please come later.';
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // the page is about mainnet on every cluster
+  window.sondaSetClusterBanner?.('mainnet-beta');
   const sum = await fetchSummary(M).catch(() => null);
-  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   if (sum && s.trends && s.trends.epochs[s.trends.epochs.length - 1] < sum.epoch) forgetHistory();
   const [trends, past] = await Promise.all([fetchTrends(M).catch(() => null), fetchPast(M).catch(() => null)]);
   if (!trends?.by?.client) { if (!s.trends) { $('cl-lead').textContent = GONE; delete $('cl-lead').dataset.words; } return; }
@@ -168,7 +165,6 @@ async function load() {
   draw();
 }
 
-window.addEventListener('sonda:cluster-change', () => { load(); });
 
 bootstrapCluster();
 load();

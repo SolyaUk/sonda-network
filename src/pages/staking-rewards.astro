@@ -13,7 +13,7 @@ import '../styles/jito-stake-pool.css';
 import '../styles/staking-rewards.css';
 ---
 
-<BaseLayout words="staking-rewards" ogImage="/og/staking-rewards.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/cards']} title="Solana staking rewards: what validators really paid | SONDA" description="How much of the possible Solana staking reward each validator passed on to its stakers in the last 30 epochs, measured on chain. Look up yours.">
+<BaseLayout only="mainnet" words="staking-rewards" ogImage="/og/staking-rewards.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/cards']} title="Solana staking rewards: what validators really paid | SONDA" description="How much of the possible Solana staking reward each validator passed on to its stakers in the last 30 epochs, measured on chain. Look up yours.">
   <Header activePage="validators" part="staking-rewards" />
   <StatusStrip />
   <ClusterBanner />
@@ -70,7 +70,7 @@ import '../styles/staking-rewards.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary, fetchValidators } from '../lib/data.js';
 import { cardName, findCard, pctShort, readCards, solShort } from '../lib/cards.js';
 import { aheadOf, hoursUntil, inAbout } from '../lib/commission-ahead.js';
 import { fmt, plural } from '../lib/formatters.js';
@@ -190,12 +190,9 @@ function picture() {
 }
 
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // rewards are paid on mainnet: the page is about it on every cluster
+  window.sondaSetClusterBanner?.('mainnet-beta');
   const [sum, cards] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/current/mainnet-beta/cards.json').catch(() => null)]);
-  if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   const rows = readCards(cards), w = sum?.metrics?.rewards;
   if (!w || !rows.some(r => r.kept_pct != null)) { if (!s.w) { $('rw-lead').textContent = 'What the validators have paid is not available at the moment. Please come later.'; delete $('rw-lead').dataset.words; } return; }
   Object.assign(s, { sum, cards, w, rows: rows.filter(r => r.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) });
@@ -211,7 +208,6 @@ $('rw-picks').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('rw-more').addEventListener('click', () => { s.shown = Math.min(s.rows.length, s.shown + 100); table(); });
 $('rw-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) { choose(r.dataset.vote); $('count').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
 document.addEventListener('sonda-follow', picks);
-window.addEventListener('sonda:cluster-change', () => { box.close(); load(); });
 
 bootstrapCluster();
 initFollow(() => null);

@@ -16,7 +16,7 @@ const TOC = [
 const REPO = 'https://github.com/SolyaUk/sonda';
 ---
 
-<BaseLayout ogImage="/og/methodology.jpg" first={['current/~/network_summary']} title="How SONDA measures the Solana validator network: methodology" description="How SONDA counts its numbers: locations of Solana validators, decentralization, missed votes, finality, performance and stake pools. Sources, checks and limits.">
+<BaseLayout only="all" ogImage="/og/methodology.jpg" first={['current/~/network_summary']} title="How SONDA measures the Solana validator network: methodology" description="How SONDA counts its numbers: locations of Solana validators, decentralization, missed votes, finality, performance and stake pools. Sources, checks and limits.">
   <Header activePage="methodology" />
   <StatusStrip />
   <ClusterBanner />
@@ -290,8 +290,7 @@ const REPO = 'https://github.com/SolyaUk/sonda';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster, R2_BASE } from '../lib/data.js';
-import { clusterInText } from '../lib/clusters.js';
+import { bootstrapCluster, fetchSummary, R2_BASE } from '../lib/data.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
 import { revealByVersion } from '../lib/since.js';
 import { proofCounts } from '../lib/place-proof.js';
@@ -307,23 +306,21 @@ for (const name of new Set([...document.querySelectorAll('[data-file]')].map(e =
   }).catch(() => {});
 }
 
-/** How far the check by ping has come on the chosen cluster. */
+/** How far the check by ping has come on mainnet. */
 async function drawNow() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  const s = await fetchSummary(cluster).catch(() => null);
-  if (!s || cluster !== getCluster()) return;
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const s = await fetchSummary('mainnet-beta').catch(() => null);
+  if (!s) return;
   window.sondaUpdateStrip?.(s);
   revealByVersion(s.analyzer_version);
   if (s.metrics?.pools) show('jagpool', s.metrics.pools.pools?.jagpool?.places > 0);
   const g = s.metrics?.validators?.location_check, el = document.getElementById('md-geo'), by = proofCounts(g?.basis), pinged = g?.basis?.ping?.validators ?? g?.proven, one = pinged - g?.proven, rest = by.proven - pinged;
   el.hidden = !g;
   show('basis', by.lines.length > 0);
-  if (g) el.innerHTML = `Now on ${clusterInText(cluster)}: <b>${fmt(g.proven)}</b> of ${plural(g.online, 'location')} proven by ping, with ${pct(g.proven_stake_pct, 1)} of stake${one > 0 ? `, <b>${fmt(one)}</b> more by ping from one network only` : ''}${rest > 0 ? `, <b>${fmt(rest)}</b> by what stands around the node or by the provider` : ''}${g.corrected ? `. The databases were wrong about <b>${fmt(g.corrected)}</b> of them` : ''}.`;
+  if (g) el.innerHTML = `Now on mainnet: <b>${fmt(g.proven)}</b> of ${plural(g.online, 'location')} proven by ping, with ${pct(g.proven_stake_pct, 1)} of stake${one > 0 ? `, <b>${fmt(one)}</b> more by ping from one network only` : ''}${rest > 0 ? `, <b>${fmt(rest)}</b> by what stands around the node or by the provider` : ''}${g.corrected ? `. The databases were wrong about <b>${fmt(g.corrected)}</b> of them` : ''}.`;
 }
 bootstrapCluster();
 drawNow();
-window.addEventListener('sonda:cluster-change', drawNow);
 
 // the section on screen is marked in the list
 const links = [...document.querySelectorAll('#md-toc a')];

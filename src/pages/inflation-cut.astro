@@ -13,7 +13,7 @@ import '../styles/jito-stake-pool.css';
 import '../styles/upgrades.css';
 ---
 
-<BaseLayout words="inflation-cut" ogImage="/og/inflation-cut.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/releases']} title="When does Solana's inflation cut start? Live readiness | SONDA" description="Solana voted to cut inflation twice as fast (SIMD-0550). See how much of the stake is ready for it now, who still has to update and where it is already on.">
+<BaseLayout only="mainnet" words="inflation-cut" ogImage="/og/inflation-cut.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/releases']} title="When does Solana's inflation cut start? Live readiness | SONDA" description="Solana voted to cut inflation twice as fast (SIMD-0550). See how much of the stake is ready for it now, who still has to update and where it is already on.">
   <Header activePage="upgrades" part="inflation-cut" />
   <StatusStrip />
   <ClusterBanner />
@@ -59,7 +59,7 @@ import '../styles/upgrades.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { loadIfAny } from '../lib/load.js';
 import { initFollow } from '../lib/follow.js';
@@ -138,12 +138,9 @@ function picture() {
 }
 
 async function load() {
-  window.sondaSetClusterBanner?.(getCluster());
-  const cluster = getCluster();
-  if (cluster !== 'mainnet-beta') fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // the page is about mainnet on every cluster
+  window.sondaSetClusterBanner?.('mainnet-beta');
   const [sum, releases] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/epochs/mainnet-beta/releases.json').catch(() => null)]);
-  if (sum && getCluster() === 'mainnet-beta') window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   const x = findFeature(sum?.metrics?.upgrades, INFLATION.simd);
   if (!x || x.state === 'later') { if (!s.sum) { $('up-lead').textContent = 'The queue of upgrades is not available at the moment. Please come later.'; delete $('up-lead').dataset.words; } return; }
   const opened = releases?.opened?.find(f => f.id === x.feature.id);
@@ -155,7 +152,6 @@ async function load() {
 
 $('up-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
 $('up-share').addEventListener('click', () => { if (s.feature) openShare(picture()); });
-window.addEventListener('sonda:cluster-change', () => { finder.close(); load(); });
 
 bootstrapCluster();
 initFollow(() => null);

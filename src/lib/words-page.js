@@ -6,6 +6,7 @@
  * The words are made once in five minutes in each place of Cloudflare and kept there. When
  * the data do not come in time or anything here fails, the page goes out without them.
  */
+import { OF_EVERY } from './clusters.js';
 import { jitoRows, jitoVerdictText, weekPage, WORDS, wordsOf } from './words.js';
 import { csv, json, markdown, slotsOf } from './words-html.js';
 import { crumbsOf, ldText } from './structured.js';
@@ -61,7 +62,7 @@ export async function answer(ctx) {
   if (file && FILES.has(file[1])) return fileAnswer(FILES.get(file[1]), file[2], ctx);
   if (request.method === 'HEAD') return next();   // there is no page to write into
   const shell = await next(), path = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`, cluster = url.searchParams.get('cluster');
-  if (!WORDS[path] || shell.status !== 200 || !shell.headers.get('content-type')?.includes('text/html') || (cluster && cluster !== 'mainnet-beta')) return shell;
+  if (!WORDS[path] || shell.status !== 200 || !shell.headers.get('content-type')?.includes('text/html') || (cluster && cluster !== 'mainnet-beta' && OF_EVERY.test(path))) return shell;
   try {
     const id = path === '/jito-stake-pool/' ? url.searchParams.get('id') : null;
     const made = Promise.all([kept(`${WORDS[path].file}.slots`, async () => { const w = await wordsFor(path, env); return w ? JSON.stringify(slotsOf(w)) : null; }, ctx), id ? ofValidator(id, env).catch(() => null) : null]);

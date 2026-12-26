@@ -235,6 +235,7 @@ Or press the key /">
 
 <script>
 import { bootstrapCluster, setCluster as setClusterShared, getCluster } from '../lib/data.js';
+import { clusterInText, CLUSTER_SHORT, onlyCluster } from '../lib/clusters.js';
 
 const initialCluster = bootstrapCluster();
 
@@ -249,10 +250,18 @@ function updateClusterButtons(active: string) {
 
 updateClusterButtons(initialCluster);
 
+// a page about one cluster, or about none: the others are reached at their overview
+const only = onlyCluster();
+if (only) document.querySelectorAll<HTMLElement>('.cluster-btn').forEach(b => {
+  const about = document.documentElement.dataset.about === 'all' ? 'This page is the same for every cluster' : `This page is about ${CLUSTER_SHORT[only as keyof typeof CLUSTER_SHORT]}`;
+  if (b.dataset.cluster === only) b.dataset.tip = about; else b.dataset.tip = `${about}\nGo to the overview of ${clusterInText(b.dataset.cluster)}`;
+});
+
 document.querySelectorAll('.cluster-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const cluster = (btn as HTMLElement).dataset.cluster;
     if (!cluster || cluster === getCluster()) return;
+    if (only) { window.location.href = `/?cluster=${cluster}`; return; }
     // On detail pages, redirect directly to the list page in the new cluster.
     // This avoids replaceState mutating the current detail URL, which would break
     // browser-back (back would land on a detail URL that points to a cluster the

@@ -36,7 +36,7 @@ const ASK = [
 ];
 ---
 
-<BaseLayout ogImage="/og/mcp.jpg" title="Solana validator data for Claude, ChatGPT and Cursor | SONDA" description="Connect SONDA to your AI assistant and ask about Solana validators, hosting, upgrades and outages. Live figures with links, free, no key.">
+<BaseLayout only="all" ogImage="/og/mcp.jpg" title="Solana validator data for Claude, ChatGPT and Cursor | SONDA" description="Connect SONDA to your AI assistant and ask about Solana validators, hosting, upgrades and outages. Live figures with links, free, no key.">
   <Header activePage="methodology" part="mcp" />
   <StatusStrip />
   <ClusterBanner />
@@ -73,7 +73,7 @@ const ASK = [
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { esc } from '../lib/ui.js';
 
 const $ = (id) => document.getElementById(id), SITE = 'https://sonda.network';
@@ -114,12 +114,10 @@ async function ask(b) {
 $('mc-asks').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) ask(b); });
 
 async function strip() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  const s = await fetchSummary(cluster).catch(() => null);
-  if (s && cluster === getCluster()) window.sondaUpdateStrip?.(s);
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const s = await fetchSummary('mainnet-beta').catch(() => null);
+  if (s) window.sondaUpdateStrip?.(s);
 }
-window.addEventListener('sonda:cluster-change', () => { strip(); });
 bootstrapCluster();
 strip();
 ask($('mc-asks').querySelector('button'));

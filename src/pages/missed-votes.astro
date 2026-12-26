@@ -14,7 +14,7 @@ import '../styles/staking-rewards.css';
 import '../styles/missed-votes.css';
 ---
 
-<BaseLayout words="missed-votes" ogImage="/og/missed-votes.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators']} title="Missed votes of Solana validators, epoch by epoch | SONDA" description="How many votes each Solana validator has missed since Alpenglow, in this epoch and the last, counted on the chain every 20 seconds. Look up any validator.">
+<BaseLayout only="mainnet" words="missed-votes" ogImage="/og/missed-votes.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators']} title="Missed votes of Solana validators, epoch by epoch | SONDA" description="How many votes each Solana validator has missed since Alpenglow, in this epoch and the last, counted on the chain every 20 seconds. Look up any validator.">
   <Header activePage="validators" part="missed-votes" />
   <StatusStrip />
   <ClusterBanner />
@@ -58,7 +58,7 @@ import '../styles/missed-votes.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary, fetchValidators } from '../lib/data.js';
 import { fmt, fmtShare, pct as percent, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
@@ -154,12 +154,9 @@ function picture() {
 
 const GONE = 'The votes are not available at the moment. Please come later.';
 async function load() {
-  const cluster = getCluster();
-  window.sondaSetClusterBanner?.(cluster);
-  if (cluster !== M) fetchSummary(cluster).then(m => { if (m && cluster === getCluster()) window.sondaUpdateStrip?.(m); }).catch(() => {});
-  // the page is about mainnet on every cluster
+  window.sondaSetClusterBanner?.('mainnet-beta');
   const [sum, vals, cards] = await Promise.all([fetchSummary(M).catch(() => null), fetchValidators(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null)]);
-  if (sum && getCluster() === M) window.sondaUpdateStrip?.(sum);
+  if (sum) window.sondaUpdateStrip?.(sum);
   const rows = (vals?.records || []).filter(r => r.vote_account && (r.activated_stake_lamports || 0) > 0 && r.votes), m = sum?.metrics?.votes;
   if (!rows.length || !(m?.previous?.measured || m?.now?.measured)) { if (!s.sum) { $('mo-lead').textContent = GONE; delete $('mo-lead').dataset.words; } return; }
   Object.assign(s, { sum, cards, rows: rows.sort((a, b) => b.activated_stake_lamports - a.activated_stake_lamports) });
@@ -173,7 +170,6 @@ $('mo-picks').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('mo-more').addEventListener('click', () => { s.shown = Math.min(s.rows.length, s.shown + 100); table(); });
 $('mo-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) { choose(r.dataset.vote); $('find').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
 document.addEventListener('sonda-follow', picks);
-window.addEventListener('sonda:cluster-change', () => { box.close(); load(); });
 
 bootstrapCluster();
 initFollow(() => null);
