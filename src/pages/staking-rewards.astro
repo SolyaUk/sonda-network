@@ -40,6 +40,15 @@ import '../styles/staking-rewards.css';
           <ul class="rw-bands" id="rw-bands"></ul>
         </div>
       </section>
+      <section class="jp-card rw-raise" id="raise" hidden>
+        <div>
+          <h2 class="jp-title">What if my validator raises its commission?</h2>
+          <p class="jp-say" data-words="raise"></p>
+          <p class="rw-cap" id="rw-steps-name">If it raises now, these epochs pay</p>
+          <ol class="rw-steps" id="rw-steps" aria-labelledby="rw-steps-name"></ol>
+        </div>
+        <div><h3 class="rw-h3">On the way now</h3><div id="rw-ahead" aria-live="polite"></div></div>
+      </section>
       <section class="rw-three">
         <div class="jp-card"><h2 class="jp-title">How much does MEV add?</h2><p class="jp-say" data-words="mev"></p></div>
         <div class="jp-card"><h2 class="jp-title">Why do some validators pay nothing?</h2><p class="jp-say" data-words="nothing"></p></div>
@@ -61,8 +70,9 @@ import '../styles/staking-rewards.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
 import { cardName, findCard, pctShort, readCards, solShort } from '../lib/cards.js';
+import { aheadOf, hoursUntil, inAbout } from '../lib/commission-ahead.js';
 import { fmt, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
@@ -76,7 +86,7 @@ import { suggest } from '../lib/suggest.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 
 const $ = (id) => document.getElementById(id);
-const at = new URLSearchParams(location.search), s = { sum: null, w: null, rows: [], id: at.get('id'), sol: 100, shown: 25, series: new Map() }, STEP = 25;
+const at = new URLSearchParams(location.search), s = { sum: null, w: null, rows: [], ahead: [], id: at.get('id'), sol: 100, shown: 25, series: new Map() }, STEP = 25;
 const asked = Number(at.get('sol')); if (asked > 0 && asked < 1e9) s.sol = asked;
 
 const face = (x, size) => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, size);
@@ -101,11 +111,12 @@ function answer() {
     el.innerHTML = `${s.id ? '<p class="jp-hint">This account is not among the validators of mainnet.</p>' : ''}<div class="rw-big"><b>${solAmount(yearly(sol, w.median_apy_pct))} SOL</b><span>a year for ${amount} with the validator in the middle</span></div><p>At the pace of the last ${w.epochs} epochs. The most it could be, without commission and without failures, is <b>${solAmount(most)} SOL</b>.</p>${cutHtml({ kept: w.median_kept_pct, fee: 100 - w.median_kept_pct, missed: null })}`;
     return;
   }
-  const who = `<div class="jp-who">${face(x, 44)}<div><a href="${href(x)}">${esc(cardName(x))}</a><small>${solShort(x.stake_sol)} SOL of stake, commission ${x.commission_pct == null ? 'not known' : pctShort(x.commission_pct)} now</small></div></div>`;
+  const change = s.ahead.find(r => r.vote_account === x.vote), next = change && aheadOf(change, s.sum);
+  const who = `<div class="jp-who">${face(x, 44)}<div><a href="${href(x)}">${esc(cardName(x))}</a><small>${solShort(x.stake_sol)} SOL of stake, commission ${next ? next.from : x.commission_pct == null ? 'not known' : pctShort(x.commission_pct)} now</small></div></div>`;
   if (x.apy_pct == null) { el.innerHTML = `${who}<p>It has voted for less than three epochs, so there is nothing to count yet.</p>`; return; }
   const file = s.series.get(x.vote), went = file && wentOf(file, w), usual = went && 100 * went.fee / (went.fee + went.kept || 1);
-  el.innerHTML = `${who}<div class="rw-big"><b>${solAmount(yearly(sol, x.apy_pct))} SOL</b><span>a year for ${amount} at the pace of the last ${w.epochs} epochs</span></div>
-    ${went ? cutHtml(went) : ''}<p>That is <b>${x.apy_pct.toFixed(2)}%</b> a year; the most it could be is <b>${w.possible_apy_pct.toFixed(2)}%</b>.${usual != null && x.commission_pct != null && Math.abs(usual - x.commission_pct) >= 1 ? ` Its commission has changed: it was ${usual.toFixed(1)}% on average over these epochs and is <b>${pctShort(x.commission_pct)}</b> now.` : ''}</p>`;
+  el.innerHTML = `${who}${next ? `<p class="rw-next${next.up ? ' is-up' : ''}"><b>${next.title}.</b> ${next.text}</p>` : ''}<div class="rw-big"><b>${solAmount(yearly(sol, x.apy_pct))} SOL</b><span>a year for ${amount} at the pace of the last ${w.epochs} epochs</span></div>
+    ${went ? cutHtml(went) : ''}<p>That is <b>${x.apy_pct.toFixed(2)}%</b> a year; the most it could be is <b>${w.possible_apy_pct.toFixed(2)}%</b>.${!next && usual != null && x.commission_pct != null && Math.abs(usual - x.commission_pct) >= 1 ? ` Its commission has changed: it was ${usual.toFixed(1)}% on average over these epochs and is <b>${pctShort(x.commission_pct)}</b> now.` : ''}</p>`;
 }
 async function detail() {
   const x = chosen();
@@ -134,13 +145,29 @@ function picks() {
   el.innerHTML = mine.length ? `<span>You follow</span>${mine.map(x => `<button type="button" data-vote="${esc(x.vote)}">${face(x, 18)}${esc(cardName(x))}</button>`).join('')}` : '';
 }
 
+// ---------- raises on the way ----------
+/** Which commission pays the rewards of which epoch, and whose raise is on the way: on mainnet since analyzer 3.27.0. */
+async function raises() {
+  const m = s.sum.metrics.commission_ahead, now = s.sum.epoch, pct = (v) => pctShort(v);
+  $('raise').hidden = !m;
+  if (!m) return;
+  $('rw-steps').innerHTML = [[now, 'the old commission', 'now'], [now + 1, 'the old commission', inAbout(hoursUntil(s.sum, now + 1))], [now + 2, 'the new commission', inAbout(hoursUntil(s.sum, now + 2))]].map(([epoch, text, when], i) => `<li class="${i === 2 ? 'is-new' : 'is-old'}"><b>${text}</b><span>epoch ${epoch}</span><small>${when.replace('in about', 'in')}</small></li>`).join('');
+  // who it is stands in the large file of all validators: read only when somebody changes a commission
+  if (m.raises?.validators || m.cuts?.validators) { const all = await fetchValidators('mainnet-beta').catch(() => null); if (all) s.ahead = all.records.filter(r => r.commission_ahead && r.vote_account).sort((a, b) => (b.activated_stake_lamports || 0) - (a.activated_stake_lamports || 0)); } else s.ahead = [];
+  const up = s.ahead.filter(r => aheadOf(r, s.sum)?.up), by = new Map(s.rows.map(x => [x.vote, x]));
+  $('rw-ahead').innerHTML = up.length ? `<ul class="rw-ahead">${up.map(r => { const a = aheadOf(r, s.sum), x = by.get(r.vote_account) || { vote: r.vote_account, identity: r.identity_pubkey, name: r.name }; return `<li><a class="jp-name" href="${href(x)}">${face(x, 26)}<span>${esc(cardName(x))}</span></a><b>${a.from} to ${a.to}</b><small>epoch ${a.epoch}${hoursUntil(s.sum, a.epoch) == null ? '' : `, ${inAbout(hoursUntil(s.sum, a.epoch)).replace('about ', '')}`}</small></li>`; }).join('')}</ul>` : '<p class="jp-hint">No raise is waiting right now.</p>';
+  if (chosen()) answer();
+}
+
 // ---------- everybody ----------
 function bands() {
   const list = bandsOf(s.rows, s.w), top = Math.max(...list.map(b => b.stake_pct), 1);
   $('rw-bands').innerHTML = list.map(b => `<li class="is-${b.key}"><span>${b.name}</span><div><i style="width:${((100 * b.stake_pct) / top).toFixed(1)}%"></i></div><b>${b.stake_pct > 0 && b.stake_pct < 0.05 ? '<0.1' : b.stake_pct.toFixed(1)}%</b><small>${plural(b.validators, 'validator')}</small></li>`).join('');
 }
+/** The commission of a row; one that was changed says from which epoch it is paid. */
+const feeText = (x) => (x.commission_pct == null ? '\u2013' : `${pctShort(x.commission_pct)}${x.commission_next_pct == null ? '' : x.commission_next_pct === x.commission_pct ? `<small>from epoch ${x.commission_from_epoch}</small>` : `<small>${pctShort(x.commission_next_pct)} from epoch ${x.commission_from_epoch}</small>`}`);
 function table() {
-  $('rw-rows').innerHTML = s.rows.slice(0, s.shown).map((x, i) => `<tr data-vote="${esc(x.vote)}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="${href(x)}">${face(x, 26)}<span>${esc(cardName(x))}</span></a></td><td data-label="Commission">${x.commission_pct == null ? '\u2013' : pctShort(x.commission_pct)}</td>
+  $('rw-rows').innerHTML = s.rows.slice(0, s.shown).map((x, i) => `<tr data-vote="${esc(x.vote)}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="${href(x)}">${face(x, 26)}<span>${esc(cardName(x))}</span></a></td><td data-label="Commission">${feeText(x)}</td>
     <td class="rw-kept" data-label="Reached stakers">${x.kept_pct == null ? '\u2013' : `<b>${x.kept_pct.toFixed(1)}%</b><span><i style="width:${x.kept_pct.toFixed(1)}%"></i></span>`}</td><td data-label="A year">${x.apy_pct == null ? '\u2013' : `${x.apy_pct.toFixed(2)}%`}</td></tr>`).join('');
   $('rw-more').hidden = s.shown >= s.rows.length;
   $('rw-more').textContent = `Show ${fmt(Math.min(100, s.rows.length - s.shown))} more of ${fmt(s.rows.length)}`;
@@ -173,7 +200,7 @@ async function load() {
   if (!w || !rows.some(r => r.kept_pct != null)) { if (!s.w) { $('rw-lead').textContent = 'What the validators have paid is not available at the moment. Please come later.'; delete $('rw-lead').dataset.words; } return; }
   Object.assign(s, { sum, cards, w, rows: rows.filter(r => r.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) });
   $('rw-body').hidden = false;
-  words(); answer(); bands(); table(); picks(); detail();
+  words(); answer(); bands(); table(); picks(); detail(); raises();
 }
 
 $('rw-sol').value = solAmount(s.sol).replace(/,/g, '');
