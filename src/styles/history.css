@@ -3,15 +3,9 @@
 /* History: the /history page and the history blocks of the provider and validator pages
    (src/lib/history.js, src/lib/line-chart.js). */
 
-/* ---- segmented control ---- */
-.seg { display: inline-flex; gap: 0.2rem; padding: 0.2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 9px; }
-.seg button { font: inherit; font-size: 0.8rem; line-height: 1; color: var(--text-secondary); background: none; border: 0; border-radius: 6px; padding: 0.48rem 0.75rem; cursor: pointer; white-space: nowrap; }
-.seg button:hover { color: var(--text-primary); }
-.seg button[aria-pressed="true"] { background: var(--bg-card-hover); color: var(--text-primary); font-weight: 600; box-shadow: 0 0 0 1px var(--border); }
-.seg button:focus-visible, .h-row:focus-visible, .lchart-plot:focus-visible, .h-focus:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
-.seg button[hidden] { display: none; }
-@media (hover: none) { .seg button { padding: 0.65rem 0.75rem; } }
-@media (max-width: 480px) { .seg { display: flex; flex-wrap: wrap; width: 100%; } .seg button { flex: 1 1 auto; padding: 0.65rem 0.3rem; font-size: 0.76rem; } }
+.h-row:focus-visible, .lchart-plot:focus-visible, .h-focus:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+#h-days i { font-style: normal; }
+@media (max-width: 480px) { #h-days i { display: none; } }
 @media (max-width: 370px) { #h-days button { padding: 0.65rem 0.15rem; font-size: 0.69rem; } }
 
 /* ---- page ---- */

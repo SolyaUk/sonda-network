@@ -19,6 +19,9 @@ p { font: 400 30px/1.38 IN; color: var(--ink2); max-width: 520px; text-wrap: pre
 .brand { position: absolute; left: 64px; top: 52px; display: flex; align-items: center; gap: 16px; font: 700 34px/1 SG; letter-spacing: .01em; }
 .brand img { width: 52px; height: 52px; border-radius: 12px; }
 .addr { position: absolute; left: 64px; bottom: 52px; font: 500 24px/1 JB; color: #8ab4ff; }
+.whose { width: 92px; height: 92px; border-radius: 50%; margin-bottom: -4px; }
+.whose.is-word { width: 152px; height: 60px; border-radius: 0; margin-bottom: 8px; }
+.type:has(.whose) { padding-top: 34px; padding-bottom: 0; }
 svg { display: block; }
 </style>
 </head>
@@ -43,13 +46,14 @@ import { smoothWay } from '/lib/decentralization.js';
 const PAGES = {
   where: ['Where to run a node', 'Places with Solana validators compared: shared risk, outages, what stake pools think of them.', 'sonda.network/where'],
   datacenters: ['Who hosts Solana validators', 'Providers with their stake, cities and outages.', 'sonda.network/datacenters'],
-  history: ['How the stake moves', 'Between providers, countries, cities and clients since May 2024.', 'sonda.network/history'],
+  history: ['How the stake moves', 'Between hosting providers, countries and cities, epoch by epoch since 2021.', 'sonda.network/history'],
   validators: ['Every Solana validator', 'Location, time online, fees, missed votes and ranks in stake pools.', 'sonda.network/validators'],
   endpoints: ['Solana endpoints', 'Status and uptime of Jito, BAM, Harmonic and the public RPC, by region.', 'sonda.network/endpoints'],
   outages: ['Is Solana down?', 'The state of every cluster now, and all mainnet outages since 2020.', 'sonda.network/outages'],
   methodology: ['How the numbers are counted', 'Sources, checks and limits of the data.', 'sonda.network/methodology'],
   embed: ['A live card for your site', 'Your Solana validator with its place, time online, fees and shared risk. One line of code.', 'sonda.network/embed'],
-  'jito-stake-pool': ['A place in the Jito pool', 'Who keeps it at the next scoring, who loses it, and what to change in time.', 'sonda.network/jito-stake-pool'],
+  sfdp: ['SFDP: does your validator pass?', 'The rules of the Solana Foundation Delegation Program, checked on live data.', 'sonda.network/sfdp'],
+  'jito-stake-pool': ['A place in the stake pool', 'Who keeps it at the next scoring, who loses it, and what to change.', 'sonda.network/jito-stake-pool', '/pools/jito-dark.png'],
   upgrades: ['What comes next on Solana', 'The queue of upgrades and how much of the stake is ready for each.', 'sonda.network/upgrades'],
   'inflation-cut': ['When does the inflation cut start?', 'How much of the stake is ready for it, and what changes for stakers.', 'sonda.network/inflation-cut'],
   'validator-location': ['Registering the location of a validator', 'The numbers for SIMD-0674, and a ping that proves the place.', 'sonda.network/validator-location'],
@@ -60,16 +64,23 @@ const PAGES = {
   data: ['Open data on Solana validators', 'JSON and CSV, no key, a new snapshot every one to two minutes.', 'sonda.network/data'],
   'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
   decentralization: ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', 'sonda.network/decentralization'],
+  'solana-validators-2026': ['Solana validators in 2026', 'Who stayed where they were, who moved, who stopped and who is new.', 'sonda.network/solana-validators-2026'],
+  moving: ['Does it matter where a validator runs?', 'Vote rewards, blocks and stake after every move of Solana validators since May 2024.', 'sonda.network/moving'],
+  departures: ['When validators leave a host all at once', 'Twice in 2026: how much stake left, minute by minute, and where it went.', 'sonda.network/departures'],
+  'validator-earnings': ['How much stake does a validator need?', 'What an epoch of voting on Solana really brings, and what it costs.', 'sonda.network/validator-earnings'],
+  week: ['Solana validators this week', 'Validators that came, left, moved or raised their commission, and where the stake went.', 'sonda.network/week'],
   clients: ['Which software runs Solana', 'Every client by its share of the stake since May 2024.', 'sonda.network/clients'],
-  jagpool: ['Validators of JagPool', 'Rank, stake and proven place of every one of them.', 'sonda.network/jagpool'],
+  jagpool: ['Validators of JagPool', 'Rank, stake and proven place of every one of them.', 'sonda.network/jagpool', '/pools/jagpool.png'],
   validator: ['Solana\nvalidator', 'Location, time online, fees, missed votes and ranks in stake pools.', 'sonda.network'],
   datacenter: ['Solana hosting provider', 'Its cities, outages, share of stake and all its validators.', 'sonda.network'],
 };
 const GOOD = '#22c55e', SOME = '#fbbf24', BAD = '#fb7185', LINES = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'];
-const asked = new URLSearchParams(location.search), page = asked.get('p'), cc = asked.get('cc'), [title, line, address] = page === 'in' ? [`Solana validators in ${inSentence(cc)}`, 'Their stake, cities and hosts, and which places there are steady.', `sonda.network${placePath(cc).slice(0, -1)}`] : PAGES[page];
+const asked = new URLSearchParams(location.search), page = asked.get('p'), cc = asked.get('cc'), [title, line, address, whose] = page === 'in' ? [`Solana validators in ${inSentence(cc)}`, 'Their stake, cities and hosts, and which places there are steady.', `sonda.network${placePath(cc).slice(0, -1)}`] : PAGES[page];
 document.getElementById('title').textContent = title;
 document.getElementById('line').textContent = line;
 document.getElementById('address').textContent = address;
+// a page about one pool has its logo above the title
+if (whose) { const img = Object.assign(new Image(), { src: whose, alt: '' }); img.className = /jito/.test(whose) ? 'whose is-word' : 'whose'; document.querySelector('.type').prepend(img); await img.decode(); }
 
 const json = (file) => fetch(`/data/${file}`).then(r => r.json());
 const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -125,11 +136,13 @@ const DRAW = {
     }
     show(put.map(([x, y, r], i) => { const c = i < 12 ? PIE_PALETTE[i % PIE_PALETTE.length] : '#8c89a3'; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" fill-opacity="${i < 12 ? 0.26 : 0.16}" stroke="${c}" stroke-width="2.5"/>`; }).join(''));
   },
-  // shares of the five largest providers, epoch by epoch
+  // shares of the five providers that were the largest at any time since 2021, epoch by epoch
   async history() {
-    const { by } = await json('epochs_mainnet-beta_trends.json'), X0 = 664, X1 = 1128, Y0 = 104, Y1 = 536;
-    const lines = Object.values(by.provider).map(p => p.stake_pct).sort((a, b) => (b.at(-1) || 0) - (a.at(-1) || 0)).slice(0, 5), top = 1.06 * Math.max(...lines.flat());
-    const x = (i) => X0 + ((X1 - X0) * i) / (lines[0].length - 1), y = (v) => Y1 - ((Y1 - Y0) * v) / top, path = (v) => v.map((q, i) => (q == null ? '' : `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(q).toFixed(1)}`)).join('');
+    const files = await Promise.all(['past_2021', 'past', 'trends'].map(n => json(`epochs_mainnet-beta_${n}.json`))), times = files.flatMap(f => f.dates).map(Date.parse), X0 = 664, X1 = 1128, Y0 = 104, Y1 = 536;
+    const row = (k) => files.flatMap(f => f.by.provider[k]?.stake_pct || f.dates.map(() => 0)), keys = [...new Set(files.flatMap(f => Object.keys(f.by.provider)))].filter(k => !/^Unknown/.test(k)), most = (k) => Math.max(...row(k));
+    // the largest one now has the first colour and the space under it
+    const lines = keys.sort((a, b) => most(b) - most(a)).slice(0, 5).map(row).sort((a, b) => b.at(-1) - a.at(-1)), top = 1.06 * Math.max(...lines.flat());
+    const x = (i) => X0 + ((X1 - X0) * (times[i] - times[0])) / (times.at(-1) - times[0]), y = (v) => Y1 - ((Y1 - Y0) * v) / top, path = (v) => v.map((q, i) => (q == null ? '' : `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(q).toFixed(1)}`)).join('');
     show(`${range(5, i => `<path d="M${X0} ${Y1 - ((Y1 - Y0) * i) / 4}H1200" stroke="rgba(255,255,255,.08)"/>`).join('')}<path d="${path(lines[0])}L${X1} ${Y1}L${X0} ${Y1}Z" fill="url(#area)"/>
       ${lines.map((v, i) => `<path d="${path(v)}" fill="none" stroke="${LINES[i]}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X1}" cy="${y(v.at(-1))}" r="10" fill="${LINES[i]}" stroke="#09090f" stroke-width="4"/>`).join('')}`,
       `<linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${LINES[0]}" stop-opacity=".28"/><stop offset="1" stop-color="${LINES[0]}" stop-opacity="0"/></linearGradient>`);
@@ -191,6 +204,12 @@ const DRAW = {
     show(`${range(C * 9, i => seat(i, 40, GOOD, (0.4 + 0.3 * noise(i)).toFixed(2))).join('')}<rect x="${X + (at % C) * S - 5}" y="${35 + Math.floor(at / C) * S}" width="41" height="41" rx="11" fill="none" stroke="#fff" stroke-width="3.5"/>${seat(at, 40, GOOD, 1)}
       <path d="M${X} 418H1200" stroke="#c4c1d4" stroke-opacity=".6" stroke-width="2.5" stroke-dasharray="4 9" stroke-linecap="round"/>${range(C * 3 - 5, i => seat(i, 440, '#f97316', (0.55 + 0.35 * noise(i + 300)).toFixed(2))).join('')}`);
   },
+  // the rules one under another: met, and one that waits for an update
+  sfdp() {
+    const rows = [['Software', 1], ['Software, next', 0], ['Votes', 1], ['Commission', 1], ['Commission on MEV', 1], ['Network', 1], ['Datacenter', 1]];
+    show(rows.map(([name, ok], i) => `<g transform="translate(676 ${36 + i * 82})"><rect width="470" height="66" rx="15" fill="${ok ? '#16161f' : 'rgba(249,115,22,.13)'}" stroke="${ok ? 'rgba(255,255,255,.1)' : '#f97316'}" stroke-width="${ok ? 1.5 : 2.5}"/>
+      <g transform="translate(40 33)">${ok ? tick(17, 1) : '<circle r="17" fill="#f97316"/><path d="M0 -8v9M0 7.5v.4" stroke="#09090f" stroke-width="4.5" stroke-linecap="round"/>'}</g><text x="78" y="42" font-family="Inter, sans-serif" font-size="26" font-weight="600" fill="${ok ? '#c4c1d4' : '#f0ede8'}">${name}</text></g>`).join(''));
+  },
   // the queue: bars of readiness with the mark that nearly every feature passed
   upgrades() {
     const rows = [0.97, 0.985, 0.96, 0.98, 0.72, 0.99, 0.66], W = 440, X = 690;
@@ -207,6 +226,34 @@ const DRAW = {
   async 'missed-votes'() {
     const { records } = await json('mainnet-beta_validators.json'), v = records.map(r => r.votes?.previous).filter(x => x && x.admitted !== false && x.missed_own_pct != null).map(x => x.missed_own_pct), steps = [0, 0.01, 0.1, 1, 101], n = steps.map((hi, i) => v.filter(x => (i ? x > steps[i - 1] : x === 0) && x <= hi && (i || x === 0)).length), top = Math.max(...n);
     show(n.map((k, i) => { const y = 92 + i * 96, w = Math.max(16, (330 * k) / top); return `<text x="784" y="${y + 40}" text-anchor="end" font-family="JB" font-size="25" fill="#c4c1d4">${['none', '0.01%', '0.1%', '1%', 'more'][i]}</text><rect x="808" y="${y}" width="${w.toFixed(1)}" height="58" rx="12" fill="${i === 4 ? BAD : i ? '#3b82f6' : GOOD}"/>`; }).join(''));
+  },
+  // a square for every validator: who stayed, who moved, who stopped, who is new, as they were in December
+  'solana-validators-2026'() {
+    const n = 21, parts = [[0.3, '#338ced'], [0.33, '#9887ef'], [0.26, '#34343f'], [0.11, '#00a888']], ends = parts.map((_, k) => Math.round(n * n * parts.slice(0, k + 1).reduce((s, p) => s + p[0], 0)));
+    show(range(n * n, i => `<rect x="${(664 + (i % n) * 23.4).toFixed(1)}" y="${(70 + Math.floor(i / n) * 23.4).toFixed(1)}" width="18.6" height="18.6" rx="4" fill="${parts[ends.findIndex(e => i < e)]?.[1] || parts[3][1]}"/>`).join(''));
+  },
+  // better or worse than peers: a range and a dot for six cases
+  moving() {
+    const rows = [[59, 70, 82], [56, 60, 64], [58, 61, 65], [47, 50, 53], [38, 42, 46], [26, 36, 46]], x = (v) => 650 + ((v - 20) / 70) * 500;
+    show(`${rows.map(([lo, v, hi], i) => { const y = 92 + i * 86, c = lo > 50 ? '#00a888' : hi < 50 ? '#e76624' : '#8c89a3'; return `<rect x="650" y="${y - 8}" width="500" height="16" rx="8" fill="rgba(255,255,255,.08)"/><rect x="${x(lo).toFixed(1)}" y="${y - 8}" width="${(x(hi) - x(lo)).toFixed(1)}" height="16" rx="8" fill="${c}" fill-opacity=".5"/><circle cx="${x(v).toFixed(1)}" cy="${y}" r="17" fill="${c}" stroke="#0a0a0f" stroke-width="5"/>`; }).join('')}<path d="M${x(50).toFixed(1)} 58V556" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-dasharray="4 12" stroke-linecap="round"/>`);
+  },
+  // the stake at one provider going down step by step, the hour in which most of it left lit up
+  async departures() {
+    const { events } = await json('epochs_mainnet-beta_departures.json'), e = [...events].sort((a, b) => b.left.stake_pct - a.left.stake_pct)[0], { departuresOf } = await import('/lib/departures.js'), w = departuresOf({ events: [e] })[0].wave;
+    const from = e.start - 5 * 3600, to = e.end + 6 * 3600, steps = e.steps.filter(s => s[0] < to), x = (t) => 692 + (460 * (Math.min(to, Math.max(from, t)) - from)) / (to - from), y = (v) => 548 - (430 * v) / (1.08 * e.before.stake_pct);
+    const path = steps.map(([t, , p], i) => (i ? `H${x(t).toFixed(1)}V${y(p).toFixed(1)}` : `M692 ${y(p).toFixed(1)}`)).join('') + 'H1200';
+    show(`<rect x="${(x(w.from) - 9).toFixed(1)}" y="80" width="${(x(w.to) - x(w.from) + 18).toFixed(1)}" height="468" rx="9" fill="#fff" fill-opacity=".08"/>${range(5, i => `<path d="M692 ${548 - i * 108}H1200" stroke="rgba(255,255,255,.08)"/>`).join('')}<path d="${path}V548H692Z" fill="url(#area)"/><path d="${path}" fill="none" stroke="${LINES[0]}" stroke-width="7" stroke-linejoin="round"/>`,
+      `<linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${LINES[0]}" stop-opacity=".34"/><stop offset="1" stop-color="${LINES[0]}" stop-opacity=".03"/></linearGradient>`);
+  },
+  // what an epoch brings by stake, and the line of the ticket
+  'validator-earnings'() {
+    const y = (v) => 560 - v * 150, bars = [0.16, 0.36, 0.62, 0.95, 1.35, 1.85, 2.45, 3.1];
+    show(`${bars.map((v, i) => `<rect x="${660 + i * 62}" y="${y(v).toFixed(1)}" width="46" height="${(560 - y(v)).toFixed(1)}" rx="8" fill="${v >= 0.8 ? '#00a888' : '#e76624'}"/>`).join('')}<path d="M644 ${y(0.8)}H1160" stroke="#fff" stroke-width="3" stroke-dasharray="4 12" stroke-linecap="round"/><text x="650" y="${y(0.8) - 16}" font-family="JB" font-size="25" fill="#f0ede8">0.8 SOL</text>`);
+  },
+  // who came and who left, week by week, the last week lit up
+  async week() {
+    const { weeks } = await json('epochs_mainnet-beta_weeks_index.json'), list = weeks.slice(0, 15).reverse(), top = Math.max(...list.flatMap(w => [w.came, w.left])), H = 205, W = 34;
+    show(`<path d="M660 330H1150" stroke="rgba(255,255,255,.22)" stroke-width="2"/>${list.map((w, i) => { const x = 660 + i * W, last = i === list.length - 1, a = Math.max(5, (H * w.came) / top), b = Math.max(5, (H * w.left) / top); return `${last ? `<rect x="${x - 5}" y="96" width="${W}" height="468" rx="10" fill="#fff" fill-opacity=".07"/>` : ''}<rect x="${x}" y="${(326 - a).toFixed(1)}" width="24" height="${a.toFixed(1)}" rx="5" fill="#00a888" fill-opacity="${last ? 1 : 0.75}"/><rect x="${x}" y="334" width="24" height="${b.toFixed(1)}" rx="5" fill="${last ? '#8c89a3' : '#5b586e'}"/>`; }).join('')}`);
   },
   // the lines of a start script, and the four clusters they are for
   join() {

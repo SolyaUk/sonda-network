@@ -13,7 +13,7 @@
 .lc-line.is-strong path { stroke-width: 3; }
 .lc-line.is-dashed path { stroke-dasharray: 6 6; }
 .lchart .lc-area { fill: var(--c); fill-opacity: 0.12; stroke: none; }
-.lchart .lc-mark + text { paint-order: stroke; stroke: var(--bg-card); stroke-width: 4px; }
+.lchart .lc-mark + text, .lchart .lc-said { paint-order: stroke; stroke: var(--bg-card); stroke-width: 4px; }
 .lc-mark { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 2 4; }
 .lc-limit { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 7 5; }
 .lchart .lc-limit-text { fill: var(--text-secondary); paint-order: stroke; stroke: var(--bg-card); stroke-width: 4px; }
@@ -45,6 +45,7 @@
 /* ---- shared risk of the network ---- */
 .sr { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 2.1fr) minmax(210px, 1fr); gap: 1rem 2rem; align-items: start; }
 .sr.is-short { grid-template-columns: minmax(0, 1fr); }
+.sr.is-line { grid-template-columns: minmax(190px, 1fr) minmax(0, 3.1fr); }
 .sr-now p { margin: 0.45rem 0 0.7rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-secondary); max-width: 34rem; }
 .sr-now p b { font-weight: 600; color: var(--text-primary); }
 .sr-card { margin-bottom: 0.75rem; }
@@ -57,5 +58,5 @@
 .sr-why li b.is-up { color: var(--status-warning); }
 .sr-why li b.is-down { color: var(--status-good); }
 .sr-why li.is-sum { border-top: 1px solid var(--border); margin-top: 0.25rem; padding-top: 0.5rem; color: var(--text-primary); }
-@media (max-width: 1000px) { .sr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sr .sr-chart { grid-column: 1 / -1; grid-row: 2; } }
-@media (max-width: 600px) { .sr { grid-template-columns: minmax(0, 1fr); } .sr .sr-chart { grid-row: auto; } }
+@media (max-width: 1000px) { .sr, .sr.is-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sr .sr-chart { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 600px) { .sr, .sr.is-line { grid-template-columns: minmax(0, 1fr); } .sr .sr-chart { grid-row: auto; } }

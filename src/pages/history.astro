@@ -5,12 +5,13 @@ import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
 import Words from '../components/Words.astro';
+import YearStrip from '../components/YearStrip.astro';
 import '../styles/page.css';
 import '../styles/history.css';
 import '../styles/share.css';
 ---
 
-<BaseLayout words="history" ogImage="/og/history.jpg" first={['current/~/network_summary', 'epochs/~/trends', 'epochs/~/moves', 'epochs/mainnet-beta/past']} title="Solana stake by country, city and host since May 2024 | SONDA" description="How Solana stake moves between hosting providers, countries, cities and clients, epoch by epoch since May 2024, with every move of every validator.">
+<BaseLayout words="history" ogImage="/og/history.jpg" first={['current/~/network_summary', 'epochs/~/trends', 'epochs/~/moves', 'epochs/mainnet-beta/past']} title="Solana stake by country, city and host since 2021 | SONDA" description="How Solana stake has moved between hosting providers, countries and cities, epoch by epoch since May 2021, with every move of every validator since 2024.">
   <Header activePage="history" />
   <StatusStrip />
   <ClusterBanner />
@@ -18,9 +19,10 @@ import '../styles/share.css';
 
   <main class="page-main">
     <a href="/" class="back-link" id="back-link">&larr; Back to overview</a>
-    <section class="page-hero"><h1 class="page-title">How Solana stake has moved since May 2024</h1></section>
+    <section class="page-hero"><h1 class="page-title">How Solana stake has moved since May 2021</h1></section>
     <Words part="lead" />
     <div class="vsummary-line" id="h-summary">Loading history…</div>
+    <YearStrip />
 
     <div class="h-bar" id="h-bar" hidden>
       <div class="seg" id="h-dim" role="group" aria-label="What to look at">
@@ -32,8 +34,9 @@ import '../styles/share.css';
       <div class="seg" id="h-days" role="group" aria-label="Period">
         <button type="button" data-v="30">30 days</button>
         <button type="button" data-v="90">90 days</button>
-        <button type="button" data-v="own">Since April</button>
-        <button type="button" data-v="all">Since May 2024</button>
+        <button type="button" data-v="own"><i>Since </i><span>April</span></button>
+        <button type="button" data-v="all"><i>Since </i><span>May 2024</span></button>
+        <button type="button" data-v="long" hidden><i>Since </i><span>May 2021</span></button>
       </div>
       <button type="button" class="h-focus" id="h-focus" hidden></button>
     </div>
@@ -101,7 +104,7 @@ import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { placeMark } from '../lib/places.js';
 import { inSentence } from '../lib/countries.js';
-import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchTrends, fetchWhole, firstOf, flows, forgetHistory, movesSince, partners, placeKey, monthText, points, timesOf } from '../lib/history.js';
+import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchLong, fetchTrends, fetchWhole, firstOf, flows, forgetHistory, has2021, movesSince, partners, placeKey, monthText, points, timesOf } from '../lib/history.js';
 import { lineChart, sparkline } from '../lib/line-chart.js';
 import { movesHtml } from '../lib/moves-list.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
@@ -112,29 +115,31 @@ const DIMS = { provider: ['provider', 'Stake by provider'], country: ['country',
 const LINES = 8;       // lines in the chart, one colour each
 const ROWS = 12;       // rows of the list before "Show all"
 const FLOW = 6;        // places that gained and places that lost
+const HETZNER = Date.UTC(2022, 10, 2);   // the day when it cut off the servers of Solana validators
 const PAGE = window.innerWidth < 640 ? 8 : 15;   // moves shown at first
 const MORE = 50;       // and with every click after that
-// days: 30, 90, 'own' = since our first snapshot, 'all' = since May 2024 on mainnet, elsewhere the same as 'own'
+// days: 30, 90, 'own' = since our first snapshot, 'all' = since May 2024 on mainnet, elsewhere the same as 'own', 'long' = since May 2021
 const ALPENGLOW = { 'mainnet-beta': 1064 };   // the first epoch of it
-const s = { cluster: '', trends: null, whole: null, moves: null, summary: null, people: new Map(), dim: 'provider', days: 'all', focus: null, back: false, all: false, shown: PAGE, chart: null };
+const s = { cluster: '', trends: null, whole: null, long: null, can2021: false, moves: null, summary: null, people: new Map(), dim: 'provider', days: 'all', focus: null, back: false, all: false, shown: PAGE, chart: null };
 
 // ---- address bar ----
 function readUrl() {
   const q = new URLSearchParams(location.search);
   s.dim = DIMS[q.get('by')] ? q.get('by') : 'provider';
   const days = q.get('days');
-  s.days = days === '30' || days === '90' ? Number(days) : days === 'own' || days === '0' ? 'own' : 'all';
+  s.days = days === '30' || days === '90' ? Number(days) : days === 'own' || days === '0' ? 'own' : days === '2021' ? 'long' : 'all';
   s.focus = q.get('of') || null;
 }
 function writeUrl() {
   const u = new URL(location.href);
   const put = (k, v, usual) => (v == null || String(v) === usual ? u.searchParams.delete(k) : u.searchParams.set(k, v));
-  put('by', s.dim, 'provider'); put('days', s.days, 'all'); put('of', s.focus);
+  put('by', s.dim, 'provider'); put('days', s.days === 'long' ? '2021' : s.days, 'all'); put('of', s.focus);
   history.replaceState(null, '', u);
 }
 
 /** The epochs that the chosen period looks at, and how many days of them; 0 = all of them. */
-const data = () => (s.days === 'all' && s.whole ? s.whole : s.trends);
+const since2021 = () => s.days === 'long' && !!s.long && s.dim !== 'client';   // nobody wrote down the clients of those years
+const data = () => (since2021() ? s.long : (s.days === 'all' || s.days === 'long') && s.whole ? s.whole : s.trends);
 const daysOf = () => (typeof s.days === 'number' ? s.days : 0);
 
 const mark = (key, dim = s.dim) => placeMark(dim, key, { summary: s.summary, cluster: s.cluster });
@@ -198,7 +203,7 @@ function drawTrend() {
   const list = s.all ? sorted : main;
   $('h-list').innerHTML = list.map(r => {
     const p = mark(r.key);
-    const tip = `${p.label}: ${plural(r.n[r.n.length - 1], 'validator')} now, ${fmt(r.n[0])} on ${since}\nStake: ${r.was.toFixed(2)}% then, ${r.now.toFixed(2)}% now`;
+    const tip = `${p.label}: ${plural(r.n[r.n.length - 1], 'validator')} now${r.n[0] == null ? '' : `, ${fmt(r.n[0])} on ${since}`}\nStake: ${r.was.toFixed(2)}% then, ${r.now.toFixed(2)}% now`;
     return `<button type="button" class="h-row${r.key === s.focus ? ' is-on' : ''}" data-key="${esc(r.key)}" aria-pressed="${r.key === s.focus}" data-tip="${esc(tip)}"><i${r.color || r.key === s.focus ? ` style="--c:${r.color || 'var(--text-primary)'}"` : ''}></i>${placeHtml(p)}<span class="h-num">${pct(r.now)}</span><span class="h-num${Math.abs(r.change) < 0.05 ? ' is-dim' : ''}">${points(r.change)}</span></button>`;
   }).join('');
   $('h-list-more').hidden = sorted.length <= main.length;
@@ -212,10 +217,11 @@ function drawTrend() {
     when: (i) => `${dayText(v.times[i])}, epoch ${v.epochs[i]}`,
     series: drawn.map(r => ({ key: r.key, name: mark(r.key).label, color: r.color || 'var(--text-primary)', values: r.values, strong: r.key === s.focus, muted: !!s.focus && !!f && r.key !== s.focus })),
     // on 21 October 2026, the night of Alpenglow, BAM was off for half a day almost everywhere: the line of Jito jumps
-    marks: [...(data() === s.whole ? [{ t: Date.parse(s.trends.dates[0]), text: 'our own snapshots' }] : []), ...(s.dim === 'client' && ALPENGLOW[s.cluster] ? [{ t: v.times[v.epochs.indexOf(ALPENGLOW[s.cluster])], text: 'Alpenglow', low: true }] : [])],
+    marks: [...(since2021() ? [{ t: HETZNER, text: window.innerWidth < 640 ? 'Hetzner' : 'Hetzner cuts Solana off', left: true }, { t: Date.parse(s.whole.dates[0]), text: 'from the chain', low: true }] : []), ...(data() === s.whole && s.whole ? [{ t: Date.parse(s.trends.dates[0]), text: 'our own snapshots' }] : []), ...(s.dim === 'client' && ALPENGLOW[s.cluster] ? [{ t: v.times[v.epochs.indexOf(ALPENGLOW[s.cluster])], text: 'Alpenglow', low: true }] : [])],
   });
-  const u = data() === s.whole && s.dim === 'client' ? s.whole.unsure : null, at = u && [u.from_epoch, u.to_epoch].map(e => v.times[v.epochs.indexOf(e)]), sum = u && u.together_pct;
-  $('h-trend-note').hidden = !u;
+  const old = since2021(), u = data() === s.whole && s.dim === 'client' ? s.whole.unsure : null, at = u && [u.from_epoch, u.to_epoch].map(e => v.times[v.epochs.indexOf(e)]), sum = u && u.together_pct;
+  $('h-trend-note').hidden = !u && !old;
+  if (old) $('h-trend-note').textContent = `Until May 2024 the data is from public records of the Solana Foundation and Marinade Finance. The provider is certain there, the country is right for about nine tenths of the stake${s.dim === 'city' ? ', the city for about eight: take it as a rough picture' : ''}.`;
   if (u) $('h-trend-note').textContent = `From ${dayText(at[0])} to ${dayText(at[1])} the client of Jito said that it ran BAM even where it did not, so the two have no line there. Together they had ${Math.round(Math.min(...sum))} to ${Math.round(Math.max(...sum))}% of stake.`;
 }
 
@@ -278,16 +284,16 @@ function twoLargest(t, dim) {
   return { values, who: rows.sort((p, q) => q[1].stake_pct[last] - p[1].stake_pct[last]).slice(0, 2).map(([key]) => mark(key, dim).label) };
 }
 function drawNumbers() {
-  const t = data(), times = timesOf(t.dates), from = firstOf(times, daysOf()), since = dayText(times[from]);
+  const t = data(), times = timesOf(t.dates), from = firstOf(times, daysOf());
   const providers = twoLargest(t, 'provider'), cities = twoLargest(t, 'city'), count = (v) => fmt(v), share = (v) => `${v.toFixed(1)}%`;
   const cards = [
     { title: 'Validators with stake', values: t.lines.validators, show: count },
     { title: 'Validators that hold 40% of stake', tip: 'If they all stopped voting, no block would become final. More is better.', values: t.lines.superminority_validator_40, show: count },
     providers && { title: 'At the two largest providers', tip: `Now ${providers.who.join(' and ')}. In every epoch the two that were the largest then.`, values: providers.values, show: share },
-    cities && { title: 'In the two largest cities', tip: `Now ${cities.who.join(' and ')}, with their suburbs. In every epoch the two that were the largest then.`, values: cities.values, show: share },
+    cities && { title: 'In the two largest cities', tip: `Now ${cities.who.join(' and ')}, with their suburbs. In every epoch the two that were the largest then.`, values: since2021() ? cities.values.map((x, i) => (t.epochs[i] < s.whole.epochs[0] ? null : x)) : cities.values, show: share },
   ];
   $('h-conc').innerHTML = cards.map(c => {
-    const v = (c?.values || []).slice(from), known = v.filter(x => x != null), now = v[v.length - 1], was = known[0];
+    const v = (c?.values || []).slice(from), known = v.filter(x => x != null), now = v[v.length - 1], was = known[0], since = dayText(times[from + v.indexOf(was)]);
     if (now == null || known.length < 2) return '';
     // the turn on the way, when it is well away from both ends
     const hi = Math.max(...known), lo = Math.min(...known), room = Math.max(0.06 * hi, 0.25 * (hi - lo)), day = (x) => dayText(times[from + v.indexOf(x)]);
@@ -306,8 +312,8 @@ async function drawRisk() {
 let allOutages = false;
 async function drawOutages() {
   // the whole time that the page shows: also what the chain remembers of before we watched
-  const cluster = s.cluster, all = s.days === 'all', [own, past] = await Promise.all([fetchOutages(cluster), all ? fetchPastOutages(cluster) : null]), data = own && withPast(own, past);
-  if (cluster !== s.cluster || all !== (s.days === 'all')) return;
+  const cluster = s.cluster, whole = () => s.days === 'all' || s.days === 'long', all = whole(), [own, past] = await Promise.all([fetchOutages(cluster), all ? fetchPastOutages(cluster) : null]), data = own && withPast(own, past);
+  if (cluster !== s.cluster || all !== whole()) return;
   $('outages').hidden = !data;
   if (!data) return;
   const from = daysOf() ? Date.parse(s.summary?.timestamp || new Date().toISOString()) / 1000 - daysOf() * 86400 : 0;
@@ -323,13 +329,13 @@ async function drawOutages() {
 function syncBar() {
   document.querySelectorAll('#h-dim [data-v]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === s.dim)); b.hidden = !Object.keys(s.trends?.by?.[b.dataset.v] || {}).length; });
   const span = (Date.parse(s.trends.dates[s.trends.dates.length - 1]) - Date.parse(s.trends.dates[0])) / 86400000;
-  const chosen = s.days === 'all' && !s.whole ? 'own' : String(s.days), own = Date.parse(s.trends.dates[0]);
+  const chosen = since2021() ? 'long' : s.days === 'all' || s.days === 'long' ? (s.whole ? 'all' : 'own') : String(s.days), own = Date.parse(s.trends.dates[0]);
   document.querySelectorAll('#h-days [data-v]').forEach(b => {
     const v = b.dataset.v;
     b.setAttribute('aria-pressed', String(v === chosen));
-    b.hidden = v === 'all' ? !s.whole : v !== 'own' && Number(v) >= span;
-    if (v === 'own') b.textContent = `Since ${dayText(own)}`;
-    if (v === 'all' && s.whole) b.textContent = `Since ${monthYear(Date.parse(s.whole.dates[0]))}`;
+    b.hidden = v === 'all' ? !s.whole : v === 'long' ? !s.whole || !s.can2021 || s.dim === 'client' : v !== 'own' && Number(v) >= span;
+    if (v === 'own') b.lastElementChild.textContent = dayText(own);
+    if (v === 'all' && s.whole) b.lastElementChild.textContent = monthYear(Date.parse(s.whole.dates[0]));
   });
   const f = $('h-focus');
   f.hidden = !s.focus;
@@ -352,7 +358,7 @@ function render() {
   $('h-summary').innerHTML = `<b>${fmt(t.epochs.length)}</b> epochs of ${esc(clusterInText(s.cluster))} since ${dayText(Date.parse(t.dates[0]))}${fresh != null ? `<span class="sep">\u00b7</span><b>${fmt(fresh)}</b> moves of validators to a new place` : ''}<span class="sep">\u00b7</span>updated at the start of every epoch, last in epoch ${t.meta.to_epoch}`;
   syncBar(); drawTrend(); drawNumbers(); drawMoves(); drawRisk(); drawOutages();
   const base = `https://data.sonda.network/epochs/${s.cluster}`;
-  $('h-how').innerHTML = `One point is the state at the start of an epoch. A place is a provider, a country and a city, a city together with its suburbs. A move counts when the address has changed and the validator stayed at least two epochs in both places; a location that the databases corrected is not a move. Stake outside gossip has no place, so shares may add up to less than 100%.${s.whole ? ` Before ${dayText(Date.parse(s.trends.dates[0]), Date.parse(s.whole.dates[0]))} places and clients come from the chain, which keeps the address of every validator for 512 epochs, and from tables of networks and locations of those months (<a href="https://iptoasn.com" target="_blank" rel="noopener">iptoasn.com</a>, <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>).` : ''} More in the <a href="/methodology/#history">methodology</a>. Open data: ${s.whole ? `<a href="${base}/past.json" target="_blank" rel="noopener">past.json</a>, ` : ''}<a href="${base}/trends.json" target="_blank" rel="noopener">trends.json</a>, <a href="${base}/moves.json" target="_blank" rel="noopener">moves.json</a>.`;
+  $('h-how').innerHTML = `One point is the state at the start of an epoch. A place is a provider, a country and a city, a city together with its suburbs. A move counts when the address has changed and the validator stayed at least two epochs in both places; a location that the databases corrected is not a move. Stake outside gossip has no place, so shares may add up to less than 100%.${s.whole ? ` Before ${dayText(Date.parse(s.trends.dates[0]), Date.parse(s.whole.dates[0]))} places and clients come from the chain, which keeps the address of every validator for 512 epochs, and from tables of networks and locations of those months (<a href="https://iptoasn.com" target="_blank" rel="noopener">iptoasn.com</a>, <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>).` : ''}${since2021() ? ` Before ${dayText(Date.parse(s.whole.dates[0]))} places are from records that the Solana Foundation and Marinade Finance kept at the time and published on GitHub.` : ''} More in the <a href="/methodology/#history">methodology</a>. Open data: ${since2021() ? `<a href="${base}/past_2021.json" target="_blank" rel="noopener">past_2021.json</a>, ` : ''}${s.whole ? `<a href="${base}/past.json" target="_blank" rel="noopener">past.json</a>, ` : ''}<a href="${base}/trends.json" target="_blank" rel="noopener">trends.json</a>, <a href="${base}/moves.json" target="_blank" rel="noopener">moves.json</a>.`;
 }
 
 async function load() {
@@ -360,7 +366,9 @@ async function load() {
   window.sondaSetClusterBanner?.(cluster);
   const [trends, whole, moves, summary] = await Promise.all([fetchTrends(cluster), fetchWhole(cluster), fetchMoves(cluster), fetchSummary(cluster).catch(() => null)]);
   if (cluster !== s.cluster) return;
-  Object.assign(s, { trends, whole, moves, summary });
+  Object.assign(s, { trends, whole, moves, summary, long: null, can2021: false });
+  if (s.days === 'long') { s.long = await fetchLong(cluster); if (cluster !== s.cluster) return; s.can2021 = !!s.long; }
+  else has2021(cluster).then(ok => { if (ok && cluster === s.cluster) { s.can2021 = true; if (s.trends) syncBar(); } });
   if (summary) window.sondaUpdateStrip?.(summary);
   render();
   // names and logos of validators: a larger file, the page does not wait for it
@@ -378,7 +386,21 @@ function pick(key, dim) {
 }
 
 $('h-dim').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === s.dim) return; Object.assign(s, { dim: b.dataset.v, focus: null, all: false, shown: PAGE }); writeUrl(); render(); });
-$('h-days').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; Object.assign(s, { days: Number(b.dataset.v) || b.dataset.v, shown: PAGE }); writeUrl(); render(); });
+$('h-days').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-v]');
+  if (!b) return;
+  if (b.dataset.v === 'long' && !s.long) {   // the years before are read now
+    const cluster = s.cluster;
+    b.setAttribute('aria-busy', 'true');
+    const long = await fetchLong(cluster);
+    b.removeAttribute('aria-busy');
+    if (cluster !== s.cluster) return;
+    s.long = long;
+    if (!long) { s.can2021 = false; syncBar(); return; }
+  }
+  Object.assign(s, { days: Number(b.dataset.v) || b.dataset.v, shown: PAGE });
+  writeUrl(); render();
+});
 $('h-focus').addEventListener('click', () => { s.focus = null; s.shown = PAGE; writeUrl(); syncBar(); drawTrend(); drawMoves(); drawOutages(); });
 $('h-list').addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) pick(b.dataset.key, s.dim); });
 $('h-flow').addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) { pick(b.dataset.key, moveDim()); } });
@@ -398,6 +420,6 @@ startAutoRefresh(async () => {
   const before = s.trends?.meta?.updated;
   forgetHistory(); forgetOutages();
   const cluster = s.cluster, [trends, whole, moves] = await Promise.all([fetchTrends(cluster), fetchWhole(cluster), fetchMoves(cluster)]);
-  if (trends && cluster === s.cluster && trends.meta.updated !== before) { Object.assign(s, { trends, whole, moves }); render(); }
+  if (trends && cluster === s.cluster && trends.meta.updated !== before) { Object.assign(s, { trends, whole, moves, long: s.long && whole ? await fetchLong(cluster) : null }); if (cluster === s.cluster) render(); }
 }, { intervalMs: 600000 });
 </script>

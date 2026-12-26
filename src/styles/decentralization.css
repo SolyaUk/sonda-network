@@ -21,6 +21,8 @@
 .dn-more a, .dn-cited a { color: var(--accent-ink); }
 .dn-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9rem; align-items: stretch; }
 .dn-two .jp-say { min-height: 5.2em; }
+.dn-h3 { margin: 1.1rem 0 0.35rem; font-family: var(--font-display); font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+.dn-h3 + .jp-say { min-height: 0; margin-bottom: 0; }
 
 .dn-cc { list-style: none; margin: 1rem 0 0; padding: 0; }
 .dn-cc li { display: grid; grid-template-columns: 9.4rem minmax(0, 1fr) 4.2rem 2.8rem; align-items: center; gap: 0.7rem; padding: 0.42rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; }
@@ -66,6 +68,21 @@
 .mm-name.is-then { font-weight: 500; fill: var(--text-muted); }
 text.mm-name.is-now { fill: var(--accent-ink); }
 
+/* what distance costs: how much longer a turn is, city by city */
+.dn-dist { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.dn-dist li { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 6.6rem; align-items: center; gap: 0.9rem; padding: 0.42rem 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
+.dn-dist li:first-child { border-top: 0; }
+.dn-dist li > span:first-child { display: flex; align-items: center; gap: 0.55rem; min-width: 0; color: var(--text-primary); }
+.dn-dist svg { width: 18px; height: 18px; flex: none; }
+.dn-dist b { font-weight: 500; overflow-wrap: anywhere; }
+.dn-db { position: relative; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--text-muted) 14%, transparent); }
+.dn-db[data-tip] { cursor: help; }
+.dn-db i { display: block; height: 100%; border-radius: 4px; background: var(--cluster-accent); }
+.dn-db u { position: absolute; top: 5px; height: 2px; background: var(--text-primary); }
+.is-base .dn-db { background: none; border-left: 2px solid var(--text-muted); border-radius: 0; }
+.dn-dist em { font-style: normal; font-family: var(--font-mono); font-size: 0.82rem; font-weight: 600; text-align: right; color: var(--text-primary); }
+.dn-dist .is-base em, .dn-dist .is-same em { font-family: var(--font-body); font-weight: 400; font-size: 0.78rem; color: var(--text-muted); }
+
 .dn-cited { margin: 1.2rem 0 0; font-size: 0.84rem; line-height: 1.5; color: var(--text-secondary); }
 
 @media (max-width: 1000px) { .dn-third { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dn-two { grid-template-columns: minmax(0, 1fr); } .dn-two .jp-say { min-height: 0; } }
@@ -73,5 +90,6 @@ text.mm-name.is-now { fill: var(--accent-ink); }
   .dn-third { grid-template-columns: minmax(0, 1fr); }
   .dn-map { height: 350px; }
   .dn-cc li { grid-template-columns: 7.6rem minmax(0, 1fr) 3.6rem 2.4rem; gap: 0.5rem; }
+  .dn-dist li { grid-template-columns: 8.6rem minmax(0, 1fr) 4.6rem; gap: 0.6rem; }
 }
-@media (forced-colors: active) { .dn-cc i, .dn-fb, .dn-fb i, .dn-fb u { forced-color-adjust: none; } }
+@media (forced-colors: active) { .dn-db, .dn-db i, .dn-db u, .dn-cc i, .dn-fb, .dn-fb i, .dn-fb u { forced-color-adjust: none; } }

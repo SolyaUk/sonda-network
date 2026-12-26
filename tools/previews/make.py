@@ -10,12 +10,13 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE)); OUT = os.environ.get('OUT', f'{REPO}/public/og')
-PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter', 'outages', 'endpoints', 'jito-stake-pool', 'embed', 'upgrades', 'inflation-cut', 'validator-location', 'post-quantum', 'jagpool', 'staking-rewards', 'decentralization', 'clients', 'missed-votes', 'data', 'mcp', 'join', 'in']
+PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter', 'outages', 'endpoints', 'jito-stake-pool', 'sfdp', 'embed', 'upgrades', 'inflation-cut', 'validator-location', 'post-quantum', 'jagpool', 'staking-rewards', 'decentralization', 'clients', 'missed-votes', 'data', 'mcp', 'join', 'solana-validators-2026', 'week', 'validator-earnings', 'moving', 'departures', 'in']
 
 def data(name):
     """mainnet-beta_validators.json, epochs_mainnet-beta_trends.json"""
     if os.environ.get('SAMPLES'): return open(f"{os.environ['SAMPLES']}/{name}", 'rb').read()
     path = name.replace('epochs_', 'epochs/').replace('_', '/', 1) if name.startswith('epochs_') else 'current/' + name.replace('_', '/', 1)
+    path = re.sub(r'/(weeks|series|providers|timeline)_', r'/\1/', path)
     return urllib.request.urlopen(urllib.request.Request(f'https://data.sonda.network/{path}', headers={'User-Agent': 'Mozilla/5.0 (SONDA previews)'}), timeout=60).read()
 
 def serve(route):
@@ -24,6 +25,7 @@ def serve(route):
     if p == '/': f = f'{HERE}/card.html'
     elif p.startswith(('/lib/', '/data/')): f = f'{REPO}/src{p}'
     elif p == '/logo': f = f'{REPO}/public/logo-500.png'
+    elif p.startswith('/pools/'): f = f'{REPO}/public{p}'
     elif p.startswith('/font/'): f = f'{REPO}/node_modules/@fontsource-variable/{p[6:]}/files/{p[6:]}-latin-wght-normal.woff2'
     if not f or not os.path.exists(f): return route.abort()
     route.fulfill(status=200, body=open(f, 'rb').read(), content_type='text/javascript' if f.endswith('.js') else mimetypes.guess_type(f)[0] or 'application/octet-stream')
