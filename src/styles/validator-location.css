@@ -52,6 +52,7 @@
 .vl-parts { display: flex; gap: 2px; height: 22px; border-radius: 6px; overflow: hidden; }
 .vl-parts i { min-width: 5px; }
 .vl :is(.vl-parts, .vl-key) .is-ping { background: var(--status-good); }
+.vl :is(.vl-parts, .vl-key) .is-one { background: color-mix(in srgb, var(--status-good) 45%, var(--bg-card)); }
 .vl :is(.vl-parts, .vl-key) .is-neighbours { background: var(--line-1); }
 .vl :is(.vl-parts, .vl-key) .is-route { background: var(--line-3); }
 .vl :is(.vl-parts, .vl-key) .is-only_site { background: var(--line-5); }

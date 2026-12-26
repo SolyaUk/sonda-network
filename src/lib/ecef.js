@@ -20,3 +20,10 @@ export const LEADERS = 'https://github.com/solana-foundation/solana-improvement-
 export const soonestMs = (km) => km / 102;
 /** What a place rests on, geolocation.basis: [in a table, in a list of all]. */
 export const PROOFS = { ping: ['ping', 'by ping'], neighbours: ['its neighbours', 'by their neighbours in the same block of addresses'], route: ['the routers before it', 'by the routers before them'], only_site: ["the provider's own list", 'by the list of the provider itself'], databases: ['databases only', 'by IP databases only'] };
+/** What the places of a cluster rest on, from metrics.validators.location_check: [{ k, n, stake, short, long }]. A ping from two networks is the proof, so one from a single network stands apart. */
+export function proofRows(c) {
+  return Object.entries(PROOFS).filter(([k]) => c?.basis?.[k]?.validators).flatMap(([k, [short, long]]) => {
+    const { validators: n, stake_pct: stake } = c.basis[k], one = k === 'ping' ? n - (c.proven ?? n) : 0;
+    return one > 0 ? [{ k, n: c.proven, stake: c.proven_stake_pct, short: 'ping, two networks', long: 'by ping from two networks' }, { k: 'one', n: one, stake: stake - c.proven_stake_pct, short: 'ping, one network', long: 'by ping from one network only' }].filter(x => x.n) : [{ k, n, stake, short, long }];
+  });
+}

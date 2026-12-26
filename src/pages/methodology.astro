@@ -276,10 +276,10 @@ async function drawNow() {
   window.sondaUpdateStrip?.(s);
   revealByVersion(s.analyzer_version);
   if (s.metrics?.pools) show('jagpool', s.metrics.pools.pools?.jagpool?.places > 0);
-  const g = s.metrics?.validators?.location_check, el = document.getElementById('md-geo'), by = proofCounts(g?.basis), rest = by.proven - (g?.basis?.ping?.validators || 0);
+  const g = s.metrics?.validators?.location_check, el = document.getElementById('md-geo'), by = proofCounts(g?.basis), pinged = g?.basis?.ping?.validators ?? g?.proven, one = pinged - g?.proven, rest = by.proven - pinged;
   el.hidden = !g;
   show('basis', by.lines.length > 0);
-  if (g) el.innerHTML = `Now on ${clusterInText(cluster)}: <b>${fmt(g.basis?.ping?.validators ?? g.proven)}</b> of ${plural(g.online, 'location')} proven by ping, with ${pct(g.basis?.ping?.stake_pct ?? g.proven_stake_pct, 1)} of stake${rest > 0 ? `, and <b>${fmt(rest)}</b> by what stands around the node or by the provider` : ''}${g.corrected ? `. The databases were wrong about <b>${fmt(g.corrected)}</b> of them` : ''}.`;
+  if (g) el.innerHTML = `Now on ${clusterInText(cluster)}: <b>${fmt(g.proven)}</b> of ${plural(g.online, 'location')} proven by ping, with ${pct(g.proven_stake_pct, 1)} of stake${one > 0 ? `, <b>${fmt(one)}</b> more by ping from one network only` : ''}${rest > 0 ? `, <b>${fmt(rest)}</b> by what stands around the node or by the provider` : ''}${g.corrected ? `. The databases were wrong about <b>${fmt(g.corrected)}</b> of them` : ''}.`;
 }
 bootstrapCluster();
 drawNow();

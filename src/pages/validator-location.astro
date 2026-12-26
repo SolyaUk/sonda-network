@@ -64,7 +64,7 @@ import '../styles/validator-location.css';
 
 <script>
 import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
-import { ecef, PROOFS, soonestMs } from '../lib/ecef.js';
+import { ecef, PROOFS, proofRows, soonestMs } from '../lib/ecef.js';
 import { fmt, fmtShare, plural } from '../lib/formatters.js';
 import { kmBetween } from '../lib/decentralization.js';
 import { initFollow, followedIn } from '../lib/follow.js';
@@ -138,10 +138,9 @@ function steps() {
 }
 /** What the places rest on, as one bar; a part opens nothing, the words under it say it all. */
 function known() {
-  const c = s.sum.metrics.validators.location_check || {}, by = c.basis || {}, all = Object.values(by).reduce((a, x) => a + (x?.validators || 0), 0), rows = Object.keys(PROOFS).filter(k => by[k]?.validators).map(k => ({ k, n: by[k].validators, stake: by[k].stake_pct }));
-  const proven = all - (by.databases?.validators || 0);
+  const rows = proofRows(s.sum.metrics.validators.location_check), all = rows.reduce((a, x) => a + x.n, 0), proven = all - (rows.find(x => x.k === 'databases')?.n || 0);
   $('vl-known-say').innerHTML = `Something better than a database proves the city of <b>${fmt(proven)}</b> of ${fmt(all)} validators.`;
-  $('vl-known').innerHTML = `<div class="vl-parts" aria-hidden="true">${rows.map(x => `<i class="is-${x.k}" style="flex:${x.n}"></i>`).join('')}</div><ul class="vl-key">${rows.map(x => `<li><i class="is-${x.k}"></i><span>${PROOFS[x.k][1].replace(/^./, c => c.toUpperCase())}${x.k === 'ping' && c.proven < x.n ? `, ${fmt(c.proven)} of them from two networks` : ''}</span><b>${fmt(x.n)}</b><small>${fmtShare(x.stake)} of stake</small></li>`).join('')}</ul>`;
+  $('vl-known').innerHTML = `<div class="vl-parts" aria-hidden="true">${rows.map(x => `<i class="is-${x.k}" style="flex:${x.n}"></i>`).join('')}</div><ul class="vl-key">${rows.map(x => `<li><i class="is-${x.k}"></i><span>${x.long.replace(/^./, c => c.toUpperCase())}</span><b>${fmt(x.n)}</b><small>${fmtShare(x.stake)} of stake</small></li>`).join('')}</ul>`;
 }
 /** The largest mistakes of the databases, by the city that ping proves; names of validators are not needed here. */
 function mistakes() {
@@ -187,8 +186,8 @@ function picks() {
 }
 
 function picture() {
-  const r = chosen(), c = s.sum.metrics.validators.location_check, by = Object.keys(PROOFS).filter(k => c.basis?.[k]?.validators).map(k => [k, c.basis[k].validators]), all = by.reduce((a, [, n]) => a + n, 0), g = r && geo(r), at = r && triple(r);
-  const TONE = { ping: 'status-good', neighbours: 'line-1', route: 'line-3', only_site: 'line-5', databases: 'status-warning' };
+  const r = chosen(), c = s.sum.metrics.validators.location_check, by = proofRows(c), all = by.reduce((a, x) => a + x.n, 0), g = r && geo(r), at = r && triple(r);
+  const TONE = { ping: 'status-good', one: 'line-6', neighbours: 'line-1', route: 'line-3', only_site: 'line-5', databases: 'status-warning' };
   return {
     title: r ? nameOf(r) : 'Where Solana validators run', subtitle: r ? 'Its location for SIMD-0674' : 'Checked for the registration on chain, SIMD-0674', file: 'sonda-validator-location', footer: 'Metres from the centre of the Earth, ECEF, WGS84',
     text: r ? `${nameOf(r)} runs in ${cityOf(r)}${g.measured ? ', proven by ping' : ''}. For SIMD-0674 it would register x = ${at[0]}, y = ${at[1]}, z = ${at[2]}.` : `Solana wants validators to write their location on chain and cannot check it. SONDA has proven by ping where ${fmt(c.proven)} of ${fmt(c.online)} of them run.`,
@@ -203,8 +202,8 @@ function picture() {
       p.text(`${fmt(c.proven)} of ${fmt(c.online)}`, pad, 300, { size: 92, weight: 700, face: 'display' });
       p.text('places are proven by ping from two networks', pad, 350, { size: 28, fill: 'text-secondary', max: W - 2 * pad });
       let x = pad; const wide = W - 2 * pad;
-      by.forEach(([k, n]) => { const w = Math.max(4, (wide * n) / all - 3); p.box(x, 392, w, 30, 5, TONE[k]); x += w + 3; });
-      by.forEach(([k, n], i) => { const at_ = pad + (i % 3) * (wide / 3), y = 464 + Math.floor(i / 3) * 40; p.box(at_, y - 14, 14, 14, 3, TONE[k]); p.text(`${fmt(n)} ${PROOFS[k][0]}`, at_ + 24, y, { size: 20, fill: 'text-secondary', max: wide / 3 - 34 }); });
+      by.forEach(({ k, n }) => { const w = Math.max(4, (wide * n) / all - 3); p.box(x, 392, w, 30, 5, TONE[k]); x += w + 3; });
+      by.forEach(({ k, n, short }, i) => { const at_ = pad + (i % 3) * (wide / 3), y = 464 + Math.floor(i / 3) * 40; p.box(at_, y - 14, 14, 14, 3, TONE[k]); p.text(`${fmt(n)} ${short.replace(/^(its|the) /, '')}`, at_ + 24, y, { size: 20, fill: 'text-secondary', max: wide / 3 - 34 }); });
     },
   };
 }

@@ -13,7 +13,7 @@ import { PLACES } from '../data/places.js';
 import { cardName, pctShort, readCards, shortKey, townOf } from './cards.js';
 import { codeOf, CODES, codeShare, stacked } from './clients.js';
 import { continentOf, countryName, inSentence, placePath } from './countries.js';
-import { ecef, LEADERS, PROOFS, PROPOSAL } from './ecef.js';
+import { ecef, LEADERS, PROOFS, proofRows, PROPOSAL } from './ecef.js';
 import { epochAt, failureOf, halfYears, kmBetween, placeOfMiddle, STOPS } from './decentralization.js';
 import { endpointName, endpointRows } from './endpoint-rows.js';
 import { changeText, pct as jitoPct, verdictOf } from './jito.js';
@@ -677,7 +677,7 @@ function validatorLocation({ summary: s, cards }) {
       ['What is it for?', ['So that leaders who are close to each other make blocks one after another.', `In the simulation of the authors the average handover between two leaders takes 17 ms instead of 36. That is a separate proposal, ${link('SIMD-0675', LEADERS)}, still under discussion.`], 'why'],
     ],
     table: rows.length ? { name: 'What the 100 validators with the most stake would register', columns: [C.name, C.city, C.provider, ['known_by', 'Place known by'], ['x', 'x', String], ['y', 'y', String], ['z', 'z', String]], rows: rows.slice(0, 100).map(row), all: rows.map(row) }
-      : { name: 'How SONDA knows where validators run', columns: [['known', 'Known'], C.validators, C.share], rows: Object.entries(c.basis || {}).filter(([, x]) => x?.validators).map(([k, x]) => ({ known: (PROOFS[k] || PROOFS.databases)[1], validators: x.validators, stake_pct: x.stake_pct })) },
+      : { name: 'How SONDA knows where validators run', columns: [['known', 'Known'], C.validators, C.share], rows: proofRows(c).map(x => ({ known: x.long, validators: x.n, stake_pct: x.stake })) },
   };
 }
 

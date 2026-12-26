@@ -2968,7 +2968,7 @@ function renderLocationCheck(c: any) {
   el.hidden = !(c?.proven > 0);
   if (el.hidden) return;
   const by = proofCounts(c.basis), proven = by.proven || c.proven, tip = by.lines.length ? by.lines.join('\n') : 'A city is proven when probes in at least two networks there reach the node within 2 ms and no other answer contradicts it';
-  el.innerHTML = `Databases say where a node is, and we check it by ping: <b data-tip="${escapeHtml(tip)}">${fmt(proven)} of ${fmt(c.online)}</b> locations are proven so far${c.corrected > 0 ? `, <b>${fmt(c.corrected)}</b> of them were wrong in the databases` : ''}.`;
+  el.innerHTML = `Databases say where a node is, and we check what they say: <b data-tip="${escapeHtml(tip)}">${fmt(proven)} of ${fmt(c.online)}</b> locations are proven so far${c.corrected > 0 ? `, <b>${fmt(c.corrected)}</b> of them ${c.corrected === 1 ? 'was' : 'were'} wrong in the databases` : ''}.`;
 }
 
 // Provider list and count grouped by ASN NUMBER from validators.json records.
