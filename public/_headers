@@ -12,6 +12,8 @@
   Access-Control-Allow-Origin: *
 /openapi.json
   Access-Control-Allow-Origin: *
+/solana-validators-2026.*
+  Access-Control-Allow-Origin: *
 /llms.txt
   Access-Control-Allow-Origin: *
 

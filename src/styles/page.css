@@ -18,7 +18,3 @@
 .page-footnote { margin-top: 1.4rem; font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
 .page-footnote a { color: var(--cluster-accent); }
 /* a button under a list that shows only a part */
-.h-more { align-self: flex-start; font: inherit; font-size: 0.8rem; color: var(--cluster-accent); background: none; border: 0; padding: 0.45rem 0; cursor: pointer; }
-.h-more:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
-.h-more:hover { text-decoration: underline; }
-.h-more[hidden] { display: none; }

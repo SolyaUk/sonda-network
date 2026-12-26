@@ -202,7 +202,18 @@ html:not([data-theme]) {
 .footer-solya-link { display: flex; align-items: center; gap: 0.35rem; text-decoration: none; color: var(--text-secondary); font-size: 0.82rem; }
 .footer-solya-link:hover { color: var(--cluster-accent); }
 .footer-solya-logo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--border); }
-.footer-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+.footer-social { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+.footer-links { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 1.1rem 1.25rem; margin: 1.3rem 0 1.4rem; }
+.footer-group { min-width: 0; }
+.footer-title { display: block; margin-bottom: 0.55rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.footer-pages { display: grid; justify-items: start; align-content: start; gap: 0.42rem 1.25rem; }
+.footer-group:first-child .footer-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-group:is(:first-child, :last-child) { grid-column: 1 / -1; }
+  .footer-group:is(:first-child, :last-child) .footer-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-pages { row-gap: 0.62rem; }
+}
 .footer-link { font-size: 0.82rem; color: var(--text-secondary); text-decoration: none; }
 .footer-link:hover { color: var(--cluster-accent); }
 .footer-sources { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.75rem; }
@@ -285,6 +296,7 @@ html:not([data-theme]) {
 .tc-foot b { font-weight: 600; color: var(--text-primary); }
 
 /* Back-to-top button (created by BaseLayout script), visible after 800px of scroll */
+html { scroll-padding-bottom: 4.5rem; }   /* what the keyboard comes to stops above it and not under it */
 .to-top {
   position: fixed; right: 1.1rem; bottom: 1.1rem; z-index: 900;
   width: 40px; height: 40px; border-radius: 50%;
@@ -367,3 +379,20 @@ html:not([data-theme]) {
   .academic-scale-pin, .wh-track u, .nv-track u, .path-bar u, .fp-ready u, .nv-tick, .ou-bar u { forced-color-adjust: none; background: CanvasText !important; }
   :is([aria-pressed="true"], [aria-selected="true"], [aria-current]):not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -1px; }
 }
+
+/* the button under a list that shows the rest of it */
+.h-more { align-self: flex-start; font: inherit; font-size: 0.8rem; color: var(--cluster-accent); background: none; border: 0; padding: 0.45rem 0; cursor: pointer; }
+.h-more:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+.h-more:hover { text-decoration: underline; }
+.h-more[hidden] { display: none; }
+
+/* a choice of one out of a few, side by side */
+.seg { display: inline-flex; gap: 0.2rem; padding: 0.2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 9px; }
+.seg button { font: inherit; font-size: 0.8rem; line-height: 1; color: var(--text-secondary); background: none; border: 0; border-radius: 6px; padding: 0.48rem 0.75rem; cursor: pointer; white-space: nowrap; }
+.seg button:hover { color: var(--text-primary); }
+.seg button[aria-pressed="true"] { background: var(--bg-card-hover); color: var(--text-primary); font-weight: 600; box-shadow: 0 0 0 1px var(--border); }
+.seg button:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+.seg button[hidden] { display: none; }
+.seg button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+@media (hover: none) { .seg button { padding: 0.65rem 0.75rem; } }
+@media (max-width: 480px) { .seg { display: flex; flex-wrap: wrap; width: 100%; } .seg button { flex: 1 1 auto; padding: 0.65rem 0.3rem; font-size: 0.76rem; } }

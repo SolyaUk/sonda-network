@@ -1,5 +1,5 @@
 ---
-// Reusable footer extracted from index.astro so all pages can include it.
+import { PAGE_GROUPS } from '../data/pages.js';
 ---
 
 <footer class="site-footer">
@@ -13,27 +13,21 @@
           <span>Solya validator</span>
         </a>
       </div>
-      <div class="footer-links">
-        <a href="/#about" class="footer-link">About</a>
-        <a href="/methodology/" class="footer-link">Methodology</a>
-        <a href="/decentralization/" class="footer-link">Decentralization</a>
-        <a href="/clients/" class="footer-link">Clients</a>
-        <a href="/outages/" class="footer-link">Outages</a>
-        <a href="/endpoints/" class="footer-link">Endpoints</a>
-        <a href="/join/" class="footer-link">Join a cluster</a>
-        <a href="/jito-stake-pool/" class="footer-link">Jito pool</a>
-        <a href="/staking-rewards/" class="footer-link">Staking rewards</a>
-        <a href="/missed-votes/" class="footer-link">Missed votes</a>
-        <a href="/post-quantum/" class="footer-link">Post-quantum</a>
-        <a href="/validator-location/" class="footer-link">Location on chain</a>
-        <a href="/embed/" class="footer-link">Card for your site</a>
-        <a href="/data/" class="footer-link">Open data</a>
-        <a href="/mcp/" class="footer-link">For AI assistants</a>
+      <div class="footer-social">
         <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener" class="footer-link">@SondaNetwork</a>
         <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener" class="footer-link">Telegram</a>
+        <a href="https://data.sonda.network/events.xml" class="footer-link" data-tip="Events of the network as a feed, for a reader or Slack">Feed</a>
         <a href="https://github.com/SolyaUk/sonda-network" target="_blank" rel="noopener" class="footer-link">GitHub</a>
       </div>
     </div>
+    <nav class="footer-links" aria-label="Pages of SONDA">
+      {PAGE_GROUPS.map(([title, pages], i) => <div class="footer-group"><span class="footer-title">{title}</span>
+        <div class="footer-pages">
+          {pages.map(([, href, name]) => <a href={href} class="footer-link">{name}</a>)}
+          {i === PAGE_GROUPS.length - 1 && <a href="/#about" class="footer-link">About SONDA</a>}
+        </div>
+      </div>)}
+    </nav>
       <div class="footer-sources" id="data-sources">
       <div class="footer-sources-head"><span class="footer-sources-label">Data sources</span><span class="footer-sources-hint">hover or tap an item to see what it provides, or read <a href="/methodology/">how the numbers are made</a></span></div><div class="src-groups">
       <span class="src-group"><span class="src-group-l">SONDA's own measurements</span>
@@ -43,7 +37,7 @@
         <span data-tip="JSON-RPC and CLI: gossip nodes, vote accounts and credits, epoch info, feature gates, validator-info. RPC chain: Helius, public RPC, Solya's own nodes">on-chain and RPC</span>
       </span>
       <span class="src-group"><span class="src-group-l">External</span>
-        <a href="https://db-ip.com" target="_blank" rel="noopener" data-tip="IP Geolocation by DB-IP: the first source of locations, now and in the history since May 2024">DB-IP</a><span data-tip="Geolocation cross-check">IPInfo</span><span data-tip="Geolocation cross-check">GeoJS</span><span data-tip="Geolocation cross-check">ip-api</span><span data-source="ibrl bam jito" data-tip="Kobe API: validator history and MEV data; the ValidatorHistory program on chain: address, stake and client of every validator since May 2024; the steward program: scores and places in the pool; BAM explorer: BAM nodes, connected validators, IBRL scores">Jito</span><span data-source="doublezero doublezero_multicast" data-tip="Malbec API (devices, users, links), network health, multicast groups">DoubleZero</span><span data-source="rakurai" data-tip="Rakurai validator list">Rakurai</span><span data-tip="api.solana.org: locations of validators before April 2026, for the location history">SFDP</span><span data-source="solstrategies" data-tip="Epoch dates for history pages; rank, score and location penalty (the score SOL Strategies delegates by)">StakeWiz</span><span data-source="shinobi" data-tip="xSHIN, the Shinobi Frontier Pool: validator ranks, scores and places">Shinobi</span><span data-source="jpool_perf" data-tip="JPool performance ranks; vote history of testnet validators for their age">svt.one</span><span data-source="jagpool" data-tip="Ranks within a region, planned stake and what it is made of">JagPool</span><span data-source="trillium" data-tip="Slot duration, SFDP status, whose decisions the stake rests on, name and icon fallback">Trillium</span><span data-tip="ASN holder names and network types for the provider registry (manual verification), bgp.tools for ASN research">RIPE Stat, PeeringDB</span><span data-tip="Client id registry (client_ids.rs) and feature gate catalog">Anza agave</span><a href="https://iptoasn.com" target="_blank" rel="noopener" data-tip="Which network an address belonged to, month by month since May 2024">iptoasn</a>
+        <a href="https://db-ip.com" target="_blank" rel="noopener" data-tip="IP Geolocation by DB-IP: the first source of locations, now and in the history since May 2024">DB-IP</a><span data-tip="Geolocation cross-check">IPInfo</span><span data-tip="Geolocation cross-check">GeoJS</span><span data-tip="Geolocation cross-check">ip-api</span><span data-source="ibrl bam jito" data-tip="Kobe API: validator history and MEV data; the ValidatorHistory program on chain: address, stake and client of every validator since May 2024; the steward program: scores and places in the pool; BAM explorer: BAM nodes, connected validators, IBRL scores">Jito</span><span data-source="doublezero doublezero_multicast" data-tip="Malbec API (devices, users, links), network health, multicast groups">DoubleZero</span><span data-source="rakurai" data-tip="Rakurai validator list">Rakurai</span><span data-tip="Solana Foundation: locations of validators before April 2026 (api.solana.org), and where the stake was from May 2021 to May 2024 (stake-o-matic)">SFDP</span><span data-tip="Marinade Finance: stake and votes of every validator until May 2024 (staking-status, delegation-strategy-pipeline)">Marinade</span><span data-source="solstrategies" data-tip="Epoch dates for history pages; rank, score and location penalty (the score SOL Strategies delegates by)">StakeWiz</span><span data-source="shinobi" data-tip="xSHIN, the Shinobi Frontier Pool: validator ranks, scores and places">Shinobi</span><span data-source="jpool_perf" data-tip="JPool performance ranks; vote history of testnet validators for their age">svt.one</span><span data-source="jagpool" data-tip="Ranks within a region, planned stake and what it is made of">JagPool</span><span data-source="trillium" data-tip="Slot duration, SFDP status, whose decisions the stake rests on, name and icon fallback; what blocks bring">Trillium</span><span data-tip="ASN holder names and network types for the provider registry (manual verification), bgp.tools for ASN research">RIPE Stat, PeeringDB</span><span data-tip="Client id registry (client_ids.rs) and feature gate catalog">Anza agave</span><a href="https://iptoasn.com" target="_blank" rel="noopener" data-tip="Which network an address belonged to, month by month since May 2024">iptoasn</a>
       </span>
       </div>
     </div>
