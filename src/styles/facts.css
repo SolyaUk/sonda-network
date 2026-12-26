@@ -24,6 +24,7 @@
 .fp-bar i { display: block; height: 100%; border-radius: 4px; }
 .fp-bar .is-stake { background: color-mix(in srgb, var(--text-muted) 70%, var(--bg-card)); }
 .fp-bar .is-signed { background: var(--cluster-accent); }
+.fp-bar .is-raise { background: var(--status-critical); }
 .fact-pic.is-upgrades { display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3rem; }
 .fp-ready { position: relative; display: block; height: 16px; border-radius: 5px; background: var(--bg-card-hover); }
 .fp-ready i { display: block; height: 100%; border-radius: 5px; background: var(--status-warning); }

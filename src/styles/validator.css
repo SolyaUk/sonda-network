@@ -68,6 +68,11 @@
 .tk.is-last i, .tk.is-out i { border-color: color-mix(in srgb, var(--status-critical) 60%, transparent); }
 .tk b { margin-left: 0.2rem; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
 .nv p .wk-dim { color: var(--text-muted); font-size: 0.76rem; }
+/* what an epoch brings: the bar is the income, the mark is the price of the ticket */
+.wk-earn { position: relative; height: 10px; margin: 0.4rem 0 0.55rem; border-radius: 5px; background: color-mix(in srgb, var(--text-muted) 22%, transparent); cursor: help; }
+.wk-earn i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--line-3); }
+.wk-earn i.is-less { background: var(--status-warning); }
+.wk-earn u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-primary); }
 @media (forced-colors: active) { .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-stay, .tk i, .v-pool-scale, .v-pool-scale * { forced-color-adjust: none; } }
 
 /* ---- the next upgrades: one line (upgrade-strip.js) ---- */
@@ -85,4 +90,5 @@
 .us-text .is-bad { color: var(--critical-ink); }
 .us-link { font-size: 0.82rem; color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
 .us-link:hover { text-decoration: underline; }
+.us-program { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1rem; margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--border); font-size: 0.86rem; line-height: 1.5; color: var(--status-warning); }
 @media (forced-colors: active) { .us-squares i { forced-color-adjust: none; } }

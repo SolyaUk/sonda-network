@@ -1,0 +1,45 @@
+/* What has happened to a validator (src/lib/timeline.js), and a commission that is on its way */
+.tl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); gap: 1.2rem 2.4rem; align-items: start; }
+.tl-kinds { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
+.tl-kinds button { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 34px; padding: 0.2rem 0.75rem 0.2rem 0.3rem; font: inherit; font-size: 0.8rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
+.tl-kinds button:hover { border-color: var(--border-accent); }
+.tl-kinds button:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
+.tl-kinds button b { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 500; color: var(--text-secondary); }
+.tl-kinds button[aria-pressed="false"] { color: var(--text-muted); background: none; }
+.tl-kinds button[aria-pressed="false"] .tl-mark { --c: var(--text-muted); }
+.tl-mark { --c: var(--line-1); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 15%, var(--bg-card)); }
+.is-commission .tl-mark { --c: var(--line-2); }
+.is-outage .tl-mark { --c: var(--status-critical); }
+.is-warning .tl-mark { --c: var(--status-warning); }
+.is-stake .tl-mark { --c: var(--line-3); }
+.is-software .tl-mark { --c: var(--line-7); }
+.tl-list { min-height: 12rem; }
+.tl-list ol { list-style: none; margin: 0; padding: 0; }
+.tl-year { margin: 1rem 0 0.2rem; font-family: var(--font-mono); font-size: 0.76rem; font-weight: 500; color: var(--text-muted); }
+.tl-row { position: relative; display: grid; grid-template-columns: 26px 3.6rem minmax(0, 1fr); gap: 0 0.8rem; align-items: start; padding: 0.42rem 0; }
+.tl-row:not(:last-child)::before { content: ''; position: absolute; left: 12.5px; top: 2.2rem; bottom: -0.3rem; width: 1px; background: var(--border); }
+.tl-row time { padding-top: 0.24rem; font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; }
+.tl-row p { margin: 0; padding-top: 0.12rem; font-size: 0.9rem; line-height: 1.5; color: var(--text-primary); overflow-wrap: anywhere; }
+.tl-row small { display: block; font-size: 0.8rem; color: var(--text-secondary); }
+.tl-none { margin: 1rem 0; font-size: 0.88rem; color: var(--text-secondary); }
+.tl .h-more { margin-top: 0.7rem; }
+.tl-feed { padding: 1rem 1.1rem 1.1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary); }
+.tl-feed h3 { margin: 0 0 0.4rem; font-family: var(--font-display); font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+.tl-feed p { margin: 0; font-size: 0.84rem; line-height: 1.55; color: var(--text-secondary); }
+.tl-copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.15rem 0.5rem; margin-top: 0.8rem; }
+.tl-copy span { grid-column: 1 / -1; font-size: 0.76rem; color: var(--text-muted); }
+.tl-copy code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.4rem 0.55rem; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); font-family: var(--font-mono); font-size: 0.74rem; font-variant-ligatures: none; color: var(--text-primary); }
+
+/* the commission goes up: it is known for an epoch before anybody pays it */
+.v-ahead { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.6rem 1.3rem; margin-top: 1rem; padding: 0.85rem 1.1rem; border: 1px solid color-mix(in srgb, var(--status-critical) 45%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--status-critical) 9%, var(--bg-card)); }
+.v-ahead[hidden] { display: none; }
+.va-two { display: flex; align-items: center; gap: 0.6rem; font-family: var(--font-display); font-weight: 700; color: var(--text-primary); }
+.va-two span { font-size: 1.15rem; font-weight: 500; color: var(--text-secondary); }
+.va-two b { font-size: 1.9rem; line-height: 1; }
+.va-two svg { color: var(--text-secondary); }
+.v-ahead p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--text-secondary); }
+.v-ahead p b { display: block; font-weight: 600; color: var(--text-primary); }
+.v-ahead.is-down { border-color: var(--border); background: var(--bg-secondary); }
+.v-ahead.is-down .va-two b { font-size: 1.4rem; }
+@media (max-width: 860px) { .tl { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .v-ahead { grid-template-columns: minmax(0, 1fr); padding: 0.85rem 0.95rem; } .tl-row { gap: 0 0.6rem; } .tl-kinds button { min-height: 40px; } }

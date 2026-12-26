@@ -10,6 +10,7 @@ import '../styles/jito-outlook.css';
 import '../styles/world-map.css';
 import '../styles/page-head.css';
 import '../styles/validator.css';
+import '../styles/timeline.css';
 import Footer from '../components/Footer.astro';
 ---
 
@@ -59,6 +60,7 @@ import Footer from '../components/Footer.astro';
           <div class="v-head-side"><div class="v-head-state" id="v-head-side"></div><div class="v-also" id="v-also" hidden></div></div>
         </div>
         <div class="v-name-note" id="v-name-note" role="note" hidden></div>
+        <div class="v-ahead" id="v-ahead" role="note" hidden></div>
       </section>
 
       <!-- the main figures, each with a chart of all validators of the cluster -->
@@ -92,6 +94,11 @@ import Footer from '../components/Footer.astro';
           <div class="v-card-head"><span class="v-card-tag">EPOCHS</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-epochs"></button></div></div>
           <h2 class="v-card-title is-who" id="v-epochs-title">Epoch by epoch</h2>
           <div id="v-epochs"></div>
+        </div>
+        <div class="v-card span-4" id="v-timeline-card" style="display:none">
+          <div class="v-card-head"><span class="v-card-tag">HISTORY</span></div>
+          <h2 class="v-card-title is-who" id="v-timeline-title">What has happened</h2>
+          <div id="v-timeline"></div>
         </div>
         <!-- Performance pools (mainnet): one tile per pool that ranks this validator or stakes to it -->
         <div class="v-card span-4" id="v-pools-card" style="display:none">
@@ -236,6 +243,8 @@ import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { coordsOf, historyPicture, placeMapHtml, renderValidatorHistory } from '../lib/validator-history.js';
 import { isProven, proofText, sourceName } from '../lib/place-proof.js';
 import { epochsPicture, renderEpochs } from '../lib/validator-epochs.js';
+import { renderTimeline } from '../lib/timeline.js';
+import { aheadOf } from '../lib/commission-ahead.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
 import { validatorTitle } from '../lib/cards.js';
@@ -309,6 +318,23 @@ async function renderEpochsCard(r, cluster) {
   card.style.display = shown ? 'block' : 'none';
   if (shown) nameCard('epochs', r, cluster, (name) => `${name}, epoch by epoch`, epochsPicture);
 }
+// What has happened to it, one line for each event: written once per epoch, only on mainnet.
+let timelineFor = null;
+async function renderTimelineCard(r, cluster) {
+  if (timelineFor === `${cluster}/${r.vote_account}`) return;
+  timelineFor = `${cluster}/${r.vote_account}`;
+  const shown = cluster === 'mainnet-beta' && r.vote_account && await renderTimeline(document.getElementById('v-timeline'), r).catch((e) => console.warn('[SONDA] events:', e));
+  document.getElementById('v-timeline-card').style.display = shown ? 'block' : 'none';
+  if (shown) document.getElementById('v-timeline-title').innerHTML = `${logoHtml(r, 30)}<span>${esc(`What has happened to ${nameOf(r)}`)}</span>`;
+}
+/** A commission that has been changed and is not paid yet. */
+const TO_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+function renderAhead(r) {
+  const el = document.getElementById('v-ahead'), a = aheadOf(r, latestSummary);
+  el.hidden = !a;
+  el.className = `v-ahead${a && !a.up ? ' is-down' : ''}`;
+  el.innerHTML = a ? `<div class="va-two" aria-hidden="true"><span>${a.from}</span>${TO_ICON}<b>${a.to}</b></div><p><b>${a.title}</b>${a.text}</p>` : '';
+}
 async function renderNetwork(r, cluster) {
   const card = document.getElementById('v-network-card');
   if (r.shared_fate && !card.querySelector('#v-network > *')) Object.assign(card.style, { display: 'block', minHeight: '22rem' });   // its place first, so that the cards under it do not jump
@@ -336,7 +362,7 @@ function renderProviderMark(r) {
 
 /** Which of the next upgrades its software knows; the queue is in the summary too. */
 function renderUpgrades(r) {
-  const el = document.getElementById('v-upgrades'), html = upgradeStripHtml(r, latestSummary?.metrics?.upgrades);
+  const el = document.getElementById('v-upgrades'), html = upgradeStripHtml(r, latestSummary);
   el.innerHTML = html; el.hidden = !html;
 }
 
@@ -359,7 +385,7 @@ async function loadValidator() {
     if (!s) return;
     latestSummary = s;
     if (window.sondaUpdateStrip) window.sondaUpdateStrip(s);
-    if (currentRecord && getCluster() === cluster) { renderWorksCard(currentRecord, cluster); renderPoolsCard(currentRecord); renderProviderMark(currentRecord); renderUpgrades(currentRecord); }
+    if (currentRecord && getCluster() === cluster) { renderWorksCard(currentRecord, cluster); renderPoolsCard(currentRecord); renderProviderMark(currentRecord); renderUpgrades(currentRecord); renderAhead(currentRecord); }
   }).catch(() => {});
 
   if (!validatorId) {
@@ -445,7 +471,8 @@ function connectionsHtml(r) {
   if (r.bam_node) add('vpill-bam', 'BAM', bamRegionCode(r.bam_region || r.bam_node) || '', `Connected to BAM of Jito, where separate nodes put blocks together\n${r.bam_node}`);
   else if (clusterHas('bam')) add('vpill-off', 'no BAM', '', 'Not connected to BAM of Jito');
   if (r.is_rakurai) add('vpill-rakurai', 'Rakurai');
-  if (r.sfdp_state) add(r.sfdp_state === 'Approved' ? 'vpill-sfdp' : 'vpill-off', 'SFDP', r.sfdp_state === 'Approved' ? '' : r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2'), `Solana Foundation Delegation Program: ${r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}`);
+  if (r.sfdp_state === 'Approved') out.push(`<a class="vpill vpill-sfdp" href="/sfdp/?id=${encodeURIComponent(r.vote_account)}" data-tip="In the Solana Foundation Delegation Program: does it meet the rules?">SFDP</a>`);
+  else if (r.sfdp_state) add('vpill-off', 'SFDP', r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2'), `Solana Foundation Delegation Program: ${r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}`);
   else if (clusterHas('sfdp')) add('vpill-off', 'not in SFDP', '', 'Not in the Solana Foundation Delegation Program');
   return out.join('');
 }
@@ -511,6 +538,7 @@ function renderValidator(r, cluster, opts = {}) {
 
   document.getElementById('v-among').innerHTML = amongHtml(r, allRecordsForRank, cluster);
   renderUpgrades(r);
+  renderAhead(r);
   renderHeadMap(r);
   renderPlace(r, cluster);
 
@@ -520,6 +548,7 @@ function renderValidator(r, cluster, opts = {}) {
   renderNetwork(r, cluster);
   renderHistoryCard(r, cluster);
   renderEpochsCard(r, cluster);
+  renderTimelineCard(r, cluster);
 
   // Cross-cluster: search for this validator's identity/vote/testnet_pubkey across all
   // other clusters and surface every match. This works in both directions (mainnet→testnet
