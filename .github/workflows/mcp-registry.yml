@@ -1,0 +1,42 @@
+# Puts server.json into the official MCP registry whenever it changes. No secrets: GitHub itself vouches for this repository.
+name: MCP registry
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [server.json, .github/workflows/mcp-registry.yml]
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'SolyaUk/sonda-network'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: v1.8.42
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Get mcp-publisher and check who signed it
+        run: |
+          set -euo pipefail
+          file=mcp-publisher_linux_amd64.tar.gz
+          for f in "$file" "$file.sigstore.json"; do
+            curl --fail --location --silent --show-error --output "$f" "https://github.com/modelcontextprotocol/registry/releases/download/$VERSION/$f"
+          done
+          cosign verify-blob --bundle "$file.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$file"
+          tar xzf "$file" mcp-publisher
+      - name: Publish
+        run: |
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

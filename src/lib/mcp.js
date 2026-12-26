@@ -21,11 +21,12 @@ import { incomeAt, stakeNeeded } from './earnings.js';
 import { eventsOf, feedUrl, newsOf } from './events.js';
 import { agaveLines, behindMin, behindText, bestOf, entriesOf, firedancerLines, joinFile, namedState, picksOf } from './join.js';
 import { ecef, PROOFS } from './ecef.js';
+import { endpointRows } from './endpoint-rows.js';
 import { departuresOf } from './departures.js';
 import { hideNames } from './names.js';
 import { noteOf, noticesOf } from './notices.js';
 import { grouped, longDay } from './plain.js';
-import { metricsOf } from './sfdp.js';
+import { countedByVotes, metricsOf } from './sfdp.js';
 import { byPlace, lastYear, LINE_SOL } from './survival.js';
 import { plainOf } from './upgrades.js';
 import { weekOf, weekPath } from './week.js';
@@ -303,16 +304,16 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { validator: { type: 'string', minLength: 2, maxLength: 100, description: 'Name, vote account or identity, optional.' }, limit: LIMIT(10) } },
     async run({ validator, limit }, ctx) {
       const j = await ctx.read('current/mainnet-beta/sfdp.json', 120), p = j.program, rows = hideNames(j.rows.map(r => Object.fromEntries(j.fields.map((k, i) => [k, r[i]])))), [need, ...later] = p.versions, next = later[0], RULE = { version: 'the version of its software', commission: 'commission', mev_commission: 'commission on MEV', votes: 'votes' };
-      const when = (v) => `epoch ${v.epoch}${v.begins ? `, about ${day(v.begins)}` : ''}`, late = rows.filter(r => r.version_from_epoch != null), asks = `at least ${p.rules.votes_pct}% of the average votes and for metrics every hour`;
+      const when = (v) => `epoch ${v.epoch}${v.begins ? `, about ${day(v.begins)}` : ''}`, late = rows.filter(r => r.version_from_epoch != null), asks = `votes of at least ${p.rules.votes_pct}% of the cluster median and for metrics every hour`, counts = countedByVotes(j.fields);
       const base = {
         page: page('/sfdp/'), as_of: j.meta?.updated || p.updated, epoch: need.epoch, validators_in_the_program: p.validators, their_share_of_all_stake_pct: p.stake_pct,
         oldest_versions_allowed: p.versions.map(v => ({ from_epoch: v.epoch, epoch_begins: v.begins || 'now', agave: v.agave, firedancer: v.firedancer, validators_that_run_something_older: v.not_ready })),
-        rules: { commission_up_to_pct: p.rules.commission_pct, mev_commission_up_to_pct: p.rules.mev_commission_pct, votes_of_the_validator_in_the_middle_from_pct: p.rules.votes_pct, votes_are_asked_from: p.rules.votes_from, votes_are_asked_from_stake_sol: p.rules.votes_from_sol, frankendancer: 'not allowed', all_rules: p.url },
+        rules: { commission_up_to_pct: p.rules.commission_pct, mev_commission_up_to_pct: p.rules.mev_commission_pct, votes_of_the_cluster_median_from_pct: p.rules.votes_pct, votes_are_asked_from: p.rules.votes_from, votes_are_asked_from_stake_sol: p.rules.votes_from_sol, frankendancer: 'not allowed', all_rules: p.url },
         limits_of_places_pct: p.rules.provider_pct == null ? undefined : { hosting_provider_less_than: p.rules.provider_pct, datacenter_up_to: p.rules.site_pct, providers_above: p.places?.providers?.filter(x => x.over).map(x => ({ name: x.provider, stake_pct: x.stake_pct })) },
         not_seen_from_outside: `Whether a validator sends its metrics every hour: on ${day(LISTED.as_of)} the Foundation posted the keys that were not reporting, ${LISTED.count.mainnet} on mainnet and ${LISTED.count.testnet} on testnet. The Foundation counts datacenters with a list of its own.`,
       };
-      const listed = (r) => { const x = metricsOf({ identity_pubkey: r.identity, sfdp: r }); return `${x.on.length ? `its node on ${x.on.join(' and ')} was on it` : x.testnet ? 'it was not on it' : 'its mainnet node was not on it'}, ${day(x.as_of)}`; };
-      const one = (r) => ({ name: r.name, vote_account: r.vote, stake_sol: r.stake_sol, runs: [r.client, r.version].filter(Boolean).join(' '), does_not_meet_now: r.fails.map(k => RULE[k] || k), needs_version: r.version_needed, from_epoch: r.version_from_epoch, votes_pct_of_the_validator_in_the_middle: r.votes_pct, epochs_below_the_limit_of_votes: `${r.votes_below} of ${r.votes_of}`, foundations_list_of_missing_metrics: listed(r),
+      const listed = (r) => { const x = metricsOf({ identity_pubkey: r.identity }); return `its key ${x.listed ? 'was' : 'was not'} on the list of ${day(x.as_of)}`; };
+      const one = (r) => ({ name: r.name, vote_account: r.vote, stake_sol: r.stake_sol, runs: [r.client, r.version].filter(Boolean).join(' '), does_not_meet_now: r.fails.map(k => RULE[k] || k), needs_version: r.version_needed, from_epoch: r.version_from_epoch, votes_pct_of_the_cluster_median: counts ? r.votes_pct : undefined, epochs_below_the_limit_of_votes: counts ? `${r.votes_below} of ${r.votes_of}` : undefined, foundations_list_of_missing_metrics: listed(r),
         testnet_node: r.testnet_version === undefined ? undefined : r.testnet_version ? { runs: [r.testnet_client, r.testnet_version].filter(Boolean).join(' '), votes: !r.testnet_delinquent, needs_version: r.testnet_version_needed, from_epoch_of_testnet: r.testnet_version_from_epoch } : 'not seen on testnet now',
         its_provider_holds_pct_of_all_stake: r.provider_pct, its_datacenter_holds_pct_of_all_stake: r.site_pct, place_above_the_limit: r.place_over ?? undefined, page: page(`/sfdp/?id=${r.vote}`) });
       if (!validator) return { answer: `${many(p.validators, 'validator')} are in the delegation program of the Solana Foundation. ${next ? `From ${when(next)}, it takes no Agave older than ${next.agave} and no Firedancer older than ${next.firedancer}: ${next.not_ready} of them still run something older.` : `It takes no Agave older than ${need.agave} and no Firedancer older than ${need.firedancer}: ${need.not_ready} of them run something older.`} From ${day(p.rules.votes_from)} it also asks for ${asks}.`, ...base, have_to_update: late.slice(0, limit).map(one), have_to_update_in_all: late.length };
@@ -447,16 +448,21 @@ const TOOLS = [
     description: 'Whether the public endpoints of Solana answer now, checked once a minute, and how they did in the last 30 and 90 days, region by region: Jito block engines, BAM nodes, Harmonic, the entrypoints and the public RPC of the Solana Foundation.',
     inputSchema: { type: 'object', properties: { service: { type: 'string', enum: ['jito', 'harmonic', 'solana'], description: 'Whose endpoints, all without it. BAM belongs to jito.' }, region: { type: 'string', maxLength: 40, description: 'For example frankfurt, tokyo, ams.' } } },
     async run({ service, region }, ctx) {
-      const d = await ctx.read('epochs/mainnet-beta/endpoints.json', 120), chosen = !!(service || region);
-      const found = d.endpoints.filter(e => (!service || e.provider === service) && (!region || plain(e.region).includes(plain(region)))).map(e => ({ provider: e.provider, service: e.service, region: e.region, up: !e.down_since, down_since: e.down_since, up_30_days_pct: e.up_30d_pct, up_90_days_pct: e.up_90d_pct, minutes_down_in_90_days: e.down_90d_min }));
+      // what answers now is in infrastructure.json, written every minute; the days are in endpoints.json, written once per epoch
+      const [infra, past] = await Promise.all([ctx.read('current/mainnet-beta/infrastructure.json', 60), ctx.read('epochs/mainnet-beta/endpoints.json', 600).catch(() => null)]), chosen = !!(service || region);
+      const found = endpointRows(infra, past).map(({ group, region: at, city, host, up, past: h }) => {
+        const [provider, kind] = group.split('/');
+        return { provider, service: kind, region: at, city: city || null, hosting_provider: host || null, up, up_30_days_pct: h?.up_30d_pct ?? null, up_90_days_pct: h?.up_90d_pct ?? null, minutes_down_in_90_days: h?.down_90d_min ?? null };
+      }).filter(e => e.up != null && (!service || e.provider === service) && (!region || plain(`${e.region} ${e.city || ''}`).includes(plain(region))));
       const down = found.filter(e => !e.up), groups = {};
       for (const e of found) {
         const g = groups[`${e.provider} ${e.service}`] ||= { provider: e.provider, service: e.service, regions: 0, up: 0, lowest_up_90_days_pct: 100 };
         g.regions++; if (e.up) g.up++; g.lowest_up_90_days_pct = Math.min(g.lowest_up_90_days_pct, e.up_90_days_pct ?? 100);
       }
+      const name = (e) => `${e.service} ${e.region}`;
       return {
-        answer: !found.length ? 'No endpoint matches.' : down.length ? `${down.length} of ${many(found.length, 'endpoint')} did not answer the last check: ${joined(down.map(e => `${e.service} ${e.region}`))}.` : found.length === 1 ? `${found[0].service} ${found[0].region} answered the last check.` : `All ${found.length} endpoints answered the last check.`,
-        page: page('/endpoints/'), as_of: d.meta.as_of, ...(chosen ? { endpoints: found } : { not_answering: down, services: Object.values(groups), hint: 'Give a service or a region to see every endpoint.' }),
+        answer: !found.length ? 'No endpoint matches.' : down.length ? `${down.length} of ${many(found.length, 'endpoint')} ${down.length === 1 ? 'does' : 'do'} not answer now: ${joined(down.map(name))}.` : found.length === 1 ? `${name(found[0])} answers now.` : found.length === 2 ? 'Both endpoints answer now.' : `All ${found.length} endpoints answer now.`,
+        page: page('/endpoints/'), as_of: infra.meta?.timestamp ?? infra.timestamp, ...(chosen ? { endpoints: found } : { not_answering: down, services: Object.values(groups), hint: 'Give a service or a region to see every endpoint.' }),
       };
     },
   },
