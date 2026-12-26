@@ -12,7 +12,7 @@ import { plural } from './formatters.js';
 import { ticketOf } from './ticket.js';
 import { FAMILY, readinessOf } from './upgrades.js';
 import { updateOf } from './sfdp.js';
-import { programText } from './upgrade-strip.js';
+import { programText, votesNote } from './upgrade-strip.js';
 import { esc, showToast } from './ui.js';
 
 const SHOWN = 8, KEPT = 'The list is kept in this browser only.';
@@ -61,6 +61,8 @@ export function todoOf(r, summary) {
   if (x?.misses.length && !r.delinquent) out.push({ tone: TODO, text: x.needs ? `Has to move to ${FAMILY[x.family]} ${x.needs}` : 'Has to update its software', tip: `Its software knows ${x.ready} of the ${x.of} upgrades that are next in line` });
   const program = programText(r, summary);
   if (program) out.push({ tone: updateOf(r, summary).now ? DOWN : TODO, text: program, tip: 'Without it the Foundation takes its stake away until the validator is updated' });
+  const votes = votesNote(r, summary);
+  if (votes) out.push({ tone: votes.low ? DOWN : TODO, text: `${votes.title}: ${votes.share} of the average votes`, tip: votes.text });
   return out;
 }
 

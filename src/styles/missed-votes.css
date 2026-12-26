@@ -16,6 +16,14 @@
 .mo-bands .is-bad i { background: var(--status-critical); }
 .mo-bands li.is-bad { color: var(--text-secondary); }
 .mo-table td b { font-weight: 600; }
+#mo-lead { margin-bottom: 0.6rem; }
+.jp-lead.mo-program { font-family: var(--font-body); font-size: 0.95rem; font-weight: 400; color: var(--text-secondary); }
+.jp-lead.mo-program b { color: var(--text-primary); }
+.mo-program:empty { display: none; }
+.mo .jp-head .seg { margin-left: auto; }
+.mo-table .jp-name { display: inline-flex; vertical-align: middle; }
+.mo-few { display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.45rem; border: 1px solid color-mix(in srgb, var(--status-critical) 50%, transparent); border-radius: 6px; font-size: 0.72rem; color: var(--status-critical); white-space: nowrap; text-decoration: none; }
+.mo-few:hover { text-decoration: underline; }
 @media (max-width: 760px) {
   .jp-table.mo-table tbody tr { grid-template-columns: 2rem repeat(2, minmax(0, 1fr)); }
   .jp-table.mo-table td:nth-child(5) { grid-column: 2; }

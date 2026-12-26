@@ -50,7 +50,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April, the times when mainnet ran and many of its blocks were missing; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/join` what a new node needs to join a cluster today: shred version, entrypoints, who gives a snapshot and how old it is, ready options for Agave and Firedancer, what became of the validators that the documentation names
-- `/sfdp` the rules of the Solana Foundation Delegation Program checked for each of its validators: find one and see every rule that can be seen from outside, who has to update before which epoch, how many do not meet a rule now
+- `/sfdp` the rules of the Solana Foundation Delegation Program checked for each of its validators: find one and see every rule that can be seen from outside, who has to update before which epoch, how many do not meet a rule now. A validator of the program with fewer than 97% of the average votes sees it at the top of its own page
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
 - `/moving` whether it matters where a validator runs: vote rewards, blocks and stake after every move since May 2024, next to peers, and what followed another commission or an outage
@@ -58,7 +58,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/validator-earnings` how much stake a validator needs: what an epoch brings next to the ticket that it costs, with a calculator and a look-up
 - `/week` what changed on mainnet in the last seven days: who came, left, moved or raised the commission, where the stake went. `/week/2026-W51/` is a finished week: the same page, the function in `functions/week/` gives it its words, title and address
 - `/solana-validators-2026` the year of mainnet in figures: who stayed, moved, stopped and came, where the stake went, clients, releases and outages. Drawn when the site is built from `src/data/year-2026.json`, which `node tools/year.mjs 2026` makes from the public files
-- `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting
+- `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting, who has less than the 95% that the Foundation's program asks for
 - `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
 - `/validator-location` for SIMD-0674, by which validators will write their location on chain: the place of every validator, what proves it and the three numbers it would register; what a false place looks like from outside
 - `/data` the open data: every public file and table, with examples; the lists are in `src/data/files.js`
@@ -100,7 +100,7 @@ npm run preview    # preview the built site locally
 ```
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer; Words, the places in a page that a function fills
-  layouts/      BaseLayout: document shell, theme init, shared UI init
+  layouts/      BaseLayout: document shell, theme init, shared UI init; only="mainnet" for a page about mainnet, only="all" for one that is the same for every cluster: it keeps the look of mainnet, and the cluster that a visitor has chosen stays as it was
   pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, join, upgrades,
                 inflation-cut, validator-location, post-quantum, methodology, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
@@ -153,7 +153,8 @@ src/
     home-votes.js       homepage section on votes and finality
     home-facts.js       the sentences under the vitals: what stands out now
     post-quantum.js     post-quantum transactions of the community cluster, a card of the homepage and of /post-quantum
-    clusters.js         cluster keys and the names people see
+    clusters.js         cluster keys, the names people see, which pages show the chosen cluster
+    keep-cluster.js     links from a page about mainnet lead to mainnet
     status.js           LIVE, DELAYED, DEGRADED or HALTED, and why
     filters.js          filters without data on the selected cluster, empty results
     ranges.js           ranges of the validators list: sliders with bars, the address, the words

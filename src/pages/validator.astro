@@ -61,6 +61,7 @@ import Footer from '../components/Footer.astro';
         </div>
         <div class="v-name-note" id="v-name-note" role="note" hidden></div>
         <div class="v-ahead" id="v-ahead" role="note" hidden></div>
+        <div class="v-ahead" id="v-few-votes" role="note" hidden></div>
       </section>
 
       <!-- the main figures, each with a chart of all validators of the cluster -->
@@ -237,7 +238,7 @@ import { providerMark } from '../lib/places.js';
 import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { poolsPicture } from '../lib/pools-picture.js';
 import { amongHtml } from '../lib/among.js';
-import { upgradeStripHtml } from '../lib/upgrade-strip.js';
+import { upgradeStripHtml, votesNote } from '../lib/upgrade-strip.js';
 import { renderWorks, worksPicture } from '../lib/works-card.js';
 import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { coordsOf, historyPicture, placeMapHtml, renderValidatorHistory } from '../lib/validator-history.js';
@@ -334,6 +335,11 @@ function renderAhead(r) {
   el.hidden = !a;
   el.className = `v-ahead${a && !a.up ? ' is-down' : ''}`;
   el.innerHTML = a ? `<div class="va-two" aria-hidden="true"><span>${a.from}</span>${TO_ICON}<b>${a.to}</b></div><p><b>${a.title}</b>${a.text}</p>` : '';
+  // a member of the Foundation's program with too few votes, or with hardly enough
+  const few = document.getElementById('v-few-votes'), x = votesNote(r, latestSummary);
+  few.hidden = !x;
+  few.className = `v-ahead${x && !x.low ? ' is-near' : ''}`;
+  few.innerHTML = x ? `<div class="va-two" aria-hidden="true"><b>${x.share}</b><span>needs ${x.limit}%</span></div><p><b>${x.title}</b>${x.text} <a href="/sfdp/?id=${encodeURIComponent(r.vote_account)}">All rules &rarr;</a></p>` : '';
 }
 async function renderNetwork(r, cluster) {
   const card = document.getElementById('v-network-card');

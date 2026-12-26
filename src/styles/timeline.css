@@ -31,7 +31,8 @@
 .tl-copy code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.4rem 0.55rem; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); font-family: var(--font-mono); font-size: 0.74rem; font-variant-ligatures: none; color: var(--text-primary); }
 
 /* the commission goes up: it is known for an epoch before anybody pays it */
-.v-ahead { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.6rem 1.3rem; margin-top: 1rem; padding: 0.85rem 1.1rem; border: 1px solid color-mix(in srgb, var(--status-critical) 45%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--status-critical) 9%, var(--bg-card)); }
+/* above the map of the card */
+.v-ahead { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.6rem 1.3rem; margin-top: 1rem; padding: 0.85rem 1.1rem; border: 1px solid color-mix(in srgb, var(--status-critical) 45%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--status-critical) 9%, var(--bg-card)); }
 .v-ahead[hidden] { display: none; }
 .va-two { display: flex; align-items: center; gap: 0.6rem; font-family: var(--font-display); font-weight: 700; color: var(--text-primary); }
 .va-two span { font-size: 1.15rem; font-weight: 500; color: var(--text-secondary); }
@@ -41,5 +42,7 @@
 .v-ahead p b { display: block; font-weight: 600; color: var(--text-primary); }
 .v-ahead.is-down { border-color: var(--border); background: var(--bg-secondary); }
 .v-ahead.is-down .va-two b { font-size: 1.4rem; }
+.v-ahead.is-near { border-color: color-mix(in srgb, var(--status-warning) 45%, transparent); background: color-mix(in srgb, var(--status-warning) 8%, var(--bg-card)); }
+.v-ahead a { white-space: nowrap; }
 @media (max-width: 860px) { .tl { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .v-ahead { grid-template-columns: minmax(0, 1fr); padding: 0.85rem 0.95rem; } .tl-row { gap: 0 0.6rem; } .tl-kinds button { min-height: 40px; } }
