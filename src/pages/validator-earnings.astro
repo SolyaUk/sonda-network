@@ -1,0 +1,226 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/suggest.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/staking-rewards.css';
+import '../styles/validator-earnings.css';
+---
+
+<BaseLayout words="validator-earnings" ogImage="/og/validator-earnings.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/validators']} title="How much stake does a Solana validator need? | SONDA" description="What Solana validators really earned per epoch against the 0.8 SOL admission ticket, how much stake covers it and how many small ones last a year.">
+  <Header activePage="validators" part="validator-earnings" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp rw ve">
+    <a href="/validators/" class="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title">How much stake does a Solana validator need?</h1></section>
+    <p class="jp-lead" id="ve-lead" data-words="lead">Loading what validators earn…</p>
+
+    <div class="jp-body" id="ve-body" hidden>
+      <section class="jp-top">
+        <div class="jp-card" id="calculator">
+          <h2 class="jp-title">Count it for a node</h2>
+          <div class="ve-set"><label for="ve-stake">Stake</label><output id="ve-stake-now" for="ve-stake"></output><input type="range" id="ve-stake" min="0" max="120" step="1" /></div>
+          <div class="ve-set"><label for="ve-fee">Commission</label><output id="ve-fee-now" for="ve-fee"></output><input type="range" id="ve-fee" min="0" max="10" step="0.5" /></div>
+          <div class="ve-set is-line"><label for="ve-server">Server, SOL a month</label><input type="number" id="ve-server" class="filter-search" min="0" max="10000" step="0.1" inputmode="decimal" placeholder="not counted" /></div>
+          <div id="ve-out" aria-live="polite"></div>
+        </div>
+        <div class="jp-card jp-find" id="find">
+          <h2 class="jp-title">Look up a validator</h2>
+          <div class="sg"><input type="search" id="ve-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+          <div class="jp-picks" id="ve-picks" hidden></div>
+          <div class="jp-answer" id="ve-answer" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="ve-cols">
+        <div>
+          <div class="jp-card" id="stake">
+            <h2 class="jp-title">Who covers the ticket, by stake</h2>
+            <ul class="ve-bands" id="ve-bands"></ul>
+            <ul class="ve-key" aria-hidden="true"><li class="is-more">earns more than the ticket costs</li><li class="is-less">earns less</li></ul>
+          </div>
+          <div class="jp-card" id="price">
+            <h2 class="jp-title">What if the ticket were cheaper?</h2>
+            <p class="jp-say" data-words="price"></p>
+            <div class="ve-prices" id="ve-prices"></div>
+          </div>
+        </div>
+        <div class="jp-card" id="stay" hidden>
+          <h2 class="jp-title">Is it enough to stay?</h2>
+          <p class="jp-say" data-words="stay"></p>
+          <div class="ve-hundreds" id="ve-hundreds"></div>
+          <h3 class="ve-h3">Still voting a year later</h3>
+          <ul class="ve-bands is-stay" id="ve-stay"></ul>
+        </div>
+      </section>
+
+      <section class="jp-card ve-found" id="foundation" hidden>
+        <div>
+          <h2 class="jp-title">How many depend on the Solana Foundation?</h2>
+          <p class="jp-say" data-words="foundation"></p>
+          <ul class="ve-key" aria-hidden="true"><li class="is-more">would earn the ticket without it</li><li class="is-lean">earn it only with its stake</li><li class="is-less">do not earn it</li></ul>
+        </div>
+        <ul class="ve-given" id="ve-given"></ul>
+      </section>
+
+      <section class="rw-three">
+        <div class="jp-card"><h2 class="jp-title">Why do others say 108,000 SOL?</h2><p class="jp-say" data-words="others"></p></div>
+        <div class="jp-card"><h2 class="jp-title">What is the ticket?</h2><p class="jp-say" data-words="ticket"></p></div>
+        <div class="jp-card"><h2 class="jp-title">What does a validator earn?</h2><p class="jp-say" data-words="earns"></p></div>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, fetchValidators, isValidatorRecord } from '../lib/data.js';
+import { cardName, solShort } from '../lib/cards.js';
+import { earningsOf, incomeAt, solText, stakeNeeded } from '../lib/earnings.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { followedIn, initFollow } from '../lib/follow.js';
+import { loadIfAny } from '../lib/load.js';
+import { lastYear, LINE_SOL } from '../lib/survival.js';
+import { logoHtml } from '../lib/validator-table.js';
+import { suggest } from '../lib/suggest.js';
+import { continentName } from '../lib/countries.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+
+const $ = (id) => document.getElementById(id), at = new URLSearchParams(location.search);
+// the stake goes by the same share with every step: 1,000 SOL at the left end, 10 million at the right
+const stakeAt = (step) => { const v = 1000 * 10 ** (step / 30), unit = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / unit) * unit; }, stepOf = (sol) => Math.max(0, Math.min(120, Math.round(30 * Math.log10(sol / 1000))));
+const number = (key, low, high, usual) => { const v = Number(at.get(key)); return at.has(key) && v >= low && v <= high ? v : usual; };
+const s = { sum: null, survival: null, rows: [], id: at.get('id'), stake: number('stake', 1000, 1e7, 100000), fee: number('fee', 0, 10, 5), server: number('server', 0, 10000, 0) };
+const face = (r, size) => logoHtml(r, size), nameOf = (r) => cardName({ name: r.name, vote: r.vote_account, identity: r.identity_pubkey }), solOf = (r) => (r.activated_stake_lamports || 0) / 1e9;
+const short = (v) => solShort(v).replace('.0', ''), pct = (v) => `${Number(v.toFixed(2))}%`, signed = (v) => `${v < 0 ? '-' : '+'}${solText(Math.abs(v))}`;
+const metrics = () => s.sum?.metrics?.earnings, days = () => s.sum?.metrics?.rewards?.epoch_days || 1.08, chosen = () => (s.id ? s.rows.find(r => r.vote_account === s.id || r.identity_pubkey === s.id) : null);
+
+function words() {
+  const slots = slotsOf(wordsOf('/validator-earnings/', { summary: s.sum, survival: s.survival }));
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+}
+
+/** The parts of an income side by side, the ticket and the server as marks. */
+function barHtml(parts, marks) {
+  const income = parts.reduce((a, p) => a + p[1], 0), top = Math.max(income, ...marks.map(m => m[1])) * 1.04 || 1;
+  return `<div class="ve-bar" role="img" aria-label="${esc(`${parts.map(([name, v]) => `${solText(v)} SOL ${name}`).join(', ')}; ${marks.map(([name, v]) => `${name} ${solText(v)} SOL`).join(', ')}`)}"><div>${parts.map(([, v, k]) => `<i class="is-${k}" style="width:${((100 * v) / top).toFixed(2)}%"></i>`).join('')}</div>${marks.map(([name, v]) => `<u style="left:${((100 * v) / top).toFixed(2)}%"><span>${name}</span></u>`).join('')}</div>
+    <ul class="rw-key">${parts.map(([name, v, k]) => `<li><i class="is-${k}"></i><b>${solText(v)}</b> ${name}</li>`).join('')}</ul>`;
+}
+
+function calculator() {
+  const m = metrics(), per = m.per_100k_sol, k = s.stake / 100000;
+  $('ve-stake').value = String(stepOf(s.stake)); $('ve-fee').value = String(s.fee);
+  $('ve-stake-now').textContent = `${fmt(s.stake)} SOL`; $('ve-fee-now').textContent = pct(s.fee);
+  for (const id of ['ve-stake', 've-fee']) { const e = $(id); e.style.setProperty('--at', `${(100 * (e.value - e.min)) / (e.max - e.min)}%`); e.setAttribute('aria-valuetext', $(`${id}-now`).textContent); }
+  if (document.activeElement !== $('ve-server')) $('ve-server').value = s.server ? String(s.server) : '';
+  const income = incomeAt(per, s.stake, s.fee), inMonth = 30.44 / days(), server = s.server / inMonth, left = income - m.ticket_sol - server;
+  const parts = [['commission', k * per.inflation_sol * s.fee / 100, 'fee'], ['blocks', k * per.blocks_sol, 'kept'], ['other', k * per.others_sol, 'missed']].filter(([, v]) => v >= 0.005);
+  const need = stakeNeeded(per, m.ticket_sol + server, s.fee);
+  $('ve-out').innerHTML = `<div class="rw-big ${left >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(left)} SOL</b><span>an epoch after the ticket${server ? ' and the server' : ''}, about ${signed(left * inMonth)} SOL a month</span></div>
+    ${barHtml(parts, server ? [['ticket', m.ticket_sol], ['with the server', m.ticket_sol + server]] : [['ticket', m.ticket_sol]])}
+    <p>With a commission of ${pct(s.fee)} it takes about <b>${fmt(Math.round(need / 100) * 100)} SOL</b> of stake to cover ${server ? 'both' : 'the ticket'}.</p>`;
+}
+
+/** How much stake covers the ticket with each commission. */
+function needHtml(m) {
+  const top = Math.max(...m.needed.map(n => n.stake_sol));
+  return `<h3 class="ve-h3">Stake that covers the ticket</h3><ul class="ve-bands is-need">${m.needed.map(n => `<li><span>${n.commission_pct ? `commission ${pct(n.commission_pct)}` : 'no commission'}</span><div><i class="is-more" style="width:${((100 * n.stake_sol) / top).toFixed(1)}%"></i></div><b>${fmt(n.stake_sol)} SOL</b></li>`).join('')}</ul>`;
+}
+
+function answer() {
+  const r = chosen(), el = $('ve-answer');
+  if (!r) {
+    const m = metrics();
+    el.innerHTML = `${s.id ? '<p class="jp-hint">This account is not among the validators of mainnet.</p>' : ''}<div class="rw-big"><b>${fmt(m.covered)} of ${fmt(m.validators)}</b><span>earn more in an epoch than its ticket costs</span></div><p class="jp-hint">Commission alone would do it for ${fmt(m.covered_by_commission_alone)} of them. The other ${fmt(m.not_covered.validators)} hold ${pct(m.not_covered.stake_pct)} of the stake.</p>${needHtml(m)}`;
+    return;
+  }
+  const e = earningsOf(r, s.sum), who = `<div class="jp-who">${face(r, 44)}<div><a href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=mainnet-beta">${esc(nameOf(r))}</a><small>${solShort(solOf(r))} SOL of stake, commission ${r.commission == null ? 'not known' : pct(Number(r.commission))}</small></div></div>`;
+  if (!e) { el.innerHTML = `${who}<p>It has voted for less than three epochs, so there is nothing to count yet.</p>`; return; }
+  const kind = { 'commission on staking rewards': ['commission', 'fee'], 'fees of the transactions in its blocks': ['blocks', 'kept'], 'its part of the tips of Jito': ['tips of Jito', 'tips'] };
+  el.innerHTML = `${who}<div class="rw-big ${e.net >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(e.net)} SOL</b><span>an epoch after the ticket: ${solText(e.income)} earned, ${String(e.ticket)} paid</span></div>
+    ${barHtml(e.parts.map(([name, v]) => [(kind[name] || ['other'])[0], v, (kind[name] || [0, 'missed'])[1]]), [['ticket', e.ticket]])}<p>An average epoch of the last ${e.epochs}. The server is not in it.</p>`;
+}
+
+const sizeName = (b) => `${b.to_sol == null ? `over ${short(b.from_sol)}` : b.from_sol ? `${short(b.from_sol)} to ${short(b.to_sol)}` : `under ${short(b.to_sol)}`} SOL`;
+/** Of a hundred validators so many still vote a year later: small ones and large ones, a dot for each. */
+function stay() {
+  const y = lastYear(s.survival);
+  $('stay').hidden = !y;
+  if (!y) return;
+  const hundred = (name, x) => `<div><div class="ve-dots" role="img" aria-label="${esc(`${name}: ${x.pct} of 100 still vote a year later`)}">${Array.from({ length: 100 }, (_, i) => `<i${i < x.pct ? ' class="is-on"' : ''}></i>`).join('')}</div><p><b>${x.pct} of 100</b><span>${name}</span></p></div>`;
+  $('ve-hundreds').innerHTML = hundred(`under ${fmt(LINE_SOL)} SOL`, y.small) + hundred(`${fmt(LINE_SOL)} SOL or more`, y.large);
+  $('ve-stay').innerHTML = y.rows.map(r => `<li><span>${sizeName(r)}</span><div data-tip="${esc(`${fmt(r.still_there)} of ${plural(r.validators, 'validator')} still vote\nWith 95% certainty between ${Math.round(r.low)} and ${Math.round(r.high)} of 100`)}"><i class="is-more" style="width:${r.pct}%"></i></div><b>${Math.round(r.pct)} of 100</b></li>`).join('');
+}
+/** Of those that the Foundation delegates to: who would earn the ticket without it, who only with it, who does not. */
+function foundation() {
+  const f = metrics().foundation;
+  $('foundation').hidden = f?.covered_without == null;
+  if (f?.covered_without == null) return;
+  const lands = Object.entries(f.by_continent || {}).map(([k, x]) => [continentName(k), x]).filter(([name, x]) => name && x.validators >= 5).sort((a, b) => b[1].validators - a[1].validators);
+  const row = (name, x) => { const part = [['is-more', x.covered_without], ['is-lean', x.covered - x.covered_without], ['is-less', x.validators - x.covered]]; return `<li><span>${name}</span><div data-tip="${esc(`${fmt(part[0][1])} would earn the ticket without it\n${fmt(part[1][1])} only with it\n${fmt(part[2][1])} do not earn it`)}">${part.filter(([, n]) => n > 0).map(([k, n]) => `<i class="${k}" style="flex-grow:${n}"></i>`).join('')}</div><b>${fmt(part[1][1])} of ${fmt(x.validators)}</b></li>`; };
+  $('ve-given').innerHTML = `<li class="is-head" aria-hidden="true"><span></span><span></span><b>only with it</b></li>${row('Everywhere', f)}` + lands.map(([name, x]) => row(name, x)).join('');
+}
+
+function bands() {
+  const m = metrics(), list = m.by_stake.filter(b => b.validators), top = Math.max(...list.map(b => b.validators));
+  $('ve-bands').innerHTML = list.map(b => `<li><span>${sizeName(b)}</span><div data-tip="${esc(`${fmt(b.covered)} of ${plural(b.validators, 'validator')} cover the ticket\nThe one in the middle earns ${solText(b.median_income_sol)} SOL an epoch`)}"><i class="is-more" style="width:${((100 * b.covered) / top).toFixed(1)}%"></i><i class="is-less" style="width:${((100 * (b.validators - b.covered)) / top).toFixed(1)}%"></i></div><b>${fmt(b.covered)} of ${fmt(b.validators)}</b></li>`).join('');
+  const prices = m.at_other_prices || [], high = Math.max(...prices.map(p => p.not_covered), 1);
+  $('price').hidden = prices.length < 2;
+  $('ve-prices').innerHTML = prices.map(p => { const now = p.ticket_sol === m.ticket_sol; return `<div${now ? ' class="is-now"' : ''}><b>${fmt(p.not_covered)}</b><i style="height:${Math.max(2, (100 * p.not_covered) / high).toFixed(1)}px"></i><span>${p.ticket_sol} SOL</span><small>${now ? 'now' : `${pct(p.not_covered_stake_pct)} of stake`}</small></div>`; }).join('');
+}
+
+function address() {
+  const u = new URL(location.href), put = (key, v, usual) => { if (v && v !== usual) u.searchParams.set(key, String(v)); else if (v === 0 && usual) u.searchParams.set(key, '0'); else u.searchParams.delete(key); };
+  put('id', s.id, null); put('stake', s.stake, 100000); put('fee', s.fee, 5); put('server', s.server, 0);
+  history.replaceState(history.state, '', u);
+}
+/** The calculator starts from the chosen validator, where its figures fit the sliders. */
+function startFrom(r) {
+  if (r && solOf(r) >= 1000 && (r.commission ?? 0) <= 10) { s.stake = Math.min(1e7, stakeAt(stepOf(solOf(r)))); s.fee = Math.round((r.commission ?? 0) * 2) / 2; }
+}
+function choose(vote) { s.id = vote; $('ve-q').value = ''; startFrom(chosen()); address(); answer(); calculator(); }
+function find(q) {
+  const t = q.toLowerCase();
+  if (!t) return [];
+  const fit = (r) => { const n = nameOf(r).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [r.vote_account, r.identity_pubkey].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
+  return s.rows.map(r => [fit(r), r]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || solOf(b[1]) - solOf(a[1])).slice(0, 7).map(([, r]) => { const e = earningsOf(r, s.sum); return { item: r.vote_account, html: `${face(r, 24)}<span>${esc(nameOf(r))}</span><small>${e ? `${signed(e.net)} SOL` : 'new'}</small>` }; });
+}
+const box = suggest($('ve-q'), { label: 'Validators', find, take: choose });
+function picks() {
+  const mine = followedIn('mainnet-beta').map(([v]) => s.rows.find(r => r.vote_account === v)).filter(Boolean).slice(0, 8), el = $('ve-picks');
+  el.hidden = !mine.length;
+  el.innerHTML = mine.length ? `<span>You follow</span>${mine.map(r => `<button type="button" data-vote="${esc(r.vote_account)}">${face(r, 18)}${esc(nameOf(r))}</button>`).join('')}` : '';
+}
+$('ve-picks').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.vote; if (v) choose(v); });
+$('ve-stake').addEventListener('input', (e) => { s.stake = stakeAt(Number(e.target.value)); address(); calculator(); });
+$('ve-fee').addEventListener('input', (e) => { s.fee = Number(e.target.value); address(); calculator(); });
+$('ve-server').addEventListener('input', (e) => { const v = Number(e.target.value); s.server = v > 0 && v <= 10000 ? v : 0; address(); calculator(); });
+
+async function load() {
+  const [sum, data, survival] = await Promise.all([fetchSummary('mainnet-beta'), fetchValidators('mainnet-beta').catch(() => null), s.survival || loadIfAny('/epochs/mainnet-beta/survival.json')]);
+  if (!sum?.metrics?.earnings?.per_100k_sol) { if (/^Loading/.test($('ve-lead').textContent)) $('ve-lead').textContent = 'What validators earn is not known right now, please come back later.'; return; }
+  if (window.sondaUpdateStrip) window.sondaUpdateStrip(sum);
+  s.sum = sum; s.survival = survival;
+  if (data) s.rows = data.records.filter(r => isValidatorRecord(r) && r.vote_account).sort((a, b) => solOf(b) - solOf(a));
+  if ($('ve-body').hidden && !at.has('stake') && !at.has('fee')) startFrom(chosen());
+  words(); calculator(); answer(); bands(); stay(); foundation(); picks();
+  if (document.activeElement === $('ve-q')) box.draw(true);
+  $('ve-body').hidden = false;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  bootstrapCluster(); initFollow(() => null);
+  load().catch((e) => { console.warn('[SONDA] earnings:', e); if (/^Loading/.test($('ve-lead').textContent)) $('ve-lead').textContent = 'What validators earn could not be loaded, please come back later.'; });
+  startAutoRefresh(load, { intervalMs: 60000 });
+});
+</script>
