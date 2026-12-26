@@ -32,12 +32,25 @@ function openAnchor() {
   came.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 }
 
-/** Something above may have grown or shrunk on the way: at the end the place is put right, unless the visitor has taken over. */
+/**
+ * Something above may have grown or shrunk on the way, and the bars that stick to the top get their final height only while
+ * the page scrolls. So the page is watched until it rests, then the place is put right, unless the visitor has taken over.
+ */
 function settle(el) {
-  const done = () => { drop(); if (Math.abs(el.getBoundingClientRect().top) < innerHeight) el.scrollIntoView({ behavior: 'instant', block: 'start' }); };
-  const drop = () => { clearTimeout(late); removeEventListener('scrollend', done); for (const type of HANDS) removeEventListener(type, drop); };
-  const late = setTimeout(done, 'onscrollend' in window ? 3000 : 1000);
-  addEventListener('scrollend', done);
+  const from = scrollY, begun = performance.now();
+  let y = from, moved = false, still = 0, right = 0;
+  const drop = () => { clearInterval(watch); for (const type of HANDS) removeEventListener(type, drop); };
+  const watch = setInterval(() => {
+    const past = performance.now() - begun;
+    moved ||= scrollY !== from || past > 700;   // a busy page may take a while before it begins to move
+    still = scrollY === y ? still + 1 : 0;
+    y = scrollY;
+    if (past > 6000) drop();
+    else if (moved && still >= 2) {
+      el.scrollIntoView({ behavior: 'instant', block: 'start' });
+      if (scrollY !== y) y = scrollY; else if ((right += 1) > 3) drop();
+    }
+  }, 80);
   for (const type of HANDS) addEventListener(type, drop, { passive: true });
 }
 
@@ -57,7 +70,7 @@ export function initAnchors() {
     if (to.hash !== location.hash) history.pushState(history.state, '', to.hash);
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
-    if (smooth) settle(el);
+    settle(el);
     // the next Tab goes on from there, as after an ordinary jump
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     el.focus({ preventScroll: true });
