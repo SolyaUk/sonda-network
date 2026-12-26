@@ -5,6 +5,12 @@
 /* the answer in words, and the places on the map next to it */
 .wh-hero { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 1.3rem; }
 .wh-hero .wh-lead { margin: 0; }
+.wh-ask { margin: 0.8rem 0 0; font-size: 0.88rem; }
+.wh-ask[hidden] { display: none; }
+.wh-ask a { color: var(--accent-ink); text-decoration: none; }
+.wh-ask a:hover { text-decoration: underline; }
+.wh-place small.wh-blocks { color: var(--status-good); cursor: help; }
+.wh-place small.wh-blocks.is-less { color: var(--status-warning); }
 .wh-mapbox[hidden] { display: none; }
 @media (min-width: 1000px) { .wh-hero:has(.wh-mapbox:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 2.4rem; align-items: center; } }
 @media (max-width: 999px) { .wh-mapbox { margin-top: 1rem; } }

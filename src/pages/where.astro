@@ -24,6 +24,8 @@ import '../styles/share.css';
       <div>
         <section class="page-hero"><h1 class="page-title">Where to run a Solana node</h1></section>
         <p class="wh-lead" id="wh-lead" data-words="lead">Loading places…</p>
+        <p class="wh-ask" id="wh-ask" hidden><a href="/moving/">Does it matter where a validator runs? What followed every move since May 2024 &rarr;</a></p>
+        <p class="wh-ask" id="wh-pace" hidden></p>
       </div>
       <div class="wh-mapbox" id="wh-mapbox" hidden>
         <div class="wh-map" id="wh-map"></div>
@@ -56,7 +58,11 @@ import { fmtMissed } from '../lib/votes.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
 import { xshinScoreHtml, penaltyHtml } from '../lib/provider-pools.js';
 import { fetchNotices, noteOf, noteTag } from '../lib/notices.js';
+import { overLimit, overText } from '../lib/sfdp.js';
+import { paceOf } from '../lib/pace.js';
+import { FEW } from '../lib/decisions.js';
 import { dayText } from '../lib/history.js';
+import { loadIfAny } from '../lib/load.js';
 import { duration, fetchOutages, forgetOutages, movedIn90, share } from '../lib/outages.js';
 import { drawPlaces, ENOUGH, joinPlaces, STEADY, togetherIn } from '../lib/places-table.js';
 import { placesLead } from '../lib/words.js';
@@ -66,7 +72,7 @@ import { worldMap } from '../lib/world-map.js';
 
 const $ = (id) => document.getElementById(id);
 const CONTINENTS = { EU: 'Europe', AS: 'Asia', NA: 'North America', SA: 'South America', OC: 'Oceania', AF: 'Africa' };
-const s = { data: null, rows: [], since: '', average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false, all: false }, FIRST = 20;
+const s = { data: null, rows: [], since: '', average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false, all: false, blocks: new Map() }, FIRST = 20;
 
 // column: key, title, direction of the first click, tooltip, value
 const COLUMNS = [
@@ -107,7 +113,15 @@ function togetherHtml(r) {
   const tip = t.long ? `Since December 2024, over ${fmt(t.days)} days\n${own[0].toUpperCase()}${own.slice(1)}` : `Before ${s.since} too few validators stood here to tell\n${own[0].toUpperCase()}${own.slice(1)}`;
   return `<span data-tip="${esc(tip)}">${t.events ? `<b class="is-warn">${plural(t.events, 'time')}</b>` : `<${t.long ? 'b class="is-good"' : 'span class="wh-dim"'}>never</${t.long ? 'b' : 'span'}>`}<small class="wh-since">since ${t.long ? 'Dec 2024' : esc(s.since)}</small></span>`;
 }
+/** What blocks bring in this city next to others, said only where the difference is clear. */
+function blocksHtml(r) {
+  const b = s.blocks.get(`${r.city}|${r.country_code}`);
+  return b ? `<small class="wh-blocks${b.pct < 0 ? ' is-less' : ''}" data-tip="${esc(`Fees and tips of a slot next to other places on the same software, over the last ten epochs\nWith 95% certainty between ${b.low} and ${b.high}%, counted from the blocks of Trillium`)}">blocks bring ${Math.abs(b.pct).toFixed(0)}% ${b.pct < 0 ? 'less' : 'more'}</small>` : '';
+}
 const movedHtml = (r) => { const m = movedIn90(r); return m ? `<small class="wh-moved" data-tip="${esc(m.tip)}">${m.text}</small>` : ''; };
+
+/** The Foundation's program asks for a provider below a limit: who wants its stake has to know it before the price of the server. */
+const programTag = (provider) => { const x = overLimit(s.summary, provider); return x ? `<a href="/sfdp/#rules" class="note-tag" data-tip="${esc(overText(provider, x))}">Above the SFDP limit</a>` : ''; };
 
 function draw() {
   const list = shown(), top = 60;
@@ -117,7 +131,7 @@ function draw() {
     const few = r.watched < ENOUGH;
     const href = `/validators/?cluster=mainnet-beta&provider=${encodeURIComponent(r.provider)}&city=${encodeURIComponent(r.city)}`;
     return `<tr data-href="${esc(href)}">
-      ${cell('place', 'Place', `<a class="wh-place" href="${esc(href)}">${flagMark(r.country_code)}<span><b>${esc(r.city)}</b>${countryName(r.country_code) === r.city ? '' : `<small>${esc(countryName(r.country_code))}</small>`}</span>${providerMark(r.provider, s.summary)}<span class="wh-prov">${esc(r.provider)}</span></a>${noteTag(noteOf(s.notices, r.provider))}`)}
+      ${cell('place', 'Place', `<a class="wh-place" href="${esc(href)}">${flagMark(r.country_code)}<span><b>${esc(r.city)}</b>${countryName(r.country_code) === r.city ? '' : `<small>${esc(countryName(r.country_code))}</small>`}${blocksHtml(r)}</span>${providerMark(r.provider, s.summary)}<span class="wh-prov">${esc(r.provider)}</span></a>${noteTag(noteOf(s.notices, r.provider))}${programTag(r.provider)}`)}
       ${cell('risk', 'Shared risk', r.shared_fate_pct == null ? '<span class="wh-dim">too new</span>' : `<span class="wh-risk ${below(r) ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
       ${cell('offline', 'Offline, 90 days', r.offline_90d_min == null ? '<span class="wh-dim">too new</span>' : `<b class="${!few && r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`)}
       ${cell('never', 'Never down', r.watched ? `<b>${r.never_offline_90d}</b> <span class="wh-dim">of ${r.watched}</span>` : '<span class="wh-dim">\u2014</span>')}
@@ -213,7 +227,7 @@ async function load() {
     visible(false, 'Places are compared on mainnet only: on the other clusters operators often restart their nodes themselves, and that says nothing about the place. <a href="/where/?cluster=mainnet-beta">Open mainnet</a>');
     return;
   }
-  const [data, vals, notices] = await Promise.all([fetchOutages(cluster), fetchValidators(cluster).catch(() => null), fetchNotices()]);
+  const [data, vals, income, notices, pace] = await Promise.all([fetchOutages(cluster), fetchValidators(cluster).catch(() => null), loadIfAny('/epochs/mainnet-beta/block_income.json'), fetchNotices(), loadIfAny('/epochs/mainnet-beta/pace.json')]);
   if (cluster !== getCluster()) return;
   s.notices = notices;
   if (!data) { visible(false, 'The comparison of places is not available at the moment. <a href="/datacenters/">All datacenters</a>'); return; }
@@ -221,6 +235,11 @@ async function load() {
   if (!vals?.records?.length) { visible(false, 'The list of validators is not available at the moment, please try again in a minute.'); return; }
   s.since = dayText(Date.parse(`${data.since}T00:00:00Z`));
   s.rows = joinPlaces(data, vals.records, summary);
+  s.blocks = new Map((income?.cities || []).filter(c => c.all && c.validators >= FEW && (c.all.low > 0 || c.all.high < 0)).map(c => [`${c.city}|${c.country_code}`, c.all]));
+  $('wh-ask').hidden = !income;   // the page about decisions has its figures from the same release of the backend
+  const far = paceOf(pace);
+  $('wh-pace').hidden = !far;
+  if (far) $('wh-pace').innerHTML = `<a href="/decentralization/#distance">Distance costs Solana ${far.cost.value.toFixed(1)}% of its time, and a validator none of its vote rewards &rarr;</a>`;
   visible(true);
   lead(); draw();
   $('wh-note').innerHTML = `Shared risk is explained in the <a href="/methodology/#shared-risk">methodology</a>, as is <a href="/methodology/#outages">how steady a place is</a>. SONDA sees that validators went offline together, but not the reason. How a place did in the past does not guarantee anything for a new server. The server is there? <a href="/join/">What a new node needs to join a cluster</a>. Data: <a href="https://data.sonda.network/epochs/mainnet-beta/outages.json" target="_blank" rel="noopener">outages.json</a>.`;

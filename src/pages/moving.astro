@@ -1,0 +1,180 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/moving.css';
+---
+
+<BaseLayout words="moving" ogImage="/og/moving.jpg" title="Does it matter where a Solana validator runs? | SONDA" description="More than 4,000 moves of Solana validators since May 2024, measured: what changed in their vote rewards, in the income from blocks and in their stake.">
+  <Header activePage="where" part="moving" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp vd">
+    <a href="/where/" class="back-link">&larr; Where to run a node</a>
+    <section class="page-hero"><h1 class="page-title">Does it matter where a Solana validator runs?</h1></section>
+    <p class="jp-lead" id="vd-lead" data-words="lead">Loading what followed the moves of validators…</p>
+
+    <div class="jp-body" id="vd-body" hidden>
+      <section class="jp-card" id="short">
+        <h2 class="jp-title">What a place changes</h2>
+        <table class="vd-short"><thead><tr><th>Place</th><th data-tip="Ten epochs before the move against ten after it, next to the validator in the middle of the network">Vote rewards</th><th data-tip="What a slot brings there next to other places on the same software, over the last ten epochs">Blocks</th><th data-tip="Next to validators with about as much stake that did nothing">Stake in 90 days</th><th id="vd-short-stay" data-tip="Out of 100, next to validators of the same size elsewhere">Still there a year later</th></tr></thead><tbody id="vd-short"></tbody></table>
+        <p class="jp-hint">Where the difference is smaller than chance could make it, it says so. <a href="/where/">Places for a node, one by one</a></p>
+      </section>
+
+      <section class="jp-card" id="votes">
+        <div class="jp-head"><h2 class="jp-title">Vote rewards before and after a move</h2><div class="seg" id="vd-who" role="group" aria-label="Which moves"></div></div>
+        <p class="jp-say" id="vd-votes-say"></p>
+        <div class="vd-shape" id="vd-shape"></div>
+        <ul class="vd-key" aria-hidden="true"><li class="is-moved" id="vd-key-moved">moved</li><li class="is-stayed">stayed where they were</li></ul>
+      </section>
+
+      <div class="vd-two">
+        <section class="jp-card" id="minutes">
+          <h2 class="jp-title">What does the move itself cost?</h2>
+          <p class="jp-say" data-words="cost"></p>
+          <div class="vd-years" id="vd-years"></div>
+        </section>
+        <section class="jp-card" id="trouble">
+          <h2 class="jp-title">A node votes badly: move it or wait?</h2>
+          <p class="jp-say" data-words="trouble"></p>
+          <ul class="vd-help" id="vd-help"></ul>
+        </section>
+      </div>
+
+      <section class="jp-card" id="blocks" hidden>
+        <h2 class="jp-title">Do blocks bring less outside Europe?</h2>
+        <p class="jp-say" data-words="blocks"></p>
+        <div class="vd-top" aria-hidden="true"><span></span><span class="vd-ends"><i>less than elsewhere</i><i>more</i></span><span></span><span></span></div>
+        <ul class="vd-rows is-blocks" id="vd-blocks"></ul>
+        <p class="jp-hint">The bar is where the figure lies with 95% certainty: when it covers the line in the middle, there is no clear difference. Blocks are counted by Trillium.</p>
+      </section>
+
+      <section class="jp-card" id="stake">
+        <div class="jp-head"><h2 class="jp-title">What happened to the stake of those who moved?</h2><div class="seg" data-days role="group" aria-label="How long after"></div></div>
+        <p class="jp-say" data-words="stake"></p>
+        <div id="vd-moves"></div>
+      </section>
+
+      <section class="jp-card" id="stay" hidden>
+        <h2 class="jp-title">Do validators outside Europe last longer?</h2>
+        <p class="jp-say" data-words="stay"></p>
+        <div class="vd-top" aria-hidden="true"><span></span><span class="vd-ends"><i>fewer stay</i><i>more stay</i></span><span></span><span>of 100</span></div>
+        <ul class="vd-rows is-stay" id="vd-stay"></ul>
+      </section>
+
+      <section class="jp-card" id="fees">
+        <div class="jp-head"><h2 class="jp-title">What happened after a change of commission?</h2><div class="seg" data-days role="group" aria-label="How long after"></div></div>
+        <p class="jp-say" data-words="fees"></p>
+        <div id="vd-fees"></div>
+      </section>
+
+      <section class="jp-card" id="offline">
+        <div class="jp-head"><h2 class="jp-title">What does a long outage cost?</h2><div class="seg" data-days role="group" aria-label="How long after"></div></div>
+        <p class="jp-say" data-words="offline"></p>
+        <div id="vd-offline"></div>
+      </section>
+
+      <p class="jp-hint vd-note">This is what followed and not what it caused: whoever moves to a rare place or lowers a commission may do other things as well. Places are those of SONDA, votes and stake are read from the chain since May 2024. <a href="/methodology/#decisions">How it is counted</a></p>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+import { loadIfAny } from '../lib/load.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { flagMark, countryHref } from '../lib/places.js';
+import { esc } from '../lib/ui.js';
+import { bandNames, change, DAYS, GROUPS, minutesText, placeRows, rowsAfter, SAME_VOTES, SAYS } from '../lib/decisions.js';
+import { byPlace } from '../lib/survival.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+
+const M = 'mainnet-beta', $ = (id) => document.getElementById(id), at = new URLSearchParams(location.search);
+const s = { move: null, stake: null, blocks: null, survival: null, summary: null, days: DAYS.includes(Number(at.get('days'))) ? Number(at.get('days')) : 90, who: at.get('moves') === 'left-europe' ? 'left_europe' : 'moved' };
+const WHO = { moved: ['All moves', 'moved'], left_europe: ['Left Europe', 'left Europe'] };
+const signed = (v, digits) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(digits)}`, sideOf = (x) => (!x.clear ? 'same' : x.v > 0 ? 'more' : 'less');
+
+function words() {
+  const w = wordsOf('/moving/', s), slots = w && slotsOf(w);
+  if (slots) document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html) { e.innerHTML = html; e.hidden = false; } });
+}
+function address() {
+  const u = new URL(location.href);
+  if (s.days !== 90) u.searchParams.set('days', String(s.days)); else u.searchParams.delete('days');
+  if (s.who !== 'moved') u.searchParams.set('moves', 'left-europe'); else u.searchParams.delete('moves');
+  history.replaceState(history.state, '', u);
+}
+
+/** The whole answer at a glance: a row for every continent, four things that a place could change. */
+function drawShort() {
+  const rows = placeRows(s).filter(r => r.kind === 'continent' && [r.votes, r.blocks, r.stake, r.stay].filter(x => x != null).length > 1), last = byPlace(s.survival);
+  const cell = (label, side, text, small, tip) => `<td data-label="${label}"><span class="vd-cell is-${side}"${tip ? ` data-tip="${esc(tip)}"` : ''}><b>${text}</b>${small ? `<small>${small}</small>` : ''}</span></td>`, none = (label) => `<td data-label="${label}"><span class="vd-cell is-none"><small>too few to tell</small></span></td>`, between = (x, unit) => `With 95% certainty between ${signed(x.low, 0)}${unit} and ${signed(x.high, 0)}${unit}`, stays = last?.days === 180 ? 'Still there after half a year' : 'Still there a year later';
+  $('vd-short-stay').textContent = stays; $('vd-short-stay').hidden = !last;
+  $('vd-short').innerHTML = rows.map(r => `<tr><th scope="row">${esc(r.name)}${r.moves ? `<small>${plural(r.moves, 'move')} there</small>` : ''}</th>${r.votes == null ? none('Vote rewards') : cell('Vote rewards', Math.abs(r.votes) < SAME_VOTES ? 'same' : r.votes > 0 ? 'more' : 'less', Math.abs(r.votes) < SAME_VOTES ? 'the same' : `${signed(r.votes, 2)} points`, '', `The middle change is ${signed(r.votes, 2)} points of 100`)}
+    ${!r.blocks ? none('Blocks') : cell('Blocks', sideOf({ clear: r.blocks.clear, v: r.blocks.pct }), r.blocks.clear ? `${signed(r.blocks.pct, 1)}%` : 'no clear difference', '', between(r.blocks, '%'))}
+    ${!r.stake ? none('Stake in 90 days') : cell('Stake in 90 days', r.stake.says, change(r.stake.own), `peers ${change(r.stake.peers)}`, `${plural(r.stake.cases, 'case')}, better than ${r.stake.better} of 100 peers`)}
+    ${!last ? '' : !r.stay ? none(stays) : cell(stays, sideOf({ clear: r.stay.clear, v: r.stay.by }), r.stay.clear ? `${signed(r.stay.by, 0)} of 100` : 'no clear difference', '', between(r.stay, ' of 100'))}</tr>`).join('');
+}
+
+const strip = (x) => `<span class="vd-strip" data-tip="${esc(x.tip)}"><i style="left:${x.from.toFixed(1)}%;width:${Math.max(1, x.to - x.from).toFixed(1)}%"></i><u style="left:${x.at.toFixed(1)}%"></u></span>`;
+function drawStake() {
+  const rows = rowsAfter(s.stake, s.days);
+  document.querySelectorAll('[data-days]').forEach(e => { e.innerHTML = DAYS.map(d => `<button type="button" data-v="${d}" aria-pressed="${d === s.days}">After ${d} days</button>`).join(''); });
+  const draw = (groups) => `<div class="vd-top" aria-hidden="true"><span></span><span class="vd-ends"><i>worse than peers</i><i>better</i></span><span></span><span>its stake</span></div>` + groups.map(g => {
+    const mine = rows.filter(r => r.group === g);
+    return mine.length ? `${groups.length > 1 ? `<h3 class="vd-h3">${GROUPS[g][1]}</h3>` : ''}<ul class="vd-rows">${mine.map(r => `<li class="is-${r.says}"><span class="vd-name">${esc(r.title)}<small>${plural(r.cases, 'case')}</small></span>
+      ${strip({ from: r.low, to: r.high, at: r.better, tip: `Better than ${r.better} of 100 peers after ${s.days} days\nWith 95% certainty between ${r.low} and ${r.high}` })}
+      <span class="vd-says">${SAYS[r.says]}</span><span class="vd-two-n"><b>${change(r.own)}</b><small>peers ${change(r.peers)}</small></span></li>`).join('')}</ul>` : '';
+  }).join('');
+  $('vd-moves').innerHTML = draw([0]); $('vd-fees').innerHTML = draw([1, 2]); $('vd-offline').innerHTML = draw([3]);
+}
+
+function drawVotes() {
+  const a = s.move, mine = a[s.who], stay = a.stayed, names = bandNames(a.bins), top = Math.max(...a.shape[s.who], ...a.shape.stayed);
+  $('vd-who').innerHTML = Object.entries(WHO).map(([k, [name]]) => `<button type="button" data-v="${k}" aria-pressed="${k === s.who}">${name}</button>`).join('');
+  $('vd-key-moved').textContent = WHO[s.who][1];
+  $('vd-votes-say').innerHTML = `Ten epochs before a move against ten after it, next to the validator in the middle. <b>${fmt(mine.cases)}</b> moves: the middle change is <b>${signed(mine.median, 2)}</b> points of 100. ${fmt(stay.cases)} times somebody stayed in one place for as long: <b>${signed(stay.median, 2)}</b>. Much worse, by more than half a point: ${mine.much_worse_pct} of 100 that moved and ${stay.much_worse_pct} of 100 that stayed.`;
+  $('vd-shape').innerHTML = `<div class="vd-cols" role="img" aria-label="${esc(`Changes of vote rewards after a move and without one: ${names.map((n, i) => `${n}: ${a.shape[s.who][i]}% and ${a.shape.stayed[i]}%`).join('; ')}`)}">${names.map((n, i) => `<span data-tip="${esc(`${n[0].toUpperCase()}${n.slice(1)}\n${a.shape[s.who][i]}% of those that ${WHO[s.who][1]}\n${a.shape.stayed[i]}% of those that stayed`)}"><i class="is-moved" style="height:${((100 * a.shape[s.who][i]) / top).toFixed(1)}%"></i><i class="is-stayed" style="height:${((100 * a.shape.stayed[i]) / top).toFixed(1)}%"></i></span>`).join('')}</div><div class="vd-axis"><span>votes worse</span><span>the same</span><span>votes better</span></div>`;
+}
+
+/** Places with a range around zero: what blocks bring there, how many more of 100 stay. */
+function placeList(rows, of, unit, digits, says) {
+  const wide = Math.max(...rows.map(r => Math.max(Math.abs(of(r).low), Math.abs(of(r).high))), 5) * 1.08, x = (v) => 50 + (50 * v) / wide;
+  return rows.map(r => { const a = of(r), v = a.pct ?? a.by, side = sideOf({ clear: a.clear, v }), f = (n) => `${signed(n, digits)}${unit}`; return `<li class="is-${side}"><span class="vd-name">${r.kind === 'city' ? `<a href="${countryHref(r.country_code, M)}">${flagMark(r.country_code)}${esc(r.name)}</a>` : esc(r.name)}${a.validators ? `<small>${plural(a.validators, 'validator')}</small>` : ''}</span>${strip({ from: x(a.low), to: x(a.high), at: x(v), tip: `${f(v)}, with 95% certainty between ${f(a.low)} and ${f(a.high)}` })}<span class="vd-says">${a.clear ? says[v > 0 ? 1 : 0] : 'no clear difference'}</span><span class="vd-two-n"><b>${a.clear ? f(v) : ''}</b></span></li>`; }).join('');
+}
+function drawPlaces() {
+  const rows = placeRows(s), shown = (key) => rows.filter(r => r[key] && (r.kind === 'continent' || r[key].clear)), blocks = shown('blocks'), stay = shown('stay');
+  $('blocks').hidden = !blocks.length; $('stay').hidden = !stay.length;
+  if (blocks.length) $('vd-blocks').innerHTML = placeList(blocks, (r) => r.blocks, '%', 1, ['bring less', 'bring more']);
+  if (stay.length) $('vd-stay').innerHTML = placeList(stay, (r) => r.stay, '', 0, ['fewer stay', 'more stay']);
+}
+
+function drawRest() {
+  const years = s.move.minutes.by_year, high = Math.max(...years.map(y => y.median)), h = s.move.had_a_problem;
+  $('vd-years').innerHTML = years.map(y => `<div data-tip="${esc(`${plural(y.cases, 'move')} in ${y.year}\nOne in ten cost more than ${minutesText(y.p90)}`)}"><b>${minutesText(y.median)}</b><i style="height:${Math.max(3, (110 * y.median) / high).toFixed(0)}px"></i><span>${y.year}</span></div>`).join('');
+  const line = (name, x) => `<li><span>${name}</span><div class="vd-dots" role="img" aria-label="${Math.round(x.much_better_pct)} of 100">${Array.from({ length: 50 }, (_, i) => `<i${i < Math.round(x.much_better_pct / 2) ? ' class="is-on"' : ''}></i>`).join('')}</div><b>${Math.round(x.much_better_pct)} of 100</b><small>${plural(x.cases, 'case')}</small></li>`;
+  $('vd-help').innerHTML = line('It moved', h.moved) + line('It stayed', h.stayed);
+}
+
+document.querySelectorAll('[data-days]').forEach(box => box.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { s.days = Number(v); address(); drawStake(); box.querySelector('[aria-pressed="true"]').focus(); } }));
+$('vd-who').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { s.who = v; address(); drawVotes(); $('vd-who').querySelector('[aria-pressed="true"]').focus(); } });
+
+document.addEventListener('DOMContentLoaded', async () => {
+  bootstrapCluster();
+  const [move, stake, blocks, survival, summary] = await Promise.all([...['after_move', 'what_followed', 'block_income', 'survival'].map(n => loadIfAny(`/epochs/${M}/${n}.json`)), fetchSummary(M).catch(() => null)]);
+  if (summary && window.sondaUpdateStrip) window.sondaUpdateStrip(summary);
+  if (!move?.shape || !stake?.rows?.length) { if (/^Loading/.test($('vd-lead').textContent)) $('vd-lead').textContent = 'These figures are not available right now, please come back later.'; return; }
+  Object.assign(s, { move, stake, blocks, survival, summary });
+  words(); drawShort(); drawVotes(); drawRest(); drawPlaces(); drawStake();
+  $('vd-body').hidden = false;
+});
+</script>
