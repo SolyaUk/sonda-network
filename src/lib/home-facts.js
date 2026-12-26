@@ -13,8 +13,10 @@ import { logoHtml } from './validator-table.js';
 import { riskTrend } from './shared-risk.js';
 import { dayText } from './history.js';
 import { findFeature, INFLATION, plainOf, USUAL } from './upgrades.js';
+import { aheadOf } from './commission-ahead.js';
 
 const SHOWN = 4;
+const WORTH = 10000;   // SOL: raises by validators that nobody stakes with are no news
 const pct = (v) => `${v >= 99.95 ? '100' : v < 0.05 ? '<0.1' : v.toFixed(1)}%`;
 
 // ---- drawings ----
@@ -55,6 +57,13 @@ export function factsOf(summary, records, trends, cluster) {
   else if (cut?.state === 'queue') add('upgrades', 'Upgrades', `<b>${pct(cut.feature.ready_stake_pct)}</b> of stake is ready for the faster inflation cut, which has no date yet`, '/inflation-cut/', readyPic(cut.feature.ready_stake_pct));
   else if (u?.queue?.length) add('upgrades', 'Upgrades', `<b>${plural(u.queue.length, 'upgrade')}</b> next in line for mainnet, and the stake that is ready for each`, '/upgrades/', readyPic(Math.min(...u.queue.map(f => f.ready_stake_pct))));
 
+  // somebody has raised the commission a lot, and there is still time to leave
+  const raises = records.map(r => ({ ...aheadOf(r, summary), sol: (r.activated_stake_lamports || 0) / 1e9 })).filter(a => a.up && parseFloat(a.to) > 10).sort((a, b) => parseFloat(a.to) - parseFloat(b.to));
+  if (raises.reduce((a, r) => a + r.sol, 0) >= WORTH) {
+    const low = raises[0], high = raises[raises.length - 1], first = Math.min(...raises.map(a => a.epoch));
+    add('ahead', 'Commission', `<b>${plural(raises.length, 'validator')}</b> raised the commission to ${low.to === high.to ? low.to : `${low.to} or more`}. Stakers pay it from epoch ${first} on`, `/validators/?cluster=${c}&ahead=up`, barsPic([['before', parseFloat(high.from), 'is-stake'], ['after', parseFloat(high.to), 'is-raise']]));
+  }
+
   const risk = m.validators?.decentralization?.shared_fate?.pct;
   if (risk != null) {
     const t = riskTrend(trends), known = t ? t.values.filter(v => v != null) : [], turn = t && risk - Math.min(...known) >= 2 ? Math.min(...known) : t && Math.max(...known) - risk >= 2 ? Math.max(...known) : null;
@@ -69,8 +78,9 @@ export function factsOf(summary, records, trends, cluster) {
     const best = quiet.filter(r => takesNothing(r) && neverRaised(r));
     if (best.length) add('pick', 'For delegators', `<b>${plural(best.length, 'validator')}</b> of ${fmt(records.length)} take no fees, never raised them and had no outage in 90 days`, `/validators/?cluster=${c}&fees=none&outages=none&raised=never`, facesPic(best));
   } else if (watched.length && quiet.length) add('pick', 'Online', `<b>${plural(quiet.length, 'validator')}</b> of ${fmt(watched.length)} had not one outage in 90 days`, `/validators/?cluster=${c}&outages=none`, facesPic(quiet));
-  // the shared risk has a card of its own further down: when there are more facts than places it gives way
-  return (out.length > SHOWN ? out.filter(x => x.key !== 'risk') : out).slice(0, SHOWN);
+  // the shared risk and the votes have cards of their own further down: when there are more facts than places they give way
+  for (const key of ['risk', 'finality']) { const k = out.findIndex(x => x.key === key); if (out.length > SHOWN && k >= 0) out.splice(k, 1); }
+  return out.slice(0, SHOWN);
 }
 
 /** Draws them into el; the same facts are not drawn twice, so the page does not flicker. */

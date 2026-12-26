@@ -5,9 +5,9 @@
  */
 import { LAUNCH, STOPS } from '../data/mainnet-outages.js';
 import { fmt, plural } from './formatters.js';
-import { dateText, dayText } from './history.js';
+import { dateText, dayText, longDate as longText } from './history.js';
 import { loadIfAny } from './load.js';
-import { esc } from './ui.js';
+import { esc, safeUrl } from './ui.js';
 import { CLUSTER_SHORT, clusterClass } from './clusters.js';
 import { spanText } from './status.js';
 
@@ -54,6 +54,29 @@ export function stopsPicture() {
 }
 
 export const fetchHalts = (cluster) => loadIfAny(`/epochs/${cluster}/halts.json`);
+
+/**
+ * When mainnet ran and skipped many of its blocks (field `skipped` of halts.json, contract R15.51:
+ * ten minutes in a row with at least 5% of the blocks missing), in the record of every minute that begins on 25 May 2026:
+ * bars by date and a list; null when there is no such field.
+ */
+const BY_MINUTE = Date.UTC(2026, 4, 25), SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export function skippedView(file, all = false, few = 4) {
+  const list = file?.skipped || [];
+  if (!list.length) return null;
+  const from = BY_MINUTE, now = Date.now(), top = Math.max(...list.map(x => x.max_pct)), worst = list.find(x => x.max_pct === top), long = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const first = list.filter(x => x.epoch_minute != null && x.epoch_minute < 15 && x.start * 1000 >= Date.UTC(2026, 9, 21) && x.start * 1000 < Date.UTC(2026, 10, 5)).length;
+  const when = (x) => { const a = x.start * 1000; return `${dayText(a)}<small>${time(a)} - ${time(a + x.minutes * 60000)}</small>`; }, p = (v) => `${v.toFixed(1)}%`;
+  const months = []; for (let d = new Date(from), m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); m < now; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 1, 1)) months.push(m);
+  const at = (t) => (100 * (t - from)) / (now - from);
+  return {
+    total: list.length, few,
+    lead: `Since ${longText(from)} it has happened <b>${times(list.length)}</b> that at least 5% of the blocks were missing for ten minutes or more. The worst was on ${long(worst.start)}: ${worst.blind_min ? 'about' : 'up to'} <b>${p(top)}</b> of the blocks, for ${spanText(worst.minutes)}`,
+    note: first > 1 ? `${(SMALL[first] ?? fmt(first)).replace(/^./, c => c.toUpperCase())} of them were the first minutes of an epoch in the first two weeks of Alpenglow, an error of Agave that version 4.4 has corrected. ` : '',
+    bars: `<div class="sk-bars" role="img" aria-label="${esc(`Missing blocks by date: ${list.map(x => `${dayText(x.start * 1000)} ${p(x.max_pct)}`).join(', ')}`)}">${list.map(x => `<i style="left:${at(x.start * 1000).toFixed(2)}%;height:${((100 * x.max_pct) / top).toFixed(1)}%" data-tip="${esc(`${dayText(x.start * 1000)}, ${time(x.start * 1000)} UTC\nUp to ${p(x.max_pct)} of the blocks missing, for ${spanText(x.minutes)}`)}"></i>`).join('')}</div><div class="sk-axis" aria-hidden="true">${months.map(m => `<span style="left:${at(m).toFixed(2)}%">${dayText(m).split(' ')[1]}</span>`).join('')}</div>`,
+    rows: (all ? list : [...list].sort((a, b) => b.max_pct * b.minutes - a.max_pct * a.minutes).slice(0, few).sort((a, b) => b.start - a.start)).map(x => `<li class="sk-row"><span class="ou-when">${when(x)}</span><b>${p(x.max_pct)}</b><span class="sk-long">${spanText(x.minutes)}</span><span class="ou-why">${x.why ? `${esc(x.why)}${safeUrl(x.url) ? ` <a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">Read about it</a>` : ''}` : x.epoch_minute != null && x.epoch_minute < 15 ? 'The first minutes of an epoch.' : 'The reason is not known.'}${x.blind_min ? ` SONDA itself had no connection for ${spanText(x.blind_min)} of it, so the share is the average of that time.` : ''}</span></li>`).join(''),
+  };
+}
 const time = (t) => new Date(t).toISOString().slice(11, 16);
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${fmt(n)} times`);
 

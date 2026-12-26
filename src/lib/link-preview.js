@@ -9,8 +9,10 @@
  */
 import { cardName, findCard, pctShort as pct, providerTitle, readCards, solShort, townOf, validatorTitle } from './cards.js';
 import { CLUSTERS, clusterInText, stakeOwner } from './clusters.js';
-import { grouped } from './plain.js';
+import { eventsOf, feedUrl, newsOf } from './events.js';
+import { grouped, order } from './plain.js';
 import { crumbsOf, ldText } from './structured.js';
+import { WEEK_ID, weekPath } from './week.js';
 import { slotsOf } from './words-html.js';
 import { providerWords, validatorWords, WORDS } from './words.js';
 
@@ -30,7 +32,7 @@ export function validatorPreview(rows, id, cluster) {
   if (r.online_90d_pct != null) facts.push(`Online ${pct(r.online_90d_pct)} of the last 90 days`);
   if (cluster === 'mainnet-beta' && r.commission_pct != null) facts.push(`Fees: ${pct(r.commission_pct)} of rewards${r.mev_commission_pct != null ? `, ${pct(r.mev_commission_pct)} of MEV` : ''}`);
   if (r.checks_passed != null) facts.push(`Checks passed: ${r.checks_passed} of ${r.checks_passed + (r.checks_failed || 0)}`);
-  return { name: cardName(r), title: validatorTitle({ ...r, key: r.identity || r.vote }, cluster), text: `${facts.join('. ')}.`, path: `/validator/?id=${encodeURIComponent(r.vote)}`, picture: `og/${cluster}/${r.vote}.jpg` };
+  return { name: cardName(r), title: validatorTitle({ ...r, key: r.identity || r.vote }, cluster), text: `${facts.join('. ')}.`, vote: r.vote, path: `/validator/?id=${encodeURIComponent(r.vote)}`, picture: `og/${cluster}/${r.vote}.jpg` };
 }
 
 /** The same for a hosting provider; slugs are those of the site. */
@@ -47,19 +49,21 @@ const ask = (env, name, seconds, wait) => fetch(`${env?.DATA_URL || DATA}/${name
 
 /** Pages with figures of their own, which change every day: here with the day of the data. The one for a pool is not linked anywhere yet. */
 const MAIN = Object.keys(WORDS).filter(p => p !== '/jagpool/');
+/** Only the last twelve weeks: older ones look alike to a search engine, and the page of this week leads to them. */
+const weekUrls = (index) => (index?.weeks || []).filter(w => WEEK_ID.test(w.week)).sort((a, b) => order(b.week, a.week)).slice(0, 12).map(w => `<url><loc>${SITE}${weekPath(w.week)}</loc><lastmod>${w.to}</lastmod></url>`);
 /** Addresses of these pages, of the page of every validator and of every provider with three validators or more, mainnet, as a sitemap. */
-export function sitemapOf(rows, at) {
+export function sitemapOf(rows, at, index = null) {
   const hosts = new Map(), on = /^\d{4}-\d\d-\d\d/.test(at || '') ? `<lastmod>${at.slice(0, 10)}</lastmod>` : '';
   for (const r of rows) if (r.provider && slug(r.provider)) hosts.set(slug(r.provider), (hosts.get(slug(r.provider)) || 0) + 1);
   const paths = [...MAIN, ...rows.map(r => `/validator/?id=${encodeURIComponent(r.vote)}`), ...[...hosts].filter(([, n]) => n > 2).map(([p]) => p).sort().map(p => `/datacenter/?provider=${encodeURIComponent(p)}`)];
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map(p => `<url><loc>${SITE}${p}</loc>${on}</url>`).join('\n')}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...paths.map(p => `<url><loc>${SITE}${p}</loc>${on}</url>`), ...weekUrls(index)].join('\n')}\n</urlset>\n`;
 }
 
 /** The handler of /sitemap-live.xml. An empty list would tell search engines that the pages are gone, so without data it asks them to come later. */
 export async function liveSitemap({ env }) {
   try {
-    const res = await ask(env, `current/${CLUSTERS[0]}/cards`, 600, 3000), cards = res.ok ? await res.json() : null, rows = readCards(cards);
-    if (rows.length) return new Response(sitemapOf(rows, cards.meta?.timestamp), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+    const [res, weeks] = await Promise.all([ask(env, `current/${CLUSTERS[0]}/cards`, 600, 3000), ask(env, `epochs/${CLUSTERS[0]}/weeks/index`, 3600, 3000).then(r => (r.ok ? r.json() : null)).catch(() => null)]), cards = res.ok ? await res.json() : null, rows = readCards(cards);
+    if (rows.length) return new Response(sitemapOf(rows, cards.meta?.timestamp, weeks), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   } catch { /* the answer is below */ }
   return new Response('The list is not available now, please come later.\n', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '3600', 'cache-control': 'no-store' } });
 }
@@ -79,6 +83,15 @@ async function pictureOf(env, path) {
   } catch { return null; }
 }
 
+const plainText = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** The last events of a validator as a list, for those who read the page without its scripts; '' without a file. */
+async function eventsHtml(env, vote) {
+  try {
+    const res = await ask(env, `epochs/${CLUSTERS[0]}/timeline/${vote}`, 600, 800);
+    return res.ok ? `<ol>${newsOf(eventsOf(await res.json())).slice(0, 20).map(e => `<li>${e.date}: ${plainText(e.text)}</li>`).join('')}</ol>` : '';
+  } catch { return ''; }
+}
+
 /** A handler of Cloudflare Pages for one of the two pages. */
 export function linkPreview(page) {
   return async ({ request, next, env }) => {
@@ -90,7 +103,7 @@ export function linkPreview(page) {
       const [res, more] = await Promise.all([ask(env, `current/${cluster}/cards`, 60, WAIT), page === 'datacenter' && cluster === CLUSTERS[0] ? ask(env, `epochs/${cluster}/outages`, 600, WAIT).then(r => (r.ok ? r.json() : null)).catch(() => null) : null]);
       const cards = res.ok ? await res.json() : null, card = cards && find[page](readCards(cards), cards.meta || {}, q, cluster, more);
       if (!card) return shell;
-      const picture = await pictureOf(env, card.picture);
+      const own = card.vote && cluster === CLUSTERS[0], [picture, events] = await Promise.all([pictureOf(env, card.picture), own ? eventsHtml(env, card.vote) : '']);
       const { title } = card, address = `${SITE}${card.path}${cluster === CLUSTERS[0] ? '' : `&cluster=${cluster}`}`, slots = slotsOf(card.words), set = (name, value) => ({ element(e) { e.setAttribute(name, value); } });
       const out = new HTMLRewriter()
         .on('head > title', { element(e) { e.setInnerContent(title); } })
@@ -102,7 +115,8 @@ export function linkPreview(page) {
         // the first words stand where the page says that it loads, and go when the figures are drawn
         .on('#v-loading, #dc-loading', { element(e) { e.setInnerContent(`<p>${slots.lead}</p>`, { html: true }); } })
         .on('[data-words="body"]', { element(e) { if (!card.words.table) return; e.setInnerContent(slots.body, { html: true }); e.removeAttribute('hidden'); if (cluster !== CLUSTERS[0]) e.setAttribute('data-of', cluster); } })
-        .on('head', { element(e) { e.append(`<link rel="canonical" href="${address.replace(/&/g, '&amp;')}"><meta property="og:url" content="${address.replace(/&/g, '&amp;')}">`, { html: true }); } })
+        .on('#v-timeline', { element(e) { if (events) e.setInnerContent(events, { html: true }); } })
+        .on('head', { element(e) { if (own) e.append(`<link rel="alternate" type="application/atom+xml" title="${plainText(card.name)}: what happened to this validator" href="${feedUrl(card.vote)}">`, { html: true }); e.append(`<link rel="canonical" href="${address.replace(/&/g, '&amp;')}"><meta property="og:url" content="${address.replace(/&/g, '&amp;')}">`, { html: true }); } })
         .transform(shell);
       out.headers.delete('etag');   // it is the mark of the page without these words
       return out;

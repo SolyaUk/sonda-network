@@ -7,7 +7,7 @@ import { providerLogoUrl } from './data.js';
 import { fmt, plural } from './formatters.js';
 import { countryName } from './places.js';
 import { riskText } from './network-value.js';
-import { missedPct } from './votes.js';
+import { missedTogether } from './votes.js';
 import { placeInPools } from './provider-pools.js';
 import { inPool, POOLS } from './pools.js';
 import { duration, eventsOf, share } from './outages.js';
@@ -46,7 +46,7 @@ export function joinPlaces(data, records, summary) {
     continent: continent[place.country_code] || '', validators: rs.length, stake_pct: (100 * rs.reduce((x, r) => x + (r.activated_stake_lamports || 0), 0)) / total,
     pools: placeInPools(rs, summary),
     lat: mean(rs.map(r => r.geolocation.latitude).filter(v => v != null)), lon: mean(rs.map(r => r.geolocation.longitude).filter(v => v != null)),
-    missed: mean(rs.map(missedPct).filter(v => v != null)), ibrl: mean(rs.map(r => r.ibrl?.ibrl_score).filter(v => v != null)),
+    missed: mean(rs.map(missedTogether).filter(v => v != null)), ibrl: mean(rs.map(r => r.ibrl?.ibrl_score).filter(v => v != null)),
   }));
 }
 
@@ -85,7 +85,7 @@ export function providerPicture({ entry, records, data, summary, cluster }) {
   const mine = joinPlaces(data, records, summary).filter(r => r.provider === entry.provider).sort((a, b) => b.validators - a.validators || b.stake_pct - a.stake_pct), rows = mine.slice(0, 5), own = mine.length ? records.filter(r => (r.geolocation?.provider || r.geolocation?.asn_name) === entry.provider) : [];
   const average = summary?.metrics?.validators?.decentralization?.shared_fate?.pct ?? null, events = eventsOf(data, entry.provider).length, one = mine.length === 1 ? mine[0] : null;
   const where = one ? `in ${one.city}${countryName(one.country_code) === one.city ? '' : `, ${countryName(one.country_code)}`}` : `in ${plural(entry.cities.length, 'city', 'cities')} of ${plural(entry.countries.length, 'country', 'countries')}`, n = plural(entry.count, 'validator');
-  const pools = POOLS.map(p => [p.name, own.filter(r => inPool(r, p.key)).length]);
+  const pools = POOLS.map(p => [p, own.filter(r => inPool(r, p.key)).length]);
   return {
     name: entry.provider, face: entry.logo, subtitle: `${n} ${where}, ${share(entry.stake_pct)} of all stake`, file: `sonda-${entry.provider.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'provider'}`,
     footer: `${mine.length > rows.length ? `The first ${rows.length} of ${mine.length} places. ` : ''}Never down: in 90 days, of validators watched for a month or longer`,
@@ -95,8 +95,14 @@ export function providerPicture({ entry, records, data, summary, cluster }) {
       const { w, h, pad } = pic, y = h - 100, label = (t, x) => p.text(t, x, y - 42, { size: 15, weight: 500, face: 'mono', fill: 'text-muted' });
       await drawPlaces(p, pic, { rows, summary, average, own: true, y0: 220, foot: 176 });
       label('PLACES IN PERFORMANCE POOLS', pad);
+      const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', logos = await Promise.all(pools.map(([q]) => loadImage(`/pools/${q.wide ? `jito-${theme}.png` : q.logo}`)));
       let x = pad;
-      for (const [name, count] of pools) { x += p.text(fmt(count), x, y, { size: 27, weight: 700, face: 'display', fill: count ? 'text-primary' : 'text-muted' }) + 11; x += p.text(name, x, y - 1, { size: 20, fill: 'text-secondary' }) + 34; }
+      pools.forEach(([q, count], i) => {
+        const logo = logos[i], fill = count ? 'text-primary' : 'text-muted', number = (at, up) => p.text(fmt(count), at, y - up, { size: 26, weight: 700, face: 'display', fill });
+        if (logo && q.wide) { const wide = (26 * logo.width) / logo.height; p.ctx.drawImage(logo, x, y - 19, wide, 26); x += wide + 13; x += number(x, -4) + 34; return; }
+        if (q.bare && logo) p.ctx.drawImage(logo, x + 1, y - 22, 36, 36); else p.round(logo, x, y - 23, 38, q.name[0]);
+        x += 48 + Math.max(number(x + 48, 3), p.text(q.name, x + 48, y + 16, { size: 15, fill: 'text-secondary' })) + 28;
+      });
       label('WENT DARK TOGETHER', w - pad - 250);
       const used = p.text(events ? fmt(events) : 'Never', w - pad - 250, y, { size: 27, weight: 700, face: 'display', fill: events ? 'status-warning' : 'status-good' });
       p.text(`${events ? `time${events === 1 ? '' : 's'} ` : ''}since May 2026`, w - pad - 250 + used + 11, y - 1, { size: 20, fill: 'text-secondary' });

@@ -37,10 +37,12 @@ export function riskTrend(trends, days = 0) {
   while (all[from] == null && from < last) from++;
   if (all[last] == null || last - from < 2) return null;
   const total = (Math.round(all[last] * 10) - Math.round(all[from] * 10)) / 10;
-  const change = addUp(PARTS.map(([key]) => (trends.lines[key] || []).slice(from + 1).reduce((a, x) => a + (x || 0), 0)), total);
+  // what moved it is known since May 2024 only: without that the line stands alone
+  const told = PARTS.every(([key]) => (trends.lines[key] || []).slice(from + 1).filter(x => x == null).length < 5);
+  const change = told && addUp(PARTS.map(([key]) => (trends.lines[key] || []).slice(from + 1).reduce((a, x) => a + (x || 0), 0)), total);
   return {
     times: times.slice(from), epochs: trends.epochs.slice(from), values: all.slice(from), was: all[from], now: all[last], since: dayText(times[from]),
-    total, parts: PARTS.map(([, name, tip], i) => ({ name, tip, change: change[i] })),
+    total, parts: told ? PARTS.map(([, name, tip], i) => ({ name, tip, change: change[i] })) : null,
   };
 }
 
@@ -61,17 +63,17 @@ function sayOf(net, t) {
 function html(net, t, cluster) {
   const row = (name, v, tip = '', cls = '') => `<li class="${cls}"${tip ? ` data-tip="${esc(tip)}"` : ''}><span>${name}</span><b class="${Math.abs(v) < 0.05 ? '' : v > 0 ? 'is-up' : 'is-down'}">${points(v)}</b></li>`;
   const say = sayOf(net, t);
-  return `<div class="sr${t ? '' : ' is-short'}">
+  return `<div class="sr${t ? (t.parts ? '' : ' is-line') : ' is-short'}">
     <div class="sr-now">
       <div class="story-big mono">${net.pct.toFixed(1)}%</div>
       <p>of all stake is at the same provider or in the same country, on average for every staked SOL${say ? `<br><b>${say}</b>` : ''}</p>
       <a class="story-link" href="/validators/?risk=low&cluster=${encodeURIComponent(cluster)}"><b>${fmt(net.spreading_validators)}</b> validators lower it &rarr;</a>
     </div>
-    ${t ? `<div class="sr-chart"></div>
+    ${t ? `<div class="sr-chart"></div>${!t.parts ? '' : `
     <div class="sr-why">
       <div class="sr-label">What changed it since ${t.since}</div>
       <ul>${t.parts.map(p => row(p.name, p.change, p.tip)).join('')}${row(`Together by epoch ${t.epochs[t.epochs.length - 1]}`, t.total, 'In points of a percent, from the start of one epoch to the start of the other', 'is-sum')}</ul>
-    </div>` : ''}
+    </div>`}` : ''}
   </div>`;
 }
 
@@ -87,6 +89,7 @@ function riskPicture(net, t, cluster) {
       const marks = [{ i: 0, text: `${t.was.toFixed(1)}%` }, { i: values.length - 1, text: pct }], low = h - 58;
       if (turn != null) marks.push({ i: values.indexOf(turn), text: `${turn.toFixed(1)}%`, below: turn === lo });
       paintLine(p, { times, values, color: 'cluster-accent', fmt: (v) => `${Number(v.toFixed(1))}%`, marks }, { x: pad, y: 206, w: w - 2 * pad, h: 306 });
+      if (!t.parts) return;
       p.text(`WHAT CHANGED IT, ${t.since.toUpperCase()} TO EPOCH ${t.epochs[t.epochs.length - 1]}`, pad, low - 46, { size: 16, weight: 500, face: 'mono', fill: 'text-muted' });
       const cw = (w - 2 * pad) / 3;
       t.parts.forEach(({ name, change }, i) => {

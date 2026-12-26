@@ -16,6 +16,7 @@ import { checkLimits } from './network-value.js';
 import { countryName } from './places.js';
 import { nameOf } from './share.js';
 import { ticketOf, ticketPrice, ticketSquares } from './ticket.js';
+import { earningsOf, solText } from './earnings.js';
 
 const isObj = (v) => !!v && typeof v === 'object';
 const median = (values) => { const v = values.filter(x => x != null && !Number.isNaN(x)).sort((a, b) => a - b), m = v.length >> 1; return !v.length ? null : v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
@@ -130,6 +131,15 @@ function signsHtml(s, name) {
     ${s.pct != null && s.rows.length ? `<ul class="wk-bars">${bar(esc(name), s.pct, 'is-own')}${s.rows.map(x => bar(esc(x.name), x.pct, x.own ? 'is-near' : '')).join('')}</ul>` : ''}${s.note ? `<p class="wk-dim">${s.note}</p>` : ''}</div>`;
 }
 
+/** What an epoch brings next to what its ticket costs. */
+function earnsHtml(r, summary) {
+  const e = earningsOf(r, summary);
+  if (!e) return '';
+  const top = Math.max(e.income, e.ticket) || 1, tip = `An average epoch of the last ${e.epochs}, SOL\n${e.parts.map(([name, v]) => `${solText(v)} ${name}`).join('\n')}\nThe server is not in it. Blocks are counted by Trillium`;
+  return `<div class="nv-label nv-second" data-tip="${esc(tip)}">What an epoch brings</div><div class="wk-earn" data-tip="${esc(tip)}"><i class="${e.net >= 0 ? 'is-more' : 'is-less'}" style="width:${((100 * e.income) / top).toFixed(1)}%"></i><u style="left:${((100 * e.ticket) / top).toFixed(1)}%"></u></div>
+    <p><b>${solText(e.income)} SOL</b>, and its ticket costs ${solText(e.ticket).replace(/0$/, '')}. ${e.net >= 0 ? 'The rest is for the server and the operator' : 'The operator pays the difference'}</p>`;
+}
+
 /** How many epochs of voting are paid for. */
 function ticketHtml(t, summary) {
   return t ? `<div class="nv-label nv-second" data-tip="A vote account pays ${ticketPrice(summary)} SOL for every epoch in which its validator votes">Paid epochs of voting</div>${ticketSquares(t)}<p>${t.text}${t.more ? `<br><span class="wk-dim">${t.more}</span>` : ''}</p>` : '';
@@ -137,7 +147,7 @@ function ticketHtml(t, summary) {
 
 /** Fills the card; false when there is nothing to show. */
 export function renderWorks(el, r, records, summary) {
-  const blocks = blocksOf(r, records, summary?.epoch), votes = votesFacts(r, records, summary), signs = signsOf(r, summary), ticket = ticketHtml(ticketOf(r, summary), summary);
+  const blocks = blocksOf(r, records, summary?.epoch), votes = votesFacts(r, records, summary), signs = signsOf(r, summary), ticket = ticketHtml(ticketOf(r, summary), summary) + earnsHtml(r, summary);
   el.innerHTML = !blocks && !votes ? '' : `<div class="nv is-works">
     ${blocks ? `<div class="nv-block"><div class="nv-label">${blocks.label}</div>${big(blocks)}<p>${blocks.say}</p>${slotHtml(blocks) || `<ul class="nv-rows">${blocks.rows.map(x => row(x)).join('')}</ul>`}${ticket}</div>` : ''}
     ${votes ? `<div class="nv-block"><div class="nv-label">${votes.label}</div>${big(votes)}<p>${votes.say}</p>${votes.rows.length ? `<ul class="nv-rows">${votes.rows.map(x => row(x)).join('')}</ul>` : ''}${breaksHtml(votes.breaks)}</div>` : ''}

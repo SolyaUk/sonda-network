@@ -9,21 +9,29 @@
  * Only strings and numbers here, no page and no network. In a text [[30.7%]] marks a figure:
  * bold on the page, plain everywhere else. A sentence whose figure is not known is left out.
  */
+import { COMPARED, comparedText } from '../data/compared.js';
 import { PLACES } from '../data/places.js';
+import { CALENDARS, comingUp, linksOf } from './calendar.js';
 import { cardName, pctShort, readCards, shortKey, townOf } from './cards.js';
 import { codeOf, CODES, codeShare, stacked } from './clients.js';
-import { continentOf, countryName, inSentence, placePath } from './countries.js';
 import { ecef, LEADERS, PROOFS, proofRows, PROPOSAL } from './ecef.js';
+import { continentName, continentOf, countryName, inSentence, placePath, townName } from './countries.js';
 import { epochAt, failureOf, halfYears, kmBetween, placeOfMiddle, STOPS } from './decentralization.js';
 import { endpointName, endpointRows } from './endpoint-rows.js';
 import { changeText, pct as jitoPct, verdictOf } from './jito.js';
+import { change, minutesText, placeRows, rowsAfter, SAME_VOTES } from './decisions.js';
+import { dayOf, departuresOf } from './departures.js';
 import { sharesThen, timesOf } from './history.js';
 import { JAG_GROUPS, jagFromFile, partName, proofOf, provenOf, RECORD_FROM } from './jagpool.js';
 import { bestOf, entriesOf, joinFile, namedCount, picksOf, sizeText } from './join.js';
 import { ENOUGH, STEADY, togetherIn, YEARS } from './place-limits.js';
+import { paceOf } from './pace.js';
 import { order } from './plain.js';
 import { clientLines, joinClients, joinLines, pastLines } from './past-lines.js';
 import { spanText } from './status.js';
+import { byPlace, lastYear, LINE_SOL, yearsLater } from './survival.js';
+import { steep, weekEvents, weekOf } from './week.js';
+import { limitsOf, METRICS_DOCS, versionsOf } from './sfdp.js';
 import { behind, FAMILY, findFeature, INFLATION, inflationAt, plainOf, simdText, stepsOf, storagePrice, tokenAccountText, USUAL, versionOf, yearsToFloor } from './upgrades.js';
 
 const SITE = 'https://sonda.network';
@@ -32,6 +40,7 @@ const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
 const one = (v) => (v > 0 && v < 0.05 ? 'less than 0.1%' : `${v.toFixed(1)}%`);
 const sol = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M SOL` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K SOL` : `${Math.round(v)} SOL`);
 const points = (v) => (Math.abs(v) < 0.05 ? '0' : `${v > 0 ? '+' : '-'}${Math.abs(v).toFixed(1)}`);
+const signed1 = (v, digits = 1) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(digits)}`;
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const up = (t) => t.replace(/^./, c => c.toUpperCase());
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -47,7 +56,6 @@ const two = (v) => (v == null ? null : Math.round(v * 100) / 100);
 const known = (k) => k && !/^(unknown|unresolved|null|undefined|\?\?)\b/i.test(k);
 const median = (a) => { const v = a.filter(x => x != null).sort((x, y) => x - y), m = v.length >> 1; return !v.length ? null : v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 /** "Frankfurt am Main, DE" -> "Frankfurt"; in a sentence everybody knows which one. */
-const townName = (c) => (c === 'Frankfurt am Main' ? 'Frankfurt' : c);
 const cityName = (key) => { const at = key.lastIndexOf(', '); return townName(at > 0 ? key.slice(0, at) : key); };
 /** [name, share] of an object of shares, the largest first. */
 const shares = (o) => Object.entries(o || {}).filter(([k, v]) => v > 0 && known(k)).sort((a, b) => b[1] - a[1]);
@@ -204,7 +212,7 @@ export function placesLead(places, average) {
   for (const p of told) if (few.length < 2 && !few.some(q => q.city === p.city)) few.push(p);
   if (told.length > 5) {
     const most = told[told.length - 1];
-    out.push(`A validator at ${at(most)} shares its provider or its country with [[${one(most.shared_fate_pct)}]] of all Solana stake.`, `At ${list(few.map((p, i) => `${i ? 'at ' : ''}${at(p)}${i ? '' : ' it is'} [[${one(p.shared_fate_pct)}]]`))}.`);
+    out.push(`A validator at ${at(most)} shares its provider or its country with [[${one(most.shared_fate_pct)}]] of all Solana stake.`, new Set(few.map(p => one(p.shared_fate_pct))).size === 1 ? `At ${list(few.map((p, i) => `${i ? 'at ' : ''}${at(p)}`))} it is [[${one(few[0].shared_fate_pct)}]].` : `At ${list(few.map((p, i) => `${i ? 'at ' : ''}${at(p)}${i ? '' : ' it is'} [[${one(p.shared_fate_pct)}]]`))}.`);
   }
   out.push(`Of [[${num(enough.length)}]] places with enough validators to compare, [[${num(best.length)}]] pass every check: the shared risk is below the average, nodes are rarely offline and never went down together.`);
   return out;
@@ -233,8 +241,18 @@ function where({ outages, summary }) {
 }
 
 // ---------- history ----------
+/** early: src/data/past-2021.json, what the public records of those years say. */
+function yearsBefore(early) {
+  if (!early?.hetzner) return null;
+  const { start: a, amazon, hetzner: h } = early, out = [`In ${monthYear(a.date)} there were [[${num(a.validators)}]] validators.`];
+  if (amazon.third_from) out.push(`Amazon alone held more than a third of the stake from ${monthYear(amazon.third_from)} to ${monthYear(amazon.third_to)}, [[${one(amazon.most_pct)}]] at most.`);
+  out.push(`In ${monthYear(h.date)} the largest provider was Hetzner, with [[${one(h.stake_pct)}]] of the stake and [[${num(h.validators)}]] of [[${num(h.network)}]] validators. On 2 November it cut off its Solana servers: an epoch later [[${one(h.after_pct)}]] of the stake was there, and Solana had not stopped.`);
+  out.push(a.country[0] === h.country[0] ? `The largest country was ${inSentence(a.country[0])} both times, with [[${one(a.country[1])}]] and [[${one(h.country[1])}]].` : `The largest country was ${inSentence(a.country[0])} in ${monthYear(a.date)}, with [[${one(a.country[1])}]], and ${inSentence(h.country[0])} in ${monthYear(h.date)}, with [[${one(h.country[1])}]].`);
+  out.push(`The ${link('chart since May 2021', '/history/?days=2021')} is made from public records of the Solana Foundation and Marinade Finance.`);
+  return out;
+}
 /** months: src/data/past-months.json, one epoch of every month before our own snapshots. */
-function history({ trends: t, moves, months: m }) {
+function history({ trends: t, moves, months: m, early }) {
   const own = timesOf(t?.dates || []);
   if (own.length < 3) return null;
   const old = m && m.to_epoch === t.epochs[0] - 1 ? m : null, before = old ? old.dates.length : 0, dates = [...(old?.dates || []), ...t.dates], times = [...timesOf(old?.dates || []), ...own], n = times.length - 1, none = (k) => new Array(k).fill(0);
@@ -247,6 +265,13 @@ function history({ trends: t, moves, months: m }) {
   lead.push(`Among hosting providers ${hostName(up2.k)} gained the most ([[${points(up2.d)}]] points) and ${hostName(down2.k)} lost the most ([[${points(down2.d)}]]).`);
   const fresh = (moves?.moves || []).filter(x => !x.returns), movers = new Set(fresh.map(x => x.vote)).size;
   if (fresh.length) lead.push(`[[${num(movers)}]] validators have moved to a new place since ${day(own[0], new Date(own[0]).getUTCFullYear() !== new Date(b).getUTCFullYear() || !sameYear)}, ${num(fresh.length)} moves in all.`);
+  // the whole way since 2021 in four sentences; what has changed since May 2024 is then a question of its own
+  const long = early?.hetzner && early.start?.provider ? [] : null;
+  if (long) {
+    const { start: z, hetzner: h } = early, top = (x, key) => [...x].sort((p, q) => q[key] - p[key])[0], p1 = top(provider, 'now'), c1 = top(country, 'now'), c0 = top(country, 'was');
+    long.push(`In ${monthYear(z.date)} ${hostName(z.provider[0])} hosted [[${one(z.provider[1])}]] of Solana's stake.`, `In ${monthYear(h.date)} Hetzner had [[${one(h.stake_pct)}]], and lost most of it within three days when it blocked Solana nodes.`, `Today the largest provider is ${hostName(p1.k)} with [[${one(p1.now)}]].`);
+    long.push(`By country ${inPlaceOf(inSentence(c1.k), c1.k)} leads with [[${one(c1.now)}]]${c0.k === c1.k ? '' : `, in ${monthYear(dates[0])} it was ${inPlaceOf(inSentence(c0.k), c0.k)} with [[${one(c0.was)}]]`}.`);
+  }
   const big = (x) => [...x].sort((p, q) => q.now - p.now), place = big(city)[0], host = big(provider)[0], count = [...(old?.validators || []), ...(t.lines?.validators || [])], since = `${MONTHS[new Date(a).getUTCMonth()]}${sameYear ? '' : ` ${new Date(a).getUTCFullYear()}`}`;
   const says = [`By place ${place.d > 1 ? 'it is getting more crowded' : place.d < -1 ? 'it is getting less crowded' : 'little has changed'}: ${cityName(place.k)} had [[${one(place.was)}]] of the stake in ${since} and has [[${one(place.now)}]] now.`,
     `The largest hosting provider, ${host.k}, went from [[${one(host.was)}]] to [[${one(host.now)}]].`];
@@ -259,7 +284,7 @@ function history({ trends: t, moves, months: m }) {
   dates.forEach((d, i) => { if (!rows.some(q => q.m === d.slice(0, 7))) rows.push({ m: d.slice(0, 7), i }); });
   if (rows[rows.length - 1].i !== n) rows.push({ m: 'now', i: n });
   return {
-    title: 'How Solana stake has moved', at: t.meta?.updated || b, epoch: t.meta?.to_epoch, lead, asks: [['Is Solana getting more or less decentralized?', says]],
+    title: 'How Solana stake has moved', at: t.meta?.updated || b, epoch: t.meta?.to_epoch, lead: long || lead, asks: [['Is Solana getting more or less decentralized?', says], [`What has changed since ${since}?`, long ? lead : []], ['Where was the stake of Solana in 2021 and 2022?', yearsBefore(early) || []]].filter(([, x]) => x.length),
     table: {
       name: 'Share of stake month by month, the six largest providers and countries', columns: [['date', 'Date', (v) => day(v)], ...ps.map((x, i) => [`p${i}`, x.k, one]), ...cs.map((x, i) => [`c${i}`, countryName(x.k), one])],
       rows: rows.map(({ i }) => ({ date: dates[i], ...Object.fromEntries(ps.map((x, k) => [`p${k}`, x.all[i]])), ...Object.fromEntries(cs.map((x, k) => [`c${k}`, x.all[i]])) })), named: Object.fromEntries([...ps.map((x, i) => [`p${i}`, x.k]), ...cs.map((x, i) => [`c${i}`, countryName(x.k)])]),
@@ -369,14 +394,15 @@ function jagPool({ jag }) {
 function stakingRewards({ summary: s, cards }) {
   const w = s?.metrics?.rewards, rows = w ? readCards(cards).filter(r => r.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) : [];
   if (w?.median_apy_pct == null || !rows.some(r => r.kept_pct != null)) return null;
-  const pct2 = (v) => `${v.toFixed(2)}%`, on = findFeature(s.metrics.upgrades, INFLATION.simd)?.state === 'on', none = w.keep_everything;
-  const row = (r) => ({ name: cardName(r), vote_account: r.vote, stake_sol: Math.round(r.stake_sol), commission_pct: r.commission_pct, reached_stakers_pct: r.kept_pct, a_year_pct: r.apy_pct, href: `/validator/?id=${r.vote}` });
+  const pct2 = (v) => `${v.toFixed(2)}%`, on = findFeature(s.metrics.upgrades, INFLATION.simd)?.state === 'on', none = w.keep_everything, ahead = s.metrics.commission_ahead, next = ahead && rows[0].commission_next_pct !== undefined;
+  const row = (r) => ({ name: cardName(r), vote_account: r.vote, stake_sol: Math.round(r.stake_sol), commission_pct: r.commission_pct, reached_stakers_pct: r.kept_pct, a_year_pct: r.apy_pct, ...(next ? { commission_next_pct: r.commission_next_pct, commission_next_from_epoch: r.commission_from_epoch } : {}), href: `/validator/?id=${r.vote}` });
   return {
     title: 'What do Solana stakers really get?',
     lead: [`Over the last ${w.epochs} epochs, about ${num(w.epochs * w.epoch_days)} days, staking with a validator that takes no commission and misses nothing paid [[${pct2(w.possible_apy_pct)}]] a year.`, `The validator in the middle paid [[${pct2(w.median_apy_pct)}]]: of every 100 SOL its stake could earn, [[${w.median_kept_pct.toFixed(1)}]] reached the stakers.`],
     asks: [
       ['How much does MEV add?', ['Very little: in December 2026 it gave stakers less than 0.1% a year.', 'The commission on MEV hardly changes what a staker gets, the commission on rewards does.'], 'mev'],
       ...(none?.validators ? [['Why do some validators pay nothing?', [`[[${num(none.validators)}]] validators with [[${one(none.stake_pct)}]] of the stake keep everything.`, 'Most are exchanges and private nodes: they stake their own SOL or pay their clients in another way.'], 'nothing']] : []),
+      ...(ahead ? [['What if my validator raises its commission?', [`You have time. The rewards of an epoch are paid by the commission that stood when the epoch before it began, so a raise costs you nothing for at least one full epoch${w.epoch_days >= 1 ? ', more than a day' : ''}.`, 'SONDA shows a raise within a minute and says which epoch pays it first.', ahead.raises?.validators ? `[[${num(ahead.raises.validators)}]] ${ahead.raises.validators === 1 ? 'raise is' : 'raises are'} on the way now, with [[${one(ahead.raises.stake_pct)}]] of the stake.` : 'No raise is waiting right now.'], 'raise']] : []),
       ['Will it stay like this?', [on ? `No. The rewards come from new SOL, and its rate falls by ${INFLATION.next}% a year now.` : `No. The rewards come from new SOL, and its rate falls by ${INFLATION.was}% a year now and by ${INFLATION.next}% once ${link('the faster inflation cut', '/inflation-cut/')} is on.`, 'These figures are the past and not a promise.'], 'later'],
     ],
     table: { name: 'The 100 validators with the most stake', columns: [C.name, C.stake, ['commission_pct', 'Commission now', pctShort], ['reached_stakers_pct', 'Of the possible reward reached the stakers', (v) => `${v.toFixed(1)}%`], ['a_year_pct', 'A year', pct2]], rows: rows.slice(0, 100).map(row), all: rows.map(row) },
@@ -399,6 +425,7 @@ function missedVotes({ summary: s, cards }) {
       ['Why do vote credits no longer show who votes well?', ['Since Alpenglow votes are not transactions any more, and credits grow with stake: they show how big a validator is.', 'SONDA reads every vote account once in 20 seconds and divides the growth of its credits by the price of one vote, which gives the exact number of votes.', 'A vote that at least 5% of validators lost at once is the fault of the block and is left out.'], 'credits'],
       ['What does a missed vote cost?', ['The reward for it. Every vote that the network accepts pays a validator the same amount all epoch long, so one that misses 1% of its votes earns 1% less for voting, and its stakers get that much less too.', 'A validator that is far away and comes too late for the certificate of a block is still paid.'], 'cost'],
       ...(out ? [['Who does not vote at all?', [`[[${num(out)}]] validators are outside the voting set of this epoch: when it was formed, they had no 0.8 SOL for the epoch ticket or no BLS key.`, 'They cannot vote, so they are not counted here.'], 'out']] : []),
+      ['How many votes does the Foundation\'s program ask for?', [`${Date.parse(s.timestamp) < Date.parse(limitsOf(s.metrics.sfdp).votes_from) ? `From ${day(Date.parse(limitsOf(s.metrics.sfdp).votes_from))} at` : 'At'} least ${limitsOf(s.metrics.sfdp).votes_pct}% of what the validator in the middle has, in every epoch.`, ...(mayMiss(s) ? [`For one that otherwise misses nothing that is about [[${mayMiss(s)}]] minutes offline in an epoch.`] : []), `SONDA ${link('checks every validator of the program', '/sfdp/')}.`]],
     ],
     table: { name: 'Missed votes of the 100 validators with the most stake', columns: [C.name, C.city, C.provider, C.stake, ['missed_votes_pct', `Missed in epoch ${e.epoch}`, (v) => pctShort(v, v < 0.1 ? 3 : 2)]], rows: rows.slice(0, 100).map(row), all: rows.map(row) },
   };
@@ -410,6 +437,13 @@ export function epochEnd(s) {
   const c = s?.metrics?.chain || {}, ms = c.slot_time_ms_typical || c.slot_time_ms;
   return ms && s.epoch_completed_percent != null ? Date.parse(s.timestamp) + (1 - s.epoch_completed_percent / 100) * 432000 * ms : null;
 }
+/** When an epoch begins, at the pace of the network now; null for one that has begun. */
+export function epochStart(s, epoch) {
+  const end = epochEnd(s), c = s?.metrics?.chain || {};
+  return end && epoch > s.epoch ? end + (epoch - s.epoch - 1) * 432000 * (c.slot_time_ms_typical || c.slot_time_ms) : null;
+}
+/** How long a validator may be offline in an epoch and still have enough votes for the Foundation's program, in minutes. */
+const mayMiss = (s) => { const c = s?.metrics?.chain || {}, ms = c.slot_time_ms_typical || c.slot_time_ms; return ms ? Math.floor(((100 - limitsOf(s.metrics.sfdp).votes_pct) / 100) * 432000 * ms / 300000) * 5 : null; };
 const about = (t) => { const r = Math.round(t / 600000) * 600000; return `about ${clock(r)} on [[${day(r)}]]`; };
 const goes = (f) => { const next = stepsOf(f).findIndex(x => x.state !== 'on'); return next === 0 ? 'New features go live on testnet first, then on devnet, then on mainnet, and this one is not on testnet yet.' : next === 1 ? 'It is live on testnet already. Devnet is next, then mainnet.' : 'It is live on testnet and on devnet already. Mainnet is next.'; };
 /** "Most of the others, 17% of the stake, are on Firedancer 26.11 and have to move to 26.12.1." */
@@ -493,7 +527,15 @@ function postQuantum({ summary: s, community: c, releases }) {
 
 /** The rows of the queue, as the page and the files show them. */
 export const queueRows = (u) => (u?.queue || []).map(f => { const [name, note] = plainOf(f, u); return { feature: f, name, note, simd: simdText(f), ready_stake_pct: f.ready_stake_pct, ready_validators: f.ready_validators, agave: f.min?.agave || null, firedancer: f.min?.firedancer || null, next: stepsOf(f).find(x => x.state !== 'on')?.name || null }; });
-function upgradesPage({ summary: s, releases }) {
+/** When the next date comes. */
+function calendarText(calendar, u, now) {
+  const [e] = comingUp(calendar, now), next = nextRelease(u), out = [];
+  if (!e) return out;
+  out.push(`The next date is [[${day(e.t)}]]: ${e.title.replace(/\.$/, '')}.`);
+  if (next && e.day < next.recommended[0]) out.push(`On mainnet Agave ${next.release} is recommended to everybody on [[${day(next.recommended[0])}]]${next.activations?.[0] ? `, and its new rules can go live from [[${day(next.activations[0], next.activations[0].slice(0, 4) !== next.recommended[0].slice(0, 4))}]]` : ''}.`);
+  return out;
+}
+function upgradesPage({ summary: s, releases, calendar }) {
   const u = s.metrics.upgrades, rows = queueRows(u), end = epochEnd(s);
   if (!u?.queue) return null;
   const lead = [], waits = rows.filter(r => r.feature.waits), ready = rows.filter(r => r.ready_stake_pct >= USUAL), late = rows.filter(r => r.ready_stake_pct < USUAL).sort((a, b) => a.ready_stake_pct - b.ready_stake_pct);
@@ -501,15 +543,19 @@ function upgradesPage({ summary: s, releases }) {
   if (!rows.length) lead.push(`On ${day(s.timestamp)} no feature is waiting in line for Solana mainnet.`);
   else {
     lead.push(`${up(word(rows.length))} feature${rows.length === 1 ? ' is' : 's are'} next in line for Solana mainnet.`);
-    const low = Math.min(...ready.map(r => r.ready_stake_pct)), cut = late.some(r => r.simd === `SIMD-${INFLATION.simd}`), needs = late.length ? behind(s.metrics.cluster_health?.stake_by_version, late[0].feature)[0] : null;
+    const low = Math.min(...ready.map(r => r.ready_stake_pct)), cut = late.some(r => r.simd === `SIMD-${INFLATION.simd}`), wants = late.map(r => behind(s.metrics.cluster_health?.stake_by_version, r.feature)[0]).filter(Boolean), needs = wants[0], same = wants.length === late.length && wants.every(x => x.family === needs.family);
+    // the features may ask for different patches of one release: then only the release is named
+    const from = !needs || !same ? null : wants.every(x => x.needs === needs.needs) ? needs.needs : wants.every(x => x.needs.split('.').slice(0, 2).join() === needs.needs.split('.').slice(0, 2).join()) ? needs.needs.split('.').slice(0, 2).join('.') : null, even = late.every(r => one(r.ready_stake_pct) === one(late[0].ready_stake_pct));
     if (ready.length) lead.push(`Validators with [[${one(low)}]] of the stake are ready for ${late.length ? `[[${word(ready.length)}]] of them` : 'all of them'}.`);
-    if (late.length) lead.push(`${ready.length ? `${up(word(late.length))}${cut && late.length > 1 ? `, ${link('the faster inflation cut', '/inflation-cut/')} among them,` : ''}` : 'They'} ${needs ? `need${late.length === 1 ? 's' : ''} ${FAMILY[needs.family]} ${needs.needs}` : `wait${late.length === 1 ? 's' : ''} for updates`}, and [[${one(late[0].ready_stake_pct)}]] is ready.`);
+    if (late.length) lead.push(`${ready.length ? `${up(word(late.length))}${cut && late.length > 1 ? `, ${link('the faster inflation cut', '/inflation-cut/')} among them,` : ''}` : 'They'} ${from ? `need${late.length === 1 ? 's' : ''} ${FAMILY[needs.family]} ${from}` : `wait${late.length === 1 ? 's' : ''} for updates`}, and ${even ? '' : 'at least '}[[${one(late[0].ready_stake_pct)}]] is ready.`);
   }
   const next = (u.calendar || []).find(c => c.recommended && !c.recommended[1] && c.recommended[0]);
   if (next) lead.push(`The next big release, Agave ${next.release}, is due on mainnet from [[${day(next.recommended[0])}]].`);
   const now = storagePrice(u), step = findFeature({ queue: (u.queue || []).filter(f => /lamports per byte/.test(f.title)) }, '0437')?.feature, price = +(step?.title.match(/(\d+)$/)?.[1] || 0), since = releases?.opened?.find(f => f.simds?.[0] === '0437' && f.title.endsWith(` ${now}`));
-  const asks = [['How do new features go live?', ['A feature waits in the software of validators until it is switched on. That happens at the start of an epoch, on testnet first, then on devnet, then on mainnet. A node whose software does not know the feature stops following the network at that moment, so most of the stake has to update before it.', ...usualText(releases)], 'how']];
+  const dates = calendarText(calendar, u, Date.parse(s.timestamp)), take = linksOf(CALENDARS[0][2]);
+  const asks = [...(dates.length ? [['When is the next Solana upgrade?', dates, 'dates']] : []), ['How do new features go live?', ['A feature waits in the software of validators until it is switched on. That happens at the start of an epoch, on testnet first, then on devnet, then on mainnet. A node whose software does not know the feature stops following the network at that moment, so most of the stake has to update before it.', ...usualText(releases)], 'how']];
   if (now < 6960) asks.push(['How much does a token account cost now?', [`Opening a token account used to lock ${tokenAccountText(6960)}.`, `${since ? `Since ${day(since.date)} it takes` : 'Now it takes'} [[${tokenAccountText(now)}]]${price && price < now ? `, and the next step in the queue makes it [[${tokenAccountText(price)}]]` : ''}.`, 'The SOL comes back when the account is closed.'], 'token']);
+  if (dates.length) asks.push(['Can I have these dates in my calendar?', [`Yes: in ${link('Google Calendar', take.google)}, in ${link('Apple Calendar or Outlook', take.apps)}, or by this address in any other program: ${link(take.address, take.address)}.`, 'When Anza moves a date, it moves in your calendar too, within about a day.']]);
   return {
     title: 'What comes next on Solana', lead, asks,
     table: {
@@ -523,8 +569,16 @@ function upgradesPage({ summary: s, releases }) {
 /** The first of January of every year after the first epoch: numbers of the epochs. */
 const januaries = (dates) => { const out = []; for (let y = +dates[0].slice(0, 4) + 1; y <= +dates[dates.length - 1].slice(0, 4); y++) out.push(epochAt(dates, `${y}-01-01`)); return out.filter(i => i > 0); };
 const flat = (n) => Math.round(n / 10) * 10;
-/** past: src/data/past-lines.json or the same made of past.json, every epoch before our own snapshots. */
-function decentralization({ summary: s, trends: t, past }) {
+/** past: src/data/past-lines.json or the same made of past.json, every epoch before our own snapshots; early: src/data/past-2021.json, the years before those. */
+/** What the distance between validators costs the network, and whom it costs nothing. */
+export function distanceText(pace, s) {
+  const p = paceOf(pace);
+  if (!p) return [];
+  const far = p.cities[p.cities.length - 1], over = p.cities.find(c => c.city === 'New York' && c !== far), v = s.metrics.validators, europe = Object.entries(v.stake_by_country || {}).filter(([cc]) => continentOf(cc) === 'EU').reduce((a, [, x]) => a + x, 0), next = [...(s.metrics.upgrades?.queue || []), ...(s.metrics.upgrades?.later || [])].find(f => /fast leader handover/i.test(f.title || '')), at = (c) => inPlaceOf(townName(c.city), c.country_code);
+  return [`[[${p.cost.value.toFixed(1)}%]] of its time.`, `A leader can start only when 60% of the stake has signed the block before its own${europe > 50 ? `, and [[${one(europe)}]] of the stake is in Europe, so the signatures have to travel` : ''}.`, `A turn of four blocks led from ${at(far)} takes [[${num(far.value)} ms]] longer than one led from ${at(p.base)}${over ? `, from ${at(over)} [[${num(over.value)} ms]] longer` : ''}.`, 'SONDA times it on the chain in every epoch.', `A validator far away loses ${link('no vote rewards', '/moving/')} by it.`,
+    ...(next ? [`An upgrade on its way, ${link('fast leader handover', '/upgrades/#later')}, is to let a leader start without that wait: the first epoch after it will show here how much it saves.`] : [])];
+}
+function decentralization({ summary: s, trends: t, past, early, pace }) {
   const v = s.metrics.validators, n = Object.fromEntries(['validator', 'provider', 'city', 'country'].map(k => [k, coefficient(s, k)])), city = shares(v.stake_by_city), provider = shares(v.stake_by_provider), country = Object.fromEntries(shares(v.stake_by_country));
   if (!n.validator || !n.provider || !n.city || city.length < 3 || provider.length < 3 || !t?.epochs?.length) return null;
   const old = past && past.epochs[past.epochs.length - 1] === t.epochs[0] - 1 ? past : null, dates = [...(old?.dates || []), ...t.dates], at = halfYears(dates), a = old?.epochs.length || 0;
@@ -545,6 +599,16 @@ function decentralization({ summary: s, trends: t, past }) {
   if (less.now < less.was) many_.push(`${up(inSentence(less.cc))} lost the most, from [[${num(less.was)}]] to [[${num(less.now)}]].`);
   if (more.now > more.was && first.country[more.cc]) many_.push(`${up(inSentence(more.cc))} grew from [[${num(more.was)}]] to [[${num(more.now)}]].`);
 
+  // most are gone since there were the most of them, and not one by one
+  const fewer = [], waves = early?.waves || [];
+  if (early?.most && early.most.validators > v.total * 1.5) {
+    const [w1, w2] = waves, rest = Math.round((early.most.validators - v.total - waves.reduce((x, w) => x + w.validators, 0)) / 100) * 100, years = (Date.parse(s.timestamp) - Date.parse(early.most.date)) / (365.25 * 86400000);
+    if (w1 && w2) fewer.push('Most of them did not leave one by one.');
+    fewer.push(`At its highest, in ${+early.most.date.slice(8) > 20 ? 'late ' : +early.most.date.slice(8) < 11 ? 'early ' : ''}${monthYear(early.most.date)}, Solana had [[${num(early.most.validators)}]] validators.`);
+    if (w1 && w2) fewer.push(`[[${num(w1.validators)}]] of them went ${w1.from.slice(0, 7) === w1.to.slice(0, 7) ? `between ${+w1.from.slice(8)} and ${+w1.to.slice(8)} ${monthYear(w1.to)}` : `in ${w1.when}`} and about [[${num(w2.validators)}]] more in ${w2.when}.`, `Nearly all took a commission of 99 or 100% and lived on the same kind of stake, about 8,700 SOL each, and ${link('when it was withdrawn', 'https://solana.com/news/validator-health-report-october-2023')}, they were gone.`);
+    if (rest > 0) fewer.push(`The other [[${num(rest)}]] left over ${years % 1 > 0.7 ? `almost ${word(Math.ceil(years))}` : `more than ${word(Math.floor(years))}`} years: see ${link('how much stake it takes to stay', '/validator-earnings/')}.`);
+  }
+
   const mid = L.centre[end], mid0 = L.centre[0], half = L.half_km[end], half0 = L.half_km[0], middle = [];
   if (mid) middle.push(`If every staked SOL were a weight on the globe, it would balance ${placeOfMiddle(mid)}.`);
   if (mid && mid0 && end > 200) middle.push(`In ${start} that point was ${placeOfMiddle(mid0)}, [[${num(flat(kmBetween(mid0, mid)))} km]] away.`);
@@ -556,11 +620,17 @@ function decentralization({ summary: s, trends: t, past }) {
   if (slow.length) fails.push(`${said(slow)}: without ${slow.length > 1 ? 'either of them' : 'it'} finality would be slower, and it would not stop.`);
   if (!stop.length && two_ >= STOPS) fails.push(`The two largest providers, ${provider[0][0]} and ${provider[1][0]}, could stop it together: they have [[${one(two_)}]].`);
 
+  // one in six of those who voted at the start still does
+  const still = early?.still, part = still && Math.round(still.of / still.now);
+  if (part > 1) many_.splice(2, 0, `One in ${word(part)} of the validators of ${monthYear(still.date)} still votes.`);
+  const first_ = early?.start, before = first_?.provider ? [`Worse and better. In ${monthYear(first_.date)} one provider, ${hostName(first_.provider[0])}, had [[${one(first_.provider[1])}]] of the stake${first_.provider[1] > 100 / 3 ? ', enough to stop the network by itself' : ''}.`, ...(early.best?.length ? [`The stake was spread best in ${list(early.best.map(m => `${early.best.length > 1 && m === early.best.at(-1) ? 'in ' : ''}${monthYear(m)}`))}.`] : [])] : [];
+  const z = early?.hetzner, happened = z ? [`Yes, ${link('Hetzner did', '/outages/#close-calls')} on 2 November 2022.`, `It had [[${one(z.stake_pct)}]] of the stake and [[${num(z.validators)}]] of [[${num(z.network)}]] validators. An epoch later [[${one(z.after_pct)}]] of the stake was still there, the rest had found other places, and Solana did not stop.`] : [];
+
   const row = (M, i) => ({ date: dates[i], epoch: M.epochs[i], validators: M.validators[i], third_validator: M.third_validator[i], third_provider: M.third_provider[i], third_city: M.third_city[i], third_country: M.third_country[i],
     ...Object.fromEntries(['provider', 'city', 'country'].flatMap(k => { const x = M.top[k][i]; return [[`largest_${k}`, x ? (k === 'country' ? countryName(M.names[k][x[0]]) : k === 'city' ? cityName(M.names[k][x[0]]) : M.names[k][x[0]]) : null], [`largest_${k}_pct`, x ? x[1] : null]]; })), centre_lat: M.centre[i]?.[0] ?? null, centre_lon: M.centre[i]?.[1] ?? null, half_km: M.half_km[i], stake_sol: M.stake_sol[i] });
   return {
     title: 'How decentralized is Solana?', lead,
-    asks: [['Where did the stake move?', moved, 'moved'], ['How many validators does Solana have?', many_, 'count'], ['Where is the middle of Solana?', middle, 'middle'], ['What happens if one of them fails?', fails, 'fails']].filter(([, x]) => x.length),
+    asks: [['Where did the stake move?', moved, 'moved'], ['How many validators does Solana have?', many_, 'count'], ['Why did Solana lose most of its validators?', fewer, 'fewer'], ['How was it before?', before], ['Where is the middle of Solana?', middle, 'middle'], ['What does distance cost Solana?', distanceText(pace, s), 'distance'], ['What happens if one of them fails?', fails, 'fails'], ['Has a hosting provider ever cut Solana off?', happened, 'happened']].filter(([, x]) => x.length),
     table: {
       name: 'How many hold a third of the stake', columns: [['date', 'Date', (d) => day(d)], C.validators, ['third_validator', 'Validators with a third', num], ['third_provider', 'Providers', num], ['third_city', 'Cities', num], ['third_country', 'Countries', num], ['largest_provider_pct', 'Largest provider', one], ['largest_city_pct', 'Largest city', one]],
       rows: at.map(i => row(L, i)),
@@ -657,7 +727,7 @@ export function locationGates(u) {
   const all = [['queue', u?.queue], ['later', u?.later], ['on', u?.opened]].flatMap(([state, xs]) => (xs || []).filter(f => f.simds?.includes('0674')).map(feature => ({ feature, state })));
   return { may: all.find(x => !/enforce/i.test(x.feature.title)) || null, must: all.find(x => /enforce/i.test(x.feature.title)) || null };
 }
-function validatorLocation({ summary: s, cards }) {
+function validatorLocation({ summary: s, cards, pace }) {
   const c = s?.metrics?.validators?.location_check;
   if (!c?.online || !c.proven) return null;
   const { may, must } = locationGates(s.metrics.upgrades), opened = may?.state === 'on', forced = must?.state === 'on', ready = may?.feature.ready_stake_pct, only = c.basis?.databases?.validators, simd = link('SIMD-0674', PROPOSAL);
@@ -672,18 +742,178 @@ function validatorLocation({ summary: s, cards }) {
       ['What would my validator register?', ['Three whole numbers, x, y and z: metres from the centre of the Earth, at height zero (ECEF, WGS84). The proposal allows the precision of a city, so the numbers on this page mean the city. If you know the coordinates of your datacenter, use those.', at ? `Solya, for example, runs in ${inPlaceOf(example.city, example.country_code)} and would register x = ${at[0]}, y = ${at[1]}, z = ${at[2]}.` : ''].filter(Boolean), 'what'],
       ['Can a validator register a false place?', ['Yes. The proposal expects that a lie mostly hurts the one who tells it: its turn would come after leaders that are really far away.', 'From outside it can be seen, though. A ping needs about 1 ms for every 100 km there and back, so a node that answers in under 2 ms to probes in Hong Kong does not stand in Amsterdam.'], 'lie'],
       ['When does it start?', [forced ? `It has. Since epoch [[${must.feature.epoch}]] a validator without a location neither votes nor makes blocks.` : opened ? `The first step is done: since epoch [[${may.feature.epoch}]] validators may register.` : may?.state === 'queue' ? `It is in the queue for mainnet, without a date yet. ${goes(may.feature)}` : 'There is no date yet.', ...(forced ? [] : [opened ? 'After the second step they must.' : 'It comes in two steps: first validators may register, later they must.', 'After the second step a validator without a location neither votes nor makes blocks.'])], 'when'],
-      ['What do I need for it?', ['The authorized withdrawer of the vote account has to sign, so find out where that key is.', ready == null ? 'And your software has to know the instruction.' : ready < 50 ? `And your software has to know the instruction: so far Firedancer and the clients built on it do, [[${one(ready)}]] of the stake. Agave does not yet.` : `And your software has to know the instruction: [[${one(ready)}]] of the stake runs such software.`], 'need'],
+      ['What do I need for it?', ['The authorized withdrawer of the vote account has to sign, so find out where that key is.', ready == null ? 'And your software has to know the instruction.' : ready < 50 ? `And your software has to know the instruction: so far Firedancer and the clients built on it do, [[${one(ready)}]] of the stake. Agave does not yet, but Anza's library for vote accounts has had it since 21 December 2026 (${code('solana-vote-interface')} 11.0.0, ${code('UpdateLocation')}), and every place on SONDA passes its check.` : `And your software has to know the instruction: [[${one(ready)}]] of the stake runs such software.`], 'need'],
       ['How wrong are IP databases?', ['Mostly right, sometimes by half a continent.', 'In December 2026 one of them put a validator from Chicago in Alaska, 4,600 km away, and one from Newark in the Cayman Islands.', c.corrected ? `In [[${num(c.corrected)}]] cases the ping corrected the database.` : ''].filter(Boolean), 'bases'],
-      ['What is it for?', ['So that leaders who are close to each other make blocks one after another.', `In the simulation of the authors the average handover between two leaders takes 17 ms instead of 36. That is a separate proposal, ${link('SIMD-0675', LEADERS)}, still under discussion.`], 'why'],
+      ['Has anybody else checked these places?', [`Yes. ${link(COMPARED.name, COMPARED.url)} measures the round trip to validators on its own.`, comparedText(COMPARED, day(Date.parse(COMPARED.day)))]],
+      ['What is it for?', ['So that leaders who are close to each other make blocks one after another.', `In the simulation of the authors the average handover between two leaders takes 17 ms instead of 36. That is a separate proposal, ${link('SIMD-0675', LEADERS)}, still under discussion.`, ...(paceOf(pace) ? [`What distance costs today, timed on the chain: ${link(`[[${paceOf(pace).cost.value.toFixed(1)}%]] of Solana's time`, '/decentralization/#distance')}.`] : [])], 'why'],
     ],
     table: rows.length ? { name: 'What the 100 validators with the most stake would register', columns: [C.name, C.city, C.provider, ['known_by', 'Place known by'], ['x', 'x', String], ['y', 'y', String], ['z', 'z', String]], rows: rows.slice(0, 100).map(row), all: rows.map(row) }
       : { name: 'How SONDA knows where validators run', columns: [['known', 'Known'], C.validators, C.share], rows: proofRows(c).map(x => ({ known: x.long, validators: x.n, stake_pct: x.stake })) },
   };
 }
 
+// ---------- the program of the Foundation ----------
+/** counted: { members, late } from the list of validators, for the days when the collector does not count them itself (metrics.sfdp). */
+function sfdpPage({ summary: s, sfdp: file, cards, counted = null }) {
+  const p = s.metrics.sfdp, LIMIT = limitsOf(p), [need, next] = versionsOf(s.epoch, p?.versions), today = Date.parse(s.timestamp), begins = next && (next.begins || epochStart(s, next.epoch)), ahead = today < Date.parse(LIMIT.votes_from);
+  const members = p?.validators ?? counted?.members, late = (p?.versions || []).find(v => v.epoch === (next || need).epoch)?.not_ready ?? counted?.late, name = 'the Solana Foundation Delegation Program', asked = next || need;
+  const oldest = `no Agave older than [[${asked.agave}]] and no Firedancer older than [[${asked.firedancer}]]${late == null || !members ? '' : late ? `: [[${num(late)}]] of them ${next ? 'still have to update' : 'run something older'}` : ', and all of them are ready'}`;
+  const lead = [...(members ? [`On ${day(s.timestamp)}, [[${num(members)}]] validators are in ${name}.`] : []),
+    next ? `From epoch [[${next.epoch}]], which begins ${begins ? about(begins) : 'soon'}, ${members ? 'it' : name} takes ${oldest}.` : `${members ? 'It' : up(name)} takes ${oldest}.`,
+    `${ahead ? `From ${day(Date.parse(LIMIT.votes_from))} it also asks` : 'It also asks'} for at least [[${LIMIT.votes_pct}%]] of the votes of the validator in the middle${!ahead && p?.votes_below != null && p.votes_epoch ? `: ${p.votes_below ? `[[${num(p.votes_below)}]] had fewer` : 'nobody had fewer'} in epoch ${p.votes_epoch}` : ''}.`];
+  const stakes = counted?.largest_pct == null ? readCards(cards).map(r => r.stake_sol || 0) : [], largest = counted?.largest_pct ?? (stakes.length ? (100 * Math.max(...stakes)) / stakes.reduce((a, b) => a + b, 0) : null);
+  const rules = [['Software', `Agave ${need.agave} or Firedancer ${need.firedancer}, or newer; no Frankendancer`, `epoch ${need.epoch}`], ...(next ? [['Software, next', `Agave ${next.agave} or Firedancer ${next.firedancer}, or newer`, `epoch ${next.epoch}${begins ? `, about ${day(begins)}` : ''}`]] : []),
+    ['Votes', `${LIMIT.votes_pct}% of the validator in the middle in every epoch, from ${num(LIMIT.votes_from_sol)} SOL of stake on`, day(Date.parse(LIMIT.votes_from))], ['Metrics', `every hour, no more than ${LIMIT.metrics_hours} hours missing in an epoch`, day(Date.parse(LIMIT.votes_from))],
+    ['Commission', `${LIMIT.commission_pct}% or less`, 'in force'], ['Commission on MEV', `${LIMIT.mev_commission_pct}% or less`, 'in force'], ['Hosting provider', `holds less than ${LIMIT.provider_pct}% of all stake, and so does its network (ASN)`, 'in force'], ['Datacenter', `holds ${LIMIT.site_pct}% of all stake or less`, 'in force'],
+    ['Stake from others', `${num(LIMIT.others_sol)} SOL or less`, 'in force'], ['Testnet', 'a testnet node of the same operator meets its own rules in 5 of the last 10 epochs', 'in force'], ['Answers', 'the operator answers the Foundation within 24 hours', 'in force']];
+  const FAILS = { version: 'software', commission: 'commission', mev_commission: 'commission on MEV', votes: 'votes' }, rows = file?.rows?.length && file.fields ? file.rows.map(r => Object.fromEntries(file.fields.map((k, i) => [k, r[i]]))) : null;
+  const all = rows?.map(x => ({ name: x.name || shortKey(x.vote), vote_account: x.vote, stake_sol: x.stake_sol, client: x.client, version: x.version, does_not_meet_now: x.fails?.map(k => FAILS[k] || k).join(', ') || null, needs_version: x.version_needed, from_epoch: x.version_from_epoch, votes_pct: x.votes_pct, epochs_below_95_of_last_10: x.votes_below, testnet_version: x.testnet_version, testnet_needs: x.testnet_version_needed, testnet_votes: x.testnet_delinquent == null ? undefined : !x.testnet_delinquent, provider_pct: x.provider_pct, datacenter_pct: x.site_pct, href: `/validator/?id=${x.vote}` }));
+  return {
+    title: "Does my validator meet the rules of the Foundation's program?", at: s.timestamp, epoch: s.epoch, lead,
+    asks: [
+      ['What does the program ask for?', [`Agave ${need.agave} or Firedancer ${need.firedancer}, or newer, and no Frankendancer${next ? `; from epoch ${next.epoch} Agave ${next.agave} or Firedancer ${next.firedancer}` : ''}.`, `A commission of ${LIMIT.commission_pct}% or less, and of ${LIMIT.mev_commission_pct}% or less on MEV.`, `A hosting provider with less than ${LIMIT.provider_pct}% of all stake and a datacenter with ${LIMIT.site_pct}% or less.`, `No more than ${num(LIMIT.others_sol)} SOL of stake from others, a testnet node that meets its own rules in 5 of the last 10 epochs, and an operator who answers the Foundation within 24 hours.`, `${ahead ? `From ${day(Date.parse(LIMIT.votes_from))} also` : 'Also'} ${LIMIT.votes_pct}% of the votes of the validator in the middle, and metrics every hour.`], 'rules'],
+      ['How are votes counted under Alpenglow?', ['A vote lands when the reward certificate of a block counts it.', 'Votes are no longer transactions, so the Foundation estimates their number from the vote rewards of the epoch and compares it with the validator in the middle of the network.', `SONDA does the same and also ${link('counts the votes one by one', '/missed-votes/')}.`, 'Between 1 November and 23 December 2026 one validator of the program had too few in a typical epoch, and 34 had too few at least once.', `Validators with less than ${num(LIMIT.votes_from_sol)} SOL of stake are not measured.`]],
+      ...(mayMiss(s) ? [['How many votes may a validator miss?', [`${100 - LIMIT.votes_pct}% of the votes are about [[${mayMiss(s)}]] minutes offline in an epoch.`, ...(largest ? [`But votes can be lost without being offline: if the largest validator never hears yours, that alone is [[${one(largest)}]] of them.`] : [])]]] : []),
+      ['What does "metrics every hour" mean?', [`The validator sends its metrics to the server of the Solana project, and no more than ${LIMIT.metrics_hours} hours of an epoch may be missing.`, `In Agave that is the variable ${code('SOLANA_METRICS_CONFIG')}, in Firedancer the setting ${code('solana_metrics_config')}; the value for each cluster is in the ${link('documentation of Anza', METRICS_DOCS)}.`, 'SONDA cannot see whether yours arrive.']],
+      ['What happens when a rule is broken?', ['The Foundation takes its stake away until the validator meets all the rules again; after ten epochs without it the place in the program is gone.', 'The version is read when an epoch begins: an update in the middle of one counts from the next.']],
+      ['How long can a validator stay in the program?', [`Up to ${LIMIT.months} months, or until it has more than ${num(LIMIT.others_sol)} SOL of stake from others.`, `Since 6 November 2026 the program takes at most ${LIMIT.places} validators at a time: those outside the new limits leave it week by week, and may apply to stay.`]],
+    ],
+    table: all ? {
+      name: 'Validators of the program that have to update', columns: [C.name, C.stake, ['client', 'Client'], ['version', 'Version'], ['needs_version', 'Needs'], ['from_epoch', 'From epoch', String], ['votes_pct', 'Votes, % of the middle', (v) => v.toFixed(2)]],
+      rows: all.filter(x => x.from_epoch != null).slice(0, 50), all,
+    } : { name: 'What the program asks for', columns: [['rule', 'Rule'], ['limit', 'What it asks for'], ['since', 'Since']], rows: rules.map(([rule, limit, since]) => ({ rule, limit, since })) },
+  };
+}
+
 // ---------- which page has what ----------
 const NOW = 'current/mainnet-beta/', PAST = 'epochs/mainnet-beta/';
 /** path of the page -> the name of its files, what it reads, what it says */
+// ---------- what a validator earns ----------
+const PRESS = { sol: 108000, name: 'CryptoSlate', href: 'https://cryptoslate.com/solana-validators-need-108000-sol-in-stake-just-to-cover-their-voting-fees/' };   // a headline of 21 December 2026
+const PRICE_ASK = 'https://github.com/solana-foundation/solana-improvement-documents/discussions/730';
+/** How sure one can be to last a year with little stake. */
+const lasts = (pct) => (pct < 50 ? 'Often not.' : pct < 70 ? 'Not always.' : 'Mostly.');
+function validatorEarnings({ summary: s, survival }) {
+  const m = s?.metrics?.earnings, per = m?.per_100k_sol, needs = Object.fromEntries((m?.needed || []).map(x => [x.commission_pct, x.stake_sol])), half = m?.at_other_prices?.find(p => p.ticket_sol === m.ticket_sol / 2), given = m?.foundation, year = lastYear(survival);
+  if (!per || !m.by_stake?.length || needs[0] == null || needs[5] == null) return null;
+  const round = (v) => Math.round(v / 1000) * 1000, sols = (v) => `[[${num(round(v))} SOL]]`, amount = (v) => `${v.toFixed(2)} SOL`, alone = (100000 * m.ticket_sol) / (per.inflation_sol * 0.05), agrees = Math.abs(alone / PRESS.sol - 1) < 0.03, days = Math.round(m.epochs * (s.metrics.rewards?.epoch_days || 1.08));
+  const before = year && yearsLater(survival).find(x => x.date.slice(0, 7) === `${year.from.slice(0, 4) - 1}${year.from.slice(4, 7)}`);
+  return {
+    title: 'How much stake does a Solana validator need?',
+    lead: [`About ${sols(needs[0])} without a commission, about ${sols(needs[5])} with a commission of 5%.`, `Then a validator earns the ${m.ticket_sol} SOL that Solana charges it for every epoch.`, `Over the last ${m.epochs} epochs, about ${days} days, [[${num(m.covered)}]] of [[${num(m.validators)}]] validators earned more than that.`, 'The server comes on top: nobody but the operator knows what it costs.'],
+    asks: [
+      [`Why do others say ${num(PRESS.sol)} SOL?`, [`${link(PRESS.name, PRESS.href)} counted the stake whose 5% commission alone pays for the ticket, and ${agrees ? 'our figures give the same' : `by our figures that is now about ${num(round(alone))} SOL`}.`, `But validators also earn from the blocks they make. For [[${num(m.covered - m.covered_by_commission_alone)}]] of the ${num(m.covered)} the commission alone would not be enough.`], 'others'],
+      ...(year ? [['Is it enough to stay?', [`${lasts(year.small.pct)} Of the validators that had less than ${num(LINE_SOL)} SOL in ${monthYear(year.from)}, [[${year.small.pct}]] in 100 were still voting a year later.`, `Of those with more, [[${year.large.pct}]] in 100.`, ...(before ? [`Of all validators together ${year.all.pct} in 100 stayed, ${year.all.pct > before.pct ? `up from ${before.pct} the year before` : `the year before it was ${before.pct}`}.`] : [])], 'stay']] : []),
+      ['What is the ticket?', [`Since Alpenglow a vote account pays [[${m.ticket_sol} SOL]] for every epoch in which its validator votes, however much stake it has.`, 'It took the place of the fees for votes. An account without that sum when an epoch begins is left out of voting.'], 'ticket'],
+      ['What does a validator earn?', [`Its commission, the fees of the transactions in its blocks and its part of the tips of Jito.`, `100,000 SOL of stake bring about [[${amount(per.blocks_sol + per.others_sol)}]] an epoch through blocks alone, and [[${amount(per.inflation_sol / 100)}]] more for every percent of commission.`], 'earns'],
+      ...(half ? [['What if the ticket were cheaper?', [`At ${half.ticket_sol} SOL, as ${link('an operator proposed', PRICE_ASK)} in November 2026, [[${num(half.not_covered)}]] validators would not earn it instead of [[${num(m.not_covered.validators)}]].`, `The ${num(m.not_covered.validators - half.not_covered)} in between hold [[${one(m.not_covered.stake_pct - half.not_covered_stake_pct)}]] of the stake.`], 'price']] : []),
+      ...(given?.covered_without != null ? [['How many depend on the Solana Foundation?', [`It delegates to [[${num(given.validators)}]] validators, and [[${num(given.covered)}]] of them earn the ticket.`, `Without its stake [[${num(given.covered_without)}]] would.`], 'foundation']] : []),
+      ['What is not counted here?', ['The server and the work: nobody but the operator knows what they cost.', 'And what an operator gives back to its stakers.', `Blocks are counted by Trillium, over the last ${m.epochs} epochs.`]],
+    ],
+    table: { name: 'Validators by stake and what an epoch brings them', columns: [['stake', 'Stake'], ['validators', 'Validators', num], ['cover_the_ticket', 'Cover the ticket', num], ['median_income_sol', 'Middle income of an epoch', amount]], rows: m.by_stake.filter(b => b.validators).map(b => ({ stake: b.to_sol == null ? `over ${num(b.from_sol)} SOL` : `${num(b.from_sol)} to ${num(b.to_sol)} SOL`, from_sol: b.from_sol, to_sol: b.to_sol, validators: b.validators, cover_the_ticket: b.covered, median_income_sol: b.median_income_sol })) },
+  };
+}
+
+// ---------- what followed ----------
+/** "in Asia", "in the Netherlands" */
+const at = (r) => (r.kind === 'city' ? inPlaceOf(r.name, r.country_code) : r.name);
+/** "In Asia blocks bring about 6.5% less than elsewhere on the same software.", and where nothing is clear. */
+function blockText(rows, per) {
+  const known = rows.filter(r => r.blocks), clear = known.filter(r => r.blocks.clear), none = known.filter(r => !r.blocks.clear && (r.kind === 'continent' || !clear.some(c => c.name === r.name))), out = [], how = (r) => `[[${Math.abs(r.blocks.pct).toFixed(1)}%]] ${r.blocks.pct < 0 ? 'less' : 'more'}`;
+  if (clear.length) out.push(`In ${at(clear[0])} blocks bring about ${how(clear[0])} than elsewhere on the same software${clear.slice(1).map(r => `, in ${at(r)} ${how(r)}`).join('')}.`);
+  if (per && clear.length) { const v = per.blocks_sol + per.others_sol; out.push(`For 100,000 SOL of stake blocks bring about ${v.toFixed(1)} SOL an epoch, so 10% is ${(v / 10).toFixed(2)} SOL.`); }
+  if (none.length) out.push(`For ${list(none.map(at))} there is no clear difference.`);
+  return out;
+}
+const went = (v) => (v === 0 ? 'the same' : `${v > 0 ? 'up' : 'down'} [[${Math.abs(v)}%]]`), against = (v) => (v === 0 ? 'no change' : `${v > 0 ? 'a gain' : 'a loss'} of [[${Math.abs(v)}%]]`);
+function moving({ move: a, stake: doc, blocks, survival, summary: s }) {
+  if (!a?.shape || !doc?.rows?.length) return null;
+  const rows = rowsAfter(doc, 90), of = (key) => rows.find(r => r.key === key), left = a.left_europe, all = a.moved, h = a.had_a_problem, places = placeRows({ move: a, stake: doc, blocks, survival }), last = byPlace(survival);
+  const zero = (v) => Math.abs(v) < SAME_VOTES, same = zero(all.median) && zero(left.median), v2 = (v) => `[[${Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2)}]]`, years = a.minutes.by_year, [first, now] = [years[0], years.at(-1)];
+  const case_ = (r, what) => (r ? [`After [[${num(r.cases)}]] ${what} the stake was ${went(r.own)} three months later, while validators of the same size that did nothing ${r.peers === 0 ? 'stayed the same' : `${r.peers > 0 ? 'gained' : 'lost'} [[${Math.abs(r.peers)}%]]`}.`] : []), then = (r, what) => (r ? [`After [[${num(r.cases)}]] ${what} it was ${went(r.own)} against ${against(r.peers)}.`] : []);
+  const [south, asia] = [of('move/SA'), of('move/AS')], [up5, cut, mev, off] = [of('commission/up5'), of('commission/zero'), of('mev/zero'), of('dark/24h')];
+  const lands = (last?.rows || []).filter(r => r.kind === 'continent' && r.clear && continentName(r.key)).sort((x, y) => y.by - x.by), more = lands.filter(r => r.by > 0), fewer = lands.filter(r => r.by < 0), per100 = (r) => `[[${Math.round(Math.abs(r.by))}]]`;
+  const stay = lands.length ? [`${last.year ? `Of the validators of ${last.year}, compared` : 'Compared'} with others of the same size, ${more.length ? `${list(more.map((r, i) => `${per100(r)} more${i ? '' : ` out of 100 were still there ${last.days === 365 ? 'a year' : 'half a year'} later`} in ${continentName(r.key)}`))}.` : ''}`, ...(fewer.length ? [`${more.length ? '' : 'Out of 100 '}In ${list(fewer.map(r => `${continentName(r.key)} it was ${per100(r)} fewer`))}.`] : [])] : [];
+  return {
+    title: 'Does it matter where a Solana validator runs?', at: a.meta?.updated, epoch: a.meta?.to_epoch,
+    lead: [same ? 'For vote rewards it does not.' : 'For vote rewards a little.', `SONDA compared [[${num(all.cases)}]] moves since May 2024, ten epochs before with ten epochs after.`, `The typical change was ${v2(all.median)} points out of 100, and for the [[${num(left.cases)}]] that led out of Europe it was ${v2(left.median)}${left.median.toFixed(2) === all.median.toFixed(2) ? ' too' : ''}.`],
+    asks: [
+      ['Do blocks bring less outside Europe?', blockText(places, s?.metrics?.earnings?.per_100k_sol), 'blocks'],
+      ['What happened to the stake of those who moved?', [...case_(south, 'moves to South America'), ...then(asia, 'moves to Asia'), 'This is what followed, not proof of the reason: some stake pools pay for rare places.'], 'stake'],
+      ['Do validators outside Europe last longer?', stay, 'stay'],
+      ['What does the move itself cost?', [`In ${first.year} a typical move cost [[${minutesText(first.median)}]] of votes, in ${now.year} ${now.median < 0.95 ? 'about ' : ''}[[${minutesText(now.median)}]].`], 'cost'],
+      ['A node votes badly: move it or wait?', [`Of those that moved, [[${Math.round(h.moved.much_better_pct)}]] of 100 voted much better in the next ten epochs, of those that stayed [[${Math.round(h.stayed.much_better_pct)}]].`], 'trouble'],
+      ['What happened after a change of commission?', [...case_(cut, 'cuts to 0%'), ...then(up5, 'raises, all of them to 5% or less,'), ...(mev ? [`Cutting the commission on MEV to 0% ${mev.says === 'same' ? 'made no clear difference' : `was followed by ${mev.says === 'more' ? 'a little more' : 'less'} stake than peers had`}.`] : [])], 'fees'],
+      ['What does a long outage cost?', off ? [`After [[${num(off.cases)}]] outages of 6 to 24 hours the stake was ${went(off.own)} three months later, against ${against(off.peers)} for validators of the same size.`] : [], 'offline'],
+    ].filter(([, x]) => x.length),
+    table: {
+      name: 'What a place changes', columns: [['place', 'Place'], ['moves_there', 'Moves there', num], ['vote_rewards_change_points', 'Vote rewards, points of 100', (v) => (Math.abs(v) < 0.005 ? '0.00' : `${v > 0 ? '+' : ''}${v.toFixed(2)}`)], ['blocks_say', 'Blocks bring'], ['stake_say', 'Stake after 90 days'], ['stay_say', 'Still there, of 100']],
+      rows: places.map(r => ({
+        place: r.name, kind: r.kind, country_code: r.country_code, moves_there: r.moves || null, vote_rewards_change_points: r.votes,
+        blocks_say: r.blocks ? (r.blocks.clear ? `${signed1(r.blocks.pct)}%` : 'no clear difference') : null, blocks_pct: r.blocks?.pct ?? null, blocks_pct_low: r.blocks?.low ?? null, blocks_pct_high: r.blocks?.high ?? null,
+        stake_say: r.stake ? `${change(r.stake.own)}, peers ${change(r.stake.peers)}` : null, stake_after_90d_pct: r.stake?.own ?? null, peers_after_90d_pct: r.stake?.peers ?? null,
+        stay_say: r.stay ? (r.stay.clear ? signed1(r.stay.by, 0) : 'no clear difference') : null, still_there_more_of_100: r.stay?.by ?? null, still_there_low: r.stay?.low ?? null, still_there_high: r.stay?.high ?? null,
+      })),
+    },
+  };
+}
+
+// ---------- a host is left by many at once ----------
+const hm = (t) => new Date(t).toISOString().slice(11, 16), spell = (n) => (n <= 10 ? word(n) : num(n)), TIMES = [null, 'once', 'twice', 'three times', 'four times', 'five times'];
+/** "10.2%", but "8.75%": two digits where the share is a part of one that is told next to it. */
+const fine = (v) => `[[${v.toFixed(2).replace(/0$/, '')}%]]`;
+/** 234 minutes: "almost four hours" */
+const roughly = (minutes) => { const h = Math.max(1, Math.round(minutes / 60)); return minutes < 50 ? `${Math.round(minutes)} minutes` : `${minutes < h * 60 - 3 ? 'almost ' : minutes > h * 60 + 3 ? 'more than ' : ''}${h === 1 ? 'an hour' : `${word(h)} hours`}`; };
+function departures({ departures: doc }) {
+  const all = departuresOf(doc);
+  if (!all.length) return null;
+  const by = (e) => `${hostName(e.provider)} on ${day(e.start * 1000, false)}`, years = [...new Set(all.map(e => dayOf(e).slice(0, 4)))], old = [...all].reverse(), told = all.find(e => e.told?.advice), asks = [];
+  for (const e of all) {
+    const t = e.told, w = e.wave, until = dayOf({ start: e.end }) === dayOf(e) ? hm(e.end * 1000) : `${hm(e.end * 1000)} on ${day(e.end * 1000, false)}`, slot = (k) => (t ? `${k}-${e.id}` : undefined), top = [...e.to].sort((a, b) => b.stake_pct - a.stake_pct)[0], most = [...e.to].sort((a, b) => b.validators - a.validators)[0];
+    const at = `[[${num(e.before.validators)}]] Solana validators with [[${one(e.before.stake_pct)}]] of all stake stood there${t?.first ? ` ${t.first}` : ''}.`;
+    const wave = w && w.stake_pct >= 0.6 * e.left.stake_pct && w.to > w.from ? `Between [[${hm(w.from * 1000)}]] and [[${hm(w.to * 1000)}]] ${spell(w.validators)} of them${w.operators > 0 && w.operators < w.validators ? `, run by ${w.operators === 1 ? 'one operator' : `${word(w.operators)} operators`},` : ''} moved ${fine(w.stake_pct)} of all stake to other providers.` : null;
+    const total = `From [[${hm(e.start * 1000)}]] to [[${until}]] UTC [[${num(e.left.validators)}]] of them with [[${one(e.left.stake_pct)}]] of all stake left, run by about ${num(e.left.operators)} operators.`;
+    asks.push([`What happened at ${e.provider} on ${day(e.start * 1000)}?`, [at, ...(t?.first ? [] : t?.then || []), wave || total, ...(t?.first ? t.then : [])], slot('what')]);
+    if (t?.felt) asks.push([`Did Solana feel it on ${day(e.start * 1000, false)}?`, t.felt, slot('felt')]);
+    const away = e.away_a_day_later;
+    if (top) asks.push([`Where did the validators of ${e.provider} go?`, [away ? `A day later [[${num(away.validators)}]] validators with [[${one(away.stake_pct)}]] of all stake were gone.` : '', top.provider === most.provider ? `${hostName(top.provider)} got the most: ${many(top.validators, 'validator')} with [[${one(top.stake_pct)}]].` : `${hostName(top.provider)} got the most stake, ${hostName(most.provider)} the most validators.`].filter(Boolean), slot('where')]);
+  }
+  asks.push(['How will I know next time?', [`The ${link('SONDA channel on Telegram', 'https://t.me/sonda_network_events')} writes within a minute when validators start to leave a provider, when a provider goes dark and when it is back.`, `Tested on seven months of records, the rule fired twice and never for nothing.`, ...(told ? [`On ${day(told.start * 1000, false)} that would have been at [[${hm(told.noticed * 1000)}]], ${roughly((told.told.advice / 1000 - told.noticed) / 60)} before the company's advice.`] : [])], 'next']);
+  return {
+    title: 'When validators leave a hosting provider all at once', at: doc.meta?.updated, epoch: doc.meta?.epoch ?? null,
+    lead: [`${years.length === 1 ? `It happened ${TIMES[all.length] || `${num(all.length)} times`} in ${years[0]}` : `Since May 2026 it has happened ${TIMES[all.length] || `${num(all.length)} times`}`}: ${all.length > 4 ? `last at ${by(all[0])}` : list(old.map((e, i) => `at ${years.length > 1 && dayOf(e).slice(0, 4) !== dayOf(old[i - 1] || e).slice(0, 4) ? `${hostName(e.provider)} on ${day(e.start * 1000)}` : by(e)}`))}.`, 'SONDA now looks for it every minute and says so in its Telegram channel.'],
+    asks,
+    table: {
+      name: 'Hours in which a host was left', columns: [['provider', 'Provider'], ['date', 'Date'], ['first_left', 'First left, UTC'], ['validators_left', 'Validators left', num], ['stake_left_pct', 'Their stake', one], ['operators', 'Operators, about', num], ['stake_before_pct', 'Stake there before', one], ['stake_after_pct', 'Stake there after', one], ['went_to', 'Went to']],
+      rows: all.map(e => ({ provider: e.provider, date: dayOf(e), first_left: hm(e.start * 1000), rule_fired: hm(e.noticed * 1000), last_left: new Date(e.end * 1000).toISOString().slice(0, 16).replace('T', ' '), validators_left: e.left.validators, stake_left_pct: two(e.left.stake_pct), operators: e.left.operators, away_a_day_later: e.away_a_day_later?.validators ?? null, validators_before: e.before.validators, stake_before_pct: two(e.before.stake_pct), validators_after: e.after?.validators ?? null, stake_after_pct: two(e.after?.stake_pct ?? null), went_to: e.to.map(x => `${x.provider} ${x.validators}`).join(', '), page: `${SITE}/departures/${e.told ? `#${e.id}` : ''}` })),
+    },
+  };
+}
+
+// ---------- the week ----------
+/** "London, GB" as a link to the validators there, by its short name. */
+const spot = (key) => { const [, city, cc] = key.match(/^(.*), ([A-Z]{2})$/) || [null, key, '']; return cc ? link(townName(city), `/validators/?cluster=mainnet-beta&city=${encodeURIComponent(city)}`) : key; };
+const pts = (v) => `[[${Math.abs(v) < 0.095 ? Math.abs(v).toFixed(2) : Math.abs(v).toFixed(1)}]]`, who = (x) => link(x.name || shortKey(x.identity || x.vote), `/validator/?id=${x.vote}`);
+/** The words of a week; id is that of a finished one, null for the last seven days. */
+export function weekPage({ week: doc }, id = null) {
+  const w = weekOf(doc);
+  if (!w || w.validators == null) return null;
+  const [upC, downC] = [w.shares.city?.up?.[0], w.shares.city?.down?.[0]], [upP, downP] = [w.shares.provider?.up?.[0], w.shares.provider?.down?.[0]], loud = steep(w), pct_ = (v) => `${Number(v.toFixed(2))}%`;
+  const lead = [`In the week from ${w.range}, [[${num(w.came.length)}]] ${w.came.length === 1 ? 'validator' : 'validators'} came to Solana, [[${num(w.left.length)}]] left and [[${num(w.moved.length)}]] moved to another city or host.`, `[[${num(w.validators)}]] ${id ? 'ran at the end of the week' : 'run now'}.`];
+  if (upC && downC && upC.change >= 0.2 && downC.change <= -0.2) lead.push(`${spot(upC.name)} gained the most, ${pts(upC.change)} points of all stake, and ${spot(downC.name)} lost the most, ${pts(downC.change)}.`);
+  if (loud.length) lead.push(`${loud.length === 1 ? '[[One]] validator' : `[[${num(loud.length)}]] validators`} raised the commission to ${loud.length > 1 && loud.at(-1).to !== loud[0].to ? `[[${pct_(loud.at(-1).to)}]] or more` : `[[${pct_(loud[0].to)}]]`}, with [[${sol(loud.reduce((a, c) => a + c.stake_sol, 0))}]] of stake${loud.length > 1 ? ' together' : ''}.`);
+  const asks = [];
+  if (w.raised.length) asks.push(['Who raised the commission?', [`${list([...w.raised].sort((a, b) => b.stake_sol - a.stake_sol).slice(0, 8).map(x => `${who(x)} from [[${pct_(x.from)}]] to [[${pct_(x.to)}]]`))}${w.raised.length > 8 ? `, and ${num(w.raised.length - 8)} more` : ''}.`, 'The rewards of an epoch are paid by the commission that stood when the epoch before it began, so stakers have at least one epoch to leave.']]);
+  if (upP && downP) asks.push(['Which hosts gained and which lost?', [`${hostName(upP.name)} gained ${pts(upP.change)} points of the stake and has [[${one(upP.stake_pct[1])}]].`, `${hostName(downP.name)} lost ${pts(downP.change)} and has [[${one(downP.stake_pct[1])}]].`]]);
+  if (w.outages.length) asks.push(['Did validators fail together?', w.outages.slice(0, 4).map(e => `On ${day(e.start * 1000)}, [[${num(e.validators)}]] validators at ${hostName(e.provider)} went silent together for ${num(e.minutes)} ${e.minutes === 1 ? 'minute' : 'minutes'}, with [[${one(e.stake_pct)}]] of the stake.`)]);
+  if (w.opened.length) asks.push(['What is new in the protocol?', [`${w.opened.length === 1 ? 'One new rule' : `${up(word(w.opened.length))} new rules`} went live on mainnet: ${list(w.opened.slice(0, 6).map(g => `${g.title}${g.simds?.length ? ` (SIMD-${g.simds.join(', SIMD-')})` : ''}`))}.`]]);
+  const events = weekEvents(w);
+  return {
+    title: id ? `Solana validators, ${w.range}` : 'Solana validators this week', at: `${w.meta.to}T00:00:00Z`, epoch: w.meta.to_epoch, lead, asks,
+    table: { name: 'Everything that happened', columns: [['date', 'Date'], ['what', 'What'], C.name, ['from', 'From'], ['to', 'To'], C.stake], rows: events.slice(0, 100).map(e => ({ ...e, name: e.name || shortKey(e.vote_account), href: `/validator/?id=${e.vote_account}` })), all: events.map(e => ({ ...e, name: e.name || shortKey(e.vote_account) })) },
+  };
+}
+
 export const WORDS = {
   '/': { file: 'overview', read: { summary: `${NOW}network_summary` }, say: overview },
   '/datacenters/': { file: 'datacenters', read: { summary: `${NOW}network_summary`, trends: `${PAST}trends`, cards: `${NOW}cards` }, say: datacenters },
@@ -693,15 +923,20 @@ export const WORDS = {
   '/endpoints/': { file: 'endpoints', read: { infra: `${NOW}infrastructure`, endpoints: `${PAST}endpoints`, summary: `${NOW}network_summary` }, say: endpoints },
   '/jito-stake-pool/': { file: 'jito-stake-pool', read: { jito: `${NOW}jito` }, say: jito },
   ...Object.fromEntries(PLACES.map(cc => [placePath(cc), { file: placePath(cc).slice(1, -1), read: { summary: `${NOW}network_summary`, cards: `${NOW}cards` }, say: inPlace(cc) }])),
-  '/decentralization/': { file: 'decentralization', read: { summary: `${NOW}network_summary`, trends: `${PAST}trends` }, say: decentralization },
+  '/decentralization/': { file: 'decentralization', read: { summary: `${NOW}network_summary`, trends: `${PAST}trends`, pace: `?${PAST}pace` }, say: decentralization },
   '/clients/': { file: 'clients', read: { trends: `${PAST}trends` }, say: clientsPage },
   '/missed-votes/': { file: 'missed-votes', read: { summary: `${NOW}network_summary`, cards: `${NOW}cards` }, say: missedVotes },
   '/staking-rewards/': { file: 'staking-rewards', read: { summary: `${NOW}network_summary`, cards: `${NOW}cards` }, say: stakingRewards },
   '/jagpool/': { file: 'jagpool', read: { jag: `${NOW}jagpool` }, say: jagPool },
-  '/upgrades/': { file: 'upgrades', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases` }, say: upgradesPage },
-  '/validator-location/': { file: 'validator-location', read: { summary: `${NOW}network_summary`, cards: `${NOW}cards` }, say: validatorLocation },
+  '/upgrades/': { file: 'upgrades', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases`, calendar: '?calendar' }, say: upgradesPage },
+  '/sfdp/': { file: 'sfdp', read: { summary: `${NOW}network_summary`, sfdp: `?${NOW}sfdp`, cards: `?${NOW}cards` }, say: sfdpPage },
+  '/validator-location/': { file: 'validator-location', read: { summary: `${NOW}network_summary`, cards: `${NOW}cards`, pace: `?${PAST}pace` }, say: validatorLocation },
   '/inflation-cut/': { file: 'inflation-cut', read: { summary: `${NOW}network_summary`, releases: `${PAST}releases` }, say: inflationCut },
   '/join/': { file: 'join', read: Object.fromEntries(JOIN.map(([key, cluster]) => [key, joinFile(cluster)])), say: joinPage },
+  '/validator-earnings/': { file: 'validator-earnings', read: { summary: `${NOW}network_summary`, survival: `?${PAST}survival` }, say: validatorEarnings },
+  '/moving/': { file: 'moving', read: { move: `${PAST}after_move`, stake: `${PAST}what_followed`, blocks: `?${PAST}block_income`, survival: `?${PAST}survival`, summary: `?${NOW}network_summary` }, say: moving },
+  '/departures/': { file: 'departures', read: { departures: `${PAST}departures` }, say: departures },
+  '/week/': { file: 'week', read: { week: `${PAST}week` }, say: (data) => weekPage(data) },
   '/post-quantum/': { file: 'post-quantum', read: { summary: `${NOW}network_summary`, community: 'current/alpenglow-community/network_summary', releases: `${PAST}releases` }, say: postQuantum },
 };
 

@@ -9,7 +9,7 @@
  */
 import { fmt, plural } from './formatters.js';
 import { esc } from './ui.js';
-import { cameAndLeft, dayText, fetchMoves, fetchTrends, monthText, movesSince, points, timesOf } from './history.js';
+import { cameAndLeft, dayText, fetchMoves, fetchTrends, monthText, movesSince, points, startsOf, timesOf } from './history.js';
 import { lineChart } from './line-chart.js';
 import { loadIfAny } from './load.js';
 import { movesHtml } from './moves-list.js';
@@ -32,7 +32,7 @@ async function rowsOf(provider, cluster) {
   if (axis?.starts?.length && file?.provider === provider && file.stake_pct?.length > 2 && file.to_epoch === axis.to_epoch) {
     const from = file.from_epoch - axis.from_epoch, all = (xs) => (xs || []).slice(from);
     return {
-      times: all(axis.starts).map(t => t * 1000), epochs: file.stake_pct.map((_, i) => file.from_epoch + i), own: axis.own_from_epoch > file.from_epoch ? axis.starts[axis.own_from_epoch - axis.from_epoch] * 1000 : null,
+      times: startsOf(axis.starts).slice(from), epochs: file.stake_pct.map((_, i) => file.from_epoch + i), own: axis.own_from_epoch > file.from_epoch ? axis.starts[axis.own_from_epoch - axis.from_epoch] * 1000 : null,
       stake: file.stake_pct, validators: file.validators, rank: file.rank?.[file.rank.length - 1], of: axis.providers?.[axis.providers.length - 1], came: file.came, left: file.left, offline: file.offline_pct, network: all(axis.offline_pct),
     };
   }

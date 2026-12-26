@@ -147,7 +147,7 @@ function drawMissed() {
   const box = document.getElementById('missed-card');
   if (!box) return;
   const m = state.summary?.metrics?.votes;
-  const seen = state.records.map(votesOf).filter(Boolean);
+  const seen = state.records.filter(r => !r.votes?.only_now).map(votesOf).filter(Boolean);
   const out = state.records.filter(notAdmitted).length;   // of this epoch, like the filter of the list
   const known = seen.filter(v => v.pct != null);
   const n = (fn) => known.filter(fn).length;

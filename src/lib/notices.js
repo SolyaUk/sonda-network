@@ -3,7 +3,10 @@
  * five of them, read once an hour; while that file is not there, the one note that matters to a
  * newcomer stands here by hand and goes away by itself.
  */
-import { longDate } from './history.js';
+import { linksOf } from './calendar.js';
+import { countryName } from './countries.js';
+import { plural } from './formatters.js';
+import { dayText, longDate, monthText } from './history.js';
 import { loadIfAny } from './load.js';
 import { esc, safeUrl } from './ui.js';
 
@@ -22,3 +25,28 @@ const said = (n) => (n.since ? `Since ${n.since}, by the ` : 'By the ');
 /** The same next to the name of the provider, a link to its status page. */
 export const noteTag = (n) => (n ? `<${n.url ? `a href="${esc(n.url)}" target="_blank" rel="noopener"` : 'span tabindex="0"'} class="note-tag" data-tip="${esc(`${n.text}\n${said(n)}status page of ${n.provider}`)}">${esc(n.short)}</${n.url ? 'a' : 'span'}>` : '');
 export const noteLine = (n) => (n ? `<p>${esc(n.text)} ${esc(said(n))}${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">status page of ${esc(n.provider)}</a>` : `status page of ${esc(n.provider)}`}.</p>` : '');
+
+const hm = (t) => new Date(t).toISOString().slice(11, 16), slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+/** A day close to today needs no year: "5 Jan". */
+const near = (t, now) => (Math.abs(t - now) < 150 * 86400000 ? `${new Date(t).getUTCDate()} ${monthText(t)}` : dayText(t, now));
+/** "30 Dec, 02:00 to 04:00 UTC", "5 Jan, 21:30 to 6 Jan, 05:30 UTC", "since 25 Dec, 22:10 UTC" */
+export function hoursOf(n, now = Date.now()) {
+  const a = Date.parse(n.from), b = n.to ? Date.parse(n.to) : null, d = (t) => near(t, now);
+  return b == null ? `${n.state === 'now' ? 'since ' : ''}${d(a)}, ${hm(a)} UTC` : `${d(a)}, ${hm(a)} to ${d(a) === d(b) ? '' : `${d(b)}, `}${hm(b)} UTC`;
+}
+/** What one provider has announced and what is not over yet, the nearest first: { sites, parts }, whole sites apart from single racks and lines. */
+export function announcedBy(notices, provider, now = Date.now()) {
+  const own = (notices || []).filter(n => n.provider === provider && n.state !== 'over' && !n.note && n.title && Number.isFinite(Date.parse(n.from)) && !(n.to && Date.parse(n.to) < now)).sort((a, b) => Date.parse(a.from) - Date.parse(b.from));
+  return { sites: own.filter(n => n.part === 'site'), parts: own.filter(n => n.part !== 'site') };
+}
+const daysTo = (n, now) => Math.round((Date.parse(n.from.slice(0, 10)) - Date.parse(new Date(now).toISOString().slice(0, 10))) / 86400000);
+const soon = (n, now) => { if (n.state === 'now' || Date.parse(n.from) <= now) return 'now'; const d = daysTo(n, now); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };
+/** The same as rows of a card; empty when nothing is announced. */
+export function announcedHtml(notices, provider, cluster, now = Date.now()) {
+  const { sites, parts } = announcedBy(notices, provider, now), all = [...sites, ...parts];
+  if (!all.length) return '';
+  const row = (n) => { const here = Number(n.validators?.[cluster]) || 0, when = soon(n, now), url = safeUrl(n.url); return `<li class="an-row${n.kind === 'incident' ? ' is-incident' : ''}"><span class="an-when${when === 'now' ? ' is-now' : ''}">${when}</span><span class="an-what">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}<small>${esc([hoursOf(n, now), (n.cities || []).map(c => (c.city === countryName(c.country_code) ? c.city : `${c.city}, ${countryName(c.country_code)}`)).join('; ')].filter(Boolean).join('; '))}</small></span><span class="an-many">${here ? `<b>${here}</b> ${here === 1 ? 'validator stands' : 'validators stand'} there` : ''}</span></li>`; };
+  const take = linksOf(`calendar/providers/${slug(provider)}.ics`), ahead = all.some(n => n.kind === 'maintenance' && n.state === 'ahead');
+  return `${sites.length ? `<ul class="an-rows">${sites.map(row).join('')}</ul>` : ''}${parts.length ? `<details class="an-more"><summary>${plural(parts.length, 'notice')} about single racks and lines</summary><ul class="an-rows">${parts.map(row).join('')}</ul></details>` : ''}
+    <p class="gp-hint">${ahead ? `Work ahead as a calendar: <a href="${take.google}" target="_blank" rel="noopener">Google</a>, <a href="${take.apps}">Apple and Outlook</a>. ` : ''}These are the words of the provider, read from its status page once an hour.</p>`;
+}

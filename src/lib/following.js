@@ -11,6 +11,8 @@ import { fmtStakeSol, logoHtml, validatorHref } from './validator-table.js';
 import { plural } from './formatters.js';
 import { ticketOf } from './ticket.js';
 import { FAMILY, readinessOf } from './upgrades.js';
+import { updateOf } from './sfdp.js';
+import { programText } from './upgrade-strip.js';
 import { esc, showToast } from './ui.js';
 
 const SHOWN = 8, KEPT = 'The list is kept in this browser only.';
@@ -57,6 +59,8 @@ export function todoOf(r, summary) {
   else if (t?.state === 'last') out.push({ tone: DOWN, text: 'No SOL to vote in the next epoch', tip: t.text });
   else if (t?.state === 'low') out.push({ tone: TODO, text: `SOL to vote for ${plural(t.epochs, 'more epoch')}`, tip: `${t.text}. ${t.more}` });
   if (x?.misses.length && !r.delinquent) out.push({ tone: TODO, text: x.needs ? `Has to move to ${FAMILY[x.family]} ${x.needs}` : 'Has to update its software', tip: `Its software knows ${x.ready} of the ${x.of} upgrades that are next in line` });
+  const program = programText(r, summary);
+  if (program) out.push({ tone: updateOf(r, summary).now ? DOWN : TODO, text: program, tip: 'Without it the Foundation takes its stake away until the validator is updated' });
   return out;
 }
 

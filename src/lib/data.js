@@ -9,6 +9,7 @@ import { hideNames } from './names.js';
 import { filterRanges } from './ranges.js';
 import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverRaised, noOutage, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
 import { loadJson, R2_BASE } from './load.js';
+import { raisesAhead } from './commission-ahead.js';
 export { R2_BASE };
 export { getCluster };
 
@@ -123,9 +124,16 @@ function useMetro(data) {
   return data;
 }
 
-/** The file rounds the share of missed votes: one vote lost of 400,000 would read as none, so such a share is counted from the votes. */
-function exactMisses(records) {
-  for (const { votes: v } of records || []) for (const e of [v, v?.previous]) if (e?.missed_own_pct === 0 && e.missed_own > 0 && e.possible > 0) e.missed_own_pct = (100 * e.missed_own) / e.possible;
+/**
+ * The file rounds the share of missed votes: one vote lost of 400,000 would read as none, so such a share is counted from the votes.
+ * A newcomer has no figure for the last epoch, by which all the others are judged: it is marked, so that it is not counted among them.
+ */
+function readVotes(records) {
+  const full = (v) => v?.previous?.missed_own_pct != null && v.previous.admitted !== false, some = (records || []).some(r => full(r.votes));
+  for (const { votes: v } of records || []) {
+    for (const e of [v, v?.previous]) if (e?.missed_own_pct === 0 && e.missed_own > 0 && e.possible > 0) e.missed_own_pct = (100 * e.missed_own) / e.possible;
+    if (v && some && !full(v)) v.only_now = true;
+  }
 }
 
 export async function fetchValidators(cluster = getCluster()) {
@@ -133,7 +141,7 @@ export async function fetchValidators(cluster = getCluster()) {
   hideNames(data?.records);
   dropOldIbrl(data?.records);
   markAverage(data?.records);
-  exactMisses(data?.records);
+  readVotes(data?.records);
   return useMetro(data);
 }
 
@@ -244,6 +252,8 @@ export function filterValidators(records, params) {
   single('fees', { none: takesNothing });
   single('outages', { none: noOutage });
   single('raised', { never: neverRaised });
+  // the commission has gone up, and the rewards of a coming epoch are the first to pay it
+  single('ahead', { up: raisesAhead });
   // the next scoring of the Jito pool would take the place away
   single('jito', { loses: r => jitoVerdict(r) === 'loses' });
   // those with a star, a list kept in the browser; vote=<account>,<account> names them in a link

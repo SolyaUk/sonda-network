@@ -8,7 +8,7 @@
  */
 import { fmt, fmtCompact, plural } from './formatters.js';
 import { esc } from './ui.js';
-import { missedPct } from './votes.js';
+import { missedTogether } from './votes.js';
 import { riskOf } from './network-value.js';
 
 const between = (stops) => stops.map((lo, i) => ({ lo, hi: stops[i + 1] ?? Infinity }));
@@ -22,7 +22,7 @@ export const RANGES = [
   { key: 'commission', label: 'Commission', unit: '', say: pct, of: r => r.commission ?? null, buckets: FEES },
   { key: 'mev', label: 'Commission on MEV', unit: '', say: pct, of: r => (r.mev_commission == null ? null : r.mev_commission / 100), buckets: FEES.map((b, i) => (i > 0 && i <= 10 ? { lo: b.lo - 0.99, hi: b.hi } : b)) },
   { key: 'age', label: 'Age', unit: ' epochs', say: fmt, of: r => r.age_epochs ?? null, buckets: between([0, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]), tip: 'Epochs in which it voted' },
-  { key: 'missed', label: 'Missed votes', unit: '', say: pct, of: missedPct, buckets: [{ lo: 0, hi: 0 }, { lo: 0.0001, hi: 0.01 }, { lo: 0.0101, hi: 0.1 }, { lo: 0.1001, hi: 0.5 }, { lo: 0.5001, hi: 1 }, { lo: 1.0001, hi: 5 }, { lo: 5.0001, hi: 100 }], tip: 'Own votes missed, last full epoch' },
+  { key: 'missed', label: 'Missed votes', unit: '', say: pct, of: missedTogether, buckets: [{ lo: 0, hi: 0 }, { lo: 0.0001, hi: 0.01 }, { lo: 0.0101, hi: 0.1 }, { lo: 0.1001, hi: 0.5 }, { lo: 0.5001, hi: 1 }, { lo: 1.0001, hi: 5 }, { lo: 5.0001, hi: 100 }], tip: 'Own votes missed, last full epoch' },
 ];
 const byKey = new Map(RANGES.map(x => [x.key, x]));
 export const isRange = (key) => byKey.has(key);

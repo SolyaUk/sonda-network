@@ -10,7 +10,7 @@
 import { loadIfAny } from './load.js';
 import { fmt, fmtCompact, plural } from './formatters.js';
 import { lineChart, paintLine } from './line-chart.js';
-import { dateText } from './history.js';
+import { dateText, startsOf } from './history.js';
 
 const DAY = 86400000, RECENT = 30, CAP = 5;
 const monthYear = (t) => new Date(t).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -47,7 +47,7 @@ export async function fetchEpochs(vote) {
   const from = Math.max(own.from_epoch, all.from_epoch), to = Math.min(own.to_epoch, all.to_epoch), at = (xs, first) => Array.from({ length: to - from + 1 }, (_, i) => xs?.[from - first + i] ?? null);
   const mine = (key) => at(own[key], own.from_epoch), theirs = (key) => at(all[key], all.from_epoch), rest = (xs) => xs.map(v => (v == null ? null : Math.max(0, 100 - v)));
   return {
-    epochs: Array.from({ length: to - from + 1 }, (_, i) => from + i), times: at(all.starts, all.from_epoch).map(t => t * 1000), alpenglow: all.alpenglow_from_epoch,
+    epochs: Array.from({ length: to - from + 1 }, (_, i) => from + i), times: at(startsOf(all.starts), all.from_epoch), alpenglow: all.alpenglow_from_epoch,
     stake: mine('stake_sol'), missed: rest(mine('performance_pct')), middle: rest(theirs('median_performance_pct')), fee: mine('commission_pct'), mev: settled(mine('mev_commission_pct')),
   };
 }

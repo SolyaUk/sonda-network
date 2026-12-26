@@ -14,9 +14,9 @@ export const ldText = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
 /** page -> [its name, the page above it] */
 const TREE = {
-  '/validators/': ['Validators'], '/validator/': [null, '/validators/'], '/missed-votes/': ['Missed votes', '/validators/'], '/staking-rewards/': ['Staking rewards', '/validators/'], '/jito-stake-pool/': ['Jito stake pool', '/validators/'],
-  '/datacenters/': ['Datacenters'], '/datacenter/': [null, '/datacenters/'], '/where/': ['Where to run a node', '/datacenters/'], '/join/': ['Snapshots and shred version', '/where/'],
-  '/history/': ['History'], '/decentralization/': ['Decentralization', '/history/'], '/clients/': ['Clients', '/history/'], '/outages/': ['Outages', '/history/'],
+  '/validators/': ['Validators'], '/validator/': [null, '/validators/'], '/missed-votes/': ['Missed votes', '/validators/'], '/validator-earnings/': ['What a validator earns', '/validators/'], '/staking-rewards/': ['Staking rewards', '/validators/'], '/jito-stake-pool/': ['Jito stake pool', '/validators/'], '/sfdp/': ['SFDP rules', '/validators/'],
+  '/datacenters/': ['Datacenters'], '/datacenter/': [null, '/datacenters/'], '/where/': ['Where to run a node', '/datacenters/'], '/moving/': ['What a move changes', '/where/'], '/departures/': ['When a host is left', '/where/'], '/join/': ['Snapshots and shred version', '/where/'],
+  '/history/': ['History'], '/decentralization/': ['Decentralization', '/history/'], '/clients/': ['Clients', '/history/'], '/outages/': ['Outages', '/history/'], '/week/': ['This week', '/history/'], '/solana-validators-2026/': ['The year 2026', '/history/'],
   '/upgrades/': ['Next upgrades'], '/inflation-cut/': ['Inflation cut', '/upgrades/'], '/validator-location/': ['Location of a validator', '/upgrades/'], '/post-quantum/': ['Post-quantum signatures', '/upgrades/'],
   '/endpoints/': ['Endpoints'], '/methodology/': ['Methodology'], '/data/': ['Open data'], '/mcp/': ['For AI assistants', '/data/'], '/embed/': ['Live card', '/data/'],
   ...Object.fromEntries(PLACES.map(cc => [placePath(cc), [countryName(cc), '/validators/']])),
@@ -39,6 +39,10 @@ const DATASETS = {
   history: ['Shares of Solana stake by provider, country and client since May 2024', 'How the stake of Solana mainnet is split between hosting providers, countries and validator clients, month by month since May 2024.', SINCE],
   decentralization: ['How decentralized Solana is, epoch by epoch since May 2024', 'For every epoch of Solana mainnet since May 2024: how many validators, providers, cities and countries hold a third of the stake, the largest of each with its share, and the middle of the stake on the map.', SINCE],
   clients: ['Solana validator clients by stake, epoch by epoch since May 2024', 'The share of Solana stake that runs on each client, Agave, Jito, JitoBAM, Firedancer, Frankendancer, Harmonic, Rakurai and Paladin, for every epoch since May 2024.', SINCE],
+  moving: ['What a place changes for a Solana validator', 'For every continent and city where validators of Solana mainnet moved since May 2024: the change of their vote rewards, what blocks made there bring, their stake 90 days later next to validators of the same size, and how many more or fewer are still there after a year.', SINCE],
+  departures: ['When many Solana validators left one hosting provider at once', 'Hours since May 2026 in which at least 2% of all Solana stake left one hosting provider: when the first and the last validator went, how many there were and with how much stake, how much stood there before and after, and where they went. Found in a record of every minute.', '2026-05-25/..'],
+  'validator-earnings': ['What Solana validators earn in an epoch, by stake', 'How many validators of Solana mainnet earn more in an epoch than the ticket of that epoch costs, and what the one in the middle earns, by the size of its stake. Commission, blocks and tips over the last ten epochs.'],
+  week: ['What changed among Solana validators in the last seven days', 'Every validator of Solana mainnet that came, left, moved to another city or hosting provider or changed its commission in the last seven days, with its stake. Finished weeks since April 2026 have pages of their own.'],
   endpoints: ['Jito, BAM, Harmonic and Solana RPC endpoints: up or down', 'Whether the public endpoints of Solana answer, checked once a minute, and how much of the last 30 and 90 days they did, region by region.'],
 };
 /** Open data as schema.org has it. files: [what it is, type, address] */

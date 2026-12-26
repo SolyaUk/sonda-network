@@ -104,10 +104,11 @@ function isDark(img) {
 
 /**
  * On the left a validator (record), somebody else with a logo (name, face = its address) or a
- * title, on the right SONDA; draw() fills the rest. under() draws what lies below the words at
- * the top, a map for example.
+ * title, on the right SONDA; draw() fills the rest. A title has the logo of whom it is about in
+ * front (face), wide = that logo is a word and not a round mark. under() draws what lies below
+ * the words at the top, a map for example.
  */
-async function paint({ record, name: other, face: logo, title, subtitle, footer, under, draw }) {
+async function paint({ record, name: other, face: logo, wide, title, subtitle, footer, under, draw }) {
   const canvas = document.createElement('canvas'), { w, h, pad } = PICTURE;
   canvas.width = w * SCALE; canvas.height = h * SCALE;
   const ctx = canvas.getContext('2d');
@@ -126,9 +127,11 @@ async function paint({ record, name: other, face: logo, title, subtitle, footer,
     p.text(name, pad + 106, 84, { size: 42, weight: 700, face: 'display', max: 700 });
     p.text(subtitle, pad + 106, 119, { size: 23, fill: 'text-secondary', max: 760 });
   } else {
+    const own = !face ? 0 : wide ? (46 * face.width) / face.height + 28 : 106, x = pad + own, max = own ? 850 - own : 800;
+    if (face && wide) ctx.drawImage(face, pad, 53, own - 28, 46); else if (face) p.round(face, pad, 44, 84);
     p.font(40, 700, 'display');
-    const size = ctx.measureText(title).width > 1500 ? 34 : 40, y = p.lines(title, pad, 86, 800, 48, { size, weight: 700, face: 'display' });
-    if (subtitle) p.lines(subtitle, pad, y - 8, 800, 30, { size: 22, fill: 'text-secondary' });
+    const size = ctx.measureText(title).width > 1.875 * max ? 34 : 40, y = p.lines(title, x, 86, max, 48, { size, weight: 700, face: 'display' });
+    if (subtitle) p.lines(subtitle, x, y - 8, max, 30, { size: 22, fill: 'text-secondary' });
   }
   const word = p.text('SONDA', w - pad, 80, { size: 30, weight: 700, face: 'display', align: 'right' });
   if (mark) p.round(mark, w - pad - word - 56, 47, 44);

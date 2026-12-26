@@ -6,11 +6,14 @@
  * The words are made once in five minutes in each place of Cloudflare and kept there. When
  * the data do not come in time or anything here fails, the page goes out without them.
  */
-import { jitoRows, jitoVerdictText, WORDS, wordsOf } from './words.js';
+import { jitoRows, jitoVerdictText, weekPage, WORDS, wordsOf } from './words.js';
 import { csv, json, markdown, slotsOf } from './words-html.js';
+import { crumbsOf, ldText } from './structured.js';
+import { weekPath } from './week.js';
 import { shortKey } from './cards.js';
 import months from '../data/past-months.json';
 import past from '../data/past-lines.json';
+import early from '../data/past-2021.json';
 
 const DATA = 'https://data.sonda.network', KEEP = 300, WAIT = 2500;
 const FILES = new Map(Object.entries(WORDS).map(([path, w]) => [w.file, path]));
@@ -22,8 +25,9 @@ const ask = async (env, name) => {
   return res.json();
 };
 async function wordsFor(path, env) {
-  const names = Object.entries(WORDS[path].read), data = await Promise.all(names.map(([, name]) => ask(env, name)));
-  return wordsOf(path, { months, past, ...Object.fromEntries(names.map(([k], i) => [k, data[i]])) });
+  // a file with a question mark may be missing: the words do without it
+  const names = Object.entries(WORDS[path].read), data = await Promise.all(names.map(([, name]) => (name.startsWith('?') ? ask(env, name.slice(1)).catch(() => null) : ask(env, name))));
+  return wordsOf(path, { months, past, early, ...Object.fromEntries(names.map(([k], i) => [k, data[i]])) });
 }
 
 /** What `make` returns, a text, from the memory of this place of Cloudflare or anew. */
@@ -72,6 +76,41 @@ export async function answer(ctx) {
     out.headers.delete('etag');   // it is the mark of the page without these words
     return out;
   } catch {
+    return shell;
+  }
+}
+
+/** The text that stands in the head for a page: plain, without the marks of the words. */
+const bareText = (html) => html.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+/** /week/<year>-W<nn>/: one finished week. The page is that of the last seven days, with the words, the title and the address of this one. */
+export async function weekAnswer(ctx) {
+  const { request, env, next } = ctx, url = new URL(request.url), id = url.pathname.match(/^\/week\/(20\d\d-W\d\d)(\/?)$/);
+  if (!id) return /^\/week\/?$/.test(url.pathname) ? answer(ctx) : next();
+  if (!id[2]) return Response.redirect(`${url.origin}${weekPath(id[1])}${url.search}`, 308);
+  const shell = await env.ASSETS.fetch(new Request(new URL('/week/', url), { headers: request.headers })), address = `https://sonda.network${weekPath(id[1])}`;
+  if (shell.status !== 200) return shell;
+  try {
+    const text = await kept(`week-${id[1]}.page`, async () => {
+      const w = weekPage({ week: await ask(env, `epochs/mainnet-beta/weeks/${id[1]}`) }, id[1]);
+      return w ? JSON.stringify({ title: w.title, slots: slotsOf({ ...w, file: null, page: address, at: new Date(w.at).toISOString() }) }) : null;
+    }, ctx);
+    const { title, slots } = JSON.parse(text), set = (name, value) => ({ element(e) { e.setAttribute(name, value); } }), about = bareText(slots.lead);
+    const out = new HTMLRewriter()
+      .on('[data-words]', { element(e) { const html = slots[e.getAttribute('data-words')]; if (!html) return; e.setInnerContent(html, { html: true }); e.removeAttribute('hidden'); } })
+      .on('#wk-h1', { element(e) { e.setInnerContent(title); } })
+      .on('head > title', { element(e) { e.setInnerContent(`${title} | SONDA`); } })
+      .on('meta[property="og:title"], meta[name="twitter:title"], meta[property="og:image:alt"]', set('content', `${title} | SONDA`))
+      .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set('content', about.length > 300 ? `${about.slice(0, 297).replace(/\s\S*$/, '')}...` : about))
+      .on('link[rel="canonical"]', set('href', address)).on('meta[property="og:url"]', set('content', address))
+      // the files are those of the last seven days
+      .on('link[rel="alternate"][href^="/week."], script[data-words="dataset"]', { element(e) { e.remove(); } })
+      .on('#ld-way', { element(e) { e.setInnerContent(ldText(crumbsOf('/week/', [title.replace(/^Solana validators, /, '').replace(/^./, c => c.toUpperCase()), weekPath(id[1])])), { html: true }); } })
+      .transform(shell);
+    out.headers.delete('etag');
+    return out;
+  } catch (e) {
+    // no such week: a page that is not there
+    if (/: 404$/.test(e?.message)) { const none = await env.ASSETS.fetch(new URL('/404.html', url)); return new Response(none.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } }); }
     return shell;
   }
 }

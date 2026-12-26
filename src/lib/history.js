@@ -5,12 +5,15 @@
  *   moves.json   where every validator was, when it moved and with how much stake.
  *   past.json    mainnet only, the same as trends.json for the epochs from May 2024 to our first
  *                own snapshot: what the chain remembers of every validator (the ValidatorHistory
- *                program of Jito) with the tables of networks and places of those months.
+ *                program of Jito) with the tables of networks and places of those months;
+ *   past_2021.json   the same once more for May 2021 to May 2024, out of the public records of the
+ *                Solana Foundation and Marinade Finance: no clients, towns only roughly, and nothing
+ *                about single validators before September 2021 (null).
  * One point is the state at the start of an epoch. A place is provider, country and city, a
  * city with its suburbs is one place. A move needs another address and at least two epochs
  * in both places, so short switches to a spare server are left out.
  */
-import { loadIfAny } from './load.js';
+import { loadIfAny, R2_BASE } from './load.js';
 import { fmt, plural } from './formatters.js';
 import { longDay } from './plain.js';
 
@@ -27,7 +30,7 @@ async function load(cluster, name) {
 export const fetchTrends = (cluster) => load(cluster, 'trends');
 export const fetchMoves = (cluster) => load(cluster, 'moves');
 /** The files change once per epoch; the next fetch reads them again. The past stays as it is. */
-export const forgetHistory = () => { for (const key of cache.keys()) if (!key.endsWith('/past')) cache.delete(key); };
+export const forgetHistory = () => { for (const key of cache.keys()) if (!/\/past(_2021)?$/.test(key)) cache.delete(key); };
 
 /** The epochs before our own snapshots, mainnet only; null when they could not be read. */
 export const fetchPast = (cluster) => (cluster === 'mainnet-beta' ? load(cluster, 'past') : Promise.resolve(null));
@@ -37,20 +40,28 @@ export async function fetchWhole(cluster) {
   const [trends, past] = await Promise.all([fetchTrends(cluster), fetchPast(cluster)]);
   return trends && past ? joinPast(past, trends) : null;
 }
+/** Is there a record of the years before the chain remembers? The file is large, so it is read only when somebody asks for it. */
+export const has2021 = (cluster) => (cluster === 'mainnet-beta' ? fetch(`${R2_BASE}/epochs/${cluster}/past_2021.json`, { method: 'HEAD' }).then(r => r.ok).catch(() => false) : Promise.resolve(false));
+/** Everything since May 2021 in the format of trends.json; null without any part of it. */
+export async function fetchLong(cluster) {
+  const [whole, first] = await Promise.all([fetchWhole(cluster), cluster === 'mainnet-beta' ? load(cluster, 'past_2021') : null]);
+  return whole && first ? joinPast(first, whole) : null;
+}
 /** null when the past does not end where our own epochs begin. */
 export function joinPast(past, trends) {
   if (past.epochs[past.epochs.length - 1] !== trends.epochs[0] - 1) return null;
   const a = past.epochs.length, b = trends.epochs.length, row = (xs, n, none) => xs || new Array(n).fill(none), by = {}, lines = {};
   for (const dim of Object.keys(trends.by)) {
     by[dim] = {};
+    const none = Object.keys(past.by[dim] || {}).length ? 0 : null;   // a whole kind that the past does not know
     // a place that one of the files does not name had nobody in it
     for (const key of new Set([...Object.keys(trends.by[dim]), ...Object.keys(past.by[dim] || {})])) {
       const old = past.by[dim]?.[key], own = trends.by[dim][key];
-      by[dim][key] = { stake_pct: [...row(old?.stake_pct, a, 0), ...row(own?.stake_pct, b, 0)], validators: [...row(old?.validators, a, 0), ...row(own?.validators, b, 0)] };
+      by[dim][key] = { stake_pct: [...row(old?.stake_pct, a, none), ...row(own?.stake_pct, b, 0)], validators: [...row(old?.validators, a, none), ...row(own?.validators, b, 0)] };
     }
   }
   for (const key of Object.keys(trends.lines)) lines[key] = [...row(past.lines[key], a, null), ...row(trends.lines[key], b, null)];
-  return { ...trends, epochs: [...past.epochs, ...trends.epochs], dates: [...past.dates, ...trends.dates], by, lines, unsure: past.meta.unsure || null };
+  return { ...trends, epochs: [...past.epochs, ...trends.epochs], dates: [...past.dates, ...trends.dates], by, lines, unsure: past.meta.unsure || trends.unsure || null };
 }
 
 const DAY = 86400000;
@@ -72,6 +83,16 @@ export function timesOf(dates) {
   for (const d of dates) n[d] = (n[d] || 0) + 1;
   const seen = {};
   return dates.map(d => { const k = seen[d] = (seen[d] ?? -1) + 1; return Date.parse(`${d}T00:00:00Z`) + (DAY * k) / n[d]; });
+}
+
+/** Starts of epochs, in seconds, as time stamps; one that is not on record lies between its neighbours. */
+export function startsOf(starts) {
+  const known = (i, step) => { for (let k = i; k >= 0 && k < starts.length; k += step) if (starts[k] != null) return k; return -1; };
+  return starts.map((t, i) => {
+    if (t != null) return t * 1000;
+    const a = known(i, -1), b = known(i, 1);
+    return a < 0 || b < 0 ? (starts[a < 0 ? b : a] ?? 0) * 1000 : 1000 * (starts[a] + ((starts[b] - starts[a]) * (i - a)) / (b - a));
+  });
 }
 
 /** Position of the first epoch of the period; days = 0 means everything. */

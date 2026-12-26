@@ -59,7 +59,7 @@ export function amongHtml(r, records, cluster) {
 
   const voted = votesOf(r);
   if (voted) {
-    const missed = all.map(votesOf).filter(v => v?.pct != null).map(v => v.pct), none = missed.filter(v => v === 0).length;
+    const missed = all.map(votesOf).filter(v => v?.pct != null && v.full === voted.full).map(v => v.pct), none = missed.filter(v => v === 0).length;
     add('missed', 'missed', 'Missed votes', fmtMissed(voted.pct), !voted.admitted ? 'not admitted this epoch' : !voted.possible ? 'not measured' : `${voted.full ? `epoch ${voted.epoch}` : 'this epoch'}, ${fmt(none)} of ${fmt(missed.length)} missed none`, { bars: missed.length ? barsHtml(missed, MISSES, voted.pct) : '', cls: perfBandClass(bands, 'missed', voted.pct), tip: missedTip(r) });
   }
   // Under Alpenglow credits follow the stake and say nothing about a validator

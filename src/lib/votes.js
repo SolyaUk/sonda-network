@@ -41,6 +41,8 @@ export function votesOf(r) {
 export function missedPct(r) {
   return votesOf(r)?.pct ?? null;
 }
+/** The same where validators are counted together: a newcomer, judged by the current epoch alone, is not among them yet. */
+export const missedTogether = (r) => (r?.votes?.only_now ? null : missedPct(r));
 /** Kept out of the current epoch: such a validator cannot vote until the next one. */
 export function notAdmitted(r) {
   return r?.votes?.admitted === false;

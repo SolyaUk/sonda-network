@@ -13,6 +13,7 @@
  */
 import { fmt, fmtCompact, shortenIdentity, clientColor, displayClient } from './formatters.js';
 import { isInGossip, providerOf, providerLogoUrl, providerTagsText } from './data.js';
+import { aheadOf, raisesAhead } from './commission-ahead.js';
 import { followButton } from './follow.js';
 import { copyMenuHtml, esc, logoUrl } from './ui.js';
 import { whyHidden } from './names.js';
@@ -182,7 +183,9 @@ const clientNameHtml = (label) => esc(label).replace(/^(Harmonic|Mithril|Franken
 /** Commissions as facts: a figure and its name; above the limit of the check on fees it is marked, where fees are checked at all (mainnet). */
 function feeFacts(r, ctx) {
   const fact = (v, name, tip) => `<span class="vperf vfee${ctx.avail?.fees && v > 10 ? ' is-poor' : ''}" data-tip="${tip}"><b>${pctPlain(v)}</b><i>${name}</i></span>`, out = [];
-  if (r.commission != null) out.push(fact(Number(r.commission), 'of rewards', 'Commission: the share of staking rewards that the validator keeps'));
+  const ahead = aheadOf(r, null);
+  if (r.commission != null) out.push(fact(ahead ? parseFloat(ahead.to) : Number(r.commission), 'of rewards', `Commission: the share of staking rewards that the validator keeps${ahead ? `\n${ahead.title}. ${ahead.text}` : ''}`));
+  if (ahead?.up) out.push(`<span class="vahead">${ahead.from} until epoch ${ahead.epoch}</span>`);
   if (r.mev_commission != null) out.push(fact(r.mev_commission / 100, 'of MEV', 'Commission on MEV: the share of Jito tips that the validator keeps'));
   return out.join('');
 }
@@ -392,6 +395,7 @@ export function tableAvailability(records) {
     online: rs.some(r => onlineOf(r) != null),
     fees: rs.some(r => r.checks?.fees != null),
     raises: rs.some(r => r.checks?.fees != null && r.commission_record),
+    ahead: rs.some(raisesAhead),
     missed: rs.some(r => missedPct(r) != null),
     credits: !creditsByStake,
     skip: rs.some(r => r.skip_rate != null),
