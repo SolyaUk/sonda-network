@@ -50,6 +50,10 @@
 .od-group small { display: block; margin: 0.1rem 0 0.5rem; font-size: 0.78rem; color: var(--text-muted); }
 .od-more { margin: 1.1rem 0 0; font-size: 0.84rem; color: var(--text-secondary); }
 .od-more a, .od .jp-say a { color: var(--accent-ink); }
+.od-nb { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0.9rem 0 0; font-size: 0.84rem; line-height: 1.5; color: var(--text-secondary); }
+.od-nb a { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-secondary); font-weight: 600; color: var(--accent-ink); text-decoration: none; }
+.od-nb a:hover { border-color: var(--cluster-accent); }
+.od-nb a:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
 .od-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
 .od-two .od-code { margin: 0.2rem 0 0.9rem; }
 .od-two pre { white-space: pre-wrap; overflow-wrap: anywhere; }

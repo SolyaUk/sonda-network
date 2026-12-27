@@ -1,5 +1,6 @@
 ---
 // Open data: every public file, how to take it in one line, how to name the source. The list is in data/files.js.
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -68,8 +69,8 @@ const STEPS = [
 
   <main class="page-main jp od">
     <a href="/" class="back-link">&larr; Back to overview</a>
-    <section class="page-hero"><h1 class="page-title">Open data on Solana validators</h1></section>
-    <p class="jp-lead">The history of Solana's validators since May 2021, as plain tables: stake by hosting provider, country, city and client in every epoch, every move, every change of fees, every outage. No key, no sign-up. The live figures are open too, with a new snapshot of mainnet every one to two minutes.</p>
+    <section class="page-hero"><h1 class="page-title">Open data on Solana validators</h1><About path="/data/" /></section>
+    <p class="jp-lead">Stake by hosting provider, country, city and client in every epoch, every move, every change of fees and every outage, as CSV. The live files are JSON, with a new snapshot of mainnet every one to two minutes.</p>
 
     <section class="jp-card" id="history">
       <h2 class="jp-title">The history in tables</h2>
@@ -83,6 +84,7 @@ const STEPS = [
         </li>)}
       </ul>
       <div class="od-code od-chart"><pre tabindex="0"><code>{CHART}</code></pre><button type="button" class="od-copy" data-copy={CHART} data-copy-label="the code">Copy</button><p>The number of validators since September 2021, as a chart.</p></div>
+      <p class="od-nb"><a href="https://colab.research.google.com/github/SolyaUk/sonda/blob/main/examples/where_solana_stands.ipynb" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7.5h3M3 12h3M3 16.5h3"/></svg>Open the notebook in Colab</a> Five charts from these tables, in a page that runs in your browser. Change the code as you like.</p>
     </section>
 
     <section class="jp-card" id="start">
@@ -125,7 +127,7 @@ const STEPS = [
       </div>
       <div class="jp-card" id="ai">
         <h2 class="jp-title">For AI assistants</h2>
-        <p class="jp-say">Add this address to Claude, ChatGPT or Cursor and ask in plain words: <a href="/mcp/">how to connect it</a>. For programs the files are described in <a href="/openapi.json">openapi.json</a> and <a href="/llms.txt">llms.txt</a>.</p>
+        <p class="jp-say">Add this address to Claude, ChatGPT or Cursor and ask in plain words: <a href="/mcp/">how to connect it</a>. For programs there is <a href="/api/">an API</a> with the same questions; it and the files are described in <a href="/openapi.json">openapi.json</a> and <a href="/llms.txt">llms.txt</a>.</p>
         <div class="od-code"><pre tabindex="0"><code>https://sonda.network/mcp</code></pre><button type="button" class="od-copy" data-copy="https://sonda.network/mcp">Copy</button></div>
         <p class="jp-say">Something is missing or wrong? Write to us on <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">X</a>, in <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener">Telegram</a> or open an <a href="https://github.com/SolyaUk/sonda/issues" target="_blank" rel="noopener">issue</a>.</p>
       </div>
