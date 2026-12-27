@@ -10,13 +10,14 @@ import { esc } from './ui.js';
 import { fmt, plural } from './formatters.js';
 import { CLUSTER_SHORT } from './clusters.js';
 import { computePerfBands, perfBandClass } from './validator-table.js';
-import { clock, fmtMissed, lasted, missedPct, NOT_ADMITTED_TIP, notMeasured } from './votes.js';
+import { breakSeconds, clock, fmtMissed, lasted, missedPct, NOT_ADMITTED_TIP, notMeasured } from './votes.js';
 import { fmtIbrl, IBRL_POOR, IBRL_TIP, LINE_MS, SCHEDULE_MS } from './ibrl.js';
 import { checkLimits } from './network-value.js';
 import { countryName } from './places.js';
 import { nameOf } from './share.js';
 import { ticketOf, ticketPrice, ticketSquares } from './ticket.js';
 import { earningsOf, solText } from './earnings.js';
+import { aboutSol, heardLine } from './unheard.js';
 
 const isObj = (v) => !!v && typeof v === 'object';
 const median = (values) => { const v = values.filter(x => x != null && !Number.isNaN(x)).sort((a, b) => a - b), m = v.length >> 1; return !v.length ? null : v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
@@ -48,7 +49,7 @@ function blocksOf(r, records, epoch) {
 
 const countText = (e) => (e.admitted === false ? 'not admitted' : !e.possible ? 'not measured' : `${fmt(e.missed_own ?? 0)} of ${fmt(e.possible)}`);
 /** What there is to say about the votes; null when the record carries none. */
-function votesFacts(r, records, summary) {
+function votesFacts(r, records, summary, cluster) {
   const v = r.votes;
   if (!isObj(v)) return null;
   const last = isObj(v.previous) ? v.previous : null, now = v.epoch != null ? v : null;   // absent for a validator known from the last epoch only
@@ -65,10 +66,12 @@ function votesFacts(r, records, summary) {
       tip: 'Votes that earned no reward, exact, from the chain\nVotes that many validators lost together are left out: the cause of those is the leader',
     });
   }
+  if (e.missed_sol >= 0.001 && cluster === 'mainnet-beta') out.rows.push(['Not paid for them', aboutSol(e.missed_sol), 'What the votes that it has missed in this epoch would have brought']);
   if (now && last) out.rows.push([`Epoch ${last.epoch}`, countText(last), 'Missed votes of the last full epoch']);
   const mid = median(records.map(missedPct));
   if (mid != null) out.rows.push(['Median validator', fmtMissed(mid), 'Missed votes of the validator in the middle, last full epoch']);
   out.breaks = breaksOf(r, summary);
+  out.heard = heardLine(r);
   return out;
 }
 
@@ -79,7 +82,7 @@ export function breaksOf(r, summary) {
   const m = summary?.metrics?.votes, upd = Date.parse(m?.updated ?? '') / 1000, since = Date.parse((last ? m?.previous?.since : null) ?? m?.now?.since ?? '') / 1000;
   // the backend keeps the last five breaks of an epoch
   const kept = [last?.outages, now?.outages].filter(Array.isArray);
-  return { more: kept.some(x => x.length >= 5), since: Number.isFinite(since) ? since : null, until: Number.isFinite(upd) ? upd : null, list: kept.flat(), down: !!r.delinquent };
+  return { more: kept.some(x => x.length >= 5), since: Number.isFinite(since) ? since : null, until: Number.isFinite(upd) ? upd : null, list: kept.flat(), down: !!r.delinquent, slot: summary?.metrics?.chain?.slot_time_ms_typical || summary?.metrics?.chain?.slot_time_ms || null };
 }
 
 /** How often its vote is in the certificates, next to the continents; null before anything is known. */
@@ -120,9 +123,11 @@ export function breakCells({ since, until, list }) {
 export function breaksHtml(x) {
   if (!x) return '';
   const cells = breakCells(x), last = x.list.slice(-3).reverse(), n = x.list.length;
-  return `<div class="nv-label nv-second" data-tip="Seen with a step of 20 seconds">Breaks in voting</div>
-    ${cells.length ? `<div class="nv-days" role="img" aria-label="${n ? plural(n, 'break') : 'No break'}">${cells.map(c => `<i class="${c.votes.length ? 'is-long' : ''}" data-tip="${esc(c.votes.length ? c.votes.map(([from, to, k]) => `${clock(from)}: silent for ${lasted(Math.max(0, to - from))}, ${plural(k, 'vote')} lost`).join('\n') : `${clock(c.a)}: no break`)}"></i>`).join('')}</div>` : ''}
-    ${n ? `<ul class="nv-rows wk-breaks">${last.map(([from, to]) => row([clock(from), `${x.until != null && x.until - to < 90 && x.down ? 'not over, ' : ''}${lasted(Math.max(0, to - from))}`])).join('')}</ul>${n > last.length ? `<p class="wk-dim">${x.more ? 'At least ' : ''}${plural(n, 'break')} since ${clock(x.since)}</p>` : ''}`
+  // a break that is not over is as long as it has been seen, one that is over as long as the votes that it has cost
+  const open = (b) => x.until != null && x.until - b[1] < 90 && x.down, long = (b) => (open(b) ? lasted(Math.max(0, b[1] - b[0])) : `about ${lasted(breakSeconds(b, x.slot))}`);
+  return `<div class="nv-label nv-second" data-tip="Seen with a step of 20 seconds, and as long as the votes that were lost">Breaks in voting</div>
+    ${cells.length ? `<div class="nv-days" role="img" aria-label="${n ? plural(n, 'break') : 'No break'}">${cells.map(c => `<i class="${c.votes.length ? 'is-long' : ''}" data-tip="${esc(c.votes.length ? c.votes.map(([from, to, k]) => `${clock(from)}: silent for ${long([from, to, k])}, ${plural(k, 'vote')} lost`).join('\n') : `${clock(c.a)}: no break`)}"></i>`).join('')}</div>` : ''}
+    ${n ? `<ul class="nv-rows wk-breaks">${last.map(b => row([clock(b[0]), `${open(b) ? 'not over, ' : b[2] > 0 ? `${plural(b[2], 'vote')}, ` : ''}${long(b)}`])).join('')}</ul>${n > last.length ? `<p class="wk-dim">${x.more ? 'At least ' : ''}${plural(n, 'break')} since ${clock(x.since)}</p>` : ''}`
     : `<p>None${x.since != null ? ` since ${clock(x.since)}` : ' in this epoch'}</p>`}`;
 }
 function signsHtml(s, name) {
@@ -146,11 +151,11 @@ function ticketHtml(t, summary) {
 }
 
 /** Fills the card; false when there is nothing to show. */
-export function renderWorks(el, r, records, summary) {
-  const blocks = blocksOf(r, records, summary?.epoch), votes = votesFacts(r, records, summary), signs = signsOf(r, summary), ticket = ticketHtml(ticketOf(r, summary), summary) + earnsHtml(r, summary);
+export function renderWorks(el, r, records, summary, cluster = '') {
+  const blocks = blocksOf(r, records, summary?.epoch), votes = votesFacts(r, records, summary, cluster), signs = signsOf(r, summary), ticket = ticketHtml(ticketOf(r, summary), summary) + earnsHtml(r, summary);
   el.innerHTML = !blocks && !votes ? '' : `<div class="nv is-works">
     ${blocks ? `<div class="nv-block"><div class="nv-label">${blocks.label}</div>${big(blocks)}<p>${blocks.say}</p>${slotHtml(blocks) || `<ul class="nv-rows">${blocks.rows.map(x => row(x)).join('')}</ul>`}${ticket}</div>` : ''}
-    ${votes ? `<div class="nv-block"><div class="nv-label">${votes.label}</div>${big(votes)}<p>${votes.say}</p>${votes.rows.length ? `<ul class="nv-rows">${votes.rows.map(x => row(x)).join('')}</ul>` : ''}${breaksHtml(votes.breaks)}</div>` : ''}
+    ${votes ? `<div class="nv-block"><div class="nv-label">${votes.label}</div>${big(votes)}<p>${votes.say}</p>${votes.rows.length ? `<ul class="nv-rows">${votes.rows.map(x => row(x)).join('')}</ul>` : ''}${votes.heard}${breaksHtml(votes.breaks)}</div>` : ''}
     ${signs ? signsHtml(signs, nameOf(r)) : ''}</div>`;
   el.shared = { blocks, votes, signs };
   return !!(blocks || votes);

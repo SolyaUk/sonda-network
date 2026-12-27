@@ -66,6 +66,8 @@ import Footer from '../components/Footer.astro';
 
       <!-- the main figures, each with a chart of all validators of the cluster -->
       <section class="v-card v-among" id="v-among"></section>
+      <!-- what its operator should know today -->
+      <section class="v-card us td" id="v-todo" hidden></section>
       <!-- which of the next upgrades its software knows -->
       <section class="v-card us" id="v-upgrades" hidden></section>
 
@@ -89,6 +91,12 @@ import Footer from '../components/Footer.astro';
           <div class="v-card-head"><span class="v-card-tag">PERFORMANCE</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-works"></button></div></div>
           <h2 class="v-card-title is-who" id="v-works-title">How it works</h2>
           <div id="v-works"></div>
+        </div>
+        <!-- Leaders that do not hear it and validators that it does not hear -->
+        <div class="v-card span-4" id="v-unheard-card" style="display:none">
+          <div class="v-card-head"><span class="v-card-tag">VOTES</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-unheard"></button></div></div>
+          <h2 class="v-card-title is-who" id="v-unheard-title">Who does not hear it</h2>
+          <div id="v-unheard"></div>
         </div>
         <!-- Stake, missed rewards and fees of up to 512 epochs, from the chain (mainnet) -->
         <div class="v-card span-4" id="v-epochs-card" style="display:none">
@@ -239,7 +247,11 @@ import { POOLS, POOLS_ENABLED, poolInfo, poolTileHtml } from '../lib/pools.js';
 import { poolsPicture } from '../lib/pools-picture.js';
 import { amongHtml } from '../lib/among.js';
 import { upgradeStripHtml, votesNote } from '../lib/upgrade-strip.js';
+import { lastUpdatesHtml, updatesOf } from '../lib/last-updates.js';
+import { loadIfAny } from '../lib/load.js';
 import { renderWorks, worksPicture } from '../lib/works-card.js';
+import { renderUnheard, unheardPicture } from '../lib/unheard.js';
+import { fetchTodo, todoFor, todoHtml } from '../lib/todo.js';
 import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { coordsOf, historyPicture, placeMapHtml, renderValidatorHistory } from '../lib/validator-history.js';
 import { isProven, proofText, sourceName } from '../lib/place-proof.js';
@@ -260,6 +272,8 @@ import { shortenIdentity, clientColor, bamRegionCode, displayClient, plural } fr
 
 const params = new URLSearchParams(window.location.search);
 const validatorId = params.get('id');
+// A link that names no cluster opens the validator where it runs, whatever was chosen on the last visit; the switch in the header asks for one.
+let arriving = (() => { try { return !new URL(performance.getEntriesByType('navigation')[0].name).searchParams.has('cluster'); } catch { return false; } })();
 
 let allRecordsForRank = [];
 // The summary (metrics.pools totals, metrics.votes) arrives on its own; the voting and pools
@@ -286,9 +300,17 @@ function renderPoolsCard(r) {
 // Blocks and votes: drawn with the record and again when the summary brings the totals.
 let worksFor = null;
 function renderWorksCard(r, cluster) {
-  const shown = renderWorks(document.getElementById('v-works'), r, allRecordsForRank, latestSummary);
+  const shown = renderWorks(document.getElementById('v-works'), r, allRecordsForRank, latestSummary, cluster);
   document.getElementById('v-works-card').style.display = shown ? 'block' : 'none';
   if (shown && worksFor !== `${cluster}/${r.vote_account}`) { worksFor = `${cluster}/${r.vote_account}`; nameCard('works', r, cluster, (name) => `Blocks and votes of ${name}`, (el, x) => worksPicture(el, x, cluster)); }
+}
+
+// Who does not hear it and whom it does not hear: most validators have lost nobody.
+let unheardFor = null;
+function renderUnheardCard(r, cluster) {
+  const card = document.getElementById('v-unheard-card'), shown = renderUnheard(document.getElementById('v-unheard'), r, allRecordsForRank, cluster);
+  card.style.display = shown ? 'block' : 'none';
+  if (shown && unheardFor !== `${cluster}/${r.vote_account}`) { unheardFor = `${cluster}/${r.vote_account}`; nameCard('unheard', r, cluster, (name) => (r.votes?.previous?.unheard || r.votes?.unheard ? `Who does not hear ${name}` : `Whom ${name} does not hear`), (el, x) => unheardPicture(el, x, cluster)); }
 }
 
 // Where it has been: drawn once per page, the files behind it change once per epoch. It waits for
@@ -368,11 +390,27 @@ function renderProviderMark(r) {
 
 /** Which of the next upgrades its software knows; the queue is in the summary too. */
 function renderUpgrades(r) {
-  const el = document.getElementById('v-upgrades'), html = upgradeStripHtml(r, latestSummary);
-  el.innerHTML = html; el.hidden = !html;
+  const el = document.getElementById('v-upgrades'), html = upgradeStripHtml(r, latestSummary, !!todo?.some(x => x.kind === 'program'));
+  el.innerHTML = html && html + lastUpdatesHtml(updates); el.hidden = !html;
+}
+/** How it took its last releases, from a file of its own; only on mainnet. */
+let updates = [];
+async function renderLast(r, cluster) {
+  updates = cluster === 'mainnet-beta' ? updatesOf(await loadIfAny('/epochs/mainnet-beta/updates.json'), r.vote_account) : [];
+  if (getCluster() === cluster && updates.length && latestSummary) renderUpgrades(r);
+}
+/** What its operator should know today, from a file of its own. */
+let todo = null;
+async function renderTodo(r, cluster) {
+  todo = todoFor(await fetchTodo(cluster), r.vote_account);
+  if (getCluster() !== cluster) return;
+  const el = document.getElementById('v-todo'), html = todoHtml(todo);
+  if (el.lastHtml !== html) { el.innerHTML = el.lastHtml = html; el.hidden = !html; if (latestSummary) renderUpgrades(r); }
 }
 
 async function loadValidator() {
+  const unsaid = arriving;
+  arriving = false;
   const cluster = getCluster();
   // Context-aware back link: rows on a provider page link here with from=provider:<slug>
   const back = document.getElementById('back-link');
@@ -418,6 +456,8 @@ async function loadValidator() {
           if (found) linked.push({ cluster: oc, record: found });
         } catch {}
       }));
+      const home = linked.find(x => x.cluster === CLUSTERS[0]) || linked[0];
+      if (unsaid && home) { location.replace(`/validator/?id=${encodeURIComponent(validatorId)}&cluster=${home.cluster}${location.hash}`); return; }
       showNotFoundPage(validatorId, cluster,
         'This node is not running in the selected cluster',
         linked.length > 0
@@ -550,6 +590,8 @@ function renderValidator(r, cluster, opts = {}) {
 
   currentRecord = r;
   renderWorksCard(r, cluster);
+  renderUnheardCard(r, cluster);
+  if (r.vote_account) { renderTodo(r, cluster).catch(() => {}); renderLast(r, cluster).catch(() => {}); }
   renderPoolsCard(r);
   renderNetwork(r, cluster);
   renderHistoryCard(r, cluster);

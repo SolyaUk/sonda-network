@@ -84,6 +84,14 @@ export const clock = (ts) => {
   const d = new Date(ts * 1000);
   return `${dayText(d)}, ${d.toISOString().slice(11, 16)} UTC`;
 };
+/**
+ * How long a break in voting was, in seconds. The collector looks every 20 seconds, so a break of two seconds stands there as
+ * one of 20; the votes that were lost say it closer: [from, to, votes].
+ */
+export function breakSeconds([from, to, votes], slotMs) {
+  const seen = Math.max(0, to - from), counted = votes > 0 && slotMs ? Math.max(1, (votes * slotMs) / 1000) : null;
+  return counted == null ? seen : seen ? Math.min(seen, counted) : counted;
+}
 export function lasted(sec) {
   if (sec < 60) return `${Math.round(sec)} s`;
   const min = Math.round(sec / 60);

@@ -33,8 +33,9 @@ export function votesNote(r, summary, now = Date.now()) {
   const low = x.state === 'low', had = `Its votes${inEpoch} were ${share} of the cluster median`;
   return { low, big: share, small: `needs ${limit}%`, title: `${low ? 'Below' : 'Close to'} the Foundation's limit`, text: low ? `${had}. ${up(`${ahead}they have to be at least ${limit}%, or the Foundation takes its stake away until they are.`)}` : `${had}, and ${ahead}they have to be at least ${limit}%.`, short: `${low ? 'Below' : 'Close to'} the Foundation's limit: votes at ${share} of the median` };
 }
-export function upgradeStripHtml(r, summary) {
-  const u = summary?.metrics?.upgrades, x = readinessOf(r, u), program = programText(r, summary);
+/** told: the list for the operator above says what the program needs, so the strip does not repeat it. */
+export function upgradeStripHtml(r, summary, told = false) {
+  const u = summary?.metrics?.upgrades, x = readinessOf(r, u), program = told ? '' : programText(r, summary);
   if (!x) return '';
   const missing = new Set(x.misses.map(f => f.id)), client = displayClient(r.client_type, r.client_id_raw).label, floor = x.family && u.floor?.now?.[x.family];
   const text = !x.misses.length ? `Ready for all <b>${x.of}</b> upgrades that are next in line`

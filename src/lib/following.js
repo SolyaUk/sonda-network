@@ -13,6 +13,7 @@ import { ticketOf } from './ticket.js';
 import { FAMILY, readinessOf } from './upgrades.js';
 import { updateOf } from './sfdp.js';
 import { programText, votesNote } from './upgrade-strip.js';
+import { todoFor, toneOf } from './todo.js';
 import { esc, showToast } from './ui.js';
 
 const SHOWN = 8, KEPT = 'The list is kept in this browser only.';
@@ -52,17 +53,21 @@ export function changesOf(was, r) {
   return out.sort((a, b) => (b.tone === DOWN) - (a.tone === DOWN));
 }
 
-/** What the operator has to do soon, whether it is news or not: SOL for the next epochs, software for the next upgrades. [{ tone, text, tip }] */
-export function todoOf(r, summary) {
+const MORE = new Set(['provider', 'votes', 'pool', 'maintenance']);   // of the kinds of todo.json those that are not told from the record
+/** What the operator has to do soon, whether it is news or not: SOL for the next epochs, software for the next upgrades, and what the file for operators adds. [{ tone, text, tip }] */
+export function todoOf(r, summary, file = null) {
   const out = [], t = ticketOf(r, summary), x = readinessOf(r, summary?.metrics?.upgrades);
   if (t?.state === 'out') out.push({ tone: DOWN, text: 'No SOL to vote in this epoch', tip: t.text });
   else if (t?.state === 'last') out.push({ tone: DOWN, text: 'No SOL to vote in the next epoch', tip: t.text });
   else if (t?.state === 'low') out.push({ tone: TODO, text: `SOL to vote for ${plural(t.epochs, 'more epoch')}`, tip: `${t.text}. ${t.more}` });
   if (x?.misses.length && !r.delinquent) out.push({ tone: TODO, text: x.needs ? `Has to move to ${FAMILY[x.family]} ${x.needs}` : 'Has to update its software', tip: `Its software knows ${x.ready} of the ${x.of} upgrades that are next in line` });
-  const program = programText(r, summary);
-  if (program) out.push({ tone: updateOf(r, summary).now ? DOWN : TODO, text: program, tip: 'Without it the Foundation takes its stake away until the validator is updated' });
+  // the Foundation's program: every rule from the file for operators; from the record, while there is no such file, only the software
+  const program = programText(r, summary), told = r.delinquent ? [] : (todoFor(file, r.vote_account) || []).filter(x => x.kind === 'program'), tip = 'Without it the Foundation takes its stake away until the validator is updated';
+  if (told.length) for (const x of told) { const soft = !!r.sfdp?.version_needed && x.text.includes(r.sfdp.version_needed); out.push({ tone: soft && updateOf(r, summary)?.now ? DOWN : TODO, text: x.text, tip: soft ? tip : '' }); }
+  else if (program) out.push({ tone: updateOf(r, summary).now ? DOWN : TODO, text: program, tip });
   const votes = votesNote(r, summary);
   if (votes) out.push({ tone: votes.low ? DOWN : TODO, text: votes.short, tip: votes.text });
+  if (!r.delinquent) for (const x of todoFor(file, r.vote_account) || []) if (MORE.has(x.kind)) out.push({ tone: toneOf(x.kind), text: x.text, tip: '' });
   return out;
 }
 
@@ -75,7 +80,7 @@ function stakeChange(was, now) {
 
 const timeText = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-function rowHtml([vote, x], r, cluster, has, summary) {
+function rowHtml([vote, x], r, cluster, has, summary, file) {
   if (!r) {
     return `<li class="fw-row is-gone"><span class="fw-who"><span class="fw-name">${esc(x.name)}</span></span><span class="fw-news"><i>Not among the validators of ${clusterInText(cluster)} now: no stake</i></span>${followButton({ vote_account: vote, name: x.name })}</li>`;
   }
@@ -88,13 +93,13 @@ function rowHtml([vote, x], r, cluster, has, summary) {
     <span class="fw-figs"><span class="fw-fig"><b>${fmtStakeSol(r.activated_stake_lamports)}</b><small>SOL${delta ? `, <i class="${delta[0] === '+' ? UP : DOWN}">${delta}</i>` : ''}</small></span>
     ${has.missed ? `<span class="fw-fig"><b class="${missed >= 1 ? DOWN : ''}">${fmtMissed(missed)}</b><small>missed<span> votes</span></small></span>` : ''}
     ${has.risk ? `<span class="fw-fig" data-tip="${esc(riskTip(r))}" data-tip-rich><b class="${lowersRisk(r) ? UP : ''}">${riskText(riskOf(r))}</b><small><span>shared </span>risk</small></span>` : ''}</span>
-    <span class="fw-news">${news.map(n => `<i class="${n.tone}">${esc(n.text)}</i>`).join('')}${todoOf(r, summary).map(n => `<i class="${n.tone} is-todo" data-tip="${esc(n.tip)}">${esc(n.text)}</i>`).join('')}</span>
+    <span class="fw-news">${news.map(n => `<i class="${n.tone}">${esc(n.text)}</i>`).join('')}${todoOf(r, summary, file).map(n => `<i class="${n.tone} is-todo"${n.tip ? ` data-tip="${esc(n.tip)}"` : ''}>${esc(n.text)}</i>`).join('')}</span>
     ${followButton(r)}
   </li>`;
 }
 
 /** Draws the card into el with the validators of a fresh snapshot; hides it when there is nobody. */
-export function drawFollowing(el, records, cluster, summary = null) {
+export function drawFollowing(el, records, cluster, summary = null, file = null) {
   if (records.length) noteVisit(records, cluster);
   const mine = followedIn(cluster);
   el.hidden = !mine.length;
@@ -106,7 +111,7 @@ export function drawFollowing(el, records, cluster, summary = null) {
   const at = new Map(records.map(r => [r.vote_account, r]));
   const has = { missed: records.some(r => missedPct(r) != null), risk: records.some(r => riskOf(r) != null) };
   const known = mine.filter(([v]) => at.has(v)), since = Math.max(...mine.map(([, x]) => x.base.t)), first = mine.every(([, x]) => x.base.t === x.last.t || Date.now() - x.base.t < 3600e3);
-  const noted = known.map(([v, x]) => ({ v, n: changesOf(x.base, at.get(v)), bad: !!at.get(v).delinquent, todo: todoOf(at.get(v), summary) })), any = noted.some(x => x.n.length || x.bad);
+  const noted = known.map(([v, x]) => ({ v, n: changesOf(x.base, at.get(v)), bad: !!at.get(v).delinquent, todo: todoOf(at.get(v), summary, file) })), any = noted.some(x => x.n.length || x.bad);
   // those that need a look come first, the others stay in the order they were added
   const weight = new Map(noted.map(x => [x.v, x.bad ? 3 : [...x.n, ...x.todo].some(n => n.tone === DOWN) ? 2 : x.n.length || x.todo.length ? 1 : 0]));
   const rows = [...mine].sort((a, b) => (weight.get(b[0]) || 0) - (weight.get(a[0]) || 0));
@@ -114,7 +119,7 @@ export function drawFollowing(el, records, cluster, summary = null) {
   const text = first ? 'What changes with them from now on will be shown here' : any ? `What has changed since ${timeText(since)}` : `Nothing has changed since ${timeText(since)}`;
   const html = `<div class="fw-head"><h2 class="fw-title">You follow ${plural(mine.length, 'validator')}</h2><p class="fw-since">${text}</p>
       <span class="fw-links"><a href="${all}">In the list</a><button type="button" class="fw-copy" data-tip="Opens this list on another device: there you can follow all of them at once">Copy a link</button></span></div>
-    <ol class="fw-rows" style="--figs:${1 + has.missed + has.risk}">${rows.slice(0, SHOWN).map(x => rowHtml(x, at.get(x[0]), cluster, has, summary)).join('')}</ol>
+    <ol class="fw-rows" style="--figs:${1 + has.missed + has.risk}">${rows.slice(0, SHOWN).map(x => rowHtml(x, at.get(x[0]), cluster, has, summary, file)).join('')}</ol>
     <p class="fw-note">${rows.length > SHOWN ? `<a href="${all}">${plural(rows.length - SHOWN, 'more validator')} in the list</a>. ` : ''}${elsewhere.length ? `You also follow ${inWords(elsewhere.map(([c, n]) => `<a href="/?cluster=${encodeURIComponent(c)}">${n} on ${clusterInText(c)}</a>`))}. ` : ''}${KEPT}</p>`;
   if (el.lastHtml !== html) { el.innerHTML = html; el.lastHtml = html; }
 }
@@ -128,6 +133,6 @@ export function initFollowing(el, redraw) {
     const row = e.target.closest('.fw-row[data-href]');
     if (row && !e.target.closest('a, button')) { window.location.href = row.dataset.href; return; }
     if (!e.target.closest('.fw-copy')) return;
-    try { await navigator.clipboard.writeText(followLink()); showToast('Link copied. Open it on another device'); } catch { showToast('The browser did not allow to copy'); }
+    try { const link = followLink(); await navigator.clipboard.writeText(link); showToast('Link copied. Open it on another device', link); } catch { showToast('The browser did not allow to copy'); }
   });
 }
