@@ -14,6 +14,7 @@ import { dataset, ldText } from '../lib/structured.js';
 import '../styles/page.css';
 import '../styles/history.css';
 import '../styles/outages.css';
+import '../styles/closest.css';
 import '../styles/share.css';
 
 const { rows, minutes, share, last, running, longest } = archive();
@@ -70,6 +71,14 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
       </table>
     </section>
 
+    <section class="story h-card" id="closest" hidden>
+      <div class="story-header"><span class="story-tag cluster-tag">Mainnet</span><button type="button" class="share-btn" id="cs-share"></button></div>
+      <h2 class="story-title">How close has Solana come to stopping?</h2>
+      <p class="h-lead" id="cs-lead"></p>
+      <div class="cs" id="cs-days"></div>
+      <p class="h-note">SONDA looks every minute and counts only what it has seen twice in a row. Switch off a host or a country yourself: <a href="/what-if/">what would it take to stop Solana?</a></p>
+    </section>
+
     <div class="ou-two">
       <section class="story h-card" id="close-calls">
         <div class="story-header"><span class="story-tag cluster-tag">Close calls</span><a class="story-link" href="/history/?cluster=mainnet-beta#outages">All common outages &rarr;</a></div>
@@ -80,7 +89,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
             <p class="ou-why">{r.what} <a href={r.source.url} {...out(r.source.url)}>{r.source.url.startsWith('/') ? 'See it on SONDA' : 'Report of the Foundation'}</a></p>
           </div>
         ))}
-        <p class="h-note">How much stake shares a provider or a country, and how that changes: <a href="/history/?cluster=mainnet-beta#risk">shared risk</a>. Places where a new node shares less of it: <a href="/where/">where to run a node</a>. Hours in which <a href="/departures/">many validators left one provider at once</a>.</p>
+        <p class="h-note">How much stake shares a provider or a country, and how that changes: <a href="/history/?cluster=mainnet-beta#risk">shared risk</a>. Places where a new node shares less of it: <a href="/where/">where to run a node</a>. Hours in which <a href="/departures/">many validators left one provider at once</a>, <a href="/maintenance/">work that providers have announced</a>, and <a href="/what-if/">what would happen if one of them failed</a>.</p>
       </section>
 
       <section class="story h-card" id="restart">
@@ -91,6 +100,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
           <li><b>Start from it together.</b> Everyone takes a snapshot of that block, installs the fix if there is one, and starts with the same settings.</li>
           <li><b>Wait for 80% of the stake.</b> New blocks come only when validators with 80% of the stake see each other. In December 2020 most of the outage was this waiting.</li>
         </ol>
+        <p class="h-note">Operators agree on all of this in the <a href="https://solana.com/discord" target="_blank" rel="noopener">Discord of Solana</a>: the call to restart, with the slot, the version and the settings, is posted there. Every step is in the <a href="https://docs.anza.xyz/operations/guides/restart-cluster" target="_blank" rel="noopener">guide by Anza</a>.</p>
         <p class="h-note">Since October 2026 mainnet runs on Alpenglow: finality slows down with 20% of the stake offline and stops with 40%. When a cluster stops, the cards above show since when, and how much stake is back.</p>
       </section>
     </div>
@@ -128,6 +138,8 @@ import { startAutoRefresh } from '../lib/refresh.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { haltedFor, liveState, RESTART_STAKE_PCT, spanText } from '../lib/status.js';
 import { dateText, longDate } from '../lib/history.js';
+import { closest, closestSays } from '../lib/closest.js';
+import { closestPicture, drawClosest } from '../lib/closest-view.js';
 import { addSeen, archive, fetchHalts, skippedView, stopsPicture, testLead, testRows } from '../lib/stops.js';
 
 const seen = new Map();
@@ -191,6 +203,13 @@ async function drawSeen() {
   }
   drawLead();
   drawSkipped(main);
+  const near = closest(main), box = document.getElementById('closest');
+  box.hidden = !near;
+  if (near) {
+    document.getElementById('cs-lead').innerHTML = closestSays(near).join(' ').replace(/\[\[(.+?)\]\]/g, '<b>$1</b>');
+    drawClosest(document.getElementById('cs-days'), near);
+    const share = document.getElementById('cs-share'); share.innerHTML = `${SHARE_ICON}<span>Share</span>`; share.onclick = () => openShare(closestPicture(near));
+  }
   const lead = testLead(files), short = testRows(files, 6), more = document.getElementById('ts-more');
   document.getElementById('test-stops').hidden = !lead;
   if (!lead) return;

@@ -1,0 +1,18 @@
+/* How close the network has come to a stop: a bar for every day (src/lib/closest-view.js) */
+.cs { margin-top: 0.8rem; min-height: 210px; }
+.cs svg { display: block; overflow: visible; }
+.cs text { font-family: var(--font-mono); font-size: 11px; fill: var(--text-muted); }
+.cs .cs-said { font-weight: 600; fill: var(--text-primary); paint-order: stroke; stroke: var(--bg-card); stroke-width: 4px; }
+.cs-grid { stroke: var(--border); }
+.cs-base { stroke: var(--text-muted); opacity: 0.6; }
+.cs-bar { fill: var(--cluster-accent); }
+.cs-bar.is-warning { fill: var(--status-warning); }
+.cs-bar.is-critical { fill: var(--status-critical); }
+.cs-limit { stroke-width: 1.8; stroke-dasharray: 6 5; }
+.cs-limit.is-stop { stroke: var(--status-critical); }
+.cs-limit.is-slow { stroke: var(--status-warning); }
+.cs .cs-limit-text { font-weight: 600; }
+.cs .cs-limit-text.is-stop { fill: var(--critical-ink); }
+.cs .cs-limit-text.is-slow { fill: var(--warning-ink, var(--status-warning)); }
+.cs-touch { fill: transparent; cursor: help; }
+.cs-touch:hover { fill: color-mix(in srgb, var(--text-primary) 14%, transparent); }
