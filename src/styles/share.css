@@ -35,6 +35,8 @@
 .share-embed[hidden] { display: none; }
 .embed-view { display: grid; place-items: center; padding: 1rem; border-radius: 10px; background: var(--bg-primary); border: 1px solid var(--border); }
 .embed-view iframe { display: block; width: 420px; max-width: 100%; border: 0; }
+.embed-view.is-wide { padding: 0; background: none; border: 0; }
+.embed-view.is-wide iframe { width: 100%; }
 .embed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.8rem 0; }
 .embed-code { display: block; width: 100%; padding: 0.7rem 0.8rem; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-primary); color: var(--text-secondary); font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.5; resize: vertical; }
 .embed-code:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }

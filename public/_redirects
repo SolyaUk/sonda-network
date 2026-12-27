@@ -1,0 +1,2 @@
+# a card of a page alone, for other sites (src/lib/frame.js): the same file, no function of Cloudflare is asked
+/frame/* /:splat 200

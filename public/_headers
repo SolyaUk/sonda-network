@@ -17,6 +17,10 @@
 /llms.txt
   Access-Control-Allow-Origin: *
 
+# Cards for other sites are no pages of their own.
+/frame/*
+  X-Robots-Tag: noindex
+
 # Pool logos keep their names and change rarely.
 /pools/*
   Cache-Control: public, max-age=86400

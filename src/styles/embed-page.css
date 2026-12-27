@@ -1,11 +1,23 @@
 /* /embed/: the live card of a validator for other sites */
-.em-lead { font-family: var(--font-display); font-size: 1.12rem; line-height: 1.55; font-weight: 500; color: var(--text-primary); max-width: 62rem; margin: 0 0 1.4rem; text-wrap: pretty; }
-.em-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.4rem 2.2rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem 1.6rem 1.6rem; max-width: 74rem; }
+.em-lead { font-size: 0.92rem; line-height: 1.6; color: var(--text-secondary); max-width: 62rem; margin: 0 0 1.4rem; text-wrap: pretty; }
+.em-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.4rem 2.2rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem 1.6rem 1.6rem; }
 .em-card h2 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; margin: 0 0 0.9rem; color: var(--text-primary); }
 #em-who { margin: 0.9rem 0 0; font-size: 0.92rem; line-height: 1.5; color: var(--text-secondary); min-height: 1.4rem; }
 #em-who b { color: var(--text-primary); }
 .em-notes { list-style: disc; margin: 1.4rem 0 0; padding-left: 1.1rem; font-size: 0.86rem; line-height: 1.7; color: var(--text-secondary); }
 .em .embed-view { min-height: 194px; }
-.em .share-note { display: none; }   /* the list on the side says it */
+
+.em-charts { margin-top: 2.2rem; scroll-margin-top: calc(var(--sticky-offset, 4rem) + 1rem); }
+.em-charts h2 { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; margin: 0 0 0.5rem; color: var(--text-primary); }
+.em-say { max-width: 60rem; margin: 0 0 1.1rem; font-size: 0.92rem; line-height: 1.6; color: var(--text-secondary); }
+.em-pane { margin-bottom: 1.4rem; padding: 1.2rem 1.35rem 1.3rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); }
+.em-pane[hidden] { display: none; }
+.em-pane .embed-view { min-height: 0; max-width: 760px; margin: 0 auto; }
+.em-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: 0.9rem; }
+.em-chart { display: flex; flex-direction: column; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); overflow: hidden; font: inherit; text-align: left; color: var(--text-primary); cursor: pointer; }
+.em-chart:hover { border-color: var(--border-accent); }
+.em-chart[aria-pressed="true"] { border-color: var(--cluster-accent); }
+.em-chart img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; border-bottom: 1px solid var(--border); }
+.em-chart span { padding: 0.75rem 0.9rem 0.85rem; font-size: 0.88rem; font-weight: 600; line-height: 1.4; }
+.em .em-card .share-note { display: none; }   /* the list on the side says it */
 @media (max-width: 900px) { .em-card { grid-template-columns: minmax(0, 1fr); padding: 1.2rem 1.1rem 1.3rem; } }
-@media (max-width: 700px) { .em-lead { font-size: 1.02rem; } }

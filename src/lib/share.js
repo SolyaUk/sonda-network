@@ -6,6 +6,7 @@
  */
 import { identiconSvg } from './charts.js';
 import { drawEmbed } from './embed.js';
+import { drawFrame, frameOf } from './frame.js';
 import { nameOf } from './formatters.js';
 import { dateText } from './history.js';
 import { esc, logoUrl, showToast } from './ui.js';
@@ -150,6 +151,10 @@ async function paint({ record, name: other, face: logo, wide, title, subtitle, f
 const X_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>';
 export const SHARE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 
+// which card is it: the last share button that was pressed knows (Safari does not focus a button)
+let pressed = null;
+document.addEventListener('click', (e) => { const b = e.target.closest?.('.share-btn'); if (b) pressed = b; }, true);
+
 let box = null;
 function dialog() {
   if (box) return box;
@@ -178,7 +183,7 @@ export const count = (name) => { try { window.plausible?.(name, { props: { page:
  * Opens the dialog. what: { record, or name and face, or title; subtitle, footer, under, draw,
  * text, url, file, embed }.
  * text and url go into the post, file is the name of the saved picture; embed offers the live
- * card of a validator for another site (embed.js).
+ * card of a validator for another site (embed.js); a card of data/frames.js can stand there as it is.
  */
 export async function openShare(what) {
   count('Share');
@@ -186,8 +191,9 @@ export async function openShare(what) {
   pic.innerHTML = '<span>Drawing\u2026</span>';
   const pane = d.querySelector('.share-embed'), embed = act('embed');
   pane.hidden = true; pane.innerHTML = '';
-  embed.hidden = !what.embed; embed.setAttribute('aria-expanded', 'false');
-  embed.onclick = () => { pane.hidden = !pane.hidden; embed.setAttribute('aria-expanded', String(!pane.hidden)); if (!pane.innerHTML) drawEmbed(pane, what.embed); if (!pane.hidden) pane.scrollIntoView({ block: 'nearest' }); };
+  const card = what.embed ? null : frameOf(pressed);
+  embed.hidden = !what.embed && !card; embed.setAttribute('aria-expanded', 'false');
+  embed.onclick = () => { pane.hidden = !pane.hidden; embed.setAttribute('aria-expanded', String(!pane.hidden)); if (!pane.innerHTML) { if (card) drawFrame(pane, card); else drawEmbed(pane, what.embed); } if (!pane.hidden) pane.scrollIntoView({ block: 'nearest' }); };
   d.querySelectorAll('.share-act').forEach(b => { b.disabled = true; });
   d.showModal();
   const blob = await paint(what).catch(() => null);

@@ -46,18 +46,21 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
   </script>
   <script is:inline define:vars={{ base: R2_BASE, clusters: CLUSTERS, first }}>
     // Storage can be closed: all cookies blocked, some browsers inside apps. A choice then lasts until the page is left.
-    try { localStorage.getItem('sonda-theme'); } catch (e) {
+    // A card inside an <iframe> on another site (lib/frame.js) gets the same: it keeps nothing and knows nothing.
+    const framed = location.pathname.startsWith('/frame/'), asked = new URLSearchParams(location.search);
+    if (framed) document.documentElement.dataset.frame = '';
+    try { if (framed) throw 0; localStorage.getItem('sonda-theme'); } catch (e) {
       const kept = new Map();
       Object.defineProperty(window, 'localStorage', { configurable: true, value: {
         getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)); }, removeItem: (k) => { kept.delete(k); },
       } });
     }
     const light = window.matchMedia('(prefers-color-scheme: light)').matches;
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('sonda-theme') || (light ? 'light' : 'dark'));
+    document.documentElement.setAttribute('data-theme', (framed && ['dark', 'light'].find(t => t === asked.get('theme'))) || localStorage.getItem('sonda-theme') || (light ? 'light' : 'dark'));
+    if (framed && asked.get('theme')) document.documentElement.dataset.given = '';
 
     // The data is on its way before the scripts that will read it: load() in lib/load.js takes the answers.
     const known = (c) => clusters.includes(c) && c;
-    const asked = new URLSearchParams(location.search);
     const cluster = known(document.documentElement.dataset.only) || known(asked.get('cluster')) || (asked.get('days') === '2021' && clusters[0]) || known(localStorage.getItem('sonda-cluster')) || clusters[0];
     document.documentElement.dataset.cluster = cluster === clusters[0] ? 'mainnet' : cluster;
     const cache = performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'no-cache' : 'default';
@@ -115,8 +118,9 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
       }
     }
   </script>
-  <script is:inline async src="https://plausible.io/js/pa--2xxdeO6wAI3ZKf1W6WFJ.js"></script>
   <script is:inline>
+    // not for a card on another site: its readers are not counted
+    if (!document.documentElement.hasAttribute('data-frame')) document.head.append(Object.assign(document.createElement('script'), { async: true, src: 'https://plausible.io/js/pa--2xxdeO6wAI3ZKf1W6WFJ.js' }));
     window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
     plausible.init()
   </script>
@@ -134,6 +138,7 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
     initAnchors();
     keepCluster();
     if (window.sondaMe) showToast(window.sondaMe);
+    if (document.documentElement.hasAttribute('data-frame')) import('../lib/frame.js').then(m => m.initFrame());
 
     // Back-to-top button: long lists (the full mainnet table) are a long way back up.
     const toTop = document.createElement('button');

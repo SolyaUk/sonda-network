@@ -1,5 +1,6 @@
 ---
-// How to put the live card of a validator (/embed/validator/) on another site: find it, look at the card, copy one line.
+// Live cards for other sites: one of a validator (/embed/validator/) and the charts of SONDA (/frame/..., lib/frame.js). Look at it, copy one line.
+import About from '../../components/About.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
 import StatusStrip from '../../components/StatusStrip.astro';
@@ -10,21 +11,26 @@ import '../../styles/history.css';
 import '../../styles/share.css';
 import '../../styles/suggest.css';
 import '../../styles/embed-page.css';
+import { FRAMES, pictureOf } from '../../data/frames.js';
+
+const LIST = Object.entries(FRAMES).map(([at, f]) => ({ page: at.split('#')[0], card: at.split('#')[1], pic: pictureOf(at), ...f }));
+const NUMBERS = { 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen', 17: 'Seventeen', 18: 'Eighteen' };
 ---
 
-<BaseLayout first={['current/~/network_summary', 'current/~/cards']} ogImage="/og/embed.jpg" title="Live validator card for your website | SONDA" description="Show your Solana validator's place, time online, fees and shared risk on your own site. Copy one line, the figures stay fresh. Free.">
+<BaseLayout first={['current/~/network_summary', 'current/~/cards']} ogImage="/og/embed.jpg" title="Live Solana charts and validator cards for your site | SONDA" description="Put a live chart of Solana's validators or a card of your own validator on your site: copy one line of HTML. Free, no key, the figures stay fresh.">
   <Header activePage="validators" />
   <StatusStrip />
   <ClusterBanner />
 
   <main class="page-main em">
     <a href="/validators/" class="back-link">&larr; All validators</a>
-    <section class="page-hero"><h1 class="page-title">Put a live card of your validator on your site</h1></section>
-    <p class="em-lead">Find your validator, copy one line and paste it into your page. The card shows its place, time online, fees, shared risk and how many of five checks it passes, and SONDA keeps the figures fresh. It is free and needs no account.</p>
+    <section class="page-hero"><h1 class="page-title">Put live Solana data on your site</h1><About path="/embed/" /></section>
+    <p class="em-lead">A live chart of Solana's validators, or a card of your own validator. It is free and needs no key and no account.</p>
 
     <section class="em-card">
       <div class="em-find">
-        <h2>Your validator</h2>
+        <h2>A card of your validator</h2>
+        <p class="em-say">Find your validator, copy the line and paste it into your page. The card shows its place, stake, fees and time online.</p>
         <div class="sg"><input type="search" id="em-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
         <p id="em-who" aria-live="polite"></p>
         <ul class="em-notes">
@@ -35,6 +41,15 @@ import '../../styles/embed-page.css';
       </div>
       <div id="em-view"></div>
     </section>
+
+    <section class="em-charts" id="charts">
+      <h2>Charts and maps</h2>
+      <p class="em-say">{NUMBERS[LIST.length] ?? LIST.length} of them: where the stake is, hosting providers, clients, outages, the history since 2021. If you write about Solana, put the live chart into your article instead of a screenshot. Please keep the link under it.</p>
+      <div class="em-pane" id="em-chart" hidden></div>
+      <div class="em-grid">
+        {LIST.map(f => <button type="button" class="em-chart" data-page={f.page} data-card={f.card} data-name={f.name} data-height={f.height} aria-pressed="false"><img src={`/og/frames/${f.pic}.webp`} alt="" width="480" height="270" loading="lazy" /><span>{f.name}</span></button>)}
+      </div>
+    </section>
   </main>
   <Footer />
 </BaseLayout>
@@ -44,6 +59,7 @@ import { bootstrapCluster, fetchSummary, getCluster } from '../../lib/data.js';
 import { clusterInText } from '../../lib/clusters.js';
 import { cardName, findCard, readCards, solShort } from '../../lib/cards.js';
 import { drawEmbed } from '../../lib/embed.js';
+import { drawFrame } from '../../lib/frame.js';
 import { followedIn } from '../../lib/follow.js';
 import { loadIfAny } from '../../lib/load.js';
 import { suggest } from '../../lib/suggest.js';
@@ -85,6 +101,16 @@ async function load() {
   rows = readCards(cards);
   show();
 }
+// a chart and its code, over the pictures
+document.querySelector('.em-grid').addEventListener('click', (e) => {
+  const b = e.target.closest('.em-chart'), pane = $('em-chart');
+  if (!b) return;
+  document.querySelectorAll('.em-chart').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  pane.hidden = false;
+  drawFrame(pane, { page: b.dataset.page, card: b.dataset.card, name: b.dataset.name, height: Number(b.dataset.height) });
+  $('charts').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+});
+
 bootstrapCluster();
 load();
 window.addEventListener('sonda:cluster-change', () => { list.close(); load(); });
