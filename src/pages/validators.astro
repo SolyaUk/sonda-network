@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -21,7 +22,7 @@ import '../styles/ranges.css';
     <a href="/" class="back-link" id="back-link">← Back to overview</a>
 
     <section class="page-hero">
-      <h1 class="page-title">Solana validators</h1>
+      <h1 class="page-title">Solana validators</h1><About path="/validators/" />
     </section>
 
     <!-- One-line cluster summary (replaced the 4 KPI tiles on 2026-09-10, F-A.1). -->
@@ -256,6 +257,7 @@ import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort,
 import { initSortMenu, knownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, signatureMap, changedIdentities, preserveScroll } from '../lib/refresh.js';
 import { drawsCards, drawsTable, onShape } from '../lib/shape.js';
+import { continentMark } from '../lib/continent-mark.js';
 import { citiesOf, continentsOf, CONTINENTS, worldMap } from '../lib/world-map.js';
 import { isRange, parseRange, RANGES, rangeCard, rangeHasData, rangeText } from '../lib/ranges.js';
 import { POOLS, poolById, poolLogoHtml, inPool, poolMeta, poolStaleReason } from '../lib/pools.js';
@@ -1184,7 +1186,7 @@ function renderRegions() {
   document.getElementById('vr-map-meta').textContent = plural(cities.length, 'city', 'cities');
   document.getElementById('vr-lands').innerHTML = known.map(k => {
     const n = lands.get(k.code), st = filterState('continent', k.code);
-    return `<div class="vagg-row ${st === 'include' ? 'is-selected' : st === 'exclude' ? 'is-excluded' : n?.count ? '' : 'is-dim'}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="continent" data-fval="${k.code}"><span class="vagg-name"><span>${k.name}</span><span class="legend-leader"></span></span><span class="vagg-count">${NOT_BUTTON}${fmt(n?.count || 0)}</span><span class="vagg-stake">${(n?.pct || 0).toFixed(1)}%</span></div>`;
+    return `<div class="vagg-row ${st === 'include' ? 'is-selected' : st === 'exclude' ? 'is-excluded' : n?.count ? '' : 'is-dim'}" role="button" tabindex="0" aria-pressed="${st === 'include'}" data-fkey="continent" data-fval="${k.code}"><span class="vagg-name">${continentMark(k.code)}<span>${k.name}</span><span class="legend-leader"></span></span><span class="vagg-count">${NOT_BUTTON}${fmt(n?.count || 0)}</span><span class="vagg-stake">${(n?.pct || 0).toFixed(1)}%</span></div>`;
   }).join('');
   rangeSliders ??= rangeCard(document.getElementById('vr-ranges'), { get: key => params.get(key), set: setRange, facet: key => facetOf(key), all: () => allRecords });
   rangeSliders.update();

@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -17,7 +18,7 @@ import '../styles/moving.css';
 
   <main class="page-main jp vd">
     <a href="/where/" class="back-link">&larr; Where to run a node</a>
-    <section class="page-hero"><h1 class="page-title">Does it matter where a Solana validator runs?</h1></section>
+    <section class="page-hero"><h1 class="page-title">Does it matter where a Solana validator runs?</h1><About path="/moving/" /></section>
     <p class="jp-lead" id="vd-lead" data-words="lead">Loading what followed the moves of validators…</p>
 
     <div class="jp-body" id="vd-body" hidden>
@@ -95,6 +96,7 @@ import { flagMark, countryHref } from '../lib/places.js';
 import { esc } from '../lib/ui.js';
 import { bandNames, change, DAYS, GROUPS, minutesText, placeRows, rowsAfter, SAME_VOTES, SAYS } from '../lib/decisions.js';
 import { byPlace } from '../lib/survival.js';
+import { continentMark } from '../lib/continent-mark.js';
 import { wordsOf } from '../lib/words.js';
 import { slotsOf } from '../lib/words-html.js';
 
@@ -119,7 +121,7 @@ function drawShort() {
   const rows = placeRows(s).filter(r => r.kind === 'continent' && [r.votes, r.blocks, r.stake, r.stay].filter(x => x != null).length > 1), last = byPlace(s.survival);
   const cell = (label, side, text, small, tip) => `<td data-label="${label}"><span class="vd-cell is-${side}"${tip ? ` data-tip="${esc(tip)}"` : ''}><b>${text}</b>${small ? `<small>${small}</small>` : ''}</span></td>`, none = (label) => `<td data-label="${label}"><span class="vd-cell is-none"><small>too few to tell</small></span></td>`, between = (x, unit) => `With 95% certainty between ${signed(x.low, 0)}${unit} and ${signed(x.high, 0)}${unit}`, stays = last?.days === 180 ? 'Still there after half a year' : 'Still there a year later';
   $('vd-short-stay').textContent = stays; $('vd-short-stay').hidden = !last;
-  $('vd-short').innerHTML = rows.map(r => `<tr><th scope="row">${esc(r.name)}${r.moves ? `<small>${plural(r.moves, 'move')} there</small>` : ''}</th>${r.votes == null ? none('Vote rewards') : cell('Vote rewards', Math.abs(r.votes) < SAME_VOTES ? 'same' : r.votes > 0 ? 'more' : 'less', Math.abs(r.votes) < SAME_VOTES ? 'the same' : `${signed(r.votes, 2)} points`, '', `The middle change is ${signed(r.votes, 2)} points of 100`)}
+  $('vd-short').innerHTML = rows.map(r => `<tr><th scope="row"><span class="vd-land">${continentMark(r.key)}<span>${esc(r.name)}${r.moves ? `<small>${plural(r.moves, 'move')} there</small>` : ''}</span></span></th>${r.votes == null ? none('Vote rewards') : cell('Vote rewards', Math.abs(r.votes) < SAME_VOTES ? 'same' : r.votes > 0 ? 'more' : 'less', Math.abs(r.votes) < SAME_VOTES ? 'the same' : `${signed(r.votes, 2)} points`, '', `The middle change is ${signed(r.votes, 2)} points of 100`)}
     ${!r.blocks ? none('Blocks') : cell('Blocks', sideOf({ clear: r.blocks.clear, v: r.blocks.pct }), r.blocks.clear ? `${signed(r.blocks.pct, 1)}%` : 'no clear difference', '', between(r.blocks, '%'))}
     ${!r.stake ? none('Stake in 90 days') : cell('Stake in 90 days', r.stake.says, change(r.stake.own), `peers ${change(r.stake.peers)}`, `${plural(r.stake.cases, 'case')}, better than ${r.stake.better} of 100 peers`)}
     ${!last ? '' : !r.stay ? none(stays) : cell(stays, sideOf({ clear: r.stay.clear, v: r.stay.by }), r.stay.clear ? `${signed(r.stay.by, 0)} of 100` : 'no clear difference', '', between(r.stay, ' of 100'))}</tr>`).join('');
@@ -131,7 +133,7 @@ function drawStake() {
   document.querySelectorAll('[data-days]').forEach(e => { e.innerHTML = DAYS.map(d => `<button type="button" data-v="${d}" aria-pressed="${d === s.days}">After ${d} days</button>`).join(''); });
   const draw = (groups) => `<div class="vd-top" aria-hidden="true"><span></span><span class="vd-ends"><i>worse than peers</i><i>better</i></span><span></span><span>its stake</span></div>` + groups.map(g => {
     const mine = rows.filter(r => r.group === g);
-    return mine.length ? `${groups.length > 1 ? `<h3 class="vd-h3">${GROUPS[g][1]}</h3>` : ''}<ul class="vd-rows">${mine.map(r => `<li class="is-${r.says}"><span class="vd-name">${esc(r.title)}<small>${plural(r.cases, 'case')}</small></span>
+    return mine.length ? `${groups.length > 1 ? `<h3 class="vd-h3">${GROUPS[g][1]}</h3>` : ''}<ul class="vd-rows">${mine.map(r => `<li class="is-${r.says}"><span class="vd-name">${continentMark(r.key.match(/^move\/([A-Z]{2})$/)?.[1] || (r.key.startsWith('move/') && 'within'))}${esc(r.title)}<small>${plural(r.cases, 'case')}</small></span>
       ${strip({ from: r.low, to: r.high, at: r.better, tip: `Better than ${r.better} of 100 peers after ${s.days} days\nWith 95% certainty between ${r.low} and ${r.high}` })}
       <span class="vd-says">${SAYS[r.says]}</span><span class="vd-two-n"><b>${change(r.own)}</b><small>peers ${change(r.peers)}</small></span></li>`).join('')}</ul>` : '';
   }).join('');
@@ -149,7 +151,7 @@ function drawVotes() {
 /** Places with a range around zero: what blocks bring there, how many more of 100 stay. */
 function placeList(rows, of, unit, digits, says) {
   const wide = Math.max(...rows.map(r => Math.max(Math.abs(of(r).low), Math.abs(of(r).high))), 5) * 1.08, x = (v) => 50 + (50 * v) / wide;
-  return rows.map(r => { const a = of(r), v = a.pct ?? a.by, side = sideOf({ clear: a.clear, v }), f = (n) => `${signed(n, digits)}${unit}`; return `<li class="is-${side}"><span class="vd-name">${r.kind === 'city' ? `<a href="${countryHref(r.country_code, M)}">${flagMark(r.country_code)}${esc(r.name)}</a>` : esc(r.name)}${a.validators ? `<small>${plural(a.validators, 'validator')}</small>` : ''}</span>${strip({ from: x(a.low), to: x(a.high), at: x(v), tip: `${f(v)}, with 95% certainty between ${f(a.low)} and ${f(a.high)}` })}<span class="vd-says">${a.clear ? says[v > 0 ? 1 : 0] : 'no clear difference'}</span><span class="vd-two-n"><b>${a.clear ? f(v) : ''}</b></span></li>`; }).join('');
+  return rows.map(r => { const a = of(r), v = a.pct ?? a.by, side = sideOf({ clear: a.clear, v }), f = (n) => `${signed(n, digits)}${unit}`; return `<li class="is-${side}"><span class="vd-name">${r.kind === 'city' ? `<a href="${countryHref(r.country_code, M)}">${flagMark(r.country_code)}${esc(r.name)}</a>` : `${continentMark(r.key)}${esc(r.name)}`}${a.validators ? `<small>${plural(a.validators, 'validator')}</small>` : ''}</span>${strip({ from: x(a.low), to: x(a.high), at: x(v), tip: `${f(v)}, with 95% certainty between ${f(a.low)} and ${f(a.high)}` })}<span class="vd-says">${a.clear ? says[v > 0 ? 1 : 0] : 'no clear difference'}</span><span class="vd-two-n"><b>${a.clear ? f(v) : ''}</b></span></li>`; }).join('');
 }
 function drawPlaces() {
   const rows = placeRows(s), shown = (key) => rows.filter(r => r[key] && (r.kind === 'continent' || r[key].clear)), blocks = shown('blocks'), stay = shown('stay');

@@ -4,6 +4,8 @@
 .vd-short thead th[data-tip] { cursor: help; }
 .vd-short tbody th, .vd-short td { padding: 0.55rem 0.7rem 0.55rem 0; border-top: 1px solid var(--border); text-align: left; vertical-align: middle; }
 .vd-short tbody th { font-weight: 600; color: var(--text-primary); }
+.vd-land { display: flex; align-items: center; gap: 0.7rem; }
+.vd-land .land-mark { width: 2rem; height: 2rem; margin: 0; }
 .vd-short small { display: block; font-size: 0.74rem; font-weight: 400; color: var(--text-muted); }
 .vd-cell { position: relative; display: inline-block; padding-left: 1.15rem; color: var(--text-secondary); }
 .vd-cell[data-tip] { cursor: help; }

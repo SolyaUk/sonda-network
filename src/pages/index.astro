@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -27,6 +28,7 @@ import '../styles/follow.css';
       <section class="hero-compact">
         <div>
           <h1 class="hero-title">SONDA: Solana Observatory for Network Decentralization Analysis</h1>
+          <About path="/" />
           <Words part="lead" />
         </div>
       </section>
@@ -429,7 +431,7 @@ import '../styles/follow.css';
             <h2 class="section-title">Geographic distribution</h2>
             <p class="section-desc" id="geo-desc">Validator count and stake share.</p>
           </div>
-          <span class="section-links"><a href="/week/" class="section-link">This week →</a><a href="/history/" class="section-link">Since May 2024 →</a><a href="/datacenters/" class="section-link">All datacenters →</a></span>
+          <span class="section-links"><a href="/map/" class="section-link">Week by week since May 2024 →</a><a href="/history/" class="section-link">Charts since 2021 →</a><a href="/datacenters/" class="section-link">All datacenters →</a></span>
         </div>
         <!-- cities on a map, a circle is a share of stake (src/lib/world-map.js) -->
         <div class="geo-block geo-map-card" id="geo-map-card" hidden>
@@ -560,7 +562,7 @@ import '../styles/follow.css';
 <style is:global>
 
 .main-content { padding: 0 0 4rem; }
-.container { max-width: 1280px; margin: 0 auto; padding: 0 1.5rem; }
+.container, .main-content ~ .next-pages { max-width: 1280px; margin: 0 auto; padding: 0 1.5rem; }
 
 /* HERO */
 .hero-compact { padding: 1.5rem 0 1rem; }
@@ -1259,6 +1261,7 @@ import { signaturesTile } from '../lib/signatures.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
 import { revealByVersion } from '../lib/since.js';
 import { startAutoRefresh } from '../lib/refresh.js';
+import { continentMark } from '../lib/continent-mark.js';
 import { CONTINENTS, citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { drawFacts, factsOf } from '../lib/home-facts.js';
@@ -3048,7 +3051,7 @@ function renderGeoMap(records: any[], cluster: string) {
   const options = { cities, ring, hrefOf: (c: any) => `/validators/?cluster=${cluster}&city=${encodeURIComponent(c.city)}`, land: (code: string) => { const p = parts.find((x: any) => x.code === code); return p ? { tip: `${p.name}: ${plural(p.count, 'validator')}, ${p.pct < 0.05 ? '<0.1' : p.pct.toFixed(1)}% of stake\nClick to come closer` } : null; } };
   if (geoMap && !(geoMap.view === 'half' ? half : parts.some((p: any) => p.code === geoMap.view))) geoMap.go('world');
   if (!geoMap) geoMap = worldMap(box, { ...options, onLand: (code: string) => go(code) }); else geoMap.update(options);
-  views.innerHTML = [`<button type="button" data-view="world">World</button>`, ...parts.map((p: any) => `<button type="button" data-view="${p.code}">${p.name} <b>${p.pct < 0.05 ? '<0.1' : p.pct.toFixed(p.pct < 10 ? 1 : 0)}%</b></button>`)].join('');
+  views.innerHTML = [`<button type="button" data-view="world">${continentMark('world')}World</button>`, ...parts.map((p: any) => `<button type="button" data-view="${p.code}">${continentMark(p.code)}${p.name} <b>${p.pct < 0.05 ? '<0.1' : p.pct.toFixed(p.pct < 10 ? 1 : 0)}%</b></button>`)].join('');
   const mark = () => card.querySelectorAll<HTMLElement>('.wm-head [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === geoMap.view)));
   const go = (view: string) => { geoMap.go(geoMap.view === view ? 'world' : view); mark(); };
   card.querySelector<HTMLElement>('.wm-head')!.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-view]'); if (b) go(b.dataset.view!); };

@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -22,7 +23,7 @@ import '../styles/join.css';
 
   <main class="page-main jp jo">
     <a href="/where/" class="back-link">&larr; Where to run a node</a>
-    <section class="page-hero"><h1 class="page-title">Where to get a Solana snapshot</h1></section>
+    <section class="page-hero"><h1 class="page-title">Where to get a Solana snapshot</h1><About path="/join/" /></section>
     <p class="jp-lead" id="jo-lead" data-words="lead">Loading what the clusters look like now…</p>
 
     <div class="jo-clusters" id="jo-clusters" role="group" aria-label="Which cluster to join" hidden></div>
@@ -74,6 +75,7 @@ import { findCard, readCards, shortKey } from '../lib/cards.js';
 import { hideNames } from '../lib/names.js';
 import { circleFlagSvg, logoHtml } from '../lib/validator-table.js';
 import { CONTINENTS, worldMap } from '../lib/world-map.js';
+import { continentMark } from '../lib/continent-mark.js';
 import { agaveLines, behindMin, behindText, bestOf, DOCS, entriesOf, firedancerLines, isFresh, joinFile, namedCount, namedState, picksOf, sizeText } from '../lib/join.js';
 import { joinLead } from '../lib/words.js';
 import { say } from '../lib/words-html.js';
@@ -151,7 +153,7 @@ function givers(d) {
   const parts = Object.entries((d.sources.length && !only ? d.sources : []).reduce((o, x) => { const k = continentOf(x.country_code); if (k) o[k] = (o[k] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]);
   if (s.near && !parts.some(([k]) => k === s.near)) s.near = null;
   $('jo-near').hidden = parts.length < 2;
-  $('jo-near').innerHTML = `<button type="button" data-near="" aria-pressed="${!s.near}">Everywhere</button>${parts.map(([k, n]) => `<button type="button" data-near="${k}" aria-pressed="${s.near === k}">${CONTINENTS[k]} ${fmt(n)}</button>`).join('')}`;
+  $('jo-near').innerHTML = `<button type="button" data-near="" aria-pressed="${!s.near}">${continentMark('world')}Everywhere</button>${parts.map(([k, n]) => `<button type="button" data-near="${k}" aria-pressed="${s.near === k}">${continentMark(k)}${CONTINENTS[k]} ${fmt(n)}</button>`).join('')}`;
   $('jo-who').textContent = `Of ${plural(c.nodes, 'node')} ${only ? 'on' : 'of'} ${here} ${fmt(c.rpc)} offer an RPC, and ${fmt(c.give)} of them ${c.give === 1 ? 'gives' : 'give'} a snapshot${c.fresh === c.give ? '' : `, ${fmt(c.fresh)} a fresh one`}.${only ? ' The map counts them all. By name we show only those that the documentation recommends: the rest have opened a port, but did not ask for visitors.' : ' The nearer to your server, the sooner it is there.'}`;
   // the map counts nodes, not stake
   const spots = (d.places || []).filter(p => p.lat != null && (!s.near || continentOf(p.country_code) === s.near)), all = spots.reduce((a, p) => a + p.give, 0) || 1;

@@ -6,6 +6,7 @@
  * The votes come from record.votes and summary.metrics.votes (src/lib/votes.js), the blocks from
  * record.ibrl (src/lib/ibrl.js) and record.skip_rate.
  */
+import { continentMark } from './continent-mark.js';
 import { esc } from './ui.js';
 import { fmt, plural } from './formatters.js';
 import { CLUSTER_SHORT } from './clusters.js';
@@ -13,7 +14,7 @@ import { computePerfBands, perfBandClass } from './validator-table.js';
 import { breakSeconds, clock, fmtMissed, lasted, missedPct, NOT_ADMITTED_TIP, notMeasured } from './votes.js';
 import { fmtIbrl, IBRL_POOR, IBRL_TIP, LINE_MS, SCHEDULE_MS } from './ibrl.js';
 import { checkLimits } from './network-value.js';
-import { countryName } from './places.js';
+import { countryName, flagMark } from './places.js';
 import { nameOf } from './share.js';
 import { ticketOf, ticketPrice, ticketSquares } from './ticket.js';
 import { earningsOf, solText } from './earnings.js';
@@ -91,8 +92,8 @@ function signsOf(r, summary) {
   if (!isObj(v) || (v.epoch != null && v.admitted === false && v.previous?.admitted !== true)) return null;
   const src = v.epoch != null && v.admitted !== false && v.finality_pct != null ? v : v.previous?.finality_pct != null ? v.previous : null;
   const m = summary?.metrics?.votes, place = src === v ? m?.now : m?.previous || m?.now, f = (place || m?.now)?.finality, g = r.geolocation || {};
-  const rows = [], add = (name, x, own) => { if (x?.finality_pct != null) rows.push({ name, pct: x.finality_pct, own }); };
-  if (f?.by_country?.[g.country_code]?.validators > 1) add(countryName(g.country_code), f.by_country[g.country_code], true);
+  const rows = [], add = (name, x, own, cc) => { if (x?.finality_pct != null) rows.push({ name, pct: x.finality_pct, own, cc }); };
+  if (f?.by_country?.[g.country_code]?.validators > 1) add(countryName(g.country_code), f.by_country[g.country_code], true, g.country_code);
   for (const [name, x] of Object.entries(f?.by_continent || {}).sort((a, b) => b[1].stake_pct - a[1].stake_pct)) { const own = name === CONTINENT[g.continent_code]; if (x.stake_pct >= 1 || (own && x.validators > 1)) add(name, x, own); }
   const silent = (src?.missed_own_pct ?? 0) >= 50;
   return {
@@ -131,9 +132,9 @@ export function breaksHtml(x) {
     : `<p>None${x.since != null ? ` since ${clock(x.since)}` : ' in this epoch'}</p>`}`;
 }
 function signsHtml(s, name) {
-  const bar = (label, pct, cls) => `<li class="${cls}"><span>${label}</span><i><b style="width:${Math.max(0.6, pct).toFixed(1)}%"></b></i><em>${pct < 9.95 ? pct.toFixed(1) : Math.round(pct)}%</em></li>`;
+  const bar = (label, pct, cls, mark = '') => `<li class="${cls}"><span>${mark}${label}</span><i><b style="width:${Math.max(0.6, pct).toFixed(1)}%"></b></i><em>${pct < 9.95 ? pct.toFixed(1) : Math.round(pct)}%</em></li>`;
   return `<div class="nv-block"><div class="nv-label">${s.label}</div>${big(s)}<p>${s.say}</p>
-    ${s.pct != null && s.rows.length ? `<ul class="wk-bars">${bar(esc(name), s.pct, 'is-own')}${s.rows.map(x => bar(esc(x.name), x.pct, x.own ? 'is-near' : '')).join('')}</ul>` : ''}${s.note ? `<p class="wk-dim">${s.note}</p>` : ''}</div>`;
+    ${s.pct != null && s.rows.length ? `<ul class="wk-bars">${bar(esc(name), s.pct, 'is-own')}${s.rows.map(x => bar(esc(x.name), x.pct, x.own ? 'is-near' : '', x.cc ? flagMark(x.cc) : continentMark(x.name))).join('')}</ul>` : ''}${s.note ? `<p class="wk-dim">${s.note}</p>` : ''}</div>`;
 }
 
 /** What an epoch brings next to what its ticket costs. */

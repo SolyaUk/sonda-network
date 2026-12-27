@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -22,7 +23,7 @@ import '../styles/share.css';
     <a href="/datacenters/" class="back-link" id="back-link">&larr; All datacenters</a>
     <div class="wh-hero">
       <div>
-        <section class="page-hero"><h1 class="page-title">Where to run a Solana node</h1></section>
+        <section class="page-hero"><h1 class="page-title">Where to run a Solana node</h1><About path="/where/" /></section>
         <p class="wh-lead" id="wh-lead" data-words="lead">Loading places…</p>
         <p class="wh-ask" id="wh-ask" hidden><a href="/moving/">Does it matter where a validator runs? What followed every move since May 2024 &rarr;</a></p>
         <p class="wh-ask" id="wh-pace" hidden></p>
@@ -53,6 +54,7 @@ import { fmt, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { countryName, flagMark, providerMark } from '../lib/places.js';
+import { continentMark } from '../lib/continent-mark.js';
 import { riskText } from '../lib/network-value.js';
 import { fmtMissed } from '../lib/votes.js';
 import { fmtIbrl, IBRL_POOR } from '../lib/ibrl.js';
@@ -153,7 +155,7 @@ function draw() {
   $('wh-empty').textContent = 'No place fits all of this. Take one filter off.';
   const near = s.rows.filter(r => s.small || r.watched >= ENOUGH), have = Object.keys(CONTINENTS).filter(k => near.some(r => r.continent === k));
   $('wh-picks').innerHTML = [...PICKS.map(([key, name, f]) => [key, name, near.filter(f).length]), ...have.map(k => [k, CONTINENTS[k], near.filter(r => r.continent === k).length])]
-    .map(([key, name, n], i) => `${i === PICKS.length ? '<span class="wh-gap"></span>' : ''}<button type="button" class="pool-pick" data-pick="${key}" aria-pressed="${s.picks.has(key)}">${name}<b>${n}</b></button>`).join('');
+    .map(([key, name, n], i) => `${i === PICKS.length ? '<span class="wh-gap"></span>' : ''}<button type="button" class="pool-pick" data-pick="${key}" aria-pressed="${s.picks.has(key)}">${continentMark(key)}${name}<b>${n}</b></button>`).join('');
   $('wh-picks').querySelectorAll('.pool-pick').forEach(b => b.classList.toggle('is-selected', s.picks.has(b.dataset.pick)));
   drawMap();
 }

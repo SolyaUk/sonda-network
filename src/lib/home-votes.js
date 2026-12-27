@@ -8,6 +8,7 @@
  * are too few samples, then the figures of the last epoch stand in and the card says so;
  * without a last epoch (the watch has just begun) it says how far the count has come.
  */
+import { continentMark } from './continent-mark.js';
 import { fmt, plural } from './formatters.js';
 import { esc } from './ui.js';
 import { providerLogoUrl } from './data.js';
@@ -63,7 +64,7 @@ function placeOf(dim, key) {
     const list = cityFilter(name, cc);
     return { marker: /^[A-Z]{2}$/.test(cc) ? circleFlagSvg(cc.toLowerCase()) : '', label: name, href: list ? `/validators/?cluster=${c}&city=${encodeURIComponent(list)}` : null, hint: `Open the validators of ${name}` };
   }
-  return { marker: '', label: key, href: null, hint: '' };
+  return { marker: continentMark(key), label: key, href: null, hint: '' };
 }
 
 const finalityList = (f) => Object.entries(f[state.dim] || {}).map(([key, x]) => ({ key, ...x })).filter(x => x.stake_pct > 0 || x.signed_pct > 0);

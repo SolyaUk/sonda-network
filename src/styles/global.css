@@ -193,41 +193,60 @@ html:not([data-theme]) {
   --status-neutral:  #9ca3af;
   --cluster-accent:  #3b82f6;
 }
+/* Three pages that answer the next question, before the footer */
+.next-pages { max-width: 1400px; margin: 0 auto; padding: 0 2rem; }
+body:has(main.jp, main.ch) .next-pages { max-width: 1180px; }
+@media (max-width: 900px) { .next-pages { padding: 0 1rem; } }
+.next-pages > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.8rem; }
+.next-pages a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.95rem 1.15rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); font-family: var(--font-display); font-size: 0.94rem; font-weight: 600; line-height: 1.35; color: var(--text-primary); text-decoration: none; }
+.next-pages a:hover { border-color: var(--cluster-accent); }
+.next-pages svg { flex-shrink: 0; color: var(--text-muted); transition: transform 0.15s; }
+.next-pages a:hover svg { color: var(--cluster-accent); transform: translateX(3px); }
+html[data-frame] .next-pages { display: none; }
+@media (prefers-reduced-motion: reduce) { .next-pages svg { transition: none; } }
+
 /* Footer (shared across all pages) */
 .site-footer { border-top: 1px solid var(--border); padding: 2rem 0; margin-top: 2rem; }
-.footer-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
-.footer-brand { display: flex; align-items: center; gap: 0.5rem; }
-.footer-sonda-name { font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
-.footer-by-text { font-size: 0.8rem; color: var(--text-muted); }
-.footer-solya-link { display: flex; align-items: center; gap: 0.35rem; text-decoration: none; color: var(--text-secondary); font-size: 0.82rem; }
+.footer-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--border); }
+.footer-brand { display: flex; align-items: center; gap: 0.75rem; }
+.footer-brand > img { flex: none; border-radius: 9px; }
+.footer-brand p { display: flex; align-items: center; flex-wrap: wrap; gap: 0.1rem 0.4rem; margin: 0; font-size: 0.84rem; color: var(--text-secondary); }
+.footer-sonda-name { font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; color: var(--text-primary); }
+.footer-by-text { color: var(--text-muted); }
+.footer-solya-link { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; color: var(--text-secondary); }
 .footer-solya-link:hover { color: var(--cluster-accent); }
-.footer-solya-logo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--border); }
-.footer-social { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
-.footer-links { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 1.1rem 1.25rem; margin: 1.3rem 0 1.4rem; }
+.footer-solya-logo { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--border); }
+.footer-brand .footer-free { font-size: 0.78rem; color: var(--text-muted); }
+.footer-social { display: flex; gap: 0.5rem; }
+.footer-social a { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); color: var(--text-secondary); transition: color 0.15s, border-color 0.15s; }
+.footer-social a:hover { border-color: var(--cluster-accent); color: var(--cluster-accent); }
+.footer-links { display: grid; grid-template-columns: 2fr 1fr 2fr 1fr 1fr; gap: 1.1rem 1.25rem; margin: 1.4rem 0 1.5rem; }
 .footer-group { min-width: 0; }
 .footer-title { display: block; margin-bottom: 0.55rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .footer-pages { display: grid; justify-items: start; align-content: start; gap: 0.42rem 1.25rem; }
-.footer-group:first-child .footer-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.footer-group.is-long .footer-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 900px) {
   .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .footer-group:is(:first-child, :last-child) { grid-column: 1 / -1; }
-  .footer-group:is(:first-child, :last-child) .footer-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-group:nth-child(-n+3) { grid-column: 1 / -1; }
+  .footer-group:nth-child(-n+3) .footer-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-pages { row-gap: 0.62rem; }
 }
 .footer-link { font-size: 0.82rem; color: var(--text-secondary); text-decoration: none; }
 .footer-link:hover { color: var(--cluster-accent); }
-.footer-sources { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.75rem; }
-.footer-sources-label { color: var(--text-secondary); font-weight: 500; margin-right: 0.2rem; }
-/* Data sources: its own panel above the footer bottom line; three aligned columns
-   (SONDA's own measurements, Solana network, external), items as pills with tooltips */
-.footer-sources { display: block; margin: 0.4rem 0 1rem; padding: 0.9rem 1rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--bg-card) 70%, transparent); }
-.footer-sources-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.7rem; }
-.footer-sources-label { font-family: var(--font-display); font-size: 0.82rem; font-weight: 600; color: var(--text-primary); margin: 0; }
-.footer-sources-hint { font-size: 0.72rem; color: var(--text-muted); }
-.src-groups { display: grid; grid-template-columns: 1.3fr 0.8fr 1.9fr; gap: 0.9rem 1.4rem; align-items: start; }
-.src-group { display: flex; flex-wrap: wrap; gap: 0.3rem; align-content: flex-start; min-width: 0; }
-.src-group-l { flex-basis: 100%; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 0.1rem; }
-.src-group > :is(span:not(.src-group-l), a) { display: inline-flex; align-items: center; font-size: 0.72rem; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.55rem; background: var(--bg-primary); cursor: help; white-space: nowrap; }
+/* Where the data come from: the name of a group and its items in a line, each says what it gives */
+.footer-sources { display: grid; gap: 0.5rem; padding: 1.2rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 0.78rem; line-height: 1.5; }
+.footer-sources-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.9rem; margin: 0 0 0.15rem; }
+.footer-sources-head .footer-title { margin: 0; }
+.footer-sources-hint { color: var(--text-muted); }
+.footer-sources-hint a { color: inherit; }
+.src-group { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: 0 0.9rem; }
+.src-group-l { color: var(--text-muted); }
+.src-items { display: flex; flex-wrap: wrap; gap: 0.1rem 1.05rem; }
+.src-items > * { color: var(--text-secondary); text-decoration: underline dotted transparent; text-underline-offset: 0.25em; cursor: help; transition: text-decoration-color 0.15s; }
+/* the shape of a continent before its name (lib/continent-mark.js) */
+.land-mark { flex: none; display: inline-block; width: 1.35em; height: 1.35em; margin-right: 0.45em; vertical-align: -0.32em; color: color-mix(in srgb, var(--cluster-accent) 70%, var(--text-secondary)); }
+:is(.pool-pick, .fin-place, .vagg-name) > .land-mark { margin-right: 0; }   /* the row has a gap of its own */
+.land-mark.is-globe { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
 /* change of a share of stake: growth of a large one is a warning, the opposite is good */
 .chg { font-family: var(--font-mono); color: var(--text-muted); cursor: help; }
 .chg.is-up { color: var(--status-warning); }
@@ -237,12 +256,10 @@ html:not([data-theme]) {
 .note-tag:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
 .chg.is-down { color: var(--status-good); }
 /* a source that has sent nothing new for too long (metrics.sources) */
-.src-group > span.is-stale { border-color: color-mix(in srgb, var(--status-warning) 50%, var(--border)); color: var(--status-warning); }
-.src-group > :is(span:not(.src-group-l), a):hover { border-color: color-mix(in srgb, var(--cluster-accent) 55%, transparent); color: var(--text-primary); }
-@media (max-width: 1000px) { .src-groups { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 640px) { .src-groups { grid-template-columns: 1fr; } }
-.footer-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
-.footer-attribution { font-style: italic; }
+.src-items > .is-stale { color: var(--status-warning); }
+.src-items > :hover { color: var(--text-primary); text-decoration-color: var(--cluster-accent); }
+@media (max-width: 640px) { .src-group { grid-template-columns: 1fr; } .src-items { gap: 0.35rem 1rem; } }
+.footer-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.3rem 1.5rem; padding: 1rem 3.4rem 0 0; font-size: 0.75rem; color: var(--text-muted); }   /* clear of the button to the top */
 .site-footer .container { max-width: 1280px; margin: 0 auto; padding: 0 1.5rem; }
 .site-footer .sep { opacity: 0.4; }
 @media (max-width: 700px) { .site-footer { padding-bottom: 4.4rem; } }   /* the last line stays clear of the button to the top */
@@ -398,3 +415,25 @@ html { scroll-padding-bottom: 4.5rem; }   /* what the keyboard comes to stops ab
 .seg button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
 @media (hover: none) { .seg button { padding: 0.65rem 0.75rem; } }
 @media (max-width: 480px) { .seg { display: flex; flex-wrap: wrap; width: 100%; } .seg button { flex: 1 1 auto; padding: 0.65rem 0.3rem; font-size: 0.76rem; } }
+
+/* A card alone, inside an <iframe> on another site (src/lib/frame.js). A frame is see-through only when
+   its scheme is that of the <iframe>: with a chosen theme both say "light", see embed.css. */
+html[data-frame] { color-scheme: light dark; scrollbar-gutter: auto; }
+html[data-frame][data-given] { color-scheme: light; }
+html[data-frame], html[data-frame] body { background: transparent; min-height: 0; }
+html[data-frame]:not([data-frame="on"]) body { visibility: hidden; }
+html[data-frame] body > :not(.is-frame-way, .frame-mark, .sonda-tip, .lchart-tip), html[data-frame] .is-frame-way > :not(.is-frame-way, .is-framed, .frame-head, .frame-mark) { display: none !important; }
+html[data-frame] .is-frame-way { display: block !important; max-width: none; margin: 0; padding: 0; border: 0; }
+html[data-frame] .is-frame-way[hidden] { display: none !important; }
+html[data-frame] .is-framed { margin: 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+html[data-frame] #h-list { column-gap: 1.6rem; }
+@media (min-width: 600px) { html[data-frame] #h-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } html[data-frame] .h-list-head { display: none; } }
+html[data-frame] .is-framed.has-head { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 0.5rem; }
+.frame-head { margin: 0; padding: 1.1rem 1.35rem 0; border: 1px solid var(--border); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--bg-card); font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; line-height: 1.35; color: var(--text-primary); }
+html[data-frame] .share-btn { display: none; }
+.frame-mark { display: flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1.2rem 0.6rem; border: 1px solid var(--border); border-radius: 0 0 14px 14px; background: var(--bg-card); font-size: 0.78rem; color: var(--text-secondary); text-decoration: none; }
+.frame-mark img { border-radius: 50%; }
+.frame-mark b { font-family: var(--font-display); color: var(--text-primary); }
+.frame-mark span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frame-mark:hover span { text-decoration: underline; }
+@media (max-width: 760px) { .frame-head { padding: 1rem 1.05rem 0; } }
