@@ -284,7 +284,6 @@ svg.vpin.is-big { width: 34px; height: 42px; }
   .net-strip .pool-strip-label { display: none; }
   .net-pick .pool-pick-name { display: inline; }
 }
-.filter-chip.is-net, .filter-chips.only-net { display: none; }
 
 /* StakeWiz location penalty of a place (city card on the provider page, Locations cell of
    the providers list): neutral, tinted against all validators like the performance bands */

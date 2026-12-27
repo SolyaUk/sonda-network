@@ -69,6 +69,12 @@ import '../styles/ranges.css';
     </section>
 
     <FilterWait tiles={10} />
+    <!-- What is chosen, right above the list: who comes by a link with filters lands here (arrive() below) -->
+    <section class="vsel" id="vsel" aria-labelledby="vsel-title" hidden>
+      <h2 class="vsel-title" id="vsel-title"></h2>
+      <div class="filter-chips" id="active-filters"></div>
+      <button class="filter-clear" id="filter-clear" type="button">Clear all filters &times;</button>
+    </section>
     <!-- Filter bar -->
     <section class="filters-bar">
       <div class="filter-search-wrap">
@@ -76,8 +82,6 @@ import '../styles/ranges.css';
       </div>
       <!-- Picks: for the network and for delegators, rendered by renderNetStrip(). The pools are rows of the Connections card -->
       <div class="pool-strip net-strip" id="net-strip" hidden></div>
-      <div class="filter-chips" id="active-filters"></div>
-      <button class="filter-clear" id="filter-clear" style="display:none">Clear all filters &times;</button>
     </section>
     <p class="filters-note" id="filters-note" role="status" hidden></p>
     <p class="filters-note" id="jito-note" hidden></p>
@@ -165,16 +169,22 @@ import '../styles/ranges.css';
   }
   .filter-chip .chip-x:hover { color: var(--status-critical); }
   .filter-clear {
-    background: color-mix(in srgb, var(--cluster-accent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--cluster-accent) 55%, transparent);
-    color: var(--text-primary);
+    background: var(--cluster-accent);
+    border: 1px solid transparent;
+    color: var(--on-accent);
     border-radius: 999px;
-    padding: 0.4rem 0.85rem;
-    font-size: 0.78rem;
+    padding: 0.45rem 0.95rem;
+    font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
   }
-  .filter-clear:hover { background: color-mix(in srgb, var(--cluster-accent) 22%, transparent); }
+  .filter-clear:hover { filter: brightness(1.12); }
+  .vsel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin: 0 0 0.9rem; padding: 0.85rem 1.1rem; border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, var(--border)); border-radius: 14px; background: color-mix(in srgb, var(--cluster-accent) 9%, var(--bg-card)); }
+  .vsel[hidden] { display: none; }
+  .vsel-title { margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; color: var(--text-primary); }
+  .vsel .filter-chips { flex: 1 1 14rem; }
+  .vsel .filter-chip { color: var(--text-primary); }
 
   .result-line {
     display: flex;
@@ -389,22 +399,26 @@ function dropMissingFilters(switched) {
   setNote(gone.some(g => g.key === 'following') ? `You follow no validator on ${clusterInText(getCluster())} yet: the star next to a name adds one.` : gone.length === 1 && gone[0].key === 'jito' && getCluster() === 'mainnet-beta' ? 'No validator would lose its place in the Jito pool now. This filter was removed.' : droppedText(gone, getCluster(), chipText));
 }
 
+// Who comes by a link with filters (a number on the homepage, a post) lands on what was chosen and on its list: at the top of the
+// page nothing says that a choice was made. Not after "back", not for a link to a part of the page, not once somebody has scrolled.
+let arrived = false;
+function arrive() {
+  if (arrived) return;
+  arrived = true;
+  const came = performance.getEntriesByType?.('navigation')?.[0]?.type;
+  if (location.hash || scrollY > 40 || (came && came !== 'navigate') || !getActiveFilterChips().length) return;
+  document.getElementById('vsel').scrollIntoView({ block: 'start' });
+}
 function renderFilterChips() {
   const wrap = document.getElementById('active-filters');
   const chips = getActiveFilterChips();
-  // A pick next to the search shows its own state and is removed by a click on it, so it has
-  // no chip: the chip only took the room of the search
-  const ownState = c => NET_PICKS.some(k => k.key === c.key);
-  wrap.classList.toggle('only-net', chips.length > 0 && chips.every(ownState));
   wrap.innerHTML = chips.map(c => {
     const not = c.value.startsWith('!');
     const raw = not ? c.value.slice(1) : c.value;
-    return `<span class="filter-chip${not ? ' is-not' : ''}${ownState(c) ? ' is-net' : ''}">${not ? '<span class="chip-not">not</span>' : ''}${escapeAttr(chipText(c.key, raw))}<span class="chip-x" data-key="${c.key}" data-value="${escapeAttr(raw)}">&times;</span></span>`;
+    return `<span class="filter-chip${not ? ' is-not' : ''}">${not ? '<span class="chip-not">not</span>' : ''}${escapeAttr(chipText(c.key, raw))}<span class="chip-x" data-key="${c.key}" data-value="${escapeAttr(raw)}">&times;</span></span>`;
   }).join('');
-  ['filter-clear', 'filter-clear-top'].forEach(id => {
-    const b = document.getElementById(id);
-    if (b) b.style.display = chips.length > 0 ? 'inline-block' : 'none';
-  });
+  document.getElementById('vsel').hidden = !chips.length;
+  document.getElementById('filter-clear-top').style.display = chips.length ? 'inline-block' : 'none';
   wrap.querySelectorAll('.chip-x').forEach(x => {
     x.addEventListener('click', e => removeFilterValue(e.target.dataset.key, e.target.dataset.value));
   });
@@ -443,6 +457,7 @@ function applyAndRender(opts = {}) {
   drawList(opts.keepCount ? Math.max(PAGE_SIZE, renderedCount) : PAGE_SIZE);
   document.getElementById('result-count').textContent =
     `${filtered.length} validator${filtered.length === 1 ? '' : 's'}`;
+  document.getElementById('vsel-title').textContent = `${filtered.length} of ${allRecords.length} validators`;
   // the stake of a part of the list: of the members of SFDP, of a city, of a client
   const stakeOf = (list) => list.reduce((s, r) => s + (r.activated_stake_lamports || 0), 0), all = stakeOf(allRecords), part = stakeOf(filtered);
   // and of the members of SFDP how much of it is the Foundation's own
@@ -1267,6 +1282,7 @@ async function loadAndRender(switched = false) {
     if (left()) return;
     latestSummary = summary;
     applyAndRender();
+    arrive();
   } catch (e) {
     if (left()) return;
     document.getElementById('result-count').textContent = 'Failed to load data.';
