@@ -100,6 +100,7 @@ const COLUMNS = [
 ];
 const rec = (x) => ({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : x.logo || null });
 const solText = (v) => `${v >= 1e4 ? fmtCompact(v) : fmt(Math.round(v))} SOL`;
+const SPREAD = [['country_code', 'country', 'countries'], ['metro', 'city', 'cities'], ['provider', 'provider', 'providers']], spread = (key) => new Set(s.rows.map(x => x[key] || x.city).filter(Boolean)).size;
 const parts = () => Object.entries(s.d.pool.parts).filter(([, v]) => v > 0).sort((a, b) => partOrder(a[0], b[0])).map(([key, v]) => ({ key, v, color: `var(--${partColor(key)})` }));
 
 function words() {
@@ -123,7 +124,7 @@ function stake() {
   $('stake').hidden = !list.length;
   const p = s.d.pool, own = p.shared_fate_pct, net = p.network_shared_fate_pct, top = Math.max(own || 0, net || 0) * 1.1;
   $('risk').hidden = own == null || net == null;
-  if (own != null && net != null) $('jg-risk').innerHTML = `<ul class="jg-two">${[['JagPool', own, 'is-own'], ['All of Solana', net, '']].map(([t, v, c]) => `<li class="${c}"><span>${t}</span><div><i style="width:${((100 * v) / top).toFixed(1)}%"></i></div><b>${v.toFixed(1)}%</b></li>`).join('')}</ul><div class="jg-counts">${[['country_code', 'country', 'countries'], ['metro', 'city', 'cities'], ['provider', 'provider', 'providers']].map(([k, one, many]) => { const n = new Set(s.rows.map(x => x[k] || x.city).filter(Boolean)).size; return `<div><b>${fmt(n)}</b><span>${n === 1 ? one : many}</span></div>`; }).join('')}</div>`;
+  if (own != null && net != null) $('jg-risk').innerHTML = `<ul class="jg-two">${[['JagPool', own, 'is-own'], ['All of Solana', net, '']].map(([t, v, c]) => `<li class="${c}"><span>${t}</span><div><i style="width:${((100 * v) / top).toFixed(1)}%"></i></div><b>${v.toFixed(1)}%</b></li>`).join('')}</ul><div class="jg-counts">${SPREAD.map(([k, one, many]) => { const n = spread(k); return `<div><b>${fmt(n)}</b><span>${n === 1 ? one : many}</span></div>`; }).join('')}</div>`;
 }
 function ranks() {
   const groups = Object.keys(s.d.pool.groups), g = s.group === ALL || groups.includes(s.group) ? s.group : groups[0], own = g === ALL ? s.rows : s.rows.filter(x => x.group === g), dated = s.rows.some(x => x.since);
@@ -163,8 +164,10 @@ function picture() {
     title: 'Validators of JagPool', face: '/pools/jagpool.png', subtitle: `${plural(s.rows.length, 'validator')}, ${solText(p.stake_sol)} of stake from the pool`, file: 'sonda-jagpool', footer: 'The circles are the stake from the pool',
     text: `Every validator of @JagPool with its rank, stake and proven place.`, url: 'https://sonda.network/jagpool/',
     async draw(q, pic) {
-      const { w, h, pad } = pic, map = await mapPicture(q, { cities, view: 'fit' }, { x: pad, y: 168, w: w - 2 * pad, h: 330 }, pic);
+      // the world takes as much breadth as its height allows; the room that is left says in how many places they are
+      const { w, h, pad } = pic, side = 214, map = await mapPicture(q, { cities, view: 'fit' }, { x: pad - 6, y: 164, w: w - 2 * pad - side, h: 366 }, pic);
       mapPictureNames(q, map);
+      SPREAD.forEach(([key, one, many], i) => { const n = spread(key), x = w - pad - side + 58, y = 246 + i * 98; q.text(fmt(n), x, y, { size: 46, weight: 700, face: 'display' }); q.text(n === 1 ? one : many, x, y + 30, { size: 20, fill: 'text-secondary' }); });
       // a strip of what the stake is for, under the map
       let x0 = pad, x1 = pad;
       for (const x of list) { const v = ((w - 2 * pad) * x.v) / all; q.box(x0, h - 128, Math.max(2, v - 3), 18, 4, partColor(x.key)); x0 += v; }

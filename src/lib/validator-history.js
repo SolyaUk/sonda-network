@@ -8,6 +8,7 @@
  *                     Jito and SFDP. They name cities differently, so there a place is a
  *                     provider in a country.
  */
+import { cityAt, countryAt } from '../data/cities.js';
 import { fetchValidatorHistory, providerLogoUrl } from './data.js';
 import { plural } from './formatters.js';
 import { esc } from './ui.js';
@@ -120,16 +121,17 @@ export function coordsOf(r) {
   return g?.latitude != null && g.longitude != null ? { lat: g.latitude, lon: g.longitude } : null;
 }
 /**
- * The stays as places of the map: [places, way]. The files of moves name a city without its
- * coordinates, so they are taken from the validators that are there today; where nobody is, from
- * the archive, or from the largest city with validators in that country.
+ * The stays as places of the map: [places, way]. Coordinates come from the validators that are in the
+ * city today; where nobody is, from the file of moves, the archive or our table of cities (cities.js),
+ * and for a stay without a city from the largest one of its country. A stay that is left out would make
+ * the line pass by a place where the validator has been.
  */
 export function placesOnMap(stays, record, records, color) {
   const cities = citiesOf(records), known = new Map(cities.map(c => [`${c.city}|${c.cc}`, c])), country = new Map();
   for (const c of cities) if (!country.has(c.cc)) country.set(c.cc, c);
   const places = new Map(), way = [];
   for (const s of stays) {
-    const now = s.to == null, at = (now && s === stays[stays.length - 1] && coordsOf(record)) || known.get(`${s.city}|${s.country_code}`) || s.at || country.get(s.country_code);
+    const now = s.to == null, at = (now && s === stays[stays.length - 1] && coordsOf(record)) || known.get(`${s.city}|${s.country_code}`) || (s.lat != null && s.lon != null ? { lat: s.lat, lon: s.lon } : s.at) || cityAt(s.city, s.country_code) || country.get(s.country_code) || countryAt(s.country_code);
     if (!at) continue;
     // two providers in one city are one circle, although two sources put the city a few kilometres apart
     const near = [...places.values()].find(p => p.country === s.country_code && (p.name === (s.city || countryName(s.country_code)) || (Math.abs(p.lat - at.lat) < 0.1 && Math.abs(p.lon - at.lon) < 0.1)));

@@ -5,12 +5,14 @@
 .wm-hit { fill: none; stroke: transparent; stroke-linecap: round; pointer-events: stroke; }
 .wm-land .is-live { cursor: pointer; }
 .wm:not(.is-near) .wm-land .is-live:hover .wm-dots { stroke: color-mix(in srgb, var(--cluster-accent) 60%, transparent); }
-.wm-land .is-in .wm-dots { stroke: color-mix(in srgb, var(--cluster-accent) 75%, transparent); }
+.wm-land .is-in .wm-dots { stroke: color-mix(in srgb, var(--cluster-accent) 40%, transparent); }
 .wm-land .is-out .wm-dots { stroke: color-mix(in srgb, var(--status-critical) 38%, transparent); }
 .wm-ring path { fill: color-mix(in srgb, var(--cluster-accent) 9%, transparent); stroke: var(--cluster-accent); stroke-width: 1.4; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; pointer-events: none; }
 .wm-names .wm-half { font-weight: 600; fill: var(--cluster-accent); }
 .wm.is-moving .wm-ring { opacity: 0; }
 .wm-cities circle { fill: color-mix(in srgb, var(--cluster-accent) 38%, transparent); stroke: var(--cluster-accent); stroke-width: 1.2; vector-effect: non-scaling-stroke; transition: fill 0.12s; }
+/* on a land that is chosen, and so has the colour of the cities, they are full and have a light rim */
+.wm:has(.wm-land .is-in) .wm-cities circle:not(.is-out) { fill: color-mix(in srgb, var(--cluster-accent) 88%, transparent); stroke: var(--text-primary); stroke-width: 1.4; }
 .wm-cities a { cursor: pointer; }
 .wm-cities circle:hover, .wm-cities a:focus-visible circle { fill: color-mix(in srgb, var(--cluster-accent) 75%, transparent); stroke: var(--text-primary); }
 .wm-cities a:focus-visible { outline: none; }
