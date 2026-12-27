@@ -1,6 +1,7 @@
 /* The location of a validator for SIMD-0674 (src/pages/validator-location.astro) */
 .vl .jp-lead a, .vl .jp-say a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
 .jp-answer .vl-for { margin: 0.9rem 0 0; }
+.vl-lie .vl-for { margin: 0.2rem 0 0.9rem; }
 .vl .jp-who small { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; color: var(--text-secondary); }
 .vl-xyz { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin: 1rem 0 0.9rem; padding: 0.85rem 1rem; border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, var(--border)); border-radius: 12px; background: color-mix(in srgb, var(--cluster-accent) 7%, transparent); }
 .vl-xyz dl { display: grid; grid-template-columns: repeat(3, auto); gap: 0.4rem 1.6rem; margin: 0; }

@@ -82,7 +82,7 @@ const ICONS = {
   null: '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="nothing to judge by"><path d="M5 10h10"/></svg>',
 };
 
-function riskHtml(r) {
+function riskHtml(r, cluster) {
   const s = r.shared_fate, net = riskAverage(r);
   if (!s) return '';
   const g = r.geolocation || {}, good = net != null && s.pct < net, top = Math.max(60, s.pct, net || 0);
@@ -98,6 +98,7 @@ function riskHtml(r) {
       ${net != null ? row('<u class="nv-tick"></u>Average of the network', net, 'is-dim') : ''}
     </ul>
     ${net != null ? `<p class="nv-say">Stake given to it <b>${good ? 'lowers' : 'raises'}</b> the shared risk of the network</p>` : ''}
+    ${s.provider_pct >= 1 && providerOf(r) ? `<p class="nv-if"><a href="/what-if/?off=${encodeURIComponent(`provider:${providerOf(r)}`)}&cluster=${encodeURIComponent(cluster)}">What if all of ${esc(providerOf(r))} fails?</a></p>` : ''}
   </div>`;
 }
 
@@ -150,7 +151,7 @@ function stakeHtml(r) {
 export async function renderNetworkCard(el, r, cluster) {
   if (!r.shared_fate && !r.checks) { el.innerHTML = ''; return false; }
   const moves = await fetchMoves(cluster).catch(() => null);
-  el.innerHTML = `<div class="nv">${riskHtml(r)}${onlineHtml(r, commissionHtml(r, cluster, moves))}${checksCard(r)}${stakeHtml(r)}</div>`;
+  el.innerHTML = `<div class="nv">${riskHtml(r, cluster)}${onlineHtml(r, commissionHtml(r, cluster, moves))}${checksCard(r)}${stakeHtml(r)}</div>`;
   el.shared = { cluster, moves, outages: r.uptime && !r.uptime.outages_90d ? [] : null };
   if (r.uptime?.outages_90d) {
     const own = (await fetchRecord(cluster))?.validators?.[r.vote_account], days = el.querySelector('#nv-days');

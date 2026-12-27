@@ -57,7 +57,8 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
 
     // The data is on its way before the scripts that will read it: load() in lib/load.js takes the answers.
     const known = (c) => clusters.includes(c) && c;
-    const cluster = known(document.documentElement.dataset.only) || known(new URLSearchParams(location.search).get('cluster')) || known(localStorage.getItem('sonda-cluster')) || clusters[0];
+    const asked = new URLSearchParams(location.search);
+    const cluster = known(document.documentElement.dataset.only) || known(asked.get('cluster')) || (asked.get('days') === '2021' && clusters[0]) || known(localStorage.getItem('sonda-cluster')) || clusters[0];
     document.documentElement.dataset.cluster = cluster === clusters[0] ? 'mainnet' : cluster;
     const cache = performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'no-cache' : 'default';
     window.sondaEarly = {};

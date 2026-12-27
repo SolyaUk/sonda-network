@@ -57,7 +57,7 @@ import '../styles/follow.css';
             <h2 class="section-title">Live infrastructure status</h2>
             <p class="section-desc">Block engines, BAM, public RPC and entrypoints: what answers right now</p>
           </div>
-          <span class="section-links"><a href="/endpoints/" class="section-link">Endpoints day by day →</a><a href="/outages/" class="section-link">Outages →</a></span>
+          <span class="section-links"><a href="/maintenance/" class="section-link">What hosts have announced →</a><a href="/endpoints/" class="section-link">Endpoints day by day →</a><a href="/outages/" class="section-link">Outages →</a></span>
         </div>
         <div class="infra-status-grid" id="infra-grid">
           <div class="infra-card sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
@@ -177,7 +177,7 @@ import '../styles/follow.css';
             <h2 class="section-title">Decentralization metrics</h2>
             <p class="section-desc">How evenly the stake is spread</p>
           </div>
-          <span class="section-links"><a href="/decentralization/" class="section-link">Mainnet since May 2024 →</a></span>
+          <span class="section-links"><a href="/what-if/" class="section-link">What if one of them fails →</a><a href="/decentralization/" class="section-link">Mainnet since May 2024 →</a></span>
         </div>
 
         <!-- Shared risk (analyzer 3.16.0): hidden on snapshots without it -->
@@ -544,6 +544,7 @@ import '../styles/follow.css';
               </div>
 
               <Roadmap />
+              <p class="about-new"><a href="/changelog/" class="link">What is new, day by day</a></p>
             </div>
 
           </div>
@@ -1131,6 +1132,7 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 @media (max-width: 900px) { .about-roadmap-grid { grid-template-columns: 1fr; gap: 2rem; } }
 .about-roadmap-title { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin: 0; }
 .about-roadmap-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem; flex-wrap: wrap; gap: 0.5rem; }
+.about-new { margin: 1.1rem 0 0 2rem; font-size: 0.86rem; }
 
 .about-block { display: flex; flex-direction: column; gap: 0.75rem; }
 .about-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.25rem; }
@@ -1260,7 +1262,8 @@ import { startAutoRefresh } from '../lib/refresh.js';
 import { CONTINENTS, citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { drawFacts, factsOf } from '../lib/home-facts.js';
-import { initFollow } from '../lib/follow.js';
+import { followedIn, initFollow } from '../lib/follow.js';
+import { fetchTodo } from '../lib/todo.js';
 import { drawFollowing, initFollowing } from '../lib/following.js';
 import { cityParts, countryHref, countryName, flagMark, inSentence, providerMark } from '../lib/places.js';
 import { CHANGE_DAYS, changeHtml, fetchTrends, forgetHistory, sharesThen } from '../lib/history.js';
@@ -3104,8 +3107,8 @@ async function renderFacts(summary: any, records: any[], cluster: string) {
 }
 
 // ───────── Validators that the visitor follows ─────────
-let followRecords: any[] = [], followSummary: any = null;   // of the last snapshot
-const renderFollowing = () => drawFollowing(document.getElementById('following')!, followRecords, currentCluster, followSummary);
+let followRecords: any[] = [], followSummary: any = null, followFile: any = null;   // of the last snapshot; the file says what operators should know today
+const renderFollowing = () => drawFollowing(document.getElementById('following')!, followRecords, currentCluster, followSummary, followFile);
 
 // ───────── Shared risk of the network ─────────
 // The card knows its height only with the history (trends.json), so it appears drawn.
@@ -3446,6 +3449,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
       renderFacts(summary, records, cluster).catch((e) => console.warn('renderFacts:', e));
       followRecords = records.filter(isValidatorRecord); followSummary = summary;
       try { renderFollowing(); } catch (e) { console.warn('renderFollowing:', e); }
+      if (followedIn(cluster).length) fetchTodo(cluster).then((f: any) => { if (f && cluster === currentCluster) { followFile = f; renderFollowing(); } }).catch(() => {});   // only for a visitor who follows somebody
       try { renderVotes(summary, records, cluster); } catch (e) { console.warn('renderVotes:', e); }
       try { await renderStories(summary, records, cluster); } catch (e) { console.warn('renderStories:', e); }
     }
@@ -3464,7 +3468,7 @@ let currentCluster = bootstrapCluster();
 window.addEventListener('sonda:cluster-change', (e: Event) => {
   currentCluster = (e as CustomEvent).detail.cluster;
   drawn.summary = drawn.records = '';
-  followRecords = []; followSummary = null;
+  followRecords = []; followSummary = followFile = null;
   renderFollowing();
   loadAll(currentCluster, /* isClusterChange */ true);
 });

@@ -10,12 +10,14 @@ html[data-cluster] .jp [data-words]:not([hidden]) { display: revert; }
 :is(.wd-lead, .jp-lead, .wh-lead, .ep-lead)[class] a, .jp-say[data-words] a, .wd-asks a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 0.2em; }
 :is(.wd-lead, .jp-lead, .wh-lead, .ep-lead)[class] a:hover, .jp-say[data-words] a:hover, .wd-asks a:hover { text-decoration-color: var(--cluster-accent); }
 .wd-lead[hidden], .wd[hidden] { display: none; }
-.wd { margin-top: 2.2rem; }
+.wd { margin-top: 2.2rem; container: words / inline-size; }
 .hero-compact .wd-lead { margin: 0.75rem 0 0.2rem; }
 .container > .wd { margin: 1rem 0 2.6rem; }
 .wd-asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
 /* an odd one at the end takes the whole row */
 @media (min-width: 861px) { .wd-asks > div:last-child:nth-child(odd):not(:first-child) { grid-column: 1 / -1; } }
+/* where three stand in a row, a full last row stays as it is */
+@container words (min-width: 74rem) { .wd-asks > div:last-child:nth-child(3n):not(:first-child) { grid-column: auto; } }
 .wd-asks > div { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem 1.3rem 1.25rem; }
 .wd-asks h2 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; line-height: 1.35; margin: 0 0 0.5rem; color: var(--text-primary); }
 .wd-asks p { margin: 0; max-width: 46rem; font-size: 0.92rem; line-height: 1.65; color: var(--text-secondary); overflow-wrap: anywhere; }

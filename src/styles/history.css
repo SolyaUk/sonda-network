@@ -151,7 +151,8 @@
 .ph-note { margin-top: 0.5rem; }
 /* who came and who left, month by month: up and down from one line */
 .ph-flow { display: flex; height: 262px; }
-.ph-flow > span { flex: 1 1 0; min-width: 0; display: grid; grid-template-rows: 1fr 1fr 24px; padding: 0 1px; }
+/* one column that never grows with the year written under it: a wide label would make its bar wider than the others */
+.ph-flow > span { flex: 1 1 0; min-width: 0; display: grid; grid-template: 1fr 1fr 24px / minmax(0, 1fr); padding: 0 1px; }
 .ph-flow > span:hover { background: var(--bg-card-hover); }
 .ph-flow i { display: flex; }
 .ph-flow .is-in { align-items: flex-end; border-bottom: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent); }

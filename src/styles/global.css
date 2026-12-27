@@ -335,6 +335,8 @@ html { scroll-padding-bottom: 4.5rem; }   /* what the keyboard comes to stops ab
   box-shadow: 0 6px 18px rgba(0,0,0,0.35); opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
 }
+.sonda-toast.has-value { display: grid; gap: 0.3rem; max-width: min(40rem, calc(100vw - 2rem)); padding: 0.6rem 0.95rem 0.7rem; border-radius: 14px; }
+.sonda-toast code { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; line-clamp: 8; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.74rem; line-height: 1.5; color: var(--text-secondary); }
 .sonda-toast.is-visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
 /* where a link to a place on the page stops (src/lib/anchors.js): under the sticky head, and under the bar of the page where it has one */

@@ -115,12 +115,14 @@ function answer() {
 
 // ---------- a false place ----------
 function lie() {
-  const r = [chosen(), example()].find(x => x && geo(x).measured?.rtt_ms != null), el = $('vl-lie');
+  const mine = chosen(), r = [mine, example(), ...s.rows].find(x => x && geo(x).measured?.rtt_ms != null), el = $('vl-lie');
   if (!r) { el.innerHTML = ''; return; }
   const g = geo(r), here = { lat: g.latitude, lon: g.longitude }, m = g.measured, far = CLAIMS.map(([city, lat, lon]) => ({ city, lat, lon, km: kmBetween([here.lat, here.lon], [lat, lon]) })).filter(c => c.km > 300);
   const c = far.find(x => x.city === s.claim) || far.find(x => x.km > 3000) || far[0], soon = soonestMs(c.km), top = Math.max(soon, m.rtt_ms), ms = (v) => `${v < 10 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v)} ms`;
   const open = document.activeElement === $('vl-claim');
-  el.innerHTML = `<label class="vl-ask" for="vl-claim">If <b>${esc(nameOf(r))}</b> said that it stands in <select id="vl-claim">${far.map(x => `<option${x.city === c.city ? ' selected' : ''}>${esc(x.city)}</option>`).join('')}</select></label>
+  // only a node that answers ping can be measured against another city; for the rest the card says so and shows another one
+  const why = mine && mine !== r ? `<p class="jp-hint vl-for"><b>${esc(nameOf(mine))}</b> does not answer ping, so there is no time to compare, and its place rests on something else: the first card says on what. This is the same check for a validator that does answer.</p>` : '';
+  el.innerHTML = `${why}<label class="vl-ask" for="vl-claim">If <b>${esc(nameOf(r))}</b> said that it stands in <select id="vl-claim">${far.map(x => `<option${x.city === c.city ? ' selected' : ''}>${esc(x.city)}</option>`).join('')}</select></label>
     <div class="vl-map">${wayMap([{ key: 'here', name: cityOf(r), ...here, days: 1, now: true, color: 'var(--line-1)' }, { key: 'there', name: c.city, lat: c.lat, lon: c.lon, days: 1, color: 'var(--status-critical)' }], ['there', 'here'], { w: 520, h: 210 })}</div>
     <ul class="vl-bars is-ms"><li class="is-good"><span>Its answer to ${m.from ? `a probe in ${esc(m.from)}` : 'the closest probe'}</span><div><i style="width:${Math.max(0.8, (100 * m.rtt_ms) / top).toFixed(1)}%"></i></div><b>${ms(m.rtt_ms)}</b></li>
       <li class="is-bad"><span>The soonest possible from ${esc(c.city)}</span><div><i style="width:${((100 * soon) / top).toFixed(1)}%"></i></div><b>${ms(soon)}</b></li></ul>

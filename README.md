@@ -47,13 +47,16 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/history` shares of stake by provider, country, city and client, on mainnet since May 2024, by provider and country since May 2021; how many validators there are and how much the largest places hold; the shared risk and what moved it, every move of a validator since April 2026, common outages
 - `/decentralization` how decentralized Solana is: who holds a third of the stake, by which parts of the world it lies, the number of validators, what a failure of the largest would do, where the middle of the stake is; `/clients` which software runs it, by stake and by validators. Both since May 2024, every epoch in `/decentralization.csv` and `/clients.csv`
 - `/in/<place>` the validators of one country or of a city that is counted like one (`/in/germany`, `/in/hong-kong`): their stake, cities and hosts, the share since May 2024, which places there are steady; the list of these pages is `src/data/places.js`
-- `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April, the times when mainnet ran and many of its blocks were missing; the list is open data, `/outages.json`
+- `/outages` the state of the four clusters now, every stop of mainnet since 2020 with its length, cause and report, stops of the test clusters since April, the times when mainnet ran and many of its blocks were missing, how close it has come to a stop day by day; the list is open data, `/outages.json`
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/join` what a new node needs to join a cluster today: shred version, entrypoints, who gives a snapshot and how old it is, ready options for Agave and Firedancer, what became of the validators that the documentation names
-- `/sfdp` the rules of the Solana Foundation Delegation Program checked for each of its validators: find one and see every rule that can be seen from outside, who has to update before which epoch, how many do not meet a rule now. A validator of the program whose votes are below 95% of the cluster median or close to it, in the last epoch or in the one that runs now, sees it at the top of its own page; while it is offline, the minutes that are left
+- `/sfdp` the rules of the Solana Foundation Delegation Program checked for each of its validators: find one and see every rule that can be seen from outside, who has to update before which epoch, how many do not meet a rule now, and how the Foundation itself judged the last ten epochs: metrics, votes, testnet, stake. One that passes gets a picture for a post. A validator of the program whose votes are below 95% of the cluster median or close to it, in the last epoch or in the one that runs now, sees it at the top of its own page; while it is offline, the minutes that are left
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
 - `/moving` whether it matters where a validator runs: vote rewards, blocks and stake after every move since May 2024, next to peers, and what followed another commission or an outage
+- `/what-if` switch off hosting providers, cities, countries or client software on a map and see how much of the stake is left, whether finality gets slower or stops, and the fewest of each kind that would stop it; how close mainnet has come, day by day since May 2026; an address keeps what is off
+- `/changelog` what is new, day by day, also as a feed (`/changelog.xml`); the list is `src/data/news.js`
+- `/maintenance` what hosting providers have announced on their status pages: the days ahead on one axis with the hour, the city and how many validators stand there, a calendar for each provider, how many common outages were announced work, and what became of the last notices
 - `/departures` hours in which many validators left one hosting provider at once: how many and with how much stake, minute by minute, where they went, whether the network felt it
 - `/validator-earnings` how much stake a validator needs: what an epoch brings next to the ticket that it costs, with a calculator and a look-up
 - `/week` what changed on mainnet in the last seven days: who came, left, moved or raised the commission, where the stake went. `/week/2026-W51/` is a finished week: the same page, the function in `functions/week/` gives it its words, title and address
@@ -64,6 +67,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/data` the open data: every public file and table, with examples; the lists are in `src/data/files.js`
 - `/mcp` SONDA for AI assistants: a server of the Model Context Protocol for programs, and for people the page about it; `/openapi.json` describes the public files
 - `/methodology` how the numbers are counted: sources, checks and limits
+- `/privacy` what is counted about a visitor and what stays in the browser
 - `/embed` how to put the live card of a validator on another site: find it, look at the card, copy one line; `/embed/validator?id=<vote account>` is the card itself
 
 Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, the outages, four cards of a validator.
@@ -102,7 +106,7 @@ src/
   components/   Header, StatusStrip, ClusterBanner, Footer; Words, the places in a page that a function fills
   layouts/      BaseLayout: document shell, theme init, shared UI init; only="mainnet" for a page about mainnet, only="all" for one that is the same for every cluster: it keeps the look of mainnet, and the cluster that a visitor has chosen stays as it was
   pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, join, upgrades,
-                inflation-cut, validator-location, post-quantum, methodology, 404;
+                inflation-cut, validator-location, post-quantum, methodology, privacy, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
                 topics.js: pages, their parts and ready lists by the words people look for them with
@@ -170,7 +174,7 @@ src/
     words-html.js       the same as HTML, Markdown, CSV and JSON
     words-page.js       the function that writes them into the pages and answers /<page>.md, .json and .csv;
                         data/past-months.json, past-lines.json and past-2021.json (tools/past-months.mjs) are what it knows of the time before our own snapshots
-    mcp.js              the MCP server: thirteen tools that read the public files; node tools/mcp-check.mjs <address> checks it
+    mcp.js              the MCP server: fifteen tools that read the public files; node tools/mcp-check.mjs <address> checks it
     link-preview.js     the function of the pages of one validator and one provider, and the sitemap of these pages
     countries.js        names of countries, also inside a sentence
     join.js             how to join a cluster: the lines of a start script, whose snapshots to take (/join)
@@ -209,7 +213,7 @@ The dashboard reads three files per cluster from `data.sonda.network/current/{cl
 - `moves.json`: where every validator was and when it moved
 - `record.json`: outages and changes of commission of every validator
 - `outages.json`: validators of one provider that went offline together, and how steady every place is; `past_outages.json`: the same on mainnet from December 2024 to May 2026, found from vote credits
-- `halts.json`: times when the whole cluster made no blocks
+- `halts.json`: times when the whole cluster made no blocks, and the largest share of the stake that was offline at one time, day by day
 - `endpoints.json`: availability and breaks of every public endpoint, day by day
 - `series/<vote account>.json` and `series/axis.json`: stake, performance and commissions of a validator for up to 512 epochs, dates and medians (mainnet)
 - `index.json`: the full snapshots that are kept, one per epoch, with checksums

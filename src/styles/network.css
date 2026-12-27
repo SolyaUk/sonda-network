@@ -21,6 +21,8 @@
 .nv-rows li b { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; color: var(--text-primary); flex-shrink: 0; }
 .nv-tick { display: inline-block; width: 2px; height: 12px; border-radius: 1px; background: var(--text-primary); margin-right: 0.5rem; vertical-align: -1px; text-decoration: none; }
 .nv p.nv-say { margin-top: 0.5rem; color: var(--text-primary); }
+.nv p.nv-if { margin-top: 0.35rem; }
+.nv-if a { color: var(--accent-ink); }
 
 /* 90 days: an outage is taller and coloured, a clean day is a low quiet mark */
 .nv-days { display: flex; align-items: flex-end; gap: 1px; height: 22px; margin-top: 0.75rem; }

@@ -31,17 +31,20 @@ During the hackathon: 22 commits with about 7,900 added lines across the two rep
 
 ### December 2026
 
+Day by day, with pictures: [sonda.network/changelog](https://sonda.network/changelog/).
+
 | Subject | Shipped |
 |---|---|
 | Alpenglow | Exact missed votes of every validator, whose stake signs the certificates that make blocks final, the thresholds of 20% and 40% |
 | Community cluster | Share, size and price of post-quantum transactions (ML-DSA), the same sign on every cluster once it switches |
 | Locations | A city is proven by ping, not only looked up; a city and its suburbs count as one place |
 | History | Shares of providers, countries and cities [since May 2021](https://sonda.network/history/?days=2021) and of clients since May 2024, every move of a validator, how many validators, providers and cities hold a third of the stake epoch by epoch, and why most of the validators of 2023 are gone |
+| Failures | [Switch off a hosting provider, a city, a country or a client](https://sonda.network/what-if/) and see how much of the stake is left and whether Solana goes on |
 | Value for the network | Shared risk, 90 days online, record of commission and five checks; the list of validators starts with those who make the network harder to stop |
 | Places | [Where to run a node](https://sonda.network/where/): every place with the risk a newcomer would share, how steady it is and what the pools make of it; 18 countries with a page of their own; common outages of providers since December 2024 |
 | Running a validator | [What a move changes](https://sonda.network/moving/) for votes, blocks and stake, [how much stake it takes](https://sonda.network/validator-earnings/) and who is still there a year later: measured on every validator since May 2024 |
-| Foundation's program | [The rules, checked for each of its validators](https://sonda.network/sfdp/): software by epoch, votes, commission, place; a warning at the top of a validator's page when it is close to the 95% of votes |
-| Hosting providers | [Hours in which one was left](https://sonda.network/departures/), minute by minute; what five of them have announced on their status pages, with a calendar |
+| Foundation's program | [The rules, checked for each of its validators](https://sonda.network/sfdp/): software by epoch, votes, commission, place, and how the Foundation itself judged each of them: hours without metrics, epochs that its testnet node has passed; a warning at the top of a validator's page when it is close to the 95% of votes |
+| Hosting providers | [Hours in which one was left](https://sonda.network/departures/), minute by minute; [what the hosts have announced](https://sonda.network/maintenance/) on their status pages, with a calendar |
 | Joining a cluster | [Snapshots, shred version and start options](https://sonda.network/join/) of the four clusters, checked every ten minutes |
 | Outages | [Every stop of mainnet](https://sonda.network/outages) since the launch in 2020 with its length, cause and report, next to the state of the four clusters now, and the stops of the test clusters since April; hours when mainnet ran and many of its blocks were missing; the list is open data too |
 | Upgrades | [What comes next](https://sonda.network/upgrades/): how much of the stake is ready for each feature, dates for the program of a calendar, when the inflation cut can start, how far post-quantum signatures are, the place every validator would register on chain |
@@ -59,6 +62,7 @@ During the hackathon: 22 commits with about 7,900 added lines across the two rep
 | Open data | [Every file with examples](https://sonda.network/data/): the current state, the history as CSV tables that open in a spreadsheet, and every page with numbers as JSON, CSV and Markdown |
 | AI assistants | [An MCP server](https://sonda.network/mcp/): an assistant finds validators, compares places and explains outages out of the same live figures; [openapi.json](https://sonda.network/openapi.json) describes the files |
 | Search | One search over validators, providers, cities, outages and pages |
+| Privacy | [What is counted and what is not](https://sonda.network/privacy/): no accounts, no cookies, no ads |
 | Links | Every page has a picture of its own in posts and chats, and a link to a validator or a provider shows its name and figures there; [llms.txt](https://sonda.network/llms.txt) describes pages and data files for AI assistants; numbers on the homepage open the validators behind them |
 
 ## Roadmap
