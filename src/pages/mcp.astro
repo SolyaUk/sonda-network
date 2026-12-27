@@ -1,5 +1,6 @@
 ---
 // SONDA for AI assistants, for people: how to connect it and what comes back. The server itself is lib/mcp.js at the same address.
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -13,18 +14,15 @@ import '../styles/mcp-page.css';
 import { LIST } from '../lib/mcp.js';
 
 const AT = 'https://sonda.network/mcp';
-// these addresses open the form of the assistant with everything filled in; ChatGPT has none
-const ADD = [
-  ['Claude', `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=SONDA&connectorUrl=${encodeURIComponent(AT)}`],
-  ['Cursor', `https://cursor.com/en/install-mcp?name=sonda&config=${encodeURIComponent(btoa(JSON.stringify({ url: AT })))}`],
-  ['VS Code', `https://vscode.dev/redirect?url=vscode:mcp/install%3F${encodeURIComponent(JSON.stringify({ name: 'sonda', type: 'http', url: AT }))}`],
-];
+// [id, name, what to copy, what to do with it, the button: its words and where it leads]. Cursor and VS Code open their
+// form with everything filled in; Claude and ChatGPT open the page where the address is pasted
 const HOW = [
-  ['claude', 'Claude', AT, 'Open claude.ai/customize/connectors, press Add custom connector and paste the address. No sign-in is needed.'],
-  ['chatgpt', 'ChatGPT', AT, 'On the web open chatgpt.com/plugins, press +, choose Add custom MCP server and paste the address. No sign-in is needed.'],
+  ['claude', 'Claude', AT, 'Copy the address and open Plugins. Press Add, then Add custom connector, paste the address, press Continue, then Add. No sign-in is needed.', ['Open Plugins in Claude', 'https://claude.ai/plugins']],
+  ['chatgpt', 'ChatGPT', AT, 'Copy the address and open Plugins on the web. Press +, choose Add custom MCP server and paste the address. No sign-in is needed.', ['Open Plugins in ChatGPT', 'https://chatgpt.com/plugins']],
   ['code', 'Claude Code', `claude mcp add --transport http sonda ${AT}`, 'Run it once in the terminal.'],
-  ['cursor', 'Cursor', `{ "mcpServers": { "sonda": { "url": "${AT}" } } }`, 'Put it into the file ~/.cursor/mcp.json.'],
-  ['other', 'Another client', AT, 'Any client that takes a remote MCP server by its address will do. The transport is Streamable HTTP.'],
+  ['cursor', 'Cursor', `{ "mcpServers": { "sonda": { "url": "${AT}" } } }`, 'Press the button and confirm it there, or put this into the file ~/.cursor/mcp.json.', ['Add to Cursor', `https://cursor.com/en/install-mcp?name=sonda&config=${encodeURIComponent(btoa(JSON.stringify({ url: AT })))}`]],
+  ['vscode', 'VS Code', `{ "servers": { "sonda": { "type": "http", "url": "${AT}" } } }`, 'Press the button and confirm it there, or put this into the file .vscode/mcp.json.', ['Add to VS Code', `https://vscode.dev/redirect?url=vscode:mcp/install%3F${encodeURIComponent(JSON.stringify({ name: 'sonda', type: 'http', url: AT }))}`]],
+  ['other', 'Other', AT, 'Any client that takes a remote MCP server by its address will do. The transport is Streamable HTTP.'],
 ];
 // questions and the call that an assistant makes for each
 const ASK = [
@@ -33,6 +31,7 @@ const ASK = [
   ['Find validators in Japan that take no commission and pass every check', 'find_validators', { country: 'Japan', max_commission_pct: 0, passes_all_checks: true, limit: 5 }],
   ['Does Solya keep its place in the Jito stake pool?', 'jito_stake_pool_forecast', { validator: 'Solya' }],
   ['Does Solya meet the rules of the Foundation\'s program?', 'foundation_program', { validator: 'Solya' }],
+  ['Why does my validator miss votes although it is online?', 'who_hears_whom', { validator: 'Solya' }],
   ['Where would a new node share the least risk with others?', 'compare_places', { limit: 5 }],
   ['How do I join Solana testnet with a new node?', 'join_cluster', { cluster: 'testnet' }],
   ['What happens to Solana if AWS goes down?', 'what_if_it_fails', { hosting_providers: ['AWS'] }],
@@ -51,22 +50,19 @@ const ASK = [
 
   <main class="page-main jp od mc">
     <a href="/data/" class="back-link">&larr; Open data</a>
-    <section class="page-hero"><h1 class="page-title">Ask your assistant about Solana</h1></section>
-    <p class="jp-lead">Add one address, and Claude, ChatGPT or Cursor answers questions about Solana validators from the live data of SONDA, with a link to check every figure. It is free and needs no key and no account.</p>
+    <section class="page-hero"><h1 class="page-title">Ask your assistant about Solana</h1><About path="/mcp/" /></section>
+    <p class="jp-lead">The answers about Solana validators come from the live data of SONDA, each with a link to check its figures. It is free.</p>
     <p class="mc-listed">SONDA is in the <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.SolyaUk/sonda" target="_blank" rel="noopener">official MCP registry</a> and on <a href="https://glama.ai/mcp/connectors/io.github.SolyaUk/sonda" target="_blank" rel="noopener">Glama</a>, which tests it.</p>
 
     <section class="mc-top">
       <div class="jp-card" id="connect">
         <div class="jp-head"><h2 class="jp-title">How do I connect it?</h2></div>
-        <p class="jp-say">With one click, and one more to confirm it there:</p>
-        <div class="mc-add">{ADD.map(([name, href]) => <a href={href} target="_blank" rel="noopener"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Add to {name}</a>)}</div>
-        <p class="jp-say">Or by hand:</p>
         <div class="seg mc-tabs" id="mc-tabs" role="group" aria-label="Your assistant">{HOW.map(([id, name], i) => <button type="button" data-tab={id} aria-pressed={i ? 'false' : 'true'}>{name}</button>)}</div>
-        {HOW.map(([id, , code, note], i) => <div class="od-code" data-code={id} hidden={i > 0}><pre tabindex="0"><code>{code}</code></pre><button type="button" class="od-copy" data-copy={code} data-copy-label={code === AT ? 'the address' : 'the code'}>Copy</button><p>{note}</p></div>)}
+        {HOW.map(([id, , code, note, open], i) => <div class="od-code" data-code={id} hidden={i > 0}><pre tabindex="0"><code>{code}</code></pre><button type="button" class="od-copy" data-copy={code} data-copy-label={code === AT ? 'the address' : 'the code'}>Copy</button><p>{note}</p>{open && <a class="mc-open" href={open[1]} target="_blank" rel="noopener">{open[0]}</a>}</div>)}
         <h3 class="mc-h3">What comes back?</h3>
         <p class="jp-say">The answer in a sentence, the figures behind it, the page of SONDA to link to and the time of the data. It only reads: it cannot change anything, asks for no wallet and gives no investment advice. SONDA does not keep your questions.</p>
         <h3 class="mc-h3">Can I take the data without an assistant?</h3>
-        <p class="jp-say">Yes. Add .json, .md or .csv to the address of a page, or take the full files: all of them are on the page of <a href="/data/">open data</a>. For programs they are described in <a href="/openapi.json">openapi.json</a> and <a href="/llms.txt">llms.txt</a>.</p>
+        <p class="jp-say">Yes. <a href="/api/">The API</a> answers the same questions by a plain address. The full files are on the page of <a href="/data/">open data</a>; for programs both are described in <a href="/openapi.json">openapi.json</a>.</p>
       </div>
       <div class="jp-card" id="try">
         <div class="jp-head"><h2 class="jp-title">What can I ask?</h2></div>
@@ -77,7 +73,7 @@ const ASK = [
     </section>
 
     <section class="jp-card" id="tools">
-      <h2 class="jp-title">Fifteen tools, read only</h2>
+      <h2 class="jp-title">Sixteen tools, read only</h2>
       <ul class="od-list mc-tools">{LIST.map(t => <li><span><b>{t.name}</b><i>{t.description}</i></span></li>)}</ul>
     </section>
   </main>
