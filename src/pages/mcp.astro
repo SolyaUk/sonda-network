@@ -14,10 +14,11 @@ import '../styles/mcp-page.css';
 import { LIST } from '../lib/mcp.js';
 
 const AT = 'https://sonda.network/mcp';
-// [id, name, what to copy, what to do with it, the button: its words and where it leads]. Cursor and VS Code open their
-// form with everything filled in; Claude and ChatGPT open the page where the address is pasted
+// [id, name, what to copy, what to do with it, the button: its words and where it leads, the way without the button].
+// Claude has SONDA in its directory, Cursor and VS Code open their form with everything filled in, ChatGPT opens the page
+// where the address is pasted
 const HOW = [
-  ['claude', 'Claude', AT, 'Copy the address and open Plugins. Press Add, then Add custom connector, paste the address, press Continue, then Add. No sign-in is needed.', ['Open Plugins in Claude', 'https://claude.ai/plugins']],
+  ['claude', 'Claude', AT, 'Open SONDA Network in the directory of Claude, press Add, then Connect. SONDA itself asks for no sign-in.', ['Add to Claude', 'https://claude.ai/directory/connectors/sonda-network'], 'Or by hand: open Plugins, press Add, then Add custom connector, and paste the address.'],
   ['chatgpt', 'ChatGPT', AT, 'Copy the address and open Plugins on the web. Press +, choose Add custom MCP server and paste the address. No sign-in is needed.', ['Open Plugins in ChatGPT', 'https://chatgpt.com/plugins']],
   ['code', 'Claude Code', `claude mcp add --transport http sonda ${AT}`, 'Run it once in the terminal.'],
   ['cursor', 'Cursor', `{ "mcpServers": { "sonda": { "url": "${AT}" } } }`, 'Press the button and confirm it there, or put this into the file ~/.cursor/mcp.json.', ['Add to Cursor', `https://cursor.com/en/install-mcp?name=sonda&config=${encodeURIComponent(btoa(JSON.stringify({ url: AT })))}`]],
@@ -52,13 +53,17 @@ const ASK = [
     <a href="/data/" class="back-link">&larr; Open data</a>
     <section class="page-hero"><h1 class="page-title">Ask your assistant about Solana</h1><About path="/mcp/" /></section>
     <p class="jp-lead">The answers about Solana validators come from the live data of SONDA, each with a link to check its figures. It is free.</p>
-    <p class="mc-listed">SONDA is in the <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.SolyaUk/sonda" target="_blank" rel="noopener">official MCP registry</a> and on <a href="https://glama.ai/mcp/connectors/io.github.SolyaUk/sonda" target="_blank" rel="noopener">Glama</a>, which tests it.</p>
+    <p class="mc-listed">SONDA is in the <a href="https://claude.ai/directory/connectors/sonda-network" target="_blank" rel="noopener">directory of Claude</a>, in the <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.SolyaUk/sonda" target="_blank" rel="noopener">official MCP registry</a> and on <a href="https://glama.ai/mcp/connectors/io.github.SolyaUk/sonda" target="_blank" rel="noopener">Glama</a>, which tests it.</p>
 
     <section class="mc-top">
       <div class="jp-card" id="connect">
         <div class="jp-head"><h2 class="jp-title">How do I connect it?</h2></div>
         <div class="seg mc-tabs" id="mc-tabs" role="group" aria-label="Your assistant">{HOW.map(([id, name], i) => <button type="button" data-tab={id} aria-pressed={i ? 'false' : 'true'}>{name}</button>)}</div>
-        {HOW.map(([id, , code, note, open], i) => <div class="od-code" data-code={id} hidden={i > 0}><pre tabindex="0"><code>{code}</code></pre><button type="button" class="od-copy" data-copy={code} data-copy-label={code === AT ? 'the address' : 'the code'}>Copy</button><p>{note}</p>{open && <a class="mc-open" href={open[1]} target="_blank" rel="noopener">{open[0]}</a>}</div>)}
+        {HOW.map(([id, , code, note, open, hand], i) => <div class="mc-way" data-code={id} hidden={i > 0}>
+          {hand && <><p>{note}</p><a class="mc-open" href={open[1]} target="_blank" rel="noopener">{open[0]}</a><p class="mc-hand">{hand}</p></>}
+          <div class="od-code"><pre tabindex="0"><code>{code}</code></pre><button type="button" class="od-copy" data-copy={code} data-copy-label={code === AT ? 'the address' : 'the code'}>Copy</button></div>
+          {!hand && <><p>{note}</p>{open && <a class="mc-open" href={open[1]} target="_blank" rel="noopener">{open[0]}</a>}</>}
+        </div>)}
         <h3 class="mc-h3">What comes back?</h3>
         <p class="jp-say">The answer in a sentence, the figures behind it, the page of SONDA to link to and the time of the data. It only reads: it cannot change anything, asks for no wallet and gives no investment advice. SONDA does not keep your questions.</p>
         <h3 class="mc-h3">Can I take the data without an assistant?</h3>
