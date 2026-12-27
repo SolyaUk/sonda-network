@@ -26,7 +26,8 @@ export const loadImage = (src) => new Promise((done) => {
   setTimeout(() => done(null), WAIT);
   img.src = src;
 });
-export const flagImage = (cc) => loadImage(/^[A-Z]{2}$/.test(cc || '') ? `https://flagcdn.com/w160/${cc.toLowerCase()}.png` : null);
+export const flagUrl = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? `https://flagcdn.com/w160/${cc.toLowerCase()}.png` : null);
+export const flagImage = (cc) => loadImage(flagUrl(cc));
 const svgImage = (svg) => loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
 
 /** Tools to draw with. Colours are names of CSS variables without the dashes: text-primary, line-3. */
@@ -81,7 +82,8 @@ function painter(ctx) {
   return p;
 }
 
-async function avatar(r, p) {
+/** The logo of a validator, or its drawing where it has none. */
+export async function avatar(r, p) {
   const seed = r.identity_pubkey || r.vote_account || r.name;
   return await loadImage(logoUrl(r)) || svgImage(identiconSvg(seed, 200).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replaceAll('var(--cluster-accent)', p.color('cluster-accent')));
 }
@@ -105,7 +107,7 @@ function isDark(img) {
 /**
  * On the left a validator (record), somebody else with a logo (name, face = its address) or a
  * title, on the right SONDA; draw() fills the rest. A title has the logo of whom it is about in
- * front (face), wide = that logo is a word and not a round mark. under() draws what lies below
+ * front (face, or a list of up to three), wide = that logo is a word and not a round mark. under() draws what lies below
  * the words at the top, a map for example.
  */
 async function paint({ record, name: other, face: logo, wide, title, subtitle, footer, under, draw }) {
@@ -115,7 +117,7 @@ async function paint({ record, name: other, face: logo, wide, title, subtitle, f
   ctx.scale(SCALE, SCALE);
   const p = painter(ctx), name = record ? nameOf(record) : other || title;
   await Promise.all(['700 44px "Space Grotesk Variable"', '600 24px "Inter Variable"', '500 24px "Inter Variable"', '400 24px "Inter Variable"', '500 20px "JetBrains Mono Variable"', '600 20px "JetBrains Mono Variable"'].map(f => document.fonts.load(f, name).catch(() => null)));
-  const [face, mark] = await Promise.all([record ? avatar(record, p) : loadImage(logo), loadImage('/logo-500.png')]);
+  const [faces, mark] = await Promise.all([Promise.all(record ? [avatar(record, p)] : [logo].flat().slice(0, 3).map(loadImage)), loadImage('/logo-500.png')]), face = faces[0], own = faces.filter(Boolean);
 
   ctx.fillStyle = p.color('bg-primary'); ctx.fillRect(0, 0, w, h);
   const glow = ctx.createRadialGradient(w, 0, 0, w, 0, 620);
@@ -127,8 +129,10 @@ async function paint({ record, name: other, face: logo, wide, title, subtitle, f
     p.text(name, pad + 106, 84, { size: 42, weight: 700, face: 'display', max: 700 });
     p.text(subtitle, pad + 106, 119, { size: 23, fill: 'text-secondary', max: 760 });
   } else {
-    const own = !face ? 0 : wide ? (46 * face.width) / face.height + 28 : 106, x = pad + own, max = own ? 850 - own : 800;
-    if (face && wide) ctx.drawImage(face, pad, 53, own - 28, 46); else if (face) p.round(face, pad, 44, 84);
+    const d = own.length > 1 ? 66 : 84, step = 48, room = !own.length ? 0 : wide ? (46 * face.width) / face.height + 28 : d + (own.length - 1) * step + 22, x = pad + room, max = room ? 850 - room : 800;
+    if (wide && face) ctx.drawImage(face, pad, 53, room - 28, 46);
+    // the logos of two or three lie one on another, the first on top
+    else for (let i = own.length - 1; i >= 0; i--) { const [left, top] = [pad + i * step, 44 + (84 - d) / 2]; if (i < own.length - 1) p.box(left - 4, top - 4, d + 8, d + 8, d, 'bg-primary'); p.round(own[i], left, top, d); }
     p.font(40, 700, 'display');
     const size = ctx.measureText(title).width > 1.875 * max ? 34 : 40, y = p.lines(title, x, 86, max, 48, { size, weight: 700, face: 'display' });
     if (subtitle) p.lines(subtitle, x, y - 8, max, 30, { size: 22, fill: 'text-secondary' });
@@ -168,6 +172,8 @@ function dialog() {
   return box;
 }
 
+/** How often a Share button is pressed and on which page, for Plausible; not by whom (/privacy/). Counting must never break a button. */
+export const count = (name) => { try { window.plausible?.(name, { props: { page: location.pathname } }); } catch { /* blocked or not loaded */ } };
 /**
  * Opens the dialog. what: { record, or name and face, or title; subtitle, footer, under, draw,
  * text, url, file, embed }.
@@ -175,6 +181,7 @@ function dialog() {
  * card of a validator for another site (embed.js).
  */
 export async function openShare(what) {
+  count('Share');
   const d = dialog(), pic = d.querySelector('.share-pic'), act = (k) => d.querySelector(`[data-do="${k}"]`), note = d.querySelector('.share-note');
   pic.innerHTML = '<span>Drawing\u2026</span>';
   const pane = d.querySelector('.share-embed'), embed = act('embed');
@@ -196,10 +203,11 @@ export async function openShare(what) {
   const copy = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); return true; } catch { return false; } };
   act('send').hidden = !canSend; act('copy').hidden = !canCopy;
   note.textContent = canSend ? '' : canCopy ? 'Post on X copies the picture too: paste it into the post.' : 'Save the picture and add it to the post.';
-  act('send').onclick = () => navigator.share({ files: [file], text: `${what.text}\n${what.url}` }).catch(() => {});
+  act('send').onclick = () => { count('Shared'); navigator.share({ files: [file], text: `${what.text}\n${what.url}` }).catch(() => {}); };
   act('copy').onclick = async () => showToast(await copy() ? 'Picture copied' : 'Could not copy, save it instead');
   act('save').onclick = () => { const a = document.createElement('a'); a.href = src; a.download = file.name; a.click(); };
   act('post').onclick = async () => {
+    count('Shared');
     const copied = canCopy && !canSend ? await copy() : false, post = `https://x.com/intent/post?${new URLSearchParams({ text: what.text, url: what.url })}`;
     window.open(post, '_blank', 'noopener');
     note.innerHTML = `${copied ? 'The picture is copied: paste it into the post.' : 'Add the saved picture to the post.'} <a href="${esc(post)}" target="_blank" rel="noopener">Open the post again</a>`;

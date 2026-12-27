@@ -1,0 +1,50 @@
+---
+// What is stored about a visitor. Every sentence is checked against the code: the keys in the browser
+// (sonda-cluster, sonda-theme, sonda-follow and the cards that are folded), what is counted (visits, and
+// the presses of Share: count() in lib/share.js), what is loaded from others
+// (plausible.io, flagcdn.com, icon_url of a validator), what the functions keep (only the public files).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/page.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/privacy.css';
+
+const icon = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const POLICY = 'https://plausible.io/data-policy';
+const CARDS = [
+  ['What does the site count?', '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', [`Visits, with <a href="${POLICY}" target="_blank" rel="noopener">Plausible</a>, a service that counts without cookies: the page, the site you came from, the country and the city, the browser, the system and the kind of device.`, 'It keeps no IP address and cannot follow you to other sites or from one day to the next.', 'It also counts how often a Share button is pressed and on which page, but not by whom.', 'To be left out, open <a class="pv-whole" href="/?me">sonda.network/?me</a> once in this browser. Charts and cards of SONDA on other sites count nobody.']],
+  ['What does my browser keep?', '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>', ['Your choices on SONDA: the cluster, the theme, which cards are folded and which validators you follow.', 'They never leave your browser. Clear the data of the site, and they are gone.']],
+  ['What do assistants and programs leave behind?', '<path d="M12 3v3M8 3h8"/><rect x="4" y="6" width="16" height="13" rx="3"/><path d="M9 12h.01M15 12h.01M9.5 15.5h5"/>', ['Only a question, for example the name of a validator. It is answered and not kept.', '<a href="/mcp/">The server for assistants</a> and <a href="/data/">the files</a> need no key and no account, so SONDA does not know who asks.']],
+  ['Who else is involved?', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', ['Cloudflare delivers the site and the files and, like any network, sees the IP address that it answers.', 'So do flagcdn.com, where the flags come from, and the servers of a few validators, for their icons.', 'Buttons that open X or Telegram send nothing until you press them.']],
+  ['What does SONDA know about validators?', '<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/>', ['Only what is public on the network: addresses, places, stake, votes and the names they gave themselves.', '<a href="/methodology/">How every figure is made</a>.']],
+  ['How long is anything kept?', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>', ['SONDA keeps no questions, no addresses and no logs of its own.', 'Plausible keeps the counts of visits, without anything that leads back to a person.']],
+  ['Whom can I ask?', '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/>', ['Write to <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a> on X or to <a href="https://t.me/solya_os" target="_blank" rel="noopener">@solya_os</a> on Telegram, also when something about your validator is wrong.']],
+];
+---
+
+<BaseLayout only="all" ogImage="/og-image.png" title="Privacy: what SONDA stores about you | SONDA" description="SONDA has no accounts, no cookies and no ads. What the site, the open data and the server for AI assistants see, and what is kept of it.">
+  <Header activePage="methodology" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp pv">
+    <a href="/" class="back-link">&larr; Overview</a>
+    <section class="page-hero"><h1 class="page-title">Privacy</h1></section>
+    <p class="jp-lead">SONDA has no accounts, no cookies and no ads, and it sells nothing. It never asks for a wallet.</p>
+    <div class="pv-grid">
+      {CARDS.map(([title, d, text]) => <section class="jp-card pv-card"><span class="pv-icon" set:html={icon(d)} /><h2 class="jp-title">{title}</h2>{text.map(t => <p set:html={t} />)}</section>)}
+    </div>
+    <p class="page-footnote">Last changed on 27 December 2026. The code of the site is <a href="https://github.com/SolyaUk/sonda-network" target="_blank" rel="noopener">open</a>, so all of this can be checked.</p>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+const load = () => { window.sondaSetClusterBanner?.('mainnet-beta'); fetchSummary('mainnet-beta').then(s => { if (s) window.sondaUpdateStrip?.(s); }).catch(() => {}); };
+bootstrapCluster();
+load();
+</script>

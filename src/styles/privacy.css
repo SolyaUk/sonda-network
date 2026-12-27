@@ -1,0 +1,10 @@
+/* What is stored about a visitor (src/pages/privacy.astro) */
+.pv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+.pv-card p { margin: 0 0 0.6rem; font-size: 0.9rem; line-height: 1.6; color: var(--text-secondary); }
+.pv-card p:last-child { margin-bottom: 0; }
+.pv-card .jp-title { margin: 0.75rem 0 0.55rem; }
+.pv-card .pv-whole { white-space: nowrap; }
+.pv-card a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+.pv-icon { display: inline-flex; padding: 0.5rem; border-radius: 10px; color: var(--accent-ink); background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+.pv-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 760px) { .pv-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -3,6 +3,9 @@
 .story-acts { display: inline-flex; align-items: center; gap: 0.9rem; }
 .story-acts .story-link { margin: 0; padding: 0; }
 .share-btn:hover { color: var(--text-primary); border-color: var(--border-accent); }
+/* The picture that a page is about: its button is filled and is seen at once, the others on the same page stay quiet */
+:is(#share-network, #geo-map-share, #dc-share, #up-share, #dn-share-moved, #ou-share, #jg-share, #jp-share, #cl-share, #yr-share, #sf-share, #sf-own, #rw-share, #vl-share, #pl-share, #mo-share, #wh-share, #wi-share).share-btn { padding: 0.55rem 0.95rem; font-size: 0.84rem; font-weight: 600; color: var(--on-accent); background: var(--cluster-accent); border-color: transparent; }
+:is(#share-network, #geo-map-share, #dc-share, #up-share, #dn-share-moved, #ou-share, #jg-share, #jp-share, #cl-share, #yr-share, #sf-share, #sf-own, #rw-share, #vl-share, #pl-share, #mo-share, #wh-share, #wi-share).share-btn:hover { color: var(--on-accent); filter: brightness(1.12); }
 .share-btn:focus-visible, .share-act:focus-visible, .share-close:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
 /* the card says whose it is and where it is from, so a screenshot of it needs no caption */
 .v-card-from { display: flex; align-items: center; gap: 0.8rem; margin-left: auto; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
