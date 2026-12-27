@@ -355,9 +355,10 @@ export function jitoTexts(d) {
     'Find your validator above: if it has no place, SONDA shows the smallest change that gets one and the scoring at which it works.'];
   // the stake goes in turns: from the file (analyzer 3.30.0), before that as it was counted on 27 December 2026
   const L = d.leaving, turns = L?.cycles || [], each = (turns.length > 1 ? turns.slice(0, -1) : turns).map(x => x.validators), [least, most] = [Math.min(...each), Math.max(...each)], end = turns.at(-1)?.gone_at;
+  const out = L ? (d.rows || []).filter(x => x.has_share && !x.place) : [], back = out.filter(x => x.leaves === null).length;
   const leave = ['Not all at once.', `After every scoring, once in ten epochs, the program takes stake back from the validators without a place, the lowest scores first, and at most ${jitoPct(capPct(d))} of what it spreads itself, about [[${num(L?.cap_sol ? Math.round(L.cap_sol / 1000) * 1000 : 253000)} SOL]] ${L?.cap_sol ? 'now' : 'on 27 December 2026'}.`,
     ...(L && !turns.length ? ['By the figures of today it has nothing to take back.'] : [`That is ${L ? (least === most ? many(least, 'validator') : `${least} to ${most} validators`) : '12 to 16 validators'} each time, so by the figures of ${L ? 'today' : 'that day'} it takes [[${word(L ? turns.length : 5)}]] ${L && turns.length === 1 ? 'scoring' : 'scorings'}, until ${L ? `about ${day(end * 1000, false)}` : 'the middle of February'}.`]),
-    'A validator just below the line keeps its stake until its turn comes, and a place won back before that saves it.'];
+    `A validator just below the line keeps its stake until its turn comes, and a place won back before that saves it${turns.length && back ? `: by the same figures [[${num(back)} of the ${num(out.length)}]] win it back in time` : ''}.`];
   const mev = (x) => x?.last_place?.mev_commission_avg, cost = [], place = d.place_sol;
   if (first && mev(first) != null) cost.push(`At a ${jitoPct(f.last_place.commission_max)} commission the last place went to an average commission on MEV of [[${jitoPct(mev(first))}]] on ${day(epochAt(first.epoch), false)}.`);
   cost.push(`At the next scoring, on ${day(at, false)}, it will be about [[${jitoPct(mev(f))}]]${free && mev(f) > 0 ? `, and by ${day(epochAt(free.epoch), false)} about [[0%]]` : ''} if everybody stays as they are.`);

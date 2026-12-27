@@ -72,7 +72,7 @@ export function leavesText(x, d) {
 export function leavesShort(x, d) {
   if (!x.has_share || !d.leaving) return '';
   const gone = x.leaves?.length && d.leaving.cycles?.find(c => c.scoring_epoch === x.leaves.at(-1))?.gone_at;
-  return gone ? `Its stake goes about ${dayOf(gone)}` : x.place ? '' : x.leaves === null ? 'Its stake stays: a place comes back before its turn' : '';
+  return gone ? `${x.place ? 'It loses the place later, and its' : 'Its'} stake goes about ${dayOf(gone)}` : x.place ? '' : x.leaves === null ? 'Its stake stays: a place comes back before its turn' : '';
 }
 
 const REASON = {
