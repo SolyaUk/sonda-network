@@ -10,7 +10,7 @@ import { LISTED, ON_MAINNET } from '../data/metrics-listed.js';
 export const CRITERIA = 'https://solana.org/delegation-criteria', ANSWER = 'https://solana.org/validators-search', JUDGED = 'https://solana.org/sfdp-validators/', METRICS_DOCS = 'https://docs.anza.xyz/clusters/available';
 export const LIMIT = { commission_pct: 5, mev_commission_pct: 10, votes_pct: 95, votes_from: '2027-01-04', votes_from_sol: 25000, metrics_hours: 5, provider_pct: 25, site_pct: 15, others_sol: 1000000, others_new_sol: 300000, rules_of: '2026-11-06', testnet_passes: 5, testnet_of: 10, votes_in_force: null, metrics_in_force: null, months: 12, places: 100 };
 /** The last time the Foundation took its stake back from those with an old release, from its transactions on the chain and the records of SONDA; hours since that epoch began. */
-export const LATE = { epoch: 1124, needed: 'Agave 4.5.1 or Firedancer 26.11.5', day: '2026-12-26', sol: 1170000, validators: 19, seen_h: 13, kept_h: 9, lost_h: 18 };
+export const LATE = { epoch: 1124, needed: 'Agave 4.5.1 or Firedancer 26.11.5', day: '2026-12-26', at: '15:17', gone: 1126, proof: 'https://explorer.solana.com/address/mpa4abUkjQoAvPzREkh5Mo75hZhPFQ2FSH6w7dWKuQ5', sol: 1170000, validators: 19, seen_h: 13, kept_h: 9, lost_h: 18 };
 /**
  * others_sol is the limit of stake from others that the Foundation has counted with, others_new_sol the one that it announced on
  * 6 November 2026 together with twelve months and a hundred places: who has more retires. It counted epoch 1123 with the old one.

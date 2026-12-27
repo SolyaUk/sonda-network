@@ -45,7 +45,7 @@ import { ANSWER, CRITERIA } from '../lib/sfdp.js';
         <p class="sf-note">The Foundation counts datacenters by the list of validators.app, so a share near a limit may look different to it than to SONDA. Members who came before a limit was reached may stay.</p>
       </section>
       <section class="jp-card" id="late">
-        <h2 class="jp-title" data-words="late-title">What happens to a validator that updates late?</h2>
+        <h2 class="jp-title" data-words="late-title">Does the Foundation really take its stake back?</h2>
         <p class="jp-say" data-words="late"></p>
       </section>
       <section class="jp-card" id="january">
@@ -251,13 +251,15 @@ function table() {
 /** The words are written by the server; here only the figures at the top are drawn again, and the rest when the server could not. */
 /** Members that hold stake of the Foundation and sent too few metrics in the epoch that it has judged, and those that sent none; null while that is not known. */
 const grownCount = () => (s.rows.some(x => fromOthers(x.r) != null) ? s.rows.filter(x => fromOthers(x.r) > LIMIT.others_new_sol).length : null);
+/** What the Foundation has staked with those who still have to update. */
+const lateSol = () => s.rows.filter(x => x.soft === 'update' || x.soft === 'now').reduce((a, x) => a + (sol(x.r) * (x.r.stake_sources?.foundation_pct || 0)) / 100, 0);
 function atRisk() {
   const hours = s.sum.metrics.sfdp?.official?.metrics?.hours, seen = s.rows.filter(x => x.r.sfdp?.official?.metrics_missed != null), few = seen.filter(x => x.r.sfdp.official.metrics_missed > LIMIT.metrics_hours && x.r.sfdp.official.state !== 'None');
   return seen.length ? { lose: few.length, none: few.filter(x => hours && x.r.sfdp.official.metrics_missed >= hours).length } : null;
 }
 function words() {
-  const w = wordsOf('/sfdp/', { summary: s.sum, counted: { members: s.rows.length, late: late(), largest_pct: (100 * Math.max(...s.all.map(sol))) / s.all.reduce((sum, r) => sum + sol(r), 0), risk: atRisk(), grown: grownCount() } }), slots = w && slotsOf(w);
-  if (slots) document.querySelectorAll('[data-words]').forEach(e => { const k = e.dataset.words, html = slots[k]; if (html && k !== 'rules' && (k === 'lead' || k.startsWith('lose') || !e.innerHTML.trim())) { e.innerHTML = html; e.hidden = false; } });
+  const w = wordsOf('/sfdp/', { summary: s.sum, counted: { members: s.rows.length, late: late(), late_sol: lateSol(), largest_pct: (100 * Math.max(...s.all.map(sol))) / s.all.reduce((sum, r) => sum + sol(r), 0), risk: atRisk(), grown: grownCount() } }), slots = w && slotsOf(w);
+  if (slots) document.querySelectorAll('[data-words]').forEach(e => { const k = e.dataset.words, html = slots[k]; if (html && k !== 'rules' && (k === 'lead' || k === 'late' || k.startsWith('lose') || !e.innerHTML.trim())) { e.innerHTML = html; e.hidden = false; } });
 }
 function picture() {
   const next = s.needs[1], need = next || s.needs[0], n = late(), tone = { ok: 'status-good', update: 'status-warning', now: 'status-critical', unseen: 'text-muted' }, when = next ? `From epoch ${next.epoch}${starts(next) ? `, about ${starts(next)}` : ''}` : 'Now';
