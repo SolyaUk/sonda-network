@@ -8,11 +8,20 @@ import { codeOf } from './clients.js';
 import { LISTED, ON_MAINNET } from '../data/metrics-listed.js';
 
 export const CRITERIA = 'https://solana.org/delegation-criteria', ANSWER = 'https://solana.org/validators-search', JUDGED = 'https://solana.org/sfdp-validators/', METRICS_DOCS = 'https://docs.anza.xyz/clusters/available';
-export const LIMIT = { commission_pct: 5, mev_commission_pct: 10, votes_pct: 95, votes_from: '2027-01-04', votes_from_sol: 25000, metrics_hours: 5, provider_pct: 25, site_pct: 15, others_sol: 1000000, months: 12, places: 100 };
-/** The criteria ask for up to a million SOL from others, and the Foundation has applied that to epoch 1123; its FAQ still says so much. */
-export const FAQ_OTHERS_SOL = 300000;
+export const LIMIT = { commission_pct: 5, mev_commission_pct: 10, votes_pct: 95, votes_from: '2027-01-04', votes_from_sol: 25000, metrics_hours: 5, provider_pct: 25, site_pct: 15, others_sol: 1000000, others_new_sol: 300000, rules_of: '2026-11-06', testnet_passes: 5, testnet_of: 10, votes_in_force: null, metrics_in_force: null, months: 12, places: 100 };
+/** The last time the Foundation took its stake back from those with an old release, from its transactions on the chain and the records of SONDA; hours since that epoch began. */
+export const LATE = { epoch: 1124, needed: 'Agave 4.5.1 or Firedancer 26.11.5', day: '2026-12-26', sol: 1170000, validators: 19, seen_h: 13, kept_h: 9, lost_h: 18 };
+/**
+ * others_sol is the limit of stake from others that the Foundation has counted with, others_new_sol the one that it announced on
+ * 6 November 2026 together with twelve months and a hundred places: who has more retires. It counted epoch 1123 with the old one.
+ */
+export const oldLimit = (LIMIT, program) => (LIMIT.others_sol > LIMIT.others_new_sol ? { sol: LIMIT.others_sol, epoch: program?.official?.epoch || 1123 } : null);
+/** The stake of a member that does not come from the Foundation, in SOL, or null. */
+export const fromOthers = (r) => r.sfdp?.others_sol ?? (r.stake_sources?.foundation_pct == null ? null : sol(r) * (1 - r.stake_sources.foundation_pct / 100));
 /** The limits of now: those that the collector knows (metrics.sfdp.rules) come first, the Foundation changes them. */
-export const limitsOf = (program) => ({ ...LIMIT, ...Object.fromEntries(Object.entries(program?.rules || {}).filter(([k, v]) => k in LIMIT && v != null)) });
+export const limitsOf = (program) => ({ ...LIMIT, ...Object.fromEntries(Object.entries(program?.rules || {}).map(([k, v]) => [k === 'metrics_missed' ? 'metrics_hours' : k, v]).filter(([k, v]) => k in LIMIT && v != null)) });
+/** Is a rule that was announced not in force yet: as the Foundation has applied it, once the collector has read that, else by the day. */
+export const notYet = (L, rule = 'votes', now = Date.now()) => (L[`${rule}_in_force`] != null ? !L[`${rule}_in_force`] : now < Date.parse(L.votes_from));
 /** [epoch, Agave, Firedancer, when it begins]: for the days before the collector knows them. */
 const BY_HAND = [[1124, '4.5.1', '26.11.5'], [1129, '4.5.2', '26.11.5', '2026-12-30T08:30+00:00']];
 
@@ -91,18 +100,32 @@ export function standingOf(r, summary) {
 /** Below the limit, in this epoch or in the last one. */
 export const isBelow = (x) => x?.state === 'lost' || x?.state === 'low';
 
-/** Was a validator of mainnet on the list of those that send no metrics, which the Foundation posted in December: { listed, as_of }. */
-export const metricsOf = (r) => ({ listed: ON_MAINNET.has(r.identity_pubkey), as_of: LISTED.as_of });
+/**
+ * The metrics of a validator of the program. As the Foundation has judged them (sfdp.official, since 3.29.0): { missed, hours, epoch,
+ * epochs }, epochs = how many in a row had too few. Before that only whether it was on the list of December: { listed, as_of }.
+ */
+export function metricsOf(r, summary) {
+  const o = r.sfdp?.official, all = summary?.metrics?.sfdp?.official;
+  return o?.metrics_missed != null ? { missed: o.metrics_missed, hours: all?.metrics?.hours ?? null, epoch: all?.epoch ?? null, epochs: o.metrics_epochs || 0 } : { listed: ON_MAINNET.has(r.identity_pubkey), as_of: LISTED.as_of };
+}
+/** What the Foundation gave a member in the last epoch that it has judged: { epoch, state: "all", "part", "none", why: [text], without: epochs in a row }, null while it is not known. */
+export function judgedOf(r, summary) {
+  const o = r.sfdp?.official, all = summary?.metrics?.sfdp?.official;
+  if (!o?.state || !all?.epoch) return null;
+  const say = new Map((all.issues || []).map(x => [x.code, x.text]));
+  return { epoch: all.epoch, state: { Bonus: 'all', Baseline: 'part', None: 'none' }[o.state] || 'part', why: (o.issues || []).map(k => say.get(k)).filter(Boolean), without: o.without || 0 };
+}
 
 /**
- * The testnet node of a member, as it is now (the program counts ten epochs of it): { ok, why }, null when it is not known.
- * why: "gone" no such node, "silent" does not vote, "old" too old already, "soon" from a later epoch.
+ * The testnet node of a member, as it is now: { ok, why }, null when it is not known. why: "gone" no such node, "silent" does not vote,
+ * "old" too old already or from a later epoch. The program counts ten epochs of it: passed, once the collector has read them, and
+ * missed = hours without metrics in the last one.
  */
 export function testnetOf(r) {
-  const x = r.sfdp?.testnet;
-  if (!x) return null;
-  const why = !x.seen ? 'gone' : x.delinquent ? 'silent' : x.version_from_epoch == null ? null : 'old';
-  return { ok: !why, why, version: x.version, client: x.client, needed: x.version_needed, from: x.version_from_epoch };
+  const x = r.sfdp?.testnet, past = r.sfdp?.official?.testnet;
+  if (!x && !past) return null;
+  const why = !x ? null : !x.seen ? 'gone' : x.delinquent ? 'silent' : x.version_from_epoch == null ? null : 'old';
+  return { ok: !why, why, version: x?.version, client: x?.client, needed: x?.version_needed, from: x?.version_from_epoch, passed: past?.passed ?? null, missed: past?.metrics_missed ?? null };
 }
 
 /**
@@ -113,27 +136,27 @@ export function testnetOf(r) {
  * null = cannot be seen from outside. soon = not in force yet.
  */
 export function checksOf(r, { shares, needs, limits: LIMIT, middle = null, summary = null, now = Date.now() }) {
-  const [need, ...later] = needs, g = r.geolocation || {}, place = r.sfdp?.place, host = place?.provider_pct ?? shares.provider.get(g.provider), site = place?.site_pct ?? shares.site.get(siteOf(r)), test = testnetOf(r), stands = summary && standingOf(r, summary), votes = stands ? stands.pct : votesOf(r, middle), x = r.stake_sources, others = x?.foundation_pct == null ? null : sol(r) * (1 - x.foundation_pct / 100);
-  const next = later.find(n => softwareOk(r, n) === false) || later[0], counted = r.sfdp?.votes_count ?? sol(r) >= LIMIT.votes_from_sol, ahead = now < Date.parse(LIMIT.votes_from), under = (v, limit, else_ = false) => (v == null ? null : v <= limit || else_);
+  const [need, ...later] = needs, g = r.geolocation || {}, place = r.sfdp?.place, host = place?.provider_pct ?? shares.provider.get(g.provider), site = place?.site_pct ?? shares.site.get(siteOf(r)), test = testnetOf(r), stands = summary && standingOf(r, summary), votes = stands ? stands.pct : votesOf(r, middle), others = fromOthers(r), sent = isMember(r) ? metricsOf(r, summary) : null;
+  const next = later.find(n => softwareOk(r, n) === false) || later[0], counted = r.sfdp?.votes_count ?? sol(r) >= LIMIT.votes_from_sol, under = (v, limit, else_ = false) => (v == null ? null : v <= limit || else_);
   return [
     { key: 'software', state: softwareOk(r, need), value: r.version, need },
     ...(next ? [{ key: 'next', state: softwareOk(r, next), value: r.version, need: next, soon: true }] : []),
-    { key: 'votes', state: !counted ? true : votes == null ? null : votes >= LIMIT.votes_pct, value: counted ? votes : null, stands: counted ? stands : null, small: !counted, soon: ahead },
-    { key: 'metrics', state: null, value: isMember(r) ? metricsOf(r) : null, soon: ahead },
+    { key: 'votes', state: !counted ? true : votes == null ? null : votes >= LIMIT.votes_pct, value: counted ? votes : null, stands: counted ? stands : null, small: !counted, soon: notYet(LIMIT, 'votes', now) },
+    { key: 'metrics', state: sent?.missed == null ? null : sent.missed <= LIMIT.metrics_hours, value: sent, soon: notYet(LIMIT, 'metrics', now) },
     { key: 'commission', state: under(r.commission, LIMIT.commission_pct), value: r.commission },
     { key: 'mev', state: under(r.mev_commission == null ? null : r.mev_commission / 100, LIMIT.mev_commission_pct), value: r.mev_commission == null ? null : r.mev_commission / 100 },
     { key: 'provider', state: host == null ? null : host < LIMIT.provider_pct || 'over', value: host },
     { key: 'site', state: under(site, LIMIT.site_pct, 'over'), value: site },
-    { key: 'others', state: under(others, LIMIT.others_sol, 'over'), value: others },
-    { key: 'testnet', state: test && (test.ok || 'over'), value: test },
+    { key: 'others', state: under(others, Math.min(LIMIT.others_sol, LIMIT.others_new_sol), 'over'), value: others },
+    { key: 'testnet', state: !test ? null : test.passed != null && test.passed < LIMIT.testnet_passes ? false : (test.ok && !(test.passed < LIMIT.testnet_passes + 2 && test.passed != null) && !(test.missed > LIMIT.metrics_hours)) || 'over', value: test },
     { key: 'answers', state: null },
   ];
 }
-/** What the checks come to: "fails" a rule that is in force, "now" = only that of the software, "update" = the software of a later epoch, "votes" = the rule of January, "place" and "grown" = above a limit, "testnet" = only its testnet node, "ok". */
+/** What the checks come to: "fails" a rule that is in force, "now" = only that of the software, "update" = the software of a later epoch, "votes" and "metrics" = the rules of January, "place" and "grown" = above a limit, "testnet" = only its testnet node, "ok". */
 export function verdictOf(checks) {
   const missed = checks.filter(c => c.state === false), hard = missed.filter(c => !c.soon).map(c => c.key), soon = missed.map(c => c.key);
   const over = checks.filter(c => c.state === 'over').map(c => c.key);
-  return hard.some(k => k !== 'software') ? 'fails' : hard.length ? 'now' : soon.includes('next') ? 'update' : soon.includes('votes') ? 'votes' : over.includes('others') ? 'grown' : over.some(k => k !== 'testnet') ? 'place' : over.length ? 'testnet' : 'ok';
+  return hard.some(k => k !== 'software') ? 'fails' : hard.length ? 'now' : soon.includes('next') ? 'update' : soon.includes('votes') ? 'votes' : soon.includes('metrics') ? 'metrics' : over.includes('others') ? 'grown' : over.some(k => k !== 'testnet') ? 'place' : over.length ? 'testnet' : 'ok';
 }
 const NAME = { agave: 'Agave', firedancer: 'Firedancer' };
 /** What the software of a member has to become for the program, as the collector says it: { from, begins, needed: "Agave 4.5.2" or null, now } or null. */

@@ -49,8 +49,27 @@
 .jp-table.sf-table td:nth-child(2) { width: 30%; }
 .jp-table.sf-table .sf-result { font-family: var(--font-body); }
 .sf-result.is-ok { color: var(--status-good); }
-.sf-result.is-update, .sf-result.is-votes, .sf-result.is-place, .sf-result.is-testnet { color: var(--status-warning); }
+.sf-result.is-update, .sf-result.is-votes, .sf-result.is-metrics, .sf-result.is-place, .sf-result.is-testnet { color: var(--status-warning); }
 .sf-result.is-now, .sf-result.is-fails { color: var(--status-critical); }
+
+.sf .jp-who .share-btn { margin-left: auto; align-self: flex-start; flex: none; }
+.jp-answer .sf-judged { margin: 0.6rem 0 0; font-size: 0.86rem; color: var(--text-secondary); }
+.sf-judged-all { margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
+.sf-judged-all h3 { font-family: var(--font-display); font-size: 0.94rem; font-weight: 600; color: var(--text-primary); }
+.sf-judged-all .jp-hint { margin-top: 0.3rem; }
+.sf-years { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem 2.4rem; margin-top: 1rem; }
+.sf-year { margin: 0; min-width: 0; }
+.sf-year figcaption { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 0.55rem; font-size: 0.8rem; color: var(--text-secondary); }
+.sf-year figcaption span { grid-column: 1 / -1; font-size: 0.86rem; font-weight: 600; color: var(--text-primary); }
+.sf-year figcaption b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.25; color: var(--text-primary); }
+.sf-year figcaption small { font-size: 0.78rem; color: var(--text-muted); }
+.sf-cols { display: flex; align-items: flex-end; gap: 3px; height: 64px; margin-top: 0.5rem; border-bottom: 1px solid var(--border); }
+.sf-cols i { flex: 1; display: flex; align-items: flex-end; height: 100%; min-width: 0; }
+.sf-cols u { display: block; width: 100%; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--status-warning) 42%, transparent); }
+.sf-cols i:last-child u, .sf-cols i:hover u { background: var(--status-warning); }
+.sf-year.is-critical u { background: color-mix(in srgb, var(--status-critical) 42%, transparent); }
+.sf-year.is-critical i:last-child u, .sf-year.is-critical i:hover u { background: var(--status-critical); }
+.sf-ends { display: flex; justify-content: space-between; margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); }
 
 /* the list: a card for each validator where the columns have no room */
 @media (max-width: 1000px) {
@@ -73,6 +92,7 @@
   .jp-table.sf-table td:nth-child(6) { order: 3; }
   .jp-table.sf-table td:nth-child(5) { order: 4; grid-column: 2; }
   .jp-table.sf-table td.sf-result { order: 5; grid-area: auto; align-self: end; text-align: left; }
+  .sf-years { grid-template-columns: minmax(0, 1fr); }
   .sf-rule-table thead { display: none; }
   .sf-rule-table, .sf-rule-table tbody { display: block; }
   .sf-rule-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.2rem 1rem; padding: 0.8rem 0; border-top: 1px solid var(--border); }
@@ -85,4 +105,4 @@
   .sf-checks { grid-template-columns: minmax(0, 1fr); }
   .sf-run { grid-template-columns: 9.6rem minmax(0, 1fr) 2rem; gap: 0.6rem; }
 }
-@media (forced-colors: active) { .sf-run u, .sf-run i { forced-color-adjust: none; } }
+@media (forced-colors: active) { .sf-cols u, .sf-run u, .sf-run i { forced-color-adjust: none; } }

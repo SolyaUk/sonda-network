@@ -19,7 +19,7 @@ export const fetchNotices = () => (asked ??= loadIfAny('/notices.json').then(d =
 /** The note about a provider that holds now: { short, text, since, url }; null when there is none. */
 export function noteOf(notices, provider) {
   const n = (notices || []).find(x => x.provider === provider && x.state === 'now' && x.note), at = Date.parse(n?.from);
-  return n ? { short: /new servers cannot be ordered/i.test(n.note) ? 'Ordering limited now' : 'Notice', text: n.note, since: Number.isFinite(at) ? longDate(at) : null, url: safeUrl(n.url), provider } : null;
+  return n ? { short: /new servers cannot be ordered/i.test(n.note) ? 'Ordering limited now' : 'Notice', text: n.note, since: Number.isFinite(at) ? longDate(at) : null, url: safeUrl(n.url), provider: n.by || provider } : null;
 }
 const said = (n) => (n.since ? `Since ${n.since}, by the ` : 'By the ');
 /** The same next to the name of the provider, a link to its status page. */
@@ -34,19 +34,29 @@ export function hoursOf(n, now = Date.now()) {
   const a = Date.parse(n.from), b = n.to ? Date.parse(n.to) : null, d = (t) => near(t, now);
   return b == null ? `${n.state === 'now' ? 'since ' : ''}${d(a)}, ${hm(a)} UTC` : `${d(a)}, ${hm(a)} to ${d(a) === d(b) ? '' : `${d(b)}, `}${hm(b)} UTC`;
 }
+/** When something that goes on now ends, or at which hour it began while nobody knows. */
+export const untilText = (n, now = Date.now()) => (n.to ? `until ${near(Date.parse(n.to), now)}, ${hm(Date.parse(n.to))} UTC` : `from ${hm(Date.parse(n.from))} UTC`);
+/** A title without what the row says already: codes of sites in brackets at its beginning, "maintenance notification" at its end. */
+export function plainTitle(title) {
+  const t = String(title ?? '').trim(), s = t.replace(/^(?:\[[^\]]*\]\s*)+-?\s*/, '').replace(/\s+(?:maintenance|incident) notification$/i, '').trim();
+  return s.length > 2 ? s : t;
+}
 /** What one provider has announced and what is not over yet, the nearest first: { sites, parts }, whole sites apart from single racks and lines. */
 export function announcedBy(notices, provider, now = Date.now()) {
   const own = (notices || []).filter(n => n.provider === provider && n.state !== 'over' && !n.note && n.title && Number.isFinite(Date.parse(n.from)) && !(n.to && Date.parse(n.to) < now)).sort((a, b) => Date.parse(a.from) - Date.parse(b.from));
   return { sites: own.filter(n => n.part === 'site'), parts: own.filter(n => n.part !== 'site') };
 }
 const daysTo = (n, now) => Math.round((Date.parse(n.from.slice(0, 10)) - Date.parse(new Date(now).toISOString().slice(0, 10))) / 86400000);
-const soon = (n, now) => { if (n.state === 'now' || Date.parse(n.from) <= now) return 'now'; const d = daysTo(n, now); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };
+/** "now", "today", "in 4 days" */
+export const soonText = (n, now = Date.now()) => { if (n.state === 'now' || Date.parse(n.from) <= now) return 'now'; const d = daysTo(n, now); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };
+/** Whose words they are when the servers of a host stand in the network of another one that announces the work: "Announced by Vultr". */
+export const byText = (n) => (n.by ? `Announced by ${n.by}` : '');
 /** The same as rows of a card; empty when nothing is announced. */
 export function announcedHtml(notices, provider, cluster, now = Date.now()) {
   const { sites, parts } = announcedBy(notices, provider, now), all = [...sites, ...parts];
   if (!all.length) return '';
-  const row = (n) => { const here = Number(n.validators?.[cluster]) || 0, when = soon(n, now), url = safeUrl(n.url); return `<li class="an-row${n.kind === 'incident' ? ' is-incident' : ''}"><span class="an-when${when === 'now' ? ' is-now' : ''}">${when}</span><span class="an-what">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}<small>${esc([hoursOf(n, now), (n.cities || []).map(c => (c.city === countryName(c.country_code) ? c.city : `${c.city}, ${countryName(c.country_code)}`)).join('; ')].filter(Boolean).join('; '))}</small></span><span class="an-many">${here ? `<b>${here}</b> ${here === 1 ? 'validator stands' : 'validators stand'} there` : ''}</span></li>`; };
+  const row = (n) => { const here = Number(n.validators?.[cluster]) || 0, when = soonText(n, now), url = safeUrl(n.url); return `<li class="an-row${n.kind === 'incident' ? ' is-incident' : ''}"><span class="an-when${when === 'now' ? ' is-now' : ''}">${when}</span><span class="an-what">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(plainTitle(n.title))}</a>` : esc(plainTitle(n.title))}<small>${esc([hoursOf(n, now), (n.cities || []).map(c => (c.city === countryName(c.country_code) ? c.city : `${c.city}, ${countryName(c.country_code)}`)).join('; '), byText(n)].filter(Boolean).join('; '))}</small></span><span class="an-many">${here ? `<b>${here}</b> ${here === 1 ? 'validator stands' : 'validators stand'} there` : ''}</span></li>`; };
   const take = linksOf(`calendar/providers/${slug(provider)}.ics`), ahead = all.some(n => n.kind === 'maintenance' && n.state === 'ahead');
   return `${sites.length ? `<ul class="an-rows">${sites.map(row).join('')}</ul>` : ''}${parts.length ? `<details class="an-more"><summary>${plural(parts.length, 'notice')} about single racks and lines</summary><ul class="an-rows">${parts.map(row).join('')}</ul></details>` : ''}
-    <p class="gp-hint">${ahead ? `Work ahead as a calendar: <a href="${take.google}" target="_blank" rel="noopener">Google</a>, <a href="${take.apps}">Apple and Outlook</a>. ` : ''}These are the words of the provider, read from its status page once an hour.</p>`;
+    <p class="gp-hint">${ahead ? `Work ahead as a calendar: <a href="${take.google}" target="_blank" rel="noopener">Google</a>, <a href="${take.apps}">Apple and Outlook</a>. ` : ''}${all.some(n => n.by) ? `These are the words of ${esc(all.find(n => n.by).by)}, in whose network the servers stand, read from its status page once an hour.` : 'These are the words of the provider, read from its status page once an hour.'} <a href="/maintenance/">Work announced by all hosts</a></p>`;
 }

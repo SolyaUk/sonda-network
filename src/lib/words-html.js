@@ -32,7 +32,7 @@ function tableHtml(w) {
 export function slotsOf(w) {
   const out = { lead: say(w.lead) }, asks = w.asks.filter(a => !a[2]), files = `/${w.file}`, open = datasetOf(w.file, w.at);
   if (open) out.dataset = ldText(open);
-  for (const [, a, slot] of w.asks) if (slot) out[slot] = say(a);
+  for (const [q, a, slot] of w.asks) if (slot) { out[slot] = say(a); out[`${slot}-title`] = esc(q); }   // a question that changes with the figures has its heading written too
   if (!w.table) return out;
   out.body = `${asks.length ? `<div class="wd-asks">${asks.map(([q, a]) => `<div><h2>${esc(q)}</h2><p>${say(a)}</p></div>`).join('')}</div>` : ''}${tableHtml(w)}
 <p class="wd-cite"><span>${esc(source(w))} <button type="button" class="copy-btn" data-copy="${esc(source(w))}" data-tip="Copy, to name the source" aria-label="Copy the name of the source">${COPY}</button></span>${w.file ? ` <span>${w.table.history ? `Every epoch since ${esc(w.table.since)}: <a href="${files}.csv">CSV</a>. Same data: ` : `Same data: <a href="${files}.csv">CSV</a>, `}<a href="${files}.json">JSON</a>, <a href="${files}.md">Markdown</a></span>` : ''}</p>`;

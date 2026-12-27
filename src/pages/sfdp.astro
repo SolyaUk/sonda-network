@@ -44,6 +44,19 @@ import { ANSWER, CRITERIA } from '../lib/sfdp.js';
         <div class="sf-rules" id="sf-rules" data-words="rules"></div>
         <p class="sf-note">The Foundation counts datacenters by the list of validators.app, so a share near a limit may look different to it than to SONDA. Members who came before a limit was reached may stay.</p>
       </section>
+      <section class="jp-card" id="late">
+        <h2 class="jp-title" data-words="late-title">What happens to a validator that updates late?</h2>
+        <p class="jp-say" data-words="late"></p>
+      </section>
+      <section class="jp-card" id="january">
+        <h2 class="jp-title" data-words="lose-title">Who would lose the Foundation's stake on 4 January?</h2>
+        <p class="jp-say" data-words="lose"></p>
+        <div class="sf-judged-all" id="epochs" hidden>
+          <h3 id="sf-epochs-title">How the Foundation judged the last epochs</h3>
+          <p class="jp-hint" id="sf-epochs-say"></p>
+          <div class="sf-years" id="sf-epochs"></div>
+        </div>
+      </section>
       <section class="jp-card" id="list">
         <div class="jp-head"><h2 class="jp-title" id="sf-list-title">Who has something to do</h2><div class="seg" id="sf-tabs" role="group" aria-label="Which validators"></div></div>
         <div class="jp-wrap"><table class="jp-table sf-table"><thead><tr><th>#</th><th>Validator</th><th>Stake</th><th>Runs</th><th id="sf-need"></th><th data-tip="Against the cluster median, in the last epoch that is over, every vote counted on the chain">Votes</th><th>Result</th></tr></thead><tbody id="sf-rows"></tbody></table></div>
@@ -66,7 +79,7 @@ import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { logoHtml } from '../lib/validator-table.js';
 import { followedIn, initFollow } from '../lib/follow.js';
-import { checksOf, countedByVotes, FAQ_OTHERS_SOL, isMember, JUDGED, limitsOf, lineOf, middleOf, sharesOf, verdictOf, versionsOf, versionsRun, votesShare } from '../lib/sfdp.js';
+import { checksOf, countedByVotes, fromOthers, isMember, JUDGED, judgedOf, limitsOf, lineOf, middleOf, notYet, oldLimit, sharesOf, verdictOf, versionsOf, versionsRun, votesShare } from '../lib/sfdp.js';
 import { epochStart, wordsOf } from '../lib/words.js';
 import { slotsOf } from '../lib/words-html.js';
 import { suggest } from '../lib/suggest.js';
@@ -77,7 +90,7 @@ const $ = (id) => document.getElementById(id), M = 'mainnet-beta', STEP = 20;
 let LIMIT = limitsOf();   // with the summary come the limits that the collector has read
 const s = { sum: null, all: [], rows: [], needs: [], shares: null, middle: null, id: new URLSearchParams(location.search).get('id'), tab: 'late', more: false };
 // what the checks of a validator come to: the word in the lists and its tone
-const WORD = { ok: 'passes', grown: 'has outgrown the program', update: 'has to update', votes: 'has too few votes', place: 'place above the limit', testnet: 'look at its testnet node', now: 'has to update now', fails: 'does not pass' }, TONE = { ok: 'keeps', grown: 'comes', update: 'loses', votes: 'loses', place: 'loses', testnet: 'loses', now: 'out', fails: 'out' };
+const WORD = { ok: 'passes', grown: 'above the new limit of stake', update: 'has to update', votes: 'has too few votes', metrics: 'sends too few metrics', place: 'place above the limit', testnet: 'look at its testnet node', now: 'has to update now', fails: 'does not pass' }, TONE = { ok: 'keeps', grown: 'comes', update: 'loses', votes: 'loses', metrics: 'loses', place: 'loses', testnet: 'loses', now: 'out', fails: 'out' };
 const BUSY = (v) => v !== 'ok' && v !== 'grown';   // those who have something to do
 const CODE = { agave: 'Agave', firedancer: 'Firedancer', both: 'Frankendancer' };
 const cap = (t) => t.replace(/^./, c => c.toUpperCase());
@@ -85,25 +98,37 @@ const pct = (v, digits = 1) => `${v > 0 && v < 0.05 ? '<0.1' : v.toFixed(digits)
 /** The day on which an epoch begins: "30 December". */
 const starts = (n) => { const t = n && (n.begins || epochStart(s.sum, n.epoch)); return t ? longDate(t).replace(/ \d{4}$/, '') : ''; };
 const needText = (n) => `Agave ${n.agave} or Firedancer ${n.firedancer}`, soonText = (n) => `epoch ${n.epoch}${starts(n) ? `, about ${starts(n)}` : ''}`;
-const ahead = () => Date.now() < Date.parse(LIMIT.votes_from), since = () => longDate(Date.parse(LIMIT.votes_from));
+const ahead = (rule) => notYet(LIMIT, rule), since = () => longDate(Date.parse(LIMIT.votes_from));
 
 /** What the program needs on testnet now: ": now Agave 4.5.1 or Firedancer 26.12.0". */
 const testNeeds = () => { const v = s.sum?.metrics.sfdp?.testnet?.versions?.[0]; return v?.agave ? `: now ${needText(v)}` : ''; };
+const was = () => oldLimit(LIMIT, s.sum?.metrics.sfdp), ruled = () => longDate(Date.parse(LIMIT.rules_of));
 /** One rule: [its name, what the program asks for, since when]. */
 function ruleText(key, n) {
   return {
     software: () => ['Software', `${needText(n)}, or newer. No Frankendancer`, 'in force'],
     next: () => ['Software, next', `${needText(n)}, or newer`, soonText(n)],
     votes: () => ['Votes', `at least ${LIMIT.votes_pct}% of the cluster median in every epoch. Not measured below ${fmt(LIMIT.votes_from_sol)} SOL of stake`, ahead() ? since() : 'in force'],
-    metrics: () => ['Metrics', `sent every hour, no more than ${LIMIT.metrics_hours} hours missing in an epoch`, ahead() ? since() : 'in force'],
+    metrics: () => ['Metrics', `sent every hour, no more than ${LIMIT.metrics_hours} hours missing in an epoch`, ahead('metrics') ? since() : 'in force'],
     commission: () => ['Commission', `${LIMIT.commission_pct}% or less`, 'in force'],
     mev: () => ['Commission on MEV', `${LIMIT.mev_commission_pct}% or less`, 'in force'],
     provider: () => ['Hosting provider', `holds less than ${LIMIT.provider_pct}% of all stake, and so does its network (ASN)`, 'in force'],
     site: () => ['Datacenter', `holds ${LIMIT.site_pct}% of all stake or less`, 'in force'],
-    others: () => ['Stake from others', `${fmt(LIMIT.others_sol)} SOL or less: who has more has outgrown the program and retires${LIMIT.others_sol > FAQ_OTHERS_SOL ? `. The FAQ of the Foundation still says ${fmt(FAQ_OTHERS_SOL)}` : ''}`, 'in force'],
-    testnet: () => ['Testnet', `a testnet node of the same operator meets its own rules in 5 of the last 10 epochs${testNeeds()}`, 'in force'],
-    answers: () => ['Answers', 'the operator answers the Foundation within 24 hours', 'in force'],
+    others: () => ['Stake from others', `${fmt(LIMIT.others_new_sol)} SOL or less, or the member retires: a rule of ${ruled()}${was() ? `. In epoch ${was().epoch} the Foundation still used the old limit, ${fmt(was().sol)}` : ''}`, 'announced'],
+    testnet: () => ['Testnet', `a testnet node of the same operator meets its own rules in ${LIMIT.testnet_passes} of the last ${LIMIT.testnet_of} epochs${testNeeds()}`, 'in force'],
+    answers: () => ['Replies to the Foundation', 'the operator answers its messages within 24 hours', 'in force'],
   }[key]();
+}
+/** The hours without metrics in the last epoch that the Foundation has judged. */
+function hoursText({ missed, hours, epoch, epochs }) {
+  const when = epoch ? ` epoch ${epoch}` : ' the last epoch', long = epochs > 1 ? `, as for ${epochs} epochs in a row` : '';
+  return !missed ? `sent every hour of${when}` : hours && missed >= hours ? `sent none in${when}${long}` : missed <= LIMIT.metrics_hours ? `missed ${plural(missed, 'hour')} of${when}, and ${LIMIT.metrics_hours} are allowed` : `missed ${missed}${hours ? ` of the ${hours}` : ''} hours of${when}${long}`;
+}
+/** Its testnet node: how it stands now, how many of the last epochs it has passed, whether its metrics came. */
+function testnetText(t) {
+  const now = { gone: 'there is no such node on testnet now', silent: 'its testnet node does not vote now', old: `its testnet node runs ${esc(t.version)} and needs ${esc(t.needed || 'another client')}${s.testEpoch && t.from > s.testEpoch ? ` from epoch ${t.from} of testnet` : ''}` }[t.why];
+  const past = t.passed == null ? '' : `passed ${t.passed} of the last ${LIMIT.testnet_of} epochs${t.passed < LIMIT.testnet_passes + 2 ? `, and ${LIMIT.testnet_passes} are needed` : ''}`, quiet = t.missed > LIMIT.metrics_hours ? `its testnet node missed ${plural(t.missed, 'hour')} of metrics` : '';
+  return [now || (past || quiet ? '' : `its testnet node votes and runs ${esc(t.version)}`), quiet, past].filter(Boolean).join('; ');
 }
 /** How one validator stands by a rule. */
 function valueText(c, r) {
@@ -111,19 +136,26 @@ function valueText(c, r) {
   switch (c.key) {
     case 'software': case 'next': return c.state == null ? 'its version is not seen' : `runs ${CODE[lineOf(r)]} ${esc(c.value)}`;
     case 'votes': return c.small ? 'not measured: its stake is small' : c.value == null ? 'not counted yet' : c.stands?.state === 'lost' ? (c.stands.lost >= 99.95 ? `none in epoch ${c.stands.epoch}` : `has already missed ${pct(c.stands.lost)} of epoch ${c.stands.epoch}`) : c.stands?.state === 'running' ? `does not vote now: about ${plural(c.stands.minutes, 'minute')} to the limit in epoch ${c.stands.epoch}` : c.stands?.state === 'losing' ? `has already missed ${pct(c.stands.lost)} of epoch ${c.stands.epoch}, close to the limit` : `${votesText(c.value)} of the median`;
-    case 'metrics': return !c.value ? 'not seen from outside' : c.value.listed ? `its key was on the Foundation's list of ${longDate(Date.parse(c.value.as_of)).replace(/ \d{4}$/, '')}, not reporting. If you have fixed it since, all is well` : `its key was not on the Foundation's list of ${longDate(Date.parse(c.value.as_of)).replace(/ \d{4}$/, '')}`;
+    case 'metrics': return !c.value ? 'not seen from outside' : c.value.missed != null ? hoursText(c.value) : c.value.listed ? `its key was on the Foundation's list of ${longDate(Date.parse(c.value.as_of)).replace(/ \d{4}$/, '')}, not reporting. If you have fixed it since, all is well` : `its key was not on the Foundation's list of ${longDate(Date.parse(c.value.as_of)).replace(/ \d{4}$/, '')}`;
     case 'commission': case 'mev': return known(c.value, v => `takes ${+v.toFixed(2)}%`);
     case 'provider': return known(c.value, v => `${esc(r.geolocation?.provider || 'its provider')} holds ${pct(v)}`);
     case 'site': return known(c.value, v => `${esc(r.geolocation.provider)} in ${esc(r.geolocation.metro || r.geolocation.city)} holds ${pct(v)}`);
     case 'others': return known(c.value, v => `${fmtCompact(v)} SOL`);
-    case 'testnet': return !c.value ? 'not seen from outside' : { gone: 'no such node on testnet now', silent: 'its testnet node does not vote now', old: `its testnet node runs ${esc(c.value.version)} and needs ${esc(c.value.needed || 'another client')}${s.testEpoch && c.value.from > s.testEpoch ? ` from epoch ${c.value.from} of testnet` : ''}` }[c.value.why] || `its testnet node votes and runs ${esc(c.value.version)}`;
-    default: return 'not seen from outside';
+    case 'testnet': return !c.value ? 'not seen from outside' : testnetText(c.value);
+    default: return 'only the operator and the Foundation can see this';
   }
 }
 const MARKS = { ok: ['M4 10.5l4 4 8-9', 'passes'], no: ['M5 5l10 10M15 5L5 15', 'does not pass'], over: ['M10 4v7.5M10 15.6v.2', 'look at it'], un: ['M5 10h10', 'not seen from outside'] };
 const mark = (state) => { const k = state === true ? 'ok' : state === false ? 'no' : state === 'over' ? 'over' : 'un'; return `<svg class="sf-mark is-${k}" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${MARKS[k][1]}"><path d="${MARKS[k][0]}"/></svg>`; };
 const checks = (r) => checksOf(r, { shares: s.shares, needs: s.needs, limits: LIMIT, middle: s.middle, summary: s.sum });
 
+/** What the Foundation gave it in the last epoch that it has judged; '' while that is not known. */
+function judgedText(r) {
+  const x = judgedOf(r, s.sum);
+  if (!x) return '';
+  const long = x.without > 1 ? `, as for ${x.without >= 10 ? 'ten epochs or more' : `${x.without} epochs in a row`}` : '';
+  return `<p class="sf-judged">For epoch ${x.epoch} the Foundation ${{ all: 'gave it its whole stake', part: 'left out a part of its stake', none: `gave it no stake${long}` }[x.state]}${x.why.length && x.state !== 'all' ? `: ${esc(x.why.map((t, i) => (i ? t : t[0].toLowerCase() + t.slice(1))).join('; '))}` : ''}.</p>`;
+}
 /** What changes and when, for the time when nobody is chosen yet. */
 function comingHtml() {
   const [need, ...later] = s.needs, steps = [['Now', `${needText(need)}, or newer`], ...later.map(n => [cap(soonText(n)), `${needText(n)}, or newer`]), ...(ahead() ? [[since(), `votes of at least ${LIMIT.votes_pct}% of the cluster median, and metrics every hour`]] : [])];
@@ -135,19 +167,20 @@ function answer() {
   if (!r) { el.innerHTML = `<p class="jp-hint">${s.id ? 'This account is not a validator of mainnet. ' : ''}Type a name or paste a vote account: every rule that can be seen from outside is checked at once.</p>${comingHtml()}`; return; }
   const list = checks(r), v = verdictOf(list), member = isMember(r), next = list.find(c => c.key === 'next'), soft = list.find(c => c.key === 'software'), bad = list.filter(c => c.state === false && !c.soon), over = list.filter(c => c.state === 'over'), old = (c) => (lineOf(r) === 'both' ? 'no Frankendancer' : `no ${CODE[lineOf(r)]} older than <b>${c.need[lineOf(r)]}</b>`);
   if (member) document.querySelector(`.jp-seat[data-vote="${CSS.escape(r.vote_account)}"]`)?.classList.add('is-found');
-  const title = { ok: member ? 'Passes' : 'Would pass', grown: member ? 'Has outgrown the program' : 'Too large for the program', place: 'Stands in a crowded place', testnet: 'Look at its testnet node', update: `Has to update${next && starts(next.need) ? ` by ${starts(next.need)}` : ''}`, votes: 'Has too few votes', now: 'Has to update now', fails: member ? 'Does not pass now' : 'Would not pass now' }[v];
+  const title = { ok: member ? 'Passes' : 'Would pass', grown: member ? (over.find(c => c.key === 'others')?.value > LIMIT.others_sol ? 'Has outgrown the program' : 'Above the new limit') : 'Too large for the program', place: 'Stands in a crowded place', testnet: 'Look at its testnet node', update: `Has to update${next && starts(next.need) ? ` by ${starts(next.need)}` : ''}`, votes: 'Has too few votes', metrics: 'Sends too few metrics', now: 'Has to update now', fails: member ? 'Does not pass now' : 'Would not pass now' }[v];
   const runs = `and this validator runs ${esc(r.version)}`;
   const text = v === 'update' ? `From epoch ${next.need.epoch} the program takes ${old(next)}, ${runs}. The version is read when the epoch begins.`
     : v === 'now' ? `The program takes ${old(soft)} in this epoch, ${runs}.${next && next.need[lineOf(r)] !== soft.need[lineOf(r)] ? ` From epoch ${next.need.epoch} it needs <b>${next.need[lineOf(r)]}</b>, so go straight to that one.` : ''}`
       : v === 'fails' ? `${bad.map(c => `${ruleText(c.key, c.need)[0]}: ${valueText(c, r)}`).join('. ')}. The Foundation takes its stake away until every rule is met again.`
-        : v === 'grown' ? `It has ${fmtCompact(over.find(c => c.key === 'others').value)} SOL of stake that does not come from the Foundation, and the program is for validators with up to ${fmt(LIMIT.others_sol)} SOL of it. The Foundation retires those with more.`
-        : v === 'testnet' ? `On mainnet every rule that can be seen from outside is met, but ${valueText(over[0], r)}. The program needs it in 5 of the last 10 epochs of testnet, otherwise it takes the stake on mainnet away too.`
+        : v === 'grown' ? `It has ${fmtCompact(over.find(c => c.key === 'others').value)} SOL of stake that does not come from the Foundation, and by the rules of ${ruled()} the program is for validators with up to ${fmt(LIMIT.others_new_sol)} SOL of it. ${member ? 'Members with more retire in weekly groups and may apply to stay.' : 'Members with more retire.'}${was() ? ` In epoch ${was().epoch} the Foundation still counted with the old limit, ${fmt(was().sol)} SOL.` : ''}`
+        : v === 'testnet' ? `On mainnet every rule that can be seen from outside is met, but ${valueText(over[0], r)}. The program needs it in ${LIMIT.testnet_passes} of the last ${LIMIT.testnet_of} epochs of testnet, otherwise it takes the stake on mainnet away too.${over[0].value.missed > LIMIT.metrics_hours && ahead('metrics') ? ` From ${since()} it asks for metrics there as well.` : ''}`
         : v === 'place' ? `${over.filter(c => c.key !== 'testnet').map(c => cap(valueText(c, r))).join('. ')} of all stake, above the limit of ${over[0].key === 'site' ? LIMIT.site_pct : LIMIT.provider_pct}%. The Foundation counts places with a list of its own, so look at its answer too.`
+        : v === 'metrics' ? `From ${since()} no more than ${LIMIT.metrics_hours} hours of an epoch may be missing, or the Foundation takes its stake away until they are there. On Agave the variable <code>SOLANA_METRICS_CONFIG</code> turns them on, on Firedancer the setting <code>telemetry</code>.`
         : v === 'votes' ? `From ${since()} an epoch with votes below ${LIMIT.votes_pct}% of the cluster median costs the stake of the Foundation.` : `Every rule that can be seen from outside is met${next?.state ? `, that of epoch ${next.need.epoch} too` : ''}.`;
-  el.innerHTML = `<div class="jp-who">${logoHtml(r, 44)}<div><a href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=${M}">${esc(nameOf(r))}</a><small>${member ? 'in the program' : r.sfdp_state ? `in the program: ${esc(r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase())}` : 'not in the program'}, ${fmtCompact(sol(r))} SOL of stake</small></div></div>
-    <div class="jp-verdict is-${TONE[v]}">${title}</div><p>${text}</p>
-    <ul class="sf-checks">${list.map(c => { const [name, , from] = ruleText(c.key, c.need); return `<li${c.soon ? ' class="is-soon"' : ''}>${mark((c.key === 'metrics' && c.value?.listed) || (c.key === 'votes' && ['running', 'losing'].includes(c.stands?.state)) ? 'over' : c.state)}<span><b>${name}</b>${valueText(c, r)}${c.state === 'over' && c.key !== 'testnet' ? ', above the limit' : ''}${c.soon ? `<small>from ${from}</small>` : ''}</span></li>`; }).join('')}</ul>
-    <p class="jp-hint">${member && countedByVotes(r.sfdp) && r.sfdp.votes_of ? `${r.sfdp.votes_below ? `In ${plural(r.sfdp.votes_below, 'epoch')}` : 'In none'} of the last ${r.sfdp.votes_of} its votes were below ${LIMIT.votes_pct}% of the cluster median. ` : ''}${member ? `<a href="${feedUrl(r.vote_account)}" target="_blank" rel="noopener">Its feed</a> will say when the program needs a newer version than it runs. <a href="${JUDGED}${encodeURIComponent(r.identity_pubkey)}" target="_blank" rel="noopener">Its page at the Foundation</a> shows how each of its epochs was judged.` : ''}</p>`;
+  el.innerHTML = `<div class="jp-who">${logoHtml(r, 44)}<div><a href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=${M}">${esc(nameOf(r))}</a><small>${member ? 'in the program' : r.sfdp_state ? `in the program: ${esc(r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase())}` : 'not in the program'}, ${fmtCompact(sol(r))} SOL of stake</small></div>${member && v === 'ok' ? `<button type="button" class="share-btn" id="sf-own">${SHARE_ICON}<span>Share</span></button>` : ''}</div>
+    <div class="jp-verdict is-${TONE[v]}">${title}</div><p>${text}</p>${judgedText(r)}
+    <ul class="sf-checks">${list.map(c => { const [name, , from] = ruleText(c.key, c.need); return `<li${c.soon ? ' class="is-soon"' : ''}>${mark((c.key === 'metrics' && c.value?.listed) || (c.key === 'votes' && ['running', 'losing'].includes(c.stands?.state)) ? 'over' : c.state)}<span><b>${name}</b>${valueText(c, r)}${c.state !== 'over' || c.key === 'testnet' ? '' : c.key === 'others' && c.value <= LIMIT.others_sol ? ', above the new limit' : ', above the limit'}${c.soon ? `<small>from ${from}</small>` : ''}</span></li>`; }).join('')}</ul>
+    <p class="jp-hint">${member && countedByVotes(r.sfdp) && r.sfdp.votes_of ? `${r.sfdp.votes_below ? `In ${plural(r.sfdp.votes_below, 'epoch')} of the last ${r.sfdp.votes_of}` : `In none of the last ${r.sfdp.votes_of} epochs`} its votes were below ${LIMIT.votes_pct}% of the cluster median. ` : ''}${member ? `<a href="${feedUrl(r.vote_account)}" target="_blank" rel="noopener">Its feed</a> will say when the program needs a newer version than it runs. <a href="${JUDGED}${encodeURIComponent(r.identity_pubkey)}" target="_blank" rel="noopener">Its page at the Foundation</a> shows how each of its epochs was judged.` : ''}</p>`;
 }
 function choose(vote, { quiet = false } = {}) {
   s.id = vote;
@@ -185,15 +218,29 @@ function seats() {
   $('sf-seats').querySelectorAll('.jp-seat').forEach(e => { const x = by.get(e.dataset.vote); setTipCard(e, () => `<span class="tc"><span class="tc-line">${logoHtml(x.r, 22)}<span>${esc(nameOf(x.r))}</span></span><span class="tc-foot">${esc(clientLabel(x.r) || '')} ${esc(x.r.version || '')}, <b>${WORD[x.v]}</b></span></span>`); });
 }
 function rules() {
-  const [need, ...later] = s.needs, missed = (key) => { const seen = s.rows.map(x => x.list.find(c => c.key === key)?.state); return seen.every(v => v == null) ? null : seen.filter(v => v === false || v === 'over').length; };
+  const [need, ...later] = s.needs, missed = (key) => { const seen = s.rows.map(x => x.list.find(c => c.key === key)?.state); return seen.every(v => v == null) ? null : seen.filter(v => v === false || (v === 'over' && !(key === 'testnet' && judged))).length; }, judged = s.rows.some(x => x.r.sfdp?.official);
   const rows = [['software', need], ...later.map(n => ['next', n]), ...['votes', 'metrics', 'commission', 'mev', 'provider', 'site', 'others', 'testnet', 'answers'].map(k => [k])];
-  $('sf-rules').innerHTML = `<table class="sf-rule-table"><thead><tr><th>Rule</th><th>What the program asks for</th><th>Since</th><th>Do not meet it now</th></tr></thead><tbody>${rows.map(([k, n]) => { const [name, limit, from] = ruleText(k, n), m = missed(k); return `<tr${from === 'in force' ? '' : ' class="is-soon"'}><th scope="row">${name}</th><td>${limit}</td><td data-label="Since">${from}</td><td data-label="Do not meet it now">${m == null ? `<span class="sf-unseen">${k === 'metrics' ? `${fmt(LISTED.count.mainnet)} by the Foundation's list of ${longDate(Date.parse(LISTED.as_of)).replace(/ \d{4}$/, '')}` : 'not seen from outside'}</span>` : m ? `<b class="is-bad">${fmt(m)}</b> of ${fmt(s.rows.length)}` : '<b>0</b>'}</td></tr>`; }).join('')}</tbody></table>`;
+  $('sf-rules').innerHTML = `<table class="sf-rule-table"><thead><tr><th>Rule</th><th>What the program asks for</th><th>Since</th><th>Do not meet it now</th></tr></thead><tbody>${rows.map(([k, n]) => { const [name, limit, from] = ruleText(k, n), m = missed(k); return `<tr${from === 'in force' ? '' : ' class="is-soon"'}><th scope="row">${name}</th><td>${limit}</td><td data-label="Since">${from}</td><td data-label="Do not meet it now">${m == null ? `<span class="sf-unseen">${k === 'metrics' ? `${fmt(LISTED.count.mainnet)} by the Foundation's list of ${longDate(Date.parse(LISTED.as_of)).replace(/ \d{4}$/, '')}` : k === 'answers' ? 'only the operator and the Foundation can see this' : 'not seen from outside'}</span>` : m ? `<b class="is-bad">${fmt(m)}</b> of ${fmt(s.rows.length)}` : '<b>0</b>'}</td></tr>`; }).join('')}</tbody></table>`;
 }
 const votesCell = (c) => (c?.stands?.state === 'lost' ? `<b class="is-bad" data-tip="It has already missed ${pct(c.stands.lost)} of the votes of epoch ${c.stands.epoch}, which is not over yet">${c.stands.lost >= 99.95 ? 'none' : `at most ${votesText(c.value)}`}</b>` : votesText(c?.value));
+/** The last epochs as the Foundation has judged them: a small chart for each thing that costs the stake, now or from January. */
+function epochs() {
+  const all = [...(s.sum.metrics.sfdp?.official?.epochs || [])].sort((a, b) => a.epoch - b.epoch), first = all[0], last = all.at(-1);
+  $('epochs').hidden = all.length < 3;
+  if (all.length < 3) return;
+  $('sf-epochs-title').textContent = `How the Foundation judged the last ${all.length} epochs`;
+  $('sf-epochs-say').textContent = `The validators that are in the program today.${ahead() ? ` Votes and metrics cost no stake before ${since()}.` : ''}`;
+  $('sf-epochs').innerHTML = [['Too few metrics', x => x.too_few_metrics, 'warning'], ['Too few votes', x => x.too_few_votes, 'warning'], ['No stake from the Foundation', x => x.states?.None ?? 0, 'critical']].map(([name, of, tone]) => {
+    const top = Math.max(...all.map(x => of(x) || 0), 1);
+    return `<figure class="sf-year is-${tone}"><figcaption><span>${name}</span><b>${fmt(of(last) ?? 0)}</b><small>in epoch ${last.epoch}</small></figcaption>
+      <div class="sf-cols" role="img" aria-label="${name}, epochs ${first.epoch} to ${last.epoch}: ${all.map(x => of(x) ?? 'not known').join(', ')}">${all.map(x => `<i data-tip="Epoch ${x.epoch}: ${of(x) == null ? 'not known' : `${fmt(of(x))} of ${fmt(x.validators)}`}"><u style="height:${of(x) ? Math.max(5, (100 * of(x)) / top).toFixed(1) : 0}%"></u></i>`).join('')}</div>
+      <div class="sf-ends" aria-hidden="true"><span>${first.epoch}</span><span>${last.epoch}</span></div></figure>`;
+  }).join('');
+}
 function table() {
   const next = s.needs[1], pick = (tab) => (tab === 'all' ? s.rows : s.rows.filter(x => BUSY(x.v))), list = pick(s.tab), shown = s.more ? list : list.slice(0, STEP), column = next ? `From epoch ${next.epoch}` : 'Needs';
   $('sf-tabs').innerHTML = [['late', 'Have something to do'], ['all', 'All']].map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${s.tab === k}">${t} ${fmt(pick(k).length)}</button>`).join('');
-  $('sf-list-title').textContent = s.tab === 'all' ? 'All validators of the program' : next ? `Who has to act before epoch ${next.epoch}` : 'Who has something to do';
+  $('sf-list-title').textContent = s.tab === 'all' ? 'All validators of the program' : 'Who has to act';
   $('sf-need').textContent = column;
   $('sf-rows').innerHTML = shown.map((x, i) => {
     const r = x.r, line = lineOf(r), need = line === 'both' ? 'another client' : `${CODE[line]} ${s.needs.at(-1)[line]}`;
@@ -202,9 +249,15 @@ function table() {
   $('sf-more').hidden = list.length <= STEP; $('sf-more').textContent = s.more ? 'Show fewer' : `Show all ${fmt(list.length)}`;
 }
 /** The words are written by the server; here only the figures at the top are drawn again, and the rest when the server could not. */
+/** Members that hold stake of the Foundation and sent too few metrics in the epoch that it has judged, and those that sent none; null while that is not known. */
+const grownCount = () => (s.rows.some(x => fromOthers(x.r) != null) ? s.rows.filter(x => fromOthers(x.r) > LIMIT.others_new_sol).length : null);
+function atRisk() {
+  const hours = s.sum.metrics.sfdp?.official?.metrics?.hours, seen = s.rows.filter(x => x.r.sfdp?.official?.metrics_missed != null), few = seen.filter(x => x.r.sfdp.official.metrics_missed > LIMIT.metrics_hours && x.r.sfdp.official.state !== 'None');
+  return seen.length ? { lose: few.length, none: few.filter(x => hours && x.r.sfdp.official.metrics_missed >= hours).length } : null;
+}
 function words() {
-  const w = wordsOf('/sfdp/', { summary: s.sum, counted: { members: s.rows.length, late: late(), largest_pct: (100 * Math.max(...s.all.map(sol))) / s.all.reduce((sum, r) => sum + sol(r), 0) } }), slots = w && slotsOf(w);
-  if (slots) document.querySelectorAll('[data-words]').forEach(e => { const k = e.dataset.words, html = slots[k]; if (html && k !== 'rules' && (k === 'lead' || !e.innerHTML.trim())) { e.innerHTML = html; e.hidden = false; } });
+  const w = wordsOf('/sfdp/', { summary: s.sum, counted: { members: s.rows.length, late: late(), largest_pct: (100 * Math.max(...s.all.map(sol))) / s.all.reduce((sum, r) => sum + sol(r), 0), risk: atRisk(), grown: grownCount() } }), slots = w && slotsOf(w);
+  if (slots) document.querySelectorAll('[data-words]').forEach(e => { const k = e.dataset.words, html = slots[k]; if (html && k !== 'rules' && (k === 'lead' || k.startsWith('lose') || !e.innerHTML.trim())) { e.innerHTML = html; e.hidden = false; } });
 }
 function picture() {
   const next = s.needs[1], need = next || s.needs[0], n = late(), tone = { ok: 'status-good', update: 'status-warning', now: 'status-critical', unseen: 'text-muted' }, when = next ? `From epoch ${next.epoch}${starts(next) ? `, about ${starts(next)}` : ''}` : 'Now';
@@ -215,6 +268,26 @@ function picture() {
       const cols = 32, cell = (w - 2 * pad) / cols, list = inOrder(); list.forEach((x, i) => p.box(pad + (i % cols) * cell, 188 + Math.floor(i / cols) * cell, cell - 5, cell - 5, 6, tone[x.soft], x.soft === 'ok' ? 0.75 : 1));
       let x = pad; const y = 188 + Math.ceil(list.length / cols) * cell + 30;
       for (const k of readyKinds()) { p.box(x, y - 17, 20, 20, 5, tone[k], k === 'ok' ? 0.75 : 1); x += 32; x += p.text(fmt(readyCount(k)), x, y, { size: 26, weight: 700, face: 'display' }) + 10; x += p.text(READY[k][0], x, y - 1, { size: 21, fill: 'text-secondary' }) + 40; }
+    },
+  };
+}
+/** For one validator that passes every rule: its checks as a picture. For the others there is none, nobody should be shown up with it. */
+function ownPicture() {
+  const r = s.all.find(x => x.vote_account === s.id || x.identity_pubkey === s.id), list = checks(r).filter(c => c.state != null), next = list.find(c => c.key === 'next'), name = nameOf(r), g = r.geolocation || {}, plain = document.createElement('i');
+  const SHORT = { provider: (c) => `${g.provider}, ${pct(c.value)} of all stake`, site: (c) => `${g.metro || g.city}, ${pct(c.value)} of all stake`, others: () => `Within the limit of ${fmt(LIMIT.others_new_sol)} SOL` };
+  const value = (c) => { if (SHORT[c.key]) return SHORT[c.key](c); plain.innerHTML = valueText(c, r); return cap(plain.textContent); };
+  return {
+    record: r, subtitle: 'in the Solana Foundation Delegation Program', file: `sonda-sfdp-${name.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'validator'}`, url: `https://sonda.network/sfdp/?id=${r.vote_account}`,
+    footer: 'Every rule of the program that can be seen from outside', text: `${name} passes every rule of the Solana Foundation Delegation Program that can be seen from outside${next ? `, that of epoch ${next.need.epoch} too` : ''}. Check yours:`,
+    draw(p, { w, pad }) {
+      p.text('Passes every rule', pad, 214, { size: 44, weight: 700, face: 'display', fill: 'status-good' });
+      const col = (w - 2 * pad) / 2, rows = Math.ceil(list.length / 2), step = Math.min(74, 372 / rows);
+      list.forEach((c, i) => {
+        const x = pad + (i % 2) * col, y = 268 + Math.floor(i / 2) * step;
+        p.line([[x + 2, y - 7], [x + 9, y], [x + 24, y - 16]], 4, 'status-good');
+        p.text(c.key === 'next' ? `Software from epoch ${c.need.epoch}` : ruleText(c.key, c.need)[0], x + 42, y, { size: 23, weight: 600 });
+        p.text(value(c), x + 42, y + 29, { size: 21, fill: 'text-secondary', max: col - 70 });
+      });
     },
   };
 }
@@ -230,11 +303,12 @@ async function load() {
   s.rows = members.map(r => { const list = checks(r), x = { r, list, v: verdictOf(list) }; return { ...x, soft: softOf(x) }; }).sort((a, b) => sol(b.r) - sol(a.r));
   if (s.tab === 'late' && !s.rows.some(x => BUSY(x.v))) s.tab = 'all';
   $('sf-body').hidden = false;
-  words(); seats(); picks(); answer(); rules(); table();
+  words(); seats(); picks(); answer(); rules(); epochs(); table();
 }
 
 $('sf-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
 $('sf-share').addEventListener('click', () => openShare(picture()));
+$('sf-answer').addEventListener('click', (e) => { if (e.target.closest('#sf-own')) openShare(ownPicture()); });
 $('sf-seats').addEventListener('click', (e) => { const x = e.target.closest('[data-vote]'); if (x) choose(x.dataset.vote); });
 $('sf-picks').addEventListener('click', (e) => { const x = e.target.closest('[data-vote]'); if (x) choose(x.dataset.vote); });
 $('sf-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; s.tab = b.dataset.tab; s.more = false; table(); $('sf-tabs').querySelector(`[data-tab="${s.tab}"]`)?.focus(); });

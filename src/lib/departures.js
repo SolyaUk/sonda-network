@@ -21,7 +21,7 @@ export const TOLD = {
   },
   'teraswitch-2026-08-12': {
     provider: 'TeraSwitch', day: '2026-08-12',
-    then: ['That morning the company lost its connection to the internet at several sites, and [[88]] validators with [[28.9%]] of all stake were dark for [[31]] minutes.'],
+    then: ['That morning the company lost its connection to the internet at several sites, and [[88]] validators with [[28.9%]] of all stake were dark for [[31]] minutes, [[11]] of them at three other providers that went dark with it.'],
     felt: ['It did not stop, but for half an hour about every fourth block was missing.', 'With a third of the stake gone, new blocks would no longer have become final.'],
   },
 };

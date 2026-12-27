@@ -29,7 +29,7 @@ export function drawEmbed(el, what) {
     show();
   });
   el.querySelector('[data-code]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(code.value); showToast('Code copied'); } catch { code.select(); showToast('Press Ctrl+C to copy the selected code'); }
+    try { await navigator.clipboard.writeText(code.value); showToast('Code copied', code.value); } catch { code.select(); showToast('Press Ctrl+C to copy the selected code'); }
   });
   show();
 }

@@ -35,6 +35,7 @@ const LANDS = { EU: 'Europe', NA: 'North America', AS: 'Asia', SA: 'South Americ
 /** "South America" for SA; null for a code that is not one. */
 export const continentName = (code) => LANDS[code] || null;
 /** The short name of a city in a sentence. */
-export const townName = (city) => (city === 'Frankfurt am Main' ? 'Frankfurt' : city);
+const TOWN = { 'Frankfurt am Main': 'Frankfurt', Siauliai: 'Šiauliai' };
+export const townName = (city) => TOWN[city] || city;
 /** Code of the continent of a country: EU, NA, AS, SA, OC, AF for the rest; null when there is no country. */
 export const continentOf = (cc) => (!/^[A-Z]{2}$/.test(cc || '') || cc === 'XX' || cc === 'ZZ' ? null : Object.keys(CONTINENT).find(k => CONTINENT[k].includes(cc)) || 'AF');

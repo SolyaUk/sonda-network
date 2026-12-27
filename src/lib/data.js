@@ -53,7 +53,8 @@ export function getClusterFromUrl() {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   const c = params.get('cluster');
-  return c && CLUSTERS.includes(c) ? c : null;
+  // the years before 2024 are known of mainnet only: a link to them means mainnet, whatever was chosen on the last visit
+  return CLUSTERS.includes(c) ? c : !c && params.get('days') === '2021' ? DEFAULT_CLUSTER : null;
 }
 
 export function syncClusterToUrl(cluster) {

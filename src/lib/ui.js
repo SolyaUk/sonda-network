@@ -10,7 +10,7 @@
  *    their body on a click at the title, remembered per section id (F-36).
  */
 
-const COPY_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+export const COPY_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const CHEVRON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
 
 /** Escape a value for HTML text or a quoted attribute. */
@@ -90,7 +90,8 @@ function openCopyMenu(button) {
 
 let toastEl = null;
 let toastTimer = null;
-export function showToast(text) {
+/** A word at the bottom of the window. value: what was copied, shown under it as it is, so that one sees what will be pasted. */
+export function showToast(text, value = '') {
   if (!toastEl) {
     toastEl = document.createElement('div');
     toastEl.className = 'sonda-toast';
@@ -98,9 +99,11 @@ export function showToast(text) {
     document.body.appendChild(toastEl);
   }
   toastEl.textContent = text;
+  if (value) { const code = document.createElement('code'); code.textContent = value; toastEl.append(code); }
+  toastEl.classList.toggle('has-value', !!value);
   toastEl.classList.add('is-visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 1400);
+  toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), value.length > 80 ? 3600 : value ? 2200 : 1400);
 }
 
 async function copyText(text) {
@@ -147,9 +150,8 @@ export function initCopyButtons() {
     const value = t.getAttribute('data-copy') || '';
     const label = t.getAttribute('data-copy-label');
     const ok = await copyText(value);
-    // The toast says what was copied: a label when the value is not self-explanatory
-    // (a link to a datacenter page), otherwise the value itself, shortened.
-    showToast(ok ? `Copied ${label || (value.length > 24 ? value.slice(0, 10) + '...' + value.slice(-6) : value)}` : 'Copy failed');
+    // The toast shows what was copied, with a word for it where the value alone does not say (a link to a datacenter page)
+    showToast(ok ? `Copied${label ? ` ${label}` : ''}` : 'Copy failed', ok ? value : '');
     t.classList.add('is-done');
     setTimeout(() => t.classList.remove('is-done'), 900);
   }, true);

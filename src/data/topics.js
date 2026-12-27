@@ -17,6 +17,9 @@ export const PAGES = [
 
 export const TOPICS = [
   ['Join a cluster', 'Shred version, entrypoints, who gives a snapshot', '/join/', 'snapshot snapshots download entrypoint shred version genesis hash known validator only-known-rpc testnet devnet mainnet start new node bootstrap catch up unable to find any rpc peers'],
+  ['Privacy', 'What SONDA stores about a visitor', '/privacy/', 'privacy policy cookies tracking plausible analytics gdpr personal data ip address'],
+  ['What is new on SONDA', 'New pages and data, day by day', '/changelog/', 'changelog news updates release notes new features history of the site whats new latest'],
+  ['What would it take to stop Solana', 'Switch off a host, a city or a country and see', '/what-if/', 'how close has solana come to stopping simulation simulator what if fails failure goes down offline aws amazon hetzner teraswitch cherry germany frankfurt country city client bug agave stop solana halt resilience test 20% 40% finality'],
   ['How decentralized is Solana', 'Who holds a third of the stake, since May 2024', '/decentralization/', 'decentralization nakamoto coefficient superminority third 33% validators count number lost fewer why decline 2023 hetzner europe frankfurt middle centre map failure 2024 2025'],
   ['Which software runs Solana', 'Clients by stake since May 2024', '/clients/', 'client diversity clients jito bam firedancer frankendancer agave harmonic paladin rakurai share software'],
   ['What staking pays', 'What reached stakers, validator by validator', '/staking-rewards/', 'staking rewards apy apr yield calculator commission earn interest return inflation mev how much'],
@@ -29,6 +32,7 @@ export const TOPICS = [
   ['Shared risk of the network', 'Stake in the same place or at the same provider', '/#sr-card', 'decentralization concentration correlated failure'],
   ['Who finalizes blocks', 'Whose votes are in the certificates', '/#votes-section', 'finality certificates alpenglow votes signatures continents'],
   ['Does it matter where a validator runs?', 'Vote rewards, blocks and stake after every move since May 2024', '/moving/', 'decision should i move relocate raise lower commission leave europe asia south america stake lost gained effect consequence latency vote rewards offline outage'],
+  ['Announced work at hosting providers', 'What is planned, at what hour, with a calendar', '/maintenance/', 'maintenance planned scheduled window status page notice announced downtime network upgrade router power teraswitch cherry servers ovhcloud servers.com latitude.sh calendar ics alert when will my node be down'],
   ['When many validators leave a host at once', 'TeraSwitch in August, Latitude.sh in December 2026', '/departures/', 'departures left leave exodus escape latitude.sh break-in hack incident security december teraswitch august ovhcloud where did they go passwords ssh keys alert warning'],
   ['How much stake a validator needs', 'What an epoch brings, what its ticket costs', '/validator-earnings/', 'profitability profitable break even breakeven calculator income revenue cost ticket vat admission minimum stake run a validator worth it'],
   ['Solana validators this week', 'Who came, left, moved or raised the commission', '/week/', 'weekly news changes new validators recap digest last seven days latest'],
