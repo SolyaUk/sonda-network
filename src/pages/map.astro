@@ -1,0 +1,236 @@
+---
+import About from '../components/About.astro';
+import { continentMark } from '../lib/continent-mark.js';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/share.css';
+import '../styles/world-map.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/map-page.css';
+---
+
+<BaseLayout words="map" first={['current/~/network_summary', 'epochs/~/trends', 'epochs/~/moves']} ogImage="/og/map.jpg" title="Solana validator map, week by week since 2024 | SONDA" description="Every Solana validator on a map for every week since May 2024. Press Play and see how the stake gathered in Frankfurt and where validators came and left.">
+  <Header activePage="overview" part="map" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp mp">
+    <a href="/history/" class="back-link">&larr; History</a>
+    <section class="page-hero"><h1 class="page-title">Map of Solana validators</h1><About path="/map/" /></section>
+    <p class="jp-lead" id="mp-lead" data-words="lead">Loading where validators stand…</p>
+
+    <div class="jp-body" id="mp-body" hidden>
+      <section class="jp-card mp-card" id="map">
+        <div class="mp-head">
+          <p class="mp-day" id="mp-day"></p>
+          <dl class="mp-facts" id="mp-facts"></dl>
+          <div class="mp-tools"><div class="seg" id="mp-by" role="group" aria-label="What a circle shows"><button type="button" data-by="pct" aria-pressed="true">Stake</button><button type="button" data-by="count" aria-pressed="false">Validators</button></div><button type="button" class="share-btn" id="mp-share"></button></div>
+        </div>
+        <div class="mp-map" id="mp-map"></div>
+        <div class="wm-views" id="mp-views" role="group" aria-label="Part of the world">{[['world', 'World'], ['EU', 'Europe'], ['NA', 'North America'], ['AS', 'Asia']].map(([k, name], i) => <button type="button" data-view={k} aria-pressed={i ? 'false' : 'true'}><Fragment set:html={continentMark(k)} />{name}</button>)}</div>
+        <div class="mp-time">
+          <button type="button" class="mp-play" id="mp-play" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path class="is-go" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z"/><path class="is-hold" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></button>
+          <div class="mp-strip"><div class="mp-plot"><svg id="mp-bands" preserveAspectRatio="none" aria-hidden="true"></svg><i class="mp-ahead" id="mp-ahead"></i></div><input type="range" id="mp-at" min="0" step="1" aria-label="Week on the map" /></div>
+          <div class="mp-years" id="mp-years" aria-hidden="true"></div>
+          <ul class="mp-parts" id="mp-parts" aria-label="Share of stake by continent"></ul>
+        </div>
+      </section>
+
+      <section class="jp-card" id="jumps">
+        <h2 class="jp-title">When did the map change the most?</h2>
+        <p class="jp-hint">The largest changes of a city within four weeks. Press one to see it happen.</p>
+        <div class="mp-jumps" id="mp-jumps"></div>
+      </section>
+
+      <section class="jp-card" id="cities">
+        <h2 class="jp-title">Where do Solana validators run?</h2>
+        <p class="jp-say" data-words="cities"></p>
+        <div class="mp-rows" id="mp-rows" role="table" aria-label="Cities by share of stake"></div>
+        <button type="button" class="mp-more" id="mp-more" hidden></button>
+        <p class="jp-hint">A city holds its suburbs too. Validators that vote, one count for every epoch. <a href="/methodology/#location">How a place is known</a>, <a href="/datacenters/">the same by hosting provider</a>, <a href="/validator-location/">what a validator would write on chain</a></p>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, getCluster } from '../lib/data.js';
+import { clusterLabel } from '../lib/clusters.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { countryName } from '../lib/countries.js';
+import { countryHref, flagMark } from '../lib/places.js';
+import { dateText, fetchMoves, fetchTrends, longDate, monthText } from '../lib/history.js';
+import { esc } from '../lib/ui.js';
+import { cityRows, joinWeeks, jumpsOf, weeksOf } from '../lib/map-weeks.js';
+import { mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { continentMark } from '../lib/continent-mark.js';
+
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', WEEK = 105, ROWS = 12;   // milliseconds for a week when it plays
+const PARTS = [['EU', 'Europe'], ['NA', 'North America'], ['AS', 'Asia'], ['', 'The rest']];
+const s = { cluster: M, map: null, t: 0, w: -1, view: 'world', by: 'pct', wm: null, frame: 0, all: false };
+const pct = (v) => (!v ? '0%' : v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`), end = () => s.map.dates.length - 1, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const between = (xs, t) => { const i = Math.floor(t), f = t - i; return f ? xs[i] + (xs[i + 1] - xs[i]) * f : xs[i]; };
+const partOf = (key, w) => (key ? s.map.continents[key]?.[w] || 0 : Object.entries(s.map.continents).filter(([k]) => !PARTS.some(p => p[0] === k)).reduce((a, [, xs]) => a + xs[w], 0));
+
+/** Cities at a moment between two weeks: what was there and what comes, by how far it has gone. */
+function rowsAt(t) {
+  const rows = s.map.cities.map(c => ({ c, n: between(c.n, t), p: between(c.pct, t) })).filter(x => x.n > 0.02), sum = rows.reduce((a, x) => a + x.n, 0) || 1;
+  return rows.map(({ c, n, p }) => ({ key: c.key, city: c.city, cc: c.cc, lat: c.at[0], lon: c.at[1], count: Math.max(1, Math.round(n)), stake: p, pct: s.by === 'pct' ? p : (100 * n) / sum })).sort((a, b) => b.pct - a.pct || b.count - a.count);
+}
+/** Every city at its largest, for places of names that do not move, and the largest of all for the size of circles. */
+function peaks() {
+  const sums = s.map.dates.map((_, w) => s.map.cities.reduce((a, c) => a + c.n[w], 0) || 1);
+  return s.map.cities.map(c => ({ key: c.key, city: c.city, cc: c.cc, lat: c.at[0], lon: c.at[1], pct: s.by === 'pct' ? Math.max(...c.pct) : Math.max(...c.n.map((v, w) => (100 * v) / sums[w])) })).sort((a, b) => b.pct - a.pct);
+}
+const say = (c) => (s.by === 'pct' ? pct(c.pct) : fmt(c.count));
+function drawMap() {
+  const seats = peaks(), options = {
+    cities: rowsAt(s.t), seats, most: seats[0].pct, least: s.by === 'pct' ? 0.7 : 0.9, names: innerWidth < 700 ? 6 : 11, say,
+    tip: (c) => `${plural(c.count, 'validator')}, ${c.stake < 0.1 ? 'less than 0.1%' : pct(c.stake)} of the stake`,
+    hrefOf: (c) => (s.t === end() ? `/validators/?cluster=${s.cluster}&city=${encodeURIComponent(c.city)}` : null),
+    label: 'Map of Solana validators by city, the figures stand in the list below',
+  };
+  if (s.wm) s.wm.update(options); else s.wm = worldMap($('mp-map'), { ...options, view: s.view });
+}
+function drawFacts() {
+  const w = s.w = Math.round(s.t), rows = s.map.cities.filter(c => c.n[w] > 0), km = s.map.half_km[w], day = longDate(Date.parse(s.map.dates[w]));
+  $('mp-day').textContent = day;
+  const FACTS = [[fmt(s.map.validators[w]), 'validators'], [fmt(rows.length), 'cities'], [fmt(new Set(rows.map(c => c.cc)).size), 'countries'], ...(km ? [[`${fmt(Math.round(km / 10) * 10)} km`, 'around Frankfurt hold half of the stake']] : [])];
+  $('mp-facts').innerHTML = FACTS.map(([n, name]) => `<div><dd>${n}</dd><dt>${name}</dt></div>`).join('');
+  $('mp-parts').innerHTML = PARTS.map(([k, name], i) => `<li style="--c:${i < 3 ? `var(--line-${i + 1})` : 'var(--text-muted)'}">${continentMark(k || 'world')}${name} <b>${pct(partOf(k, w))}</b></li>`).join('');
+  $('mp-at').setAttribute('aria-valuetext', `${day}: ${FACTS.map(f => `${f[0]} ${f[1]}`).join(', ')}`);
+}
+function draw() {
+  $('mp-at').value = String(Math.round(s.t)); $('mp-ahead').style.left = `${((100 * s.t) / end()).toFixed(3)}%`;
+  s.wm.update({ cities: rowsAt(s.t) });
+  if (Math.round(s.t) !== s.w) drawFacts();
+}
+const start = () => `${monthText(Date.parse(s.map.dates[0]))} ${s.map.dates[0].slice(0, 4)}`;
+/** Bands of the continents under the line, a unit of width for a week. */
+function drawBands() {
+  const n = end(), svg = $('mp-bands'); let low = s.map.dates.map(() => 0);
+  svg.setAttribute('viewBox', `0 0 ${n} 100`);
+  svg.innerHTML = PARTS.map(([k], i) => { const up = low.map((v, w) => Math.min(100, v + partOf(k, w))), d = `M${up.map((v, w) => `${w} ${(100 - v).toFixed(1)}`).join('L')}L${low.map((v, w) => `${w} ${(100 - v).toFixed(1)}`).reverse().join('L')}Z`; low = up; return `<path d="${d}" style="fill:${i < 3 ? `var(--line-${i + 1})` : 'var(--text-muted)'}"/>`; }).join('');
+  const years = s.map.dates.map((d, w) => ({ d, w })).filter(({ d, w }) => w && s.map.dates[w - 1].slice(0, 4) !== d.slice(0, 4)).filter(({ w }) => w > n * (innerWidth < 700 ? 0.3 : 0.12) && w < n * 0.94);
+  $('mp-years').innerHTML = [`<span style="left:0">${start()}</span>`, ...years.map(({ d, w }) => `<span class="is-mid" style="left:${((100 * w) / n).toFixed(1)}%">${d.slice(0, 4)}</span>`), '<span class="is-end">now</span>'].join('');
+  $('mp-at').max = String(n);
+}
+function stop() { cancelAnimationFrame(s.frame); s.frame = 0; $('map').classList.remove('is-playing'); $('mp-play').classList.remove('is-on'); $('mp-play').setAttribute('aria-label', 'Play'); }
+/** Lets the time run from one week to another; without motion it goes month by month. */
+function run(from, to, ms) {
+  stop(); s.t = from; draw(); $('map').classList.add('is-playing'); $('mp-play').classList.add('is-on'); $('mp-play').setAttribute('aria-label', 'Stop');
+  const t0 = performance.now(), calm = still();
+  const step = (now) => {
+    const p = Math.min(1, Math.max(0, now - t0) / ms), t = from + (to - from) * p;
+    if (p >= 1) { s.t = to; stop(); draw(); if (to === end()) drawMap(); write(); return; }
+    if (!calm) { s.t = t; draw(); } else if (Math.floor(t / 4) * 4 > s.t) { s.t = Math.floor(t / 4) * 4; draw(); }
+    s.frame = requestAnimationFrame(step);
+  };
+  s.frame = requestAnimationFrame(step);
+}
+function write() {
+  const u = new URL(location.href), put = (k, v) => (v == null ? u.searchParams.delete(k) : u.searchParams.set(k, v));
+  put('at', s.t >= end() ? null : s.map.dates[Math.round(s.t)]); put('view', s.view === 'world' ? null : s.view); put('by', s.by === 'pct' ? null : 'validators');
+  history.replaceState(history.state, '', u);
+}
+function look(view) { s.view = view; $('mp-views').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view))); s.wm.go(view); }
+const press = (box, on) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === on)));
+
+function drawJumps() {
+  const list = jumpsOf(s.map, 6).sort((a, b) => b.w - a.w), top = Math.max(...list.map(j => Math.max(j.c.pct[j.from], j.c.pct[j.w])), 1), span = (a, b) => `${a.slice(0, 4) === b.slice(0, 4) ? dateText(Date.parse(a)).slice(0, -5) : dateText(Date.parse(a))} to ${dateText(Date.parse(b))}`;
+  $('jumps').hidden = !list.length;
+  $('mp-jumps').innerHTML = list.map(j => {
+    const a = j.c.pct[j.from], b = j.c.pct[j.w];
+    return `<button type="button" data-from="${j.from}" data-to="${j.w}"><span class="mp-who">${flagMark(j.c.cc)}<b>${esc(j.c.city)}</b><em>${b > a ? '+' : '-'}${Math.abs(b - a).toFixed(1)}</em></span><span class="mp-bars" aria-hidden="true"><i style="width:${((100 * a) / top).toFixed(1)}%"></i><i class="is-now" style="width:${((100 * b) / top).toFixed(1)}%"></i></span><small>${pct(a)} to ${pct(b)} of the stake<br />${span(s.map.dates[j.from], s.map.dates[j.w])}</small></button>`;
+  }).join('');
+}
+/** The way of a share as a small line. */
+const spark = (xs, top) => { const line = xs.map((v, i) => `${((100 * i) / (xs.length - 1)).toFixed(1)} ${(31 - (29 * v) / top).toFixed(1)}`).join('L'); return `<svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path class="is-under" d="M0 32L${line}L100 32Z"/><path d="M${line}"/></svg>`; };
+function drawRows() {
+  const n = end(), then = Date.parse(s.map.dates[n]) - 365 * 86400000, year = s.map.dates.findLastIndex(d => Date.parse(d) <= then + 4 * 86400000), rows = cityRows(s.map, n), of = new Map(s.map.cities.map(c => [c.key, c])), first = start();
+  const shown = s.all ? rows : rows.slice(0, ROWS), cell = (v, cls = '') => `<span role="cell" class="${cls}">${v}</span>`;
+  $('mp-rows').classList.toggle('no-year', year < 0);
+  $('mp-rows').innerHTML = `<div role="row" class="mp-row is-head"><span role="columnheader">City</span><span role="columnheader" class="is-n">Validators</span><span role="columnheader" class="is-n">Stake</span>${year >= 0 ? '<span role="columnheader" class="is-n is-year">A year ago</span>' : ''}<span role="columnheader" class="is-n is-first">${first}</span><span role="columnheader" class="mp-line">Since ${first}</span></div>`
+    + shown.map(r => { const c = of.get(r.key), top = Math.max(...c.pct, 0.1); return `<div role="row" class="mp-row"><span role="cell" class="mp-city">${flagMark(r.cc)}<span><a href="/validators/?cluster=${s.cluster}&city=${encodeURIComponent(r.city)}">${esc(r.city)}</a><small><a href="${esc(countryHref(r.cc, s.cluster))}">${esc(countryName(r.cc))}</a></small></span></span>${cell(fmt(r.count), 'is-n')}${cell(`<b>${pct(r.pct)}</b>`, 'is-n')}${year >= 0 ? cell(pct(c.pct[year]), 'is-n is-year') : ''}${cell(pct(c.pct[0]), 'is-n is-first')}<span role="cell" class="mp-line" aria-label="At most ${pct(top)}">${spark(c.pct, top)}</span></div>`; }).join('');
+  $('mp-more').hidden = rows.length <= ROWS; $('mp-more').textContent = s.all ? 'Show fewer' : `Show all ${rows.length} cities`;
+}
+function words() {
+  const w = s.cluster === M && s.months && wordsOf('/map/', { trends: s.trends, months: s.months }), slots = w && slotsOf(w);
+  if (slots) document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html) e.innerHTML = html; });
+  else $('mp-lead').textContent = `Where the validators of ${clusterLabel(s.cluster)} stand, and where they stood since ${longDate(Date.parse(s.map.dates[0]))}.`;
+  const below = document.querySelector('.mp .wd');
+  if (below) below.hidden = s.cluster !== M || !below.childElementCount;   // the questions are about mainnet
+}
+
+$('mp-at').addEventListener('input', (e) => { stop(); s.t = +e.target.value; draw(); });
+$('mp-at').addEventListener('change', () => { if (s.t === end()) drawMap(); write(); });
+$('mp-play').addEventListener('click', () => {
+  if (s.frame) { stop(); s.t = Math.round(s.t); draw(); write(); return; }
+  const from = s.t >= end() ? 0 : Math.round(s.t); run(from, end(), (end() - from) * WEEK);
+});
+$('mp-views').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) { look(b.dataset.view); write(); } });
+$('mp-by').addEventListener('click', (e) => { const b = e.target.closest('[data-by]'); if (b) { press($('mp-by'), b); s.by = b.dataset.by; drawMap(); write(); } });
+$('mp-jumps').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-from]'); if (!b) return;
+  if (s.by !== 'pct') { s.by = 'pct'; press($('mp-by'), $('mp-by').firstElementChild); drawMap(); }
+  $('map').scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' });
+  run(+b.dataset.from, +b.dataset.to, 2600);
+});
+$('mp-more').addEventListener('click', () => { s.all = !s.all; drawRows(); });
+$('mp-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('mp-share').addEventListener('click', () => {
+  const w = Math.round(s.t), day = longDate(Date.parse(s.map.dates[w])), rows = rowsAt(w), km = s.map.half_km[w], lands = new Set(rows.map(c => c.cc)).size, now = w === end(), u = new URL('https://sonda.network/map/');
+  if (!now) u.searchParams.set('at', s.map.dates[w]); if (s.view !== 'world') u.searchParams.set('view', s.view); if (s.by !== 'pct') u.searchParams.set('by', 'validators'); if (s.cluster !== M) u.searchParams.set('cluster', s.cluster);
+  const what = `${fmt(s.map.validators[w])} validators in ${plural(rows.length, 'city', 'cities')}`, half = km ? `half of the stake within ${fmt(Math.round(km / 10) * 10)} km of Frankfurt` : '';
+  let map = null;
+  window.sondaShownAt = Date.parse(s.map.dates[w]);   // the date in the corner is the one of the map
+  openShare({ title: `Solana validators on ${day}`, subtitle: `${what}${half ? `, ${half}` : ''}`, file: `solana-validator-map-${s.map.dates[w]}`, url: u.href, text: `${now ? 'Where Solana validators run' : `Where Solana validators ran on ${day}`}: ${what} of ${plural(lands, 'country', 'countries')}${half ? `, ${half}` : ''}.`,
+    under: async (p, pic) => {
+      const { ctx } = p, { w: W, h: H, pad } = pic, dark = p.color('bg-primary'), shade = (y0, y1, from, to) => { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(from, dark); g.addColorStop(to, 'rgba(0, 0, 0, 0)'); ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0); ctx.restore(); };
+      map = await mapPicture(p, { cities: rows, view: s.view, ring: null, most: peaks()[0].pct }, { x: pad, y: 176, w: W - 2 * pad, h: 376 }, pic);
+      shade(0, 214, 0.72, 1); shade(H - 132, H, 0.36, 0);   // the land fades out behind the words
+    },
+    draw: (p, { w: W, h: H, pad }) => {
+      mapPictureNames(p, { ...map, names: map.names.slice(0, 8).map(n => ({ ...n, share: say(n.c) })) });
+      const wide = W - 2 * pad, all = PARTS.reduce((a, [k]) => a + partOf(k, w), 0) || 1; let x = pad, at = pad;
+      PARTS.forEach(([k, name], i) => {
+        const v = partOf(k, w), b = (wide * v) / all, paint = i < 3 ? `line-${i + 1}` : 'text-muted', t = `${name} ${pct(v)}`;
+        if (v < 0.05) return;
+        p.box(at, H - 95, 15, 15, 4, paint); at += 58 + p.text(t, at + 24, H - 81, { size: 20, fill: 'text-secondary' });
+        if (b >= 4) p.box(x, H - 62, b - 4, 20, 5, paint); x += b;
+      });
+    } });
+});
+
+async function read() {
+  stop(); s.cluster = getCluster(); s.w = -1; s.all = false;
+  const main = s.cluster === M, [trends, moves, summary, past, months] = await Promise.all([fetchTrends(s.cluster), fetchMoves(s.cluster), fetchSummary(s.cluster).catch(() => null), main ? import('../data/past-map.json').then(m => m.default) : null, main ? import('../data/past-months.json').then(m => m.default) : null]);
+  if (summary) window.sondaUpdateStrip?.(summary);
+  if (!trends || !moves) throw new Error('no history');
+  const own = weeksOf(trends, moves, { end: true, from: past ? new Date(Date.parse(past.dates.at(-1)) + 7 * 86400000).toISOString().slice(0, 10) : undefined });
+  Object.assign(s, { trends, summary, months, map: past ? joinWeeks(past, own) : joinWeeks({ dates: [], validators: [], half_km: [], continents: {}, cities: {} }, own) });
+  if (s.map.dates.length < 3) throw new Error('too young');
+  const q = new URLSearchParams(location.search), at = q.get('at'), view = q.get('view');
+  s.by = q.get('by') === 'validators' ? 'count' : 'pct'; press($('mp-by'), $('mp-by').querySelector(`[data-by="${s.by}"]`));
+  s.view = ['EU', 'NA', 'AS'].includes(view) ? view : 'world'; $('mp-views').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === s.view)));
+  s.t = /^\d{4}-\d{2}-\d{2}$/.test(at || '') ? Math.max(0, s.map.dates.findLastIndex(d => d <= at)) : end();
+  $('mp-body').hidden = false;
+  words(); drawBands(); if (s.wm) { s.wm.destroy(); s.wm = null; } drawMap(); draw(); drawFacts(); drawJumps(); drawRows();
+}
+const failed = () => { $('mp-lead').textContent = 'The history of this cluster is not available at the moment. Please come later.'; $('mp-body').hidden = true; };
+bootstrapCluster();
+read().catch(failed);
+window.addEventListener('sonda:cluster-change', () => { const u = new URL(location.href); u.searchParams.delete('at'); history.replaceState(history.state, '', u); read().catch(failed); });
+let turn = 0, small = innerWidth < 700;
+addEventListener('resize', () => { clearTimeout(turn); turn = setTimeout(() => { if (s.wm && (innerWidth < 700) !== small) { small = innerWidth < 700; drawMap(); drawBands(); } }, 200); });
+</script>

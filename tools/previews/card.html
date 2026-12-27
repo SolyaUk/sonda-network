@@ -35,6 +35,7 @@ svg { display: block; }
 <div class="addr" id="address"></div>
 <script type="module">
 import { project, citiesOf } from '/lib/world-map.js';
+import { cityRows, joinWeeks, weeksOf } from '/lib/map-weeks.js';
 import { identiconSvg, PIE_PALETTE } from '/lib/charts.js';
 import { GRID } from '/lib/world-dots.js';
 import { DOTS } from '/lib/world-dots-fine.js';
@@ -54,6 +55,7 @@ const PAGES = {
   outages: ['Is Solana down?', 'The state of every cluster now, and all mainnet outages since 2020.', 'sonda.network/outages'],
   methodology: ['How the numbers are counted', 'Sources, checks and limits of the data.', 'sonda.network/methodology'],
   embed: ['A live card for your site', 'Your Solana validator with its place, time online, fees and shared risk. One line of code.', 'sonda.network/embed'],
+  'who-hears-whom': ['Who does not hear your validator?', 'Pairs of Solana servers that lose each other\'s votes, and what to look at.', 'sonda.network/who-hears-whom'],
   sfdp: ['SFDP: does your validator pass?', 'The rules of the Solana Foundation Delegation Program, checked on live data.', 'sonda.network/sfdp'],
   'jito-stake-pool': ['A place in the stake pool', 'Who keeps it at the next scoring, who loses it, and what to change.', 'sonda.network/jito-stake-pool', '/pools/jito-dark.png'],
   upgrades: ['What comes next on Solana', 'The queue of upgrades and how much of the stake is ready for each.', 'sonda.network/upgrades'],
@@ -62,6 +64,8 @@ const PAGES = {
   'post-quantum': ['Is Solana quantum resistant yet?', 'Live readiness of the network for post-quantum signatures.', 'sonda.network/post-quantum'],
   'missed-votes': ['Missed votes of Solana validators', 'Every validator, this epoch and the last one, counted from the chain.', 'sonda.network/missed-votes'],
   join: ['Get a Solana snapshot', 'Who gives a fresh one now, the shred version, entrypoints that answer.', 'sonda.network/join'],
+  map: ['Map of Solana validators', 'City by city, week by week since May 2024.', 'sonda.network/map'],
+  api: ['Solana validator API', 'Ask by a plain address, get JSON with live figures. Free, no key.', 'sonda.network/api'],
   mcp: ['Ask your assistant about Solana', 'Live data of SONDA in Claude, ChatGPT and Cursor. Free, no key.', 'sonda.network/mcp'],
   data: ['Open data on Solana validators', 'JSON and CSV, no key, a new snapshot every one to two minutes.', 'sonda.network/data'],
   'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
@@ -123,6 +127,16 @@ function land([west, east, south, north], [X, Y, W, H], whole = false) {
 }
 
 const DRAW = {
+  // the world with its cities, and under it the line of time over the shares of continents
+  async map() {
+    const [past, stays, trends, moves] = await Promise.all(['past', 'past_stays', 'trends', 'moves'].map(n => json(`epochs_mainnet-beta_${n}.json`))), a = weeksOf(past, stays), all = joinWeeks(a, weeksOf(trends, moves, { from: a.dates.at(-1), end: true }));
+    const n = all.dates.length - 1, map = land([-124, 146, -40, 66], [612, 60, 572, 400], true), X = 716, W = 420, Y = 486, H = 70, at = Math.round(n * 0.62);
+    const spots = cityRows(all, n).map(c => { const [x, y] = map.at(c.lon, c.lat); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3 + 6.4 * Math.sqrt(c.pct)).toFixed(1)}" fill="${LINES[0]}" fill-opacity=".34" stroke="${LINES[0]}" stroke-width="2.2"/>`; }).join('');
+    let low = all.dates.map(() => 0); const x = (w) => X + (W * w) / n, y = (v) => Y + H - (H * v) / 100;
+    const bands = [['EU'], ['NA'], ['AS'], ['SA', 'OC', 'AF']].map((keys, i) => { const up = low.map((v, w) => Math.min(100, v + keys.reduce((s, k) => s + (all.continents[k]?.[w] || 0), 0))), d = `M${up.map((v, w) => `${x(w).toFixed(1)} ${y(v).toFixed(1)}`).join('L')}L${low.map((v, w) => `${x(w).toFixed(1)} ${y(v).toFixed(1)}`).reverse().join('L')}Z`; low = up; return `<path d="${d}" fill="${LINES[i]}"/>`; }).join('');
+    show(`${map.dots}${spots}<g clip-path="url(#band)">${bands}<rect x="${x(at)}" y="${Y}" width="${X + W - x(at)}" height="${H}" fill="#09090f" fill-opacity=".62"/></g><rect x="${x(at) - 3}" y="${Y - 8}" width="6" height="${H + 16}" rx="3" fill="#f0ede8"/>
+      <circle cx="664" cy="${Y + H / 2}" r="33" fill="#132447" stroke="#3b82f6" stroke-width="3"/><path d="M655 ${Y + H / 2 - 15}v30l24-15z" fill="#f0ede8" stroke="#f0ede8" stroke-width="3" stroke-linejoin="round"/>`, `<clipPath id="band"><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="10"/></clipPath>`);
+  },
   // cities of Europe, the more stake the redder
   async where() {
     const { records } = await json('mainnet-beta_validators.json'), map = land([-10, 27, 38, 60], [520, 0, 680, 630]);
@@ -215,6 +229,12 @@ const DRAW = {
     show(`${range(C * 9, i => seat(i, 40, GOOD, (0.4 + 0.3 * noise(i)).toFixed(2))).join('')}<rect x="${X + (at % C) * S - 5}" y="${35 + Math.floor(at / C) * S}" width="41" height="41" rx="11" fill="none" stroke="#fff" stroke-width="3.5"/>${seat(at, 40, GOOD, 1)}
       <path d="M${X} 418H1200" stroke="#c4c1d4" stroke-opacity=".6" stroke-width="2.5" stroke-dasharray="4 9" stroke-linecap="round"/>${range(C * 3 - 5, i => seat(i, 440, '#f97316', (0.55 + 0.35 * noise(i + 300)).toFixed(2))).join('')}`);
   },
+  // votes on their way to a leader: four arrive, one never does
+  'who-hears-whom'() {
+    const ys = [92, 200, 308, 416, 524], lost = 3, X = 706, L = 1096, M = 308, server = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#16161f" stroke="${c}" stroke-width="4"/>${[-1, 0, 1].map(k => `<rect x="${x - r * 0.46}" y="${(y + k * r * 0.36 - r * 0.11).toFixed(1)}" width="${(r * 0.92).toFixed(1)}" height="${(r * 0.22).toFixed(1)}" rx="${(r * 0.09).toFixed(1)}" fill="${c}" fill-opacity="${k ? 0.55 : 0.95}"/>`).join('')}`;
+    const at = (y, t) => { const c = [X + 210, y], q = (a, b, d) => (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * d; return [q(X, c[0], L), q(y, c[1], M)]; };
+    show(`${ys.map((y, i) => { const bad = i === lost, [mx, my] = at(y, 0.56); return `<path d="M${X} ${y}Q${X + 210} ${y} ${bad ? `${at(y, 0.5).map(v => v.toFixed(1)).join(' ')}` : `${L} ${M}`}" fill="none" stroke="${bad ? '#ef4444' : GOOD}" stroke-width="${bad ? 5 : 4}" stroke-opacity="${bad ? 1 : 0.55}" ${bad ? 'stroke-dasharray="4 14"' : ''} stroke-linecap="round"/>${bad ? `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><circle r="30" fill="#0a0a0f" stroke="#ef4444" stroke-width="4"/><path d="M-11 -11l22 22M11 -11l-22 22" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/></g>` : [0.3, 0.52, 0.74].map(t => { const [x, q] = at(y, t); return `<circle cx="${x.toFixed(1)}" cy="${q.toFixed(1)}" r="8" fill="${GOOD}"/>`; }).join('')}`; }).join('')}${ys.map((y, i) => server(X, y, 32, i === lost ? '#ef4444' : '#c4c1d4')).join('')}${server(L, M, 62, '#60a5fa')}`);
+  },
   // the rules one under another: met, and one that waits for an update
   sfdp() {
     const rows = [['Software', 1], ['Software, next', 0], ['Votes', 1], ['Commission', 1], ['Commission on MEV', 1], ['Network', 1], ['Datacenter', 1]];
@@ -282,6 +302,14 @@ const DRAW = {
     show(`<rect x="664" y="86" width="478" height="276" rx="24" fill="#17171f" stroke="rgba(255,255,255,.16)" stroke-width="2"/><g fill="#3a3a48"><circle cx="698" cy="118" r="8"/><circle cx="724" cy="118" r="8"/><circle cx="750" cy="118" r="8"/></g>
       <g font-family="JB" font-size="28" style="font-variant-ligatures:none">${lines.map(([t, c], i) => `<text x="698" y="${182 + i * 48}" fill="${c}">${t}</text>`).join('')}</g>
       <g font-family="JB" font-size="25" font-weight="600">${pills.map(([t, c, x, y, w]) => `<rect x="${675 + x}" y="${400 + y}" width="${w}" height="58" rx="29" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="2"/><circle cx="${705 + x}" cy="${429 + y}" r="8" fill="${c}"/><text x="${726 + x}" y="${438 + y}" fill="#f0ede8">${t}</text>`).join('')}</g>`);
+  },
+  // an address with a question in it, and the fields that come back
+  api() {
+    const rows = [['answer', 250, 0], ['validators', 190, 1], ['page', 226, 2], ['as_of', 130, 3]];
+    show(`<rect x="640" y="104" width="504" height="126" rx="22" fill="#3b82f6"/><g font-family="JB" font-size="26" font-weight="500" fill="#fff" style="font-variant-ligatures:none"><text x="670" y="158">/api/find-validators</text><text x="670" y="200" fill-opacity=".86">?country=Japan</text></g>
+      <path d="M892 244v26m-13-13l13 13 13-13" fill="none" stroke="#8c89a3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="640" y="286" width="504" height="258" rx="22" fill="#17171f" stroke="rgba(255,255,255,.16)" stroke-width="2"/>
+      <g font-family="JB" font-size="24">${rows.map(([k, w, c], i) => `<text x="670" y="${342 + i * 54}" fill="#c4c1d4">${k}</text><rect x="850" y="${324 + i * 54}" width="${w}" height="20" rx="6" fill="${LINES[c]}"/>`).join('')}</g>`);
   },
   // a question to an assistant, and an answer with figures and a link
   mcp() {
