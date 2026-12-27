@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -19,7 +20,7 @@ import '../styles/validator-earnings.css';
 
   <main class="page-main jp rw ve">
     <a href="/validators/" class="back-link">&larr; All validators</a>
-    <section class="page-hero"><h1 class="page-title">How much stake does a Solana validator need?</h1></section>
+    <section class="page-hero"><h1 class="page-title">How much stake does a Solana validator need?</h1><About path="/validator-earnings/" /></section>
     <p class="jp-lead" id="ve-lead" data-words="lead">Loading what validators earn…</p>
 
     <div class="jp-body" id="ve-body" hidden>
@@ -28,8 +29,9 @@ import '../styles/validator-earnings.css';
           <h2 class="jp-title">Count it for a node</h2>
           <div class="ve-set"><label for="ve-stake">Stake</label><output id="ve-stake-now" for="ve-stake"></output><input type="range" id="ve-stake" min="0" max="120" step="1" /></div>
           <div class="ve-set"><label for="ve-fee">Commission</label><output id="ve-fee-now" for="ve-fee"></output><input type="range" id="ve-fee" min="0" max="10" step="0.5" /></div>
-          <div class="ve-set is-line"><label for="ve-server">Server, SOL a month</label><input type="number" id="ve-server" class="filter-search" min="0" max="10000" step="0.1" inputmode="decimal" placeholder="not counted" /></div>
+          <div class="ve-set is-line"><label for="ve-server" id="ve-server-in">Server, SOL a month</label><input type="number" id="ve-server" class="filter-search" min="0" max="10000" step="0.1" inputmode="decimal" placeholder="not counted" /></div>
           <div id="ve-out" aria-live="polite"></div>
+          <p class="ve-price" id="ve-price" hidden></p>
         </div>
         <div class="jp-card jp-find" id="find">
           <h2 class="jp-title">Look up a validator</h2>
@@ -84,7 +86,7 @@ import '../styles/validator-earnings.css';
 <script>
 import { bootstrapCluster, fetchSummary, fetchValidators, isValidatorRecord } from '../lib/data.js';
 import { cardName, solShort } from '../lib/cards.js';
-import { earningsOf, incomeAt, solText, stakeNeeded } from '../lib/earnings.js';
+import { earningsOf, incomeAt, priceOf, solText, stakeNeeded, usdText } from '../lib/earnings.js';
 import { fmt, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
@@ -93,6 +95,7 @@ import { loadIfAny } from '../lib/load.js';
 import { lastYear, LINE_SOL } from '../lib/survival.js';
 import { logoHtml } from '../lib/validator-table.js';
 import { suggest } from '../lib/suggest.js';
+import { continentMark } from '../lib/continent-mark.js';
 import { continentName } from '../lib/countries.js';
 import { wordsOf } from '../lib/words.js';
 import { slotsOf } from '../lib/words-html.js';
@@ -101,9 +104,12 @@ const $ = (id) => document.getElementById(id), at = new URLSearchParams(location
 // the stake goes by the same share with every step: 1,000 SOL at the left end, 10 million at the right
 const stakeAt = (step) => { const v = 1000 * 10 ** (step / 30), unit = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / unit) * unit; }, stepOf = (sol) => Math.max(0, Math.min(120, Math.round(30 * Math.log10(sol / 1000))));
 const number = (key, low, high, usual) => { const v = Number(at.get(key)); return at.has(key) && v >= low && v <= high ? v : usual; };
-const s = { sum: null, survival: null, rows: [], id: at.get('id'), stake: number('stake', 1000, 1e7, 100000), fee: number('fee', 0, 10, 5), server: number('server', 0, 10000, 0) };
+const s = { sum: null, survival: null, rows: [], id: at.get('id'), stake: number('stake', 1000, 1e7, 100000), fee: number('fee', 0, 10, 5), server: number('server', 0, 10000, 0), usd: number('usd', 0, 1e6, 0) };
 const face = (r, size) => logoHtml(r, size), nameOf = (r) => cardName({ name: r.name, vote: r.vote_account, identity: r.identity_pubkey }), solOf = (r) => (r.activated_stake_lamports || 0) / 1e9;
 const short = (v) => solShort(v).replace('.0', ''), pct = (v) => `${Number(v.toFixed(2))}%`, signed = (v) => `${v < 0 ? '-' : '+'}${solText(Math.abs(v))}`;
+const price = () => priceOf(s.sum)?.value, inUsd = (sol) => (price() ? usdText(sol * price()) : ''), plus = (text) => (text.startsWith('-') ? text : `+${text}`);
+/** What the server costs in a month, in SOL: people pay for it in dollars, so with a price it is asked for in dollars. */
+const serverSol = () => (s.usd && price() ? s.usd / price() : s.server);
 const metrics = () => s.sum?.metrics?.earnings, days = () => s.sum?.metrics?.rewards?.epoch_days || 1.08, chosen = () => (s.id ? s.rows.find(r => r.vote_account === s.id || r.identity_pubkey === s.id) : null);
 
 function words() {
@@ -123,13 +129,17 @@ function calculator() {
   $('ve-stake').value = String(stepOf(s.stake)); $('ve-fee').value = String(s.fee);
   $('ve-stake-now').textContent = `${fmt(s.stake)} SOL`; $('ve-fee-now').textContent = pct(s.fee);
   for (const id of ['ve-stake', 've-fee']) { const e = $(id); e.style.setProperty('--at', `${(100 * (e.value - e.min)) / (e.max - e.min)}%`); e.setAttribute('aria-valuetext', $(`${id}-now`).textContent); }
-  if (document.activeElement !== $('ve-server')) $('ve-server').value = s.server ? String(s.server) : '';
-  const income = incomeAt(per, s.stake, s.fee), inMonth = 30.44 / days(), server = s.server / inMonth, left = income - m.ticket_sol - server;
+  if (price() && s.server && !s.usd) { s.usd = Math.round(s.server * price()); s.server = 0; }
+  $('ve-server-in').textContent = price() ? 'Server, $ a month' : 'Server, SOL a month'; $('ve-server').step = price() ? '1' : '0.1'; $('ve-server').max = price() ? '1000000' : '10000';
+  if (document.activeElement !== $('ve-server')) $('ve-server').value = (price() ? s.usd : s.server) ? String(price() ? s.usd : s.server) : '';
+  const income = incomeAt(per, s.stake, s.fee), inMonth = 30.44 / days(), server = serverSol() / inMonth, left = income - m.ticket_sol - server;
   const parts = [['commission', k * per.inflation_sol * s.fee / 100, 'fee'], ['blocks', k * per.blocks_sol, 'kept'], ['other', k * per.others_sol, 'missed']].filter(([, v]) => v >= 0.005);
   const need = stakeNeeded(per, m.ticket_sol + server, s.fee);
-  $('ve-out').innerHTML = `<div class="rw-big ${left >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(left)} SOL</b><span>an epoch after the ticket${server ? ' and the server' : ''}, about ${signed(left * inMonth)} SOL a month</span></div>
+  $('ve-out').innerHTML = `<div class="rw-big ${left >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(left)} SOL${price() ? `<small>${plus(inUsd(left))}</small>` : ''}</b><span>an epoch after the ticket${server ? ' and the server' : ''}, about ${signed(left * inMonth)} SOL${price() ? ` or ${inUsd(left * inMonth)}` : ''} a month</span></div>
     ${barHtml(parts, server ? [['ticket', m.ticket_sol], ['with the server', m.ticket_sol + server]] : [['ticket', m.ticket_sol]])}
     <p>With a commission of ${pct(s.fee)} it takes about <b>${fmt(Math.round(need / 100) * 100)} SOL</b> of stake to cover ${server ? 'both' : 'the ticket'}.</p>`;
+  const p = priceOf(s.sum); $('ve-price').hidden = !p;
+  if (p) $('ve-price').textContent = `1 SOL is $${p.value.toFixed(2)}, by ${p.source} at ${p.at.slice(11, 16)} UTC.`;
 }
 
 /** How much stake covers the ticket with each commission. */
@@ -148,7 +158,7 @@ function answer() {
   const e = earningsOf(r, s.sum), who = `<div class="jp-who">${face(r, 44)}<div><a href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=mainnet-beta">${esc(nameOf(r))}</a><small>${solShort(solOf(r))} SOL of stake, commission ${r.commission == null ? 'not known' : pct(Number(r.commission))}</small></div></div>`;
   if (!e) { el.innerHTML = `${who}<p>It has voted for less than three epochs, so there is nothing to count yet.</p>`; return; }
   const kind = { 'commission on staking rewards': ['commission', 'fee'], 'fees of the transactions in its blocks': ['blocks', 'kept'], 'its part of the tips of Jito': ['tips of Jito', 'tips'], 'the subsidy of Jito for running BAM': ['subsidy for BAM', 'bam'] };
-  el.innerHTML = `${who}<div class="rw-big ${e.net >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(e.net)} SOL</b><span>an epoch after the ticket: ${solText(e.income)} earned, ${String(e.ticket)} paid</span></div>
+  el.innerHTML = `${who}<div class="rw-big ${e.net >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(e.net)} SOL${price() ? `<small>${plus(inUsd(e.net))}</small>` : ''}</b><span>an epoch after the ticket: ${solText(e.income)} earned, ${String(e.ticket)} paid. In a month about ${signed((e.net * 30.44) / days())} SOL${price() ? ` or ${inUsd((e.net * 30.44) / days())}` : ''}</span></div>
     ${barHtml(e.parts.map(([name, v]) => [(kind[name] || ['other'])[0], v, (kind[name] || [0, 'missed'])[1]]), [['ticket', e.ticket]])}<p>An average epoch of the last ${e.epochs}. The server is not in it.</p>`;
 }
 
@@ -168,7 +178,7 @@ function foundation() {
   $('foundation').hidden = f?.covered_without == null;
   if (f?.covered_without == null) return;
   const lands = Object.entries(f.by_continent || {}).map(([k, x]) => [continentName(k), x]).filter(([name, x]) => name && x.validators >= 5).sort((a, b) => b[1].validators - a[1].validators);
-  const row = (name, x) => { const part = [['is-more', x.covered_without], ['is-lean', x.covered - x.covered_without], ['is-less', x.validators - x.covered]]; return `<li><span>${name}</span><div data-tip="${esc(`${fmt(part[0][1])} would earn the ticket without it\n${fmt(part[1][1])} only with it\n${fmt(part[2][1])} do not earn it`)}">${part.filter(([, n]) => n > 0).map(([k, n]) => `<i class="${k}" style="flex-grow:${n}"></i>`).join('')}</div><b>${fmt(part[1][1])} of ${fmt(x.validators)}</b></li>`; };
+  const row = (name, x) => { const part = [['is-more', x.covered_without], ['is-lean', x.covered - x.covered_without], ['is-less', x.validators - x.covered]]; return `<li><span>${continentMark(name) || continentMark('world')}${name}</span><div data-tip="${esc(`${fmt(part[0][1])} would earn the ticket without it\n${fmt(part[1][1])} only with it\n${fmt(part[2][1])} do not earn it`)}">${part.filter(([, n]) => n > 0).map(([k, n]) => `<i class="${k}" style="flex-grow:${n}"></i>`).join('')}</div><b>${fmt(part[1][1])} of ${fmt(x.validators)}</b></li>`; };
   $('ve-given').innerHTML = `<li class="is-head" aria-hidden="true"><span></span><span></span><b>only with it</b></li>${row('Everywhere', f)}` + lands.map(([name, x]) => row(name, x)).join('');
 }
 
@@ -182,7 +192,7 @@ function bands() {
 
 function address() {
   const u = new URL(location.href), put = (key, v, usual) => { if (v && v !== usual) u.searchParams.set(key, String(v)); else if (v === 0 && usual) u.searchParams.set(key, '0'); else u.searchParams.delete(key); };
-  put('id', s.id, null); put('stake', s.stake, 100000); put('fee', s.fee, 5); put('server', s.server, 0);
+  put('id', s.id, null); put('stake', s.stake, 100000); put('fee', s.fee, 5); put('server', s.server, 0); put('usd', s.usd, 0);
   history.replaceState(history.state, '', u);
 }
 /** The calculator starts from the chosen validator, where its figures fit the sliders. */
@@ -205,7 +215,7 @@ function picks() {
 $('ve-picks').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.vote; if (v) choose(v); });
 $('ve-stake').addEventListener('input', (e) => { s.stake = stakeAt(Number(e.target.value)); address(); calculator(); });
 $('ve-fee').addEventListener('input', (e) => { s.fee = Number(e.target.value); address(); calculator(); });
-$('ve-server').addEventListener('input', (e) => { const v = Number(e.target.value); s.server = v > 0 && v <= 10000 ? v : 0; address(); calculator(); });
+$('ve-server').addEventListener('input', (e) => { const v = Number(e.target.value); if (price()) { s.usd = v > 0 && v <= 1e6 ? v : 0; s.server = 0; } else s.server = v > 0 && v <= 10000 ? v : 0; address(); calculator(); });
 
 async function load() {
   const [sum, data, survival] = await Promise.all([fetchSummary('mainnet-beta'), fetchValidators('mainnet-beta').catch(() => null), s.survival || loadIfAny('/epochs/mainnet-beta/survival.json')]);
