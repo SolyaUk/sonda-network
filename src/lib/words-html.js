@@ -30,7 +30,7 @@ function tableHtml(w) {
 
 /** What goes into the slots of the page: lead at the top, body at the end, and a slot for each question that has its own. */
 export function slotsOf(w) {
-  const out = { lead: say(w.lead) }, asks = w.asks.filter(a => !a[2]), files = `/${w.file}`, open = datasetOf(w.file, w.at);
+  const out = { lead: say(w.lead), ...(w.about ? { about: esc(plain([w.about])) } : {}) }, asks = w.asks.filter(a => !a[2]), files = `/${w.file}`, open = datasetOf(w.file, w.at);
   if (open) out.dataset = ldText(open);
   for (const [q, a, slot] of w.asks) if (slot) { out[slot] = say(a); out[`${slot}-title`] = esc(q); }   // a question that changes with the figures has its heading written too
   if (!w.table) return out;
@@ -43,7 +43,7 @@ const cell = (t) => String(t).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').repla
 export function markdown(w) {
   const { columns, name } = w.table, rows = w.table.all || w.table.rows;
   const text = (a) => plain(a.map(t => t.replace(CODE, '`$1`'))).replace(/</g, '&lt;');   // a name with a tag in it stays a name
-  return `# ${w.title}\n\n${text(w.lead)}\n\n${w.asks.map(([q, a]) => `## ${q}\n\n${text(a)}\n\n`).join('')}## ${w.table.all ? `${w.title}, all ${rows.length}` : name}\n\n| ${columns.map(c => cell(c[1])).join(' | ')} |\n|${columns.map(() => '---').join('|')}|\n${rows.map(r => `| ${columns.map(c => cell(show(c, r))).join(' | ')} |`).join('\n')}\n\n${w.table.history ? `Every epoch since ${w.table.since}: https://sonda.network/${w.file}.csv\n` : ''}Source: ${source(w)}\nHow it is counted: https://sonda.network/methodology/\n`;
+  return `# ${w.title}\n\n${w.about ? `${text([w.about])}\n\n` : ''}${text(w.lead)}\n\n${w.asks.map(([q, a]) => `## ${q}\n\n${text(a)}\n\n`).join('')}## ${w.table.all ? `${w.title}, all ${rows.length}` : name}\n\n| ${columns.map(c => cell(c[1])).join(' | ')} |\n|${columns.map(() => '---').join('|')}|\n${rows.map(r => `| ${columns.map(c => cell(show(c, r))).join(' | ')} |`).join('\n')}\n\n${w.table.history ? `Every epoch since ${w.table.since}: https://sonda.network/${w.file}.csv\n` : ''}Source: ${source(w)}\nHow it is counted: https://sonda.network/methodology/\n`;
 }
 
 /** What a column is called in the files: a name of its own where the key only stands for one (a provider in the table of months). */
@@ -59,5 +59,5 @@ export function csv(w) {
 }
 export function json(w) {
   const rows = records(w);
-  return `${JSON.stringify({ title: w.title, page: w.page, as_of: w.at, cluster: 'mainnet-beta', epoch: w.epoch, summary: plain(w.lead), questions: w.asks.map(([question, a]) => ({ question, answer: plain(a) })), rows, ...(w.table.history ? { every_epoch: `https://sonda.network/${w.file}.csv` } : {}), source: 'SONDA', how: 'https://sonda.network/methodology/', cite: `SONDA, ${w.page}, ${day(w.at)}` }).replace(/\},\{/g, '},\n{')}\n`;
+  return `${JSON.stringify({ title: w.title, page: w.page, as_of: w.at, cluster: 'mainnet-beta', epoch: w.epoch, ...(w.about ? { about: plain([w.about]) } : {}), summary: plain(w.lead), questions: w.asks.map(([question, a]) => ({ question, answer: plain(a) })), rows, ...(w.table.history ? { every_epoch: `https://sonda.network/${w.file}.csv` } : {}), source: 'SONDA', how: 'https://sonda.network/methodology/', cite: `SONDA, ${w.page}, ${day(w.at)}` }).replace(/\},\{/g, '},\n{')}\n`;
 }

@@ -1,5 +1,6 @@
 /* Public endpoints day by day (src/pages/endpoints.astro, src/lib/endpoints.js) */
-.ep-lead { font-size: 1.25rem; margin: 0 0 1.2rem; max-width: 60rem; }
+.ep-lead[class] { font-family: var(--font-body); font-size: 0.92rem; line-height: 1.6; font-weight: 400; color: var(--text-secondary); margin: 0 0 1.2rem; max-width: 60rem; }
+.ep-lead[class] b { font-weight: 500; color: var(--text-primary); }
 .ep-lead b.is-bad { color: var(--status-critical); }
 .ep-picks { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
 .ep-picks[hidden], .page-footnote[hidden], .page-footnote [hidden] { display: none; }

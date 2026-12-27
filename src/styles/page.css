@@ -6,6 +6,9 @@
 .back-link { display: inline-block; color: var(--text-muted); font-size: 0.85rem; text-decoration: none; margin-bottom: 1.2rem; }
 .back-link:hover { color: var(--cluster-accent); }
 .page-hero { margin-bottom: 1.2rem; }
+.page-hero:has(.page-about) { margin-bottom: 0.6rem; }
+/* what one finds here, in one line */
+.page-about { max-width: 62rem; margin: 0.45rem 0 0; font-family: var(--font-display); font-size: 1.12rem; line-height: 1.5; font-weight: 500; color: var(--text-primary); text-wrap: pretty; }
 .page-title { font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 700; line-height: 1.3; color: var(--text-primary); margin: 0; }
 .vsummary-line { font-size: 0.86rem; color: var(--text-secondary); margin: 0 0 1.4rem; line-height: 1.7; }
 .dcs-where { font-size: 0.86rem; color: var(--text-secondary); margin: -0.8rem 0 1.4rem; }

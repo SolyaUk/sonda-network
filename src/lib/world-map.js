@@ -120,8 +120,8 @@ const everyFor = (px, room) => [NEAR, 1, 3, 6, 9].find(n => (n * GRID.step) / px
 const wantsFine = (px, room) => !fine && (NEAR * GRID.step) / px >= room;
 
 /** Circles of the cities: { c, x, y, r }, x and y on the plane, r in pixels of the screen. */
-function circlesOf(cities, k) {
-  const top = Math.max(30, cities[0]?.pct || 0);
+function circlesOf(cities, k, most = null) {
+  const top = most || Math.max(30, cities[0]?.pct || 0);
   return cities.map(c => { const [x, y] = project(c.lon, c.lat); return { c, x, y, r: (SMALL + (BIG - SMALL) * Math.sqrt(c.pct / top)) * k }; });
 }
 /** The circle around the largest city, where a view has it and is close enough for it to be seen. */
@@ -169,9 +169,12 @@ const ringBox = (g, px, size = 11) => { const w = g.text.length * 0.6 * size * p
  *             something else than validators and their stake
  *   ring      { lat, lon, km }: that circle; seen in every view that is close enough
  *   over      (size of a pixel on the plane, the box of the view) => markup drawn over the land
+ *   most      the share that the largest circle stands for, where one map follows another
+ *   seats     cities with the largest share they ever had: names keep their places while the figures
+ *             change, and stand there from the share `least` on
  */
 export function worldMap(el, options) {
-  let o = { cities: [], view: 'world', names: 8, ...options }, box = null, frame = 0, size = 0;
+  let o = { cities: [], view: 'world', names: 8, ...options }, box = null, frame = 0, size = 0, seats = null;
   el.classList.add('wm');
   el.innerHTML = '<svg class="wm-svg" role="group" preserveAspectRatio="xMidYMid meet"><g class="wm-land"></g><g class="wm-ring" aria-hidden="true"></g><g class="wm-over"></g><g class="wm-cities"></g><g class="wm-names" aria-hidden="true"></g></svg>';
   const svg = el.firstElementChild, land = svg.querySelector('.wm-land'), ring = svg.querySelector('.wm-ring'), spots = svg.querySelector('.wm-cities'), names = svg.querySelector('.wm-names'), over = svg.querySelector('.wm-over');
@@ -186,21 +189,24 @@ export function worldMap(el, options) {
     }).join('');
   }
   function drawCities(b) {
-    const wide = el.clientWidth || 1000, px = b[2] / wide, shown = circlesOf(o.cities, Math.min(1, Math.max(0.5, wide / 1000)) * (b[2] < 700 ? 1.15 : 1));
+    const wide = el.clientWidth || 1000, px = b[2] / wide, part = Math.min(1, Math.max(0.5, wide / 1000)) * (b[2] < 700 ? 1.15 : 1), shown = circlesOf(o.cities, part, o.most);
     const g = ringIn(o.ring, shown, b, px), say = g && wide >= 560;
     over.innerHTML = o.over?.(px, b) || '';
     ring.innerHTML = g ? `<path d="M${g.pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}Z"/>` : '';
     spots.innerHTML = shown.map(({ c, x, y, r }) => {
       const tip = `${c.city}, ${countryName(c.cc)}\n${o.tip ? o.tip(c) : `${plural(c.count, 'validator')} at ${plural(c.providers, 'provider')}, ${c.pct < 0.05 ? '<0.1' : c.pct.toFixed(1)}% ${o.of || 'of stake'}`}`;
       const dot = `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(r * px).toFixed(3)}" data-tip="${esc(tip)}" ${o.attrs?.(c) || ''}/>`;
-      return o.hrefOf ? `<a href="${esc(o.hrefOf(c))}" aria-label="${esc(tip.replace('\n', ': '))}">${dot}</a>` : dot;
+      const href = o.hrefOf?.(c);
+      return href ? `<a href="${esc(href)}" aria-label="${esc(tip.replace('\n', ': '))}">${dot}</a>` : dot;
     }).join('');
     const text = (x, y, anchor, inner, cls = '') => `<text${cls} x="${x.toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anchor}" dominant-baseline="central" font-size="${(11 * px).toFixed(3)}" stroke-width="${(3 * px).toFixed(3)}">${inner}</text>`;
+    if (o.seats) seats ??= namesIn(circlesOf(o.seats, part, o.most), b, px, { count: o.names, say: () => '00.0%' });
+    const now = seats && new Map(o.cities.map(c => [c.key, c])), said = seats ? seats.flatMap(n => { const c = now.get(n.c.key); return c && c.pct >= (o.least ?? 0.5) ? [{ ...n, c, share: o.say ? o.say(c) : `${c.pct.toFixed(1)}%` }] : []; }) : namesIn(shown, b, px, { count: o.names, taken: say ? [ringBox(g, px)] : [], say: o.say });
     names.innerHTML = (say ? text(g.x, g.y + 11 * px, 'middle', esc(g.text), ' class="wm-half"') : '')
-      + namesIn(shown, b, px, { count: o.names, taken: say ? [ringBox(g, px)] : [], say: o.say }).map(n => text(n.x, n.y, n.anchor, `${esc(n.c.city)} <tspan>${n.share}</tspan>`)).join('');
+      + said.map(n => text(n.x, n.y, n.anchor, `${esc(n.c.city)} <tspan>${n.share}</tspan>`)).join('');
   }
   function show(b) { box = b; svg.setAttribute('viewBox', b.map(v => v.toFixed(2)).join(' ')); }
-  function draw() { const b = boxOf(o.view, ratio(), o.ring, o.cities); el.classList.toggle('is-near', o.view !== 'world'); show(b); drawLand(b); drawCities(b); size = el.clientWidth; svg.setAttribute('aria-label', o.label || `Map of ${plural(o.cities.length, 'city', 'cities')} with validators`); }
+  function draw() { seats = null; const b = boxOf(o.view, ratio(), o.ring, o.cities); el.classList.toggle('is-near', o.view !== 'world'); show(b); drawLand(b); drawCities(b); size = el.clientWidth; svg.setAttribute('aria-label', o.label || `Map of ${plural(o.cities.length, 'city', 'cities')} with validators`); }
   function go(view) {
     if (view === o.view) return;
     o.view = view;
@@ -221,7 +227,11 @@ export function worldMap(el, options) {
   watch.observe(el);
   draw();
   return {
-    update(next) { const v = o.view; o = { ...o, ...next, view: v }; if (!el.classList.contains('is-moving')) draw(); if (next.view && next.view !== v) go(next.view); },
+    update(next) {
+      const v = o.view, light = box && Object.keys(next).every(k => k === 'cities'); o = { ...o, ...next, view: v };
+      if (!el.classList.contains('is-moving')) { if (light) drawCities(box); else draw(); }   // the land stays as it is while only the circles change
+      if (next.view && next.view !== v) go(next.view);
+    },
     go, get view() { return o.view; },
     destroy() { watch.disconnect(); cancelAnimationFrame(frame); el.innerHTML = ''; el.classList.remove('wm', 'is-moving', 'is-near'); },
   };
@@ -344,7 +354,7 @@ export const kmText = (v) => `${fmt(v < 100 ? Math.max(10, Math.round(v / 5) * 5
  * place where the view has to fit; the land runs on to the edges of the picture. dots = the least
  * distance between two dots of the land, colorOf = (city) => name of a color for its circle.
  */
-export async function mapPicture(p, { cities, view, ring, dots = 6.5, colorOf = null }, room, { w, h }) {
+export async function mapPicture(p, { cities, view, ring, dots = 6.5, colorOf = null, most = null }, room, { w, h }) {
   const b = boxOf(view, room.w / room.h, ring, cities), px = b[2] / room.w;
   if (wantsFine(px, dots)) await askFine();
   const all = [b[0] - room.x * px, b[1] - room.y * px, w * px, h * px], { ctx } = p;
@@ -352,7 +362,7 @@ export async function mapPicture(p, { cities, view, ring, dots = 6.5, colorOf = 
   ctx.save(); ctx.fillStyle = p.color('text-muted'); ctx.globalAlpha = 0.38;
   for (const pts of Object.values(landIn(all, every))) for (const [x, y] of pts) { ctx.beginPath(); ctx.arc(X(x), Y(y), (0.25 * GRID.step * every) / px, 0, 2 * Math.PI); ctx.fill(); }
   ctx.restore();
-  const shown = circlesOf(cities, 1.45), g = ringIn(ring, shown, b, px);
+  const shown = circlesOf(cities, 1.45, most), g = ringIn(ring, shown, b, px);
   if (g) {
     ctx.save(); ctx.beginPath(); g.pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.closePath();
     ctx.globalAlpha = 0.1; ctx.fillStyle = p.color('cluster-accent'); ctx.fill();

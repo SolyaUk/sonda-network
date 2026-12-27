@@ -1,0 +1,6 @@
+---
+// The line under the heading of a page (src/data/about.js); words.js writes the live one into it.
+import { aboutOf } from '../data/about.js';
+const { path, text } = Astro.props;
+---
+<p class="page-about" data-words="about">{text ?? aboutOf(path)}</p>

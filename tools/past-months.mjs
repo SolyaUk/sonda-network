@@ -7,12 +7,14 @@
  *                              place, the middle of the stake, clients (/decentralization, /clients)
  *   src/data/past-2021.json    how many validators there were since September 2021 and what happened
  *                              to them, out of past_2021.json (/decentralization, /history)
+ *   src/data/past-map.json     one epoch of every week: validators and stake by city (/map)
  *   src/data/datasets.json     the list of tables with the history (/data)
  *   node tools/past-months.mjs [folder with saved files, named as for tools/year.mjs]
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { PLACES } from '../src/data/places.js';
 import { pastLines } from '../src/lib/past-lines.js';
+import { weeksOf } from '../src/lib/map-weeks.js';
 
 const folder = process.argv[2], DATA = 'https://data.sonda.network/', E = 'epochs/mainnet-beta/';
 /** A public file, out of the folder (epochs_mainnet-beta_past.json) or from the network; null when it is not there. */
@@ -21,7 +23,7 @@ const read = async (name) => {
   const res = await fetch(`${DATA}${name}.json`, { headers: { 'user-agent': 'SONDA past' } });
   return res.ok ? res.json() : null;
 };
-const [past, early, voted, moves, sets] = await Promise.all([`${E}past`, `${E}past_2021`, `${E}past_voted`, `${E}moves`, 'datasets/index'].map(read));
+const [past, early, voted, moves, sets, stays] = await Promise.all([`${E}past`, `${E}past_2021`, `${E}past_voted`, `${E}moves`, 'datasets/index', `${E}past_stays`].map(read));
 const at = past.dates.map((d, i) => (i && past.dates[i - 1].slice(0, 7) === d.slice(0, 7) ? -1 : i)).filter(i => i >= 0);
 const pick = (xs) => at.map(i => xs[i] ?? null), LEAST = 0.3;
 const shares = (by) => Object.fromEntries(Object.entries(by).filter(([key]) => key !== 'Unknown').map(([key, x]) => [key, pick(x.stake_pct).map(v => Math.round((v || 0) * 10) / 10)]).filter(([key, xs]) => PLACES.includes(key) || xs.some(v => v >= LEAST)));
@@ -29,6 +31,8 @@ const shares = (by) => Object.fromEntries(Object.entries(by).filter(([key]) => k
 const hosts = Object.entries(past.by.provider).filter(([key]) => key !== 'Unknown').map(([, x]) => x.stake_pct);
 const two = past.dates.map((_, i) => { const v = hosts.map(x => x[i] || 0).sort((a, b) => b - a); return v[0] + v[1]; }), most = Math.max(...two);
 const out = { dates: pick(past.dates), to_epoch: past.meta.to_epoch, two_most: { pct: Math.round(most * 10) / 10, date: past.dates[two.indexOf(most)] }, validators: pick(past.lines.validators), provider: shares(past.by.provider), country: shares(past.by.country), city: shares(past.by.city) };
+const map = stays ? weeksOf(past, stays) : null, held = map ? Object.keys(map.cities).filter(k => map.cities[k].n[0] > 0) : [];
+if (map) out.first_week = { date: map.dates[0], validators: map.validators[0], cities: held.length, countries: new Set(held.map(k => k.slice(-2))).size, half_km: map.half_km[0], continents: Object.fromEntries(Object.entries(map.continents).map(([k, xs]) => [k, xs[0]])) };
 const write = (name, text) => writeFileSync(new URL(`../src/data/${name}.json`, import.meta.url), text);
 write('past-months', `${JSON.stringify(out).replace(/("(?:dates|validators|provider|country|city)":)/g, '\n$1').replace(/\],"/g, '],\n"')}\n`);
 console.log(`${out.dates.length} months, ${['provider', 'country', 'city'].map(k => `${Object.keys(out[k]).length} by ${k}`).join(', ')}`);
@@ -36,6 +40,12 @@ console.log(`${out.dates.length} months, ${['provider', 'country', 'city'].map(k
 const lines = pastLines(past);
 write('past-lines', `{\n${Object.entries(lines).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`);
 console.log(`${lines.dates.length} epochs, clients ${Object.keys(lines.clients).join(', ')}`);
+
+// ---- the map week by week ----
+if (map) {
+  write('past-map', `{\n${Object.entries(map).map(([k, v]) => `${JSON.stringify(k)}: ${k === 'cities' ? `{\n${Object.entries(v).map(([name, c]) => `${JSON.stringify(name)}: ${JSON.stringify(c)}`).join(',\n')}\n}` : JSON.stringify(v)}`).join(',\n')}\n}\n`);
+  console.log(`${map.dates.length} weeks of the map, ${Object.keys(map.cities).length} cities`);
+}
 
 // ---- before the chain remembers: the public records of the Solana Foundation and Marinade Finance ----
 if (early) {

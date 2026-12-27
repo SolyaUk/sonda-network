@@ -24,5 +24,12 @@ export function earningsOf(r, summary) {
 
 /** What a validator with this much stake and this commission (0 to 100) earns in an epoch; per = metrics.earnings.per_100k_sol. */
 export const incomeAt = (per, stake, commission) => (stake / 100000) * ((per.blocks_sol || 0) + (per.others_sol || 0) + ((per.inflation_sol || 0) * commission) / 100);
+/** The price of SOL that the collector reads from the account of Pyth on chain, or null: { value, at, source }. */
+export const priceOf = (summary) => (summary?.metrics?.sol_usd?.value > 0 ? summary.metrics.sol_usd : null);
+/** "$48", "$1,850", "-$4.2": as exact as a price that moves every minute allows. */
+export function usdText(v) {
+  const a = Math.abs(v), n = a >= 1000 ? Math.round(a / 10) * 10 : a >= 10 ? Math.round(a) : Number(a.toFixed(1));
+  return `${v < 0 && n ? '-' : ''}$${fmt(n)}`;
+}
 /** How much stake covers the ticket with this commission. */
 export const stakeNeeded = (per, ticket, commission) => (100000 * ticket) / ((per.blocks_sol || 0) + (per.others_sol || 0) + ((per.inflation_sol || 0) * commission) / 100);

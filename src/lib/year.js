@@ -43,7 +43,8 @@ export function yearWords(y) {
   const now = y.complete ? 'at its end' : 'now', lost = v.by_month.filter(m => m.left > m.came).length, worst = y.outages.reduce((a, e) => (e.stake_pct > a.stake_pct ? e : a)), second = y.city.lost[0];
   return {
     title: `How Solana's validators changed in ${y.year}`,
-    lead: [`Of the [[${num(v.start)}]] validators that ran on 1 January ${y.year}, only [[${num(same)}]] are still where they were.`, `[[${num(moved)}]] have moved and [[${num(gone)}]] have stopped.`, `With [[${num(v.came)}]] new ones that makes [[${num(v.end)}]] ${now}.`],
+    about: `Of the ${num(v.start)} that ran on 1 January, only ${num(same)} are still where they were.`,
+    lead: [`[[${num(moved)}]] have moved and [[${num(gone)}]] have stopped.`, `With [[${num(v.came)}]] new ones that makes [[${num(v.end)}]] ${now}.`],
     cards: [
       { id: 'validators', name: 'Validators', was: num(v.start), now: num(v.end), line: v.line, say: lost === v.by_month.length ? 'In every month of the year more of them left than came.' : `In ${word(lost)} of ${word(v.by_month.length)} months more of them left than came.` },
       { id: 'city', name: `Stake in ${city}`, was: one(y.top_city.line[0]), now: one(last(y.top_city.line)), line: y.top_city.line, say: third.city[0] > last(third.city) ? `${up(word(third.city[0]))} cities held a third of the stake in January, ${now === 'now' ? 'now' : 'at the end'} ${city} alone does.` : `${town(second[0])} lost the most, ${(second[1] - second[2]).toFixed(1)} points.` },

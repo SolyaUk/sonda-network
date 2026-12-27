@@ -1,6 +1,6 @@
 /* What is new on SONDA (src/pages/changelog.astro) */
 .ch { max-width: 1180px; }
-.ch-lead { max-width: 62rem; margin: 0 0 2rem; font-size: 0.95rem; line-height: 1.6; color: var(--text-secondary); }
+.ch-lead { max-width: 62rem; margin: 0 0 2rem; font-size: 0.92rem; line-height: 1.6; color: var(--text-secondary); }
 .ch-lead a { color: var(--cluster-accent); }
 .ch-day { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.6rem 2rem; padding: 1.8rem 0 2.2rem; border-top: 1px solid var(--border); scroll-margin-top: 110px; }
 .ch-day h2 { margin: 0; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); }

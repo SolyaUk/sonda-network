@@ -11,7 +11,8 @@
  *                null = none of its turns seen yet
  *   missed_sol   what all the votes it has missed in the epoch, for whatever reason, would have paid
  * by and whose: ten at most, the dearest first; since_epoch and since_exact tell how long it has been so
- * (false: it was so already when SONDA began to look). cost_sol = in a whole epoch. summary.metrics.votes
+ * (false: it was so already when SONDA began to look); partners (3.29.0) = with how many servers the other one
+ * has this trouble, on unheard and leaves_out the same of this one. cost_sol = in a whole epoch. summary.metrics.votes
  * has the sums of the cluster in now.on_the_way and previous.on_the_way.
  *
  * Which of the two servers is at fault the chain does not say: "do not hear each other", never
@@ -25,8 +26,9 @@ import { arcOf, mapPicture, mapPictureNames, pairMap, project } from './world-ma
 import { countryName } from './places.js';
 import { solText } from './earnings.js';
 import { nameOf } from './share.js';
+import { sideText, sinceText } from './pairs.js';
 import { codeOf } from './clients.js';
-import { BOTH, CHECKS, DOCS, FIREDANCER, LEVEL, LOG, LOG_ALL, logOf } from '../data/lost-votes.js';
+import { BOTH, CHECKS, DOCS, FIREDANCER, LEVEL, LOG, LOG_ALL, logOf, RESTART, WHOSE } from '../data/lost-votes.js';
 
 const isObj = (v) => !!v && typeof v === 'object';
 
@@ -67,12 +69,20 @@ export const logHtml = () => `<button type="button" class="uh-copy" data-copy="$
 
 /** One side of the card: [{ r, vote, lost, of }], with the record of the other one where it is known. */
 const ends = (list, at) => (list || []).map(x => ({ ...x, r: at.get(x.vote) || null }));
-function rowsHtml(list, more, cluster, what, log = false) {
+export function rowsHtml(list, more, cluster, what, log = false) {
   return `<ul class="uh-rows">${list.map(x => {
-    const g = x.r?.geolocation || {}, name = x.r ? nameOf(x.r) : `${x.vote.slice(0, 6)}\u2026${x.vote.slice(-4)}`, where = [g.city, g.provider, x.since_epoch != null && `${x.since_exact === false ? 'at least ' : ''}since epoch ${x.since_epoch}`].filter(Boolean).join(', ');
+    const g = x.r?.geolocation || {}, name = x.r ? nameOf(x.r) : `${x.vote.slice(0, 6)}\u2026${x.vote.slice(-4)}`, where = [g.city, g.provider, sinceText(x)].filter(Boolean).join(', ');
     return `<li><a href="${x.r ? validatorHref(x.r, cluster) : `/validator/?id=${encodeURIComponent(x.vote)}&cluster=${encodeURIComponent(cluster)}`}">${x.r ? logoHtml(x.r, 26) : '<i class="uh-gone"></i>'}<span><b>${esc(name)}</b>${where ? `<small>${esc(where)}</small>` : ''}</span></a><em class="${x.lost >= x.of ? 'is-all' : ''}" data-tip="${esc(`${what}: ${fmt(x.lost)} of ${fmt(x.of)} since the first one that was lost`)}">${pairText(x)}</em>${log && x.r?.identity_pubkey ? copyButtonHtml(logOf(x.r.identity_pubkey), 'Copy the command that looks for it in the log of this validator', 'the command') : ''}</li>`;
   }).join('')}</ul>${more > 0 ? `<p class="wk-dim">And ${fmt(more)} more</p>` : ''}`;
 }
+
+/** Where its operator should look first, by the counts on its record; '' without them. */
+export function firstLook(x) {
+  const theirs = new Map([...(x?.out?.by || []), ...(x?.back?.whose || [])].map(p => [p.vote, p.partners]));
+  return [...theirs.values()].every(n => n > 0) ? sideText(x?.out?.partners || x?.back?.partners, [...theirs.values()]) : '';
+}
+/** What to look at, as items of a list. */
+export const checksHtml = (list = [...CHECKS, RESTART]) => list.map(([q, a, more]) => `<li><b>${esc(q)}</b> ${esc(a)}${more ? ` <a href="${esc(more[1])}" target="_blank" rel="noopener">${esc(more[0])}</a>` : ''}</li>`).join('');
 
 /** Cities of the pairs of one validator and the lines between them: [places, lines]; no lines when all of them stand next to each other. */
 export function onMap(r, out, back) {
@@ -110,14 +120,28 @@ export function renderUnheard(el, r, records, cluster) {
     x.out && { label: `Its votes, ${when}`, big: lostText(x.out.lost_pct), unit: 'lost on the way', say: `<b>${plural(x.out.leaders, 'leader')}</b> ${x.out.leaders === 1 ? 'does' : 'do'} not hear this validator. A vote is paid only when the leader of the slot has it, so these are lost.${cost(x.out.cost_sol)}`, list: out, more: x.out.leaders - out.length, what: 'Its votes that this leader does not have' },
     x.back && { label: `Its blocks, ${when}`, big: lostText(x.back.pct), unit: 'of votes missing', say: `It does not hear <b>${plural(x.back.validators, 'validator')}</b>. A leader is paid for every vote in its block.${cost(x.back.cost_sol)}`, list: back, more: x.back.validators - back.length, what: 'Votes of this validator that its blocks do not have' },
   ].filter(Boolean);
-  const agave = codeOf(r.client_type) !== 'firedancer', look = !agave ? `<li><b>Look into the logs</b> ${FIREDANCER} An operator who runs Agave or a client built on it finds more in the log there.</li>`
+  const first = firstLook(x), agave = codeOf(r.client_type) !== 'firedancer', look = !agave ? `<li><b>Look into the logs</b> ${FIREDANCER} An operator who runs Agave or a client built on it finds more in the log there.</li>`
     : `<li><b>Its log says why</b> ${x.out ? 'This validator tries to reach every leader once a second, and writes a line when that fails.' : 'Each of them tries to reach this validator once a second, and writes a line in its own log when that fails.'} ${logHtml()}</li>`;
   const now = x.now && `In epoch ${x.now.epoch} so far: ${x.now.leaders || x.now.validators ? [x.now.leaders && `${plural(x.now.leaders, 'leader')} ${x.now.leaders === 1 ? 'does' : 'do'} not hear it`, x.now.validators && `it does not hear ${plural(x.now.validators, 'validator')}`].filter(Boolean).join(', ') : `every leader hears it${x.now.turns ? ', and it hears everybody' : ''}`}.`;
   el.innerHTML = `${lines.length ? `<div class="vh-map uh-map">${pairMap(places, lines, el.clientWidth && el.clientWidth < 620 ? { w: 400, h: 230, count: 6 } : { w: 1080, h: 250 })}</div>` : ''}
     <div class="nv uh">${blocks.map(b => `<div class="nv-block"><div class="nv-label">${b.label}</div><div class="nv-big is-bad">${b.big}<small>${b.unit}</small></div><p>${b.say}</p>${rowsHtml(b.list, b.more, cluster, b.what, agave)}</div>`).join('')}
-    <div class="nv-block uh-help"><div class="nv-label">How to find the reason</div><ol>${look}${CHECKS.map(([q, a]) => `<li><b>${q}</b> ${a}</li>`).join('')}</ol><p>${BOTH} <a href="${DOCS}" target="_blank" rel="noopener">The ports of a validator</a></p></div></div>${now ? `<p class="uh-now">${now}</p>` : ''}`;
+    <div class="nv-block uh-help"><div class="nv-label">How to find the reason</div><ol>${first ? `<li><b>Where to look first</b> ${esc(first)}</li>` : checksHtml([WHOSE])}${look}${checksHtml()}</ol><p>${BOTH} <a href="${DOCS}" target="_blank" rel="noopener">The ports of a validator</a></p></div></div>${now ? `<p class="uh-now">${now} <a href="/who-hears-whom/?cluster=${encodeURIComponent(cluster)}">All pairs of the network</a></p>` : ''}`;
   el.shared = { x, blocks, places, lines };
   return true;
+}
+
+/** The broken lines on the canvas of a picture; map: what mapPicture() gave back. */
+export function drawLost(p, { X, Y }, places, lines, thin = 1) {
+  const { ctx } = p, spot = new Map(places.map(q => { const [a, b] = project(q.lon, q.lat); return [q.key, [X(a), Y(b)]]; }));
+  const cross = ([a, b], k) => { ctx.setLineDash([]); ctx.lineWidth = 3.4 * thin; ctx.beginPath(); ctx.moveTo(a - k, b - k); ctx.lineTo(a + k, b + k); ctx.moveTo(a + k, b - k); ctx.lineTo(a - k, b + k); ctx.stroke(); };
+  ctx.save(); ctx.strokeStyle = p.color('status-critical'); ctx.lineCap = 'round';
+  for (const l of lines) {
+    const a = spot.get(l.a), b = spot.get(l.b);
+    if (!a || !b) continue;
+    ctx.lineWidth = (2.2 + 3 * l.n) * thin; ctx.setLineDash([9, 8]); ctx.beginPath();
+    if (l.a === l.b) { ctx.arc(a[0], a[1], 30 * thin, 0, 2 * Math.PI); ctx.stroke(); cross([a[0] + 21 * thin, a[1] - 21 * thin], 6 * thin); } else { const { c, mid } = arcOf(a, b); ctx.moveTo(...a); ctx.quadraticCurveTo(...c, ...b); ctx.stroke(); cross(mid, 7 * thin); }
+  }
+  ctx.restore();
 }
 
 /** The same as a picture for openShare(): cities, but no names of other validators. */
@@ -127,16 +151,8 @@ export function unheardPicture(el, r, cluster) {
     record: r, subtitle: 'Servers that do not hear each other', footer: '', text: `${name}${cluster === 'mainnet-beta' ? '' : ` on ${CLUSTER_SHORT[cluster] || cluster}`}: ${says.join(', ')}`,
     async draw(p, pic) {
       const { w, h, pad } = pic, cw = 330, room = { x: pad + cw + 40, y: 176, w: w - 2 * pad - cw - 40, h: h - 262 };
-      const cities = places.map(q => ({ city: q.name, lat: q.lat, lon: q.lon, pct: q.now ? 12 : 3 + 6 * q.size, now: q.now })), map = await mapPicture(p, { cities, view: 'fit', colorOf: (c) => (c.now ? 'cluster-accent' : 'status-critical') }, room, pic), { X, Y } = map, { ctx } = p;
-      const spot = new Map(places.map(q => { const [a, b] = project(q.lon, q.lat); return [q.key, [X(a), Y(b)]]; }));
-      ctx.save(); ctx.strokeStyle = p.color('status-critical'); ctx.lineCap = 'round';
-      const cross = ([a, b], k) => { ctx.setLineDash([]); ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(a - k, b - k); ctx.lineTo(a + k, b + k); ctx.moveTo(a + k, b - k); ctx.lineTo(a - k, b + k); ctx.stroke(); };
-      for (const l of lines) {
-        const a = spot.get(l.a), b = spot.get(l.b);
-        ctx.lineWidth = 2.2 + 3 * l.n; ctx.setLineDash([9, 8]); ctx.beginPath();
-        if (l.a === l.b) { ctx.arc(a[0], a[1], 30, 0, 2 * Math.PI); ctx.stroke(); cross([a[0] + 21, a[1] - 21], 6); } else { const { c, mid } = arcOf(a, b); ctx.moveTo(...a); ctx.quadraticCurveTo(...c, ...b); ctx.stroke(); cross(mid, 7); }
-      }
-      ctx.restore(); mapPictureNames(p, { ...map, names: map.names.map(n => ({ ...n, share: '' })) });
+      const cities = places.map(q => ({ city: q.name, lat: q.lat, lon: q.lon, pct: q.now ? 12 : 3 + 6 * q.size, now: q.now })), map = await mapPicture(p, { cities, view: 'fit', colorOf: (c) => (c.now ? 'cluster-accent' : 'status-critical') }, room, pic);
+      drawLost(p, map, places, lines); mapPictureNames(p, { ...map, names: map.names.map(n => ({ ...n, share: '' })) });
       let y = 214;
       for (const b of blocks) {
         p.text(b.label.toUpperCase(), pad, y, { size: 16, weight: 500, face: 'mono', fill: 'text-muted', max: cw });

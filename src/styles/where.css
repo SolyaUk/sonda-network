@@ -1,7 +1,8 @@
 /* Where to run a node (src/pages/where.astro): a table on wide screens, cards on phones */
-.wh-lead { font-family: var(--font-display); font-size: 1.12rem; line-height: 1.5; font-weight: 500; color: var(--text-primary); max-width: 60rem; margin: 0 0 1.3rem; }
-.wh-lead b { font-weight: 600; color: var(--cluster-accent); }
-.wh-lead a, .wh-empty a { color: var(--cluster-accent); }
+.wh-lead { font-family: var(--font-body); font-size: 0.92rem; line-height: 1.6; font-weight: 400; color: var(--text-secondary); max-width: 60rem; margin: 0 0 1.3rem; }
+.wh-lead b { font-weight: 500; color: var(--text-primary); }
+.wh-lead a { color: inherit; }
+.wh-empty a { color: var(--cluster-accent); }
 /* the answer in words, and the places on the map next to it */
 .wh-hero { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 1.3rem; }
 .wh-hero .wh-lead { margin: 0; }
