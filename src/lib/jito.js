@@ -46,6 +46,35 @@ export function wayText(x, d, left = '') {
   return `To get a place ${when}, ${change} before epoch ${d.epoch + 1} begins${left ? `, in about ${left}` : ''}.${best}`;
 }
 
+/** How long an epoch takes, seconds: from the turns of the stake when the file has them, else as in December 2026. */
+export function epochSeconds(d) {
+  const c = d?.leaving?.cycles || [], a = c[0], b = c.at(-1);
+  return c.length > 1 && b.gone_epoch > a.gone_epoch ? (b.gone_at - a.gone_at) / (b.gone_epoch - a.gone_epoch) : 93500;
+}
+// by hand: a function of Cloudflare has ten milliseconds, and Intl takes most of them the first time
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const dayOf = (seconds) => { const t = new Date(seconds * 1000); return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}`; };
+/** The most stake that the program takes back after one scoring, per cent of the part that it spreads itself. */
+export const capPct = (d) => d.rules?.unstake_cap_pct ?? 3.75;
+/**
+ * When its stake of the pool goes: the program takes it back in turns, the lowest scores first (`leaves` and `leaving`
+ * of analyzer 3.30.0: the first and the last scoring after which it is taken). '' for those that have none or keep it.
+ */
+export function leavesText(x, d) {
+  if (!x.has_share || (x.place && !x.leaves?.length)) return '';
+  if (x.leaves?.length) {
+    const [a, b] = [x.leaves[0], x.leaves.at(-1)], gone = d.leaving?.cycles?.find(c => c.scoring_epoch === b)?.gone_at;
+    return `${x.place ? 'It keeps the place at this scoring, but by the figures of today loses it at a later one: its' : 'Its'} stake goes after the scoring${a === b ? ` of epoch ${a}` : `s of epochs ${a} to ${b}`}${gone ? ` and stops counting about ${dayOf(gone)}` : ''}.`;
+  }
+  return x.leaves === null && d.leaving ? 'Its stake stays: a place comes back before its turn.' : `Its stake does not go at once: after every scoring the program takes back at most ${pct(capPct(d))} of what it spreads, the lowest scores first.`;
+}
+/** The same for a table: "goes about 23 January", '' when it is not known. */
+export function leavesShort(x, d) {
+  if (!x.has_share || !d.leaving) return '';
+  const gone = x.leaves?.length && d.leaving.cycles?.find(c => c.scoring_epoch === x.leaves.at(-1))?.gone_at;
+  return gone ? `Its stake goes about ${dayOf(gone)}` : x.place ? '' : x.leaves === null ? 'Its stake stays: a place comes back before its turn' : '';
+}
+
 const REASON = {
   commission: 'its commission is above the limit of the pool', mev_commission: 'its commission on MEV is above the limit of the pool or not set',
   historical_commission: 'its commission was too high at some time in the past', delinquency: 'it collected too few rewards for votes in one of the last epochs',

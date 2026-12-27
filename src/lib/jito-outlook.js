@@ -9,7 +9,7 @@
  */
 import { fmt, plural } from './formatters.js';
 import { esc } from './ui.js';
-import { fetchJito, wayText } from './jito.js';
+import { fetchJito, leavesText, wayText } from './jito.js';
 
 const SLOTS = 432000;
 const entryOf = (r) => r?.pool_ranks?.jito || null;
@@ -102,17 +102,16 @@ export function outlookHtml(r, summary) {
       <div class="jo-title">${TITLE[v]}</div>
       <p>${text}</p>
       ${reasons.length ? `<ul>${reasons.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-      ${then.place ? '' : '<p class="jo-way" hidden></p>'}${advice ? `<p class="jo-advice">${advice}</p>` : ''}
+      ${then.place ? '' : '<p class="jo-way" hidden></p>'}<p class="jo-leaves" hidden></p>${advice ? `<p class="jo-advice">${advice}</p>` : ''}
     </div>
     ${table}
     <p class="jo-note">${proof} Commissions, votes and BAM can still change before the scoring. <a href="/jito-stake-pool/?id=${encodeURIComponent(r.vote_account)}">All places of the pool</a></p>
   </div>`;
 }
 
-/** Below the verdict of a validator without a place: the smallest change that gives one. */
+/** Below the verdict: the smallest change that gives a place, and when the stake goes. */
 export async function fillWay(el, r) {
-  const line = el.querySelector('.jo-way'), d = line && await fetchJito(), x = d?.rows.find(q => q.vote === r.vote_account);
-  if (!x || x.place || !line.isConnected) return;
-  line.textContent = wayText(x, d);
-  line.hidden = false;
+  const way = el.querySelector('.jo-way'), goes = el.querySelector('.jo-leaves'), d = goes && await fetchJito(), x = d?.rows.find(q => q.vote === r.vote_account);
+  if (!x || !goes.isConnected) return;
+  for (const [line, text] of [[way, x.place ? '' : wayText(x, d)], [goes, leavesText(x, d)]]) if (line && text) { line.textContent = text; line.hidden = false; }
 }
