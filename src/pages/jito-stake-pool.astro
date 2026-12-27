@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -21,11 +22,11 @@ import '../styles/jito-stake-pool.css';
 
   <main class="page-main jp">
     <a href="/validators/" class="back-link" id="back-link">&larr; All validators</a>
-    <section class="page-hero"><h1 class="page-title">Who keeps a place in the Jito stake pool</h1></section>
+    <section class="page-hero"><h1 class="page-title">Who keeps a place in the Jito stake pool</h1><About path="/jito-stake-pool/" /></section>
     <p class="jp-lead" id="jp-lead" data-words="lead">Loading the forecast…</p>
 
     <div class="jp-body" id="jp-body" hidden>
-      <section class="jp-top">
+      <section class="jp-top is-hall">
         <div class="jp-card jp-find">
           <h2 class="jp-title">Find your validator</h2>
           <div class="sg"><input type="search" id="jp-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
@@ -33,7 +34,8 @@ import '../styles/jito-stake-pool.css';
           <div class="jp-answer" id="jp-answer" aria-live="polite"></div>
         </div>
         <div class="jp-card">
-          <div class="jp-head"><h2 class="jp-title" id="jp-seats-title">Places in the pool</h2><button type="button" class="share-btn" id="jp-share"></button></div>
+          <div class="jp-head"><div class="jp-of"><img class="on-dark" src="/pools/jito-dark.png" alt="" width="66" height="26" /><img class="on-light" src="/pools/jito-light.png" alt="" width="66" height="26" /><h2 class="jp-title" id="jp-seats-title">Places in the pool</h2></div><button type="button" class="share-btn" id="jp-share"></button></div>
+          <p class="jp-hint jp-how">From the first rank to the last. Choose a validator to see where it stands and what would change it.</p>
           <div class="jp-seats" id="jp-seats"></div>
           <div class="jp-key" id="jp-key"></div>
         </div>
@@ -63,7 +65,7 @@ import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { logoHtml } from '../lib/validator-table.js';
 import { followedIn, initFollow } from '../lib/follow.js';
-import { fetchJito, forgetJito, pct, verdictOf, wayText, whyText, changeText } from '../lib/jito.js';
+import { changeText, epochSeconds, fetchJito, forgetJito, leavesShort, leavesText, pct, verdictOf, wayText, whyText } from '../lib/jito.js';
 import { wordsOf } from '../lib/words.js';
 import { slotsOf } from '../lib/words-html.js';
 import { suggest } from '../lib/suggest.js';
@@ -80,8 +82,8 @@ const rec = (x) => ({ vote_account: x.vote, name: x.name, name_hidden: x.name_hi
 const who = (x) => nameOf(rec(x));
 const face = (x, size) => logoHtml(rec(x), size);
 const WORD = { keeps: 'keeps its place', loses: 'loses its place', comes: 'gets a place', out: 'has no place' };
-/** The start of an epoch, counted from the time of the scoring: an epoch takes about a day. */
-const epochTime = (e) => (s.d.scoring_at + (e - s.d.scoring_epoch - 0.5) * 86400) * 1000;
+/** The start of an epoch, counted from the time of the scoring. */
+const epochTime = (e) => (s.d.scoring_at + (e - s.d.scoring_epoch - 0.5) * epochSeconds(s.d)) * 1000;
 
 /** "16 hours" until the next epoch, '' when it should have begun already. */
 const untilNext = () => { const h = (epochTime(s.d.epoch + 1) - Date.now()) / 3600000; return h > 1 && h < 30 ? plural(Math.round(h), 'hour') : ''; };
@@ -93,11 +95,21 @@ function words() {
 }
 
 // ---------- your validator ----------
+/** What it is about, while nobody is chosen: when, what the last place goes for and what it brings. */
+function atStake() {
+  const d = s.d, left = (d.scoring_at * 1000 - Date.now()) / 60000, last = d.forecast.last_place, days = Math.floor(left / 1440), hours = Math.floor((left % 1440) / 60);
+  const fact = (name, main, note) => `<div><dt>${name}</dt><dd><b>${main}</b><small>${note}</small></dd></div>`;
+  return `<dl class="jp-facts">${[
+    left > 0 ? fact('The next scoring', `in ${days ? `${plural(days, 'day')}${hours ? ` ${plural(hours, 'hour')}` : ''}` : hours ? plural(hours, 'hour') : 'less than an hour'}`, `epoch ${d.scoring_epoch}, ${longDate(d.scoring_at * 1000)}`) : '',
+    last?.mev_commission_avg != null ? fact('The last place goes for', `${pct(last.mev_commission_avg)} of MEV`, `the average of 30 epochs, at a commission of ${pct(last.commission_max)}`) : '',
+    d.place_sol?.now ? fact('A place brings', `${fmt(Math.round(d.place_sol.now / 100) * 100)} SOL`, d.place_sol.next ? `of stake, and about ${fmt(Math.round(d.place_sol.next / 100) * 100)} after the scoring` : 'of stake') : '',
+  ].join('')}</dl>`;
+}
 function answer() {
   const d = s.d, x = s.id && d.rows.find(q => q.vote === s.id), el = $('jp-answer');
   document.querySelectorAll('.jp-seat.is-found').forEach(e => e.classList.remove('is-found'));
   if (!x) {
-    el.innerHTML = `<p class="jp-hint">${s.id ? 'This vote account is not among the validators of mainnet that the pool could take. ' : ''}Type a name or paste a vote account: the answer says whether it keeps a place, and what to change if it does not.</p>`;
+    el.innerHTML = `<p class="jp-hint">${s.id ? 'This vote account is not among the validators of mainnet that the pool could take. ' : ''}Type a name or paste a vote account: the answer says whether it keeps a place, and what to change if it does not.</p>${atStake()}`;
     return;
   }
   document.querySelector(`.jp-seat[data-vote="${CSS.escape(x.vote)}"]`)?.classList.add('is-found');
@@ -106,9 +118,9 @@ function answer() {
   const text = x.place
     ? `Number <b>${fmt(x.rank)}</b> for <b>${fmt(d.places)}</b> places${far === 0 ? ', the last one' : `, ${fmt(far)} ahead of the last one`}, if everybody else stays as they are.${far < 25 ? ' Others lower their commission on MEV too, so it is worth having a reserve.' : ''}`
     : `${whyText(x, d).replace(/^./, c => c.toUpperCase())}. ${wayText(x, d, untilNext())}`;
-  const row = (name, own, line) => `<tr><td>${name}</td><td><b>${own}</b></td><td>${line}</td></tr>`;
+  const goes = leavesText(x, d), row = (name, own, line) => `<tr><td>${name}</td><td><b>${own}</b></td><td>${line}</td></tr>`;
   el.innerHTML = `<div class="jp-who">${face(x, 44)}<div><a href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${esc(who(x))}</a><small>${fmtCompact(x.stake_sol)} SOL of stake${x.pool_sol >= 1 ? `, ${fmtCompact(x.pool_sol)} from the pool` : ''}</small></div></div>
-    <div class="jp-verdict is-${v}">${title}</div><p>${text}</p>
+    <div class="jp-verdict is-${v}">${title}</div><p>${text}</p>${goes ? `<p class="jp-goes">${goes}</p>` : ''}
     ${x.rank == null ? '' : `<table class="jo-table"><thead><tr><th><span class="sr-only">Measure</span></th><th>here</th><th>last place</th></tr></thead><tbody>
       ${row(`Commission, highest in ${d.rules.window_epochs} epochs`, pct(x.commission_max), pct(last.commission_max))}
       ${row(`Commission on MEV, average of ${d.rules.window_epochs} epochs`, pct(x.mev_commission_avg), pct(last.mev_commission_avg))}
@@ -141,7 +153,7 @@ function seated() {
   return { place, lose };
 }
 function seats() {
-  const { place, lose } = seated(), d = s.d, seat = (x) => `<i class="jp-seat is-${verdictOf(x)}" data-vote="${esc(x.vote)}" data-tip="${esc(who(x))}"></i>`;
+  const { place, lose } = seated(), d = s.d, faces = matchMedia('(min-width: 701px)').matches, seat = (x) => `<i class="jp-seat is-${verdictOf(x)}" data-vote="${esc(x.vote)}" data-tip="${esc(who(x))}">${faces ? face(x, 26) : ''}</i>`;
   $('jp-seats-title').textContent = lose.length ? `${fmt(d.shares_now)} validators, ${fmt(d.places)} places` : `${fmt(d.places)} places`;
   $('jp-seats').innerHTML = `<div class="jp-rows" role="img" aria-label="${place.length} validators with a place">${place.map(seat).join('')}</div>${lose.length ? `<div class="jp-end"><span>the places end here</span></div><div class="jp-rows" role="img" aria-label="${lose.length} validators that lose their place">${lose.map(seat).join('')}</div>` : ''}`;
   $('jp-key').innerHTML = [['keeps', 'keeps its place', d.forecast.keep], ['comes', 'comes in', d.forecast.come], ['loses', 'loses its place', d.forecast.lose]].filter(([, , n]) => n).map(([k, t, n]) => `<span><i class="jp-seat is-${k}"></i>${t} <b>${fmt(n)}</b></span>`).join('');
@@ -179,7 +191,7 @@ function table() {
     const v = verdictOf(x), up = (t) => t.replace(/^./, c => c.toUpperCase()), change = x.way ? changeText(x.way, d.rules) : '', late = x.way?.epoch > d.scoring_epoch;
     const help = x.place ? '' : !x.way ? 'No change helps in the next four scorings' : change ? `${up(change)}${late ? `: a place in epoch ${x.way.epoch}` : ''}` : `A place comes by itself in epoch ${x.way.epoch}`;
     const end = x.place && shown[i + 1] && !shown[i + 1].place ? ' class="is-end"' : '';
-    return `<tr${end} data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${face(x, 26)}<span>${esc(who(x))}</span></a></td><td data-label="Commission">${pct(x.commission_max)}</td><td data-label="MEV, average">${pct(x.mev_commission_avg)}</td><td data-label="Age">${fmt(x.age)}</td><td class="jp-way"><b class="is-${v}">${up(WORD[v])}</b>${help ? `<small>${esc(help)}</small>` : ''}</td></tr>`;
+    return `<tr${end} data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${face(x, 26)}<span>${esc(who(x))}</span></a></td><td data-label="Commission">${pct(x.commission_max)}</td><td data-label="MEV, average">${pct(x.mev_commission_avg)}</td><td data-label="Age">${fmt(x.age)}</td><td class="jp-way"><b class="is-${v}">${up(WORD[v])}</b>${help ? `<small>${esc(help)}</small>` : ''}${leavesShort(x, d) ? `<small class="jp-goes">${leavesShort(x, d)}</small>` : ''}</td></tr>`;
   }).join('');
   const more = $('jp-more');
   more.hidden = list.length <= STEP;
