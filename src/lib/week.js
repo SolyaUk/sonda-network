@@ -26,7 +26,7 @@ export function weekOf(doc) {
   for (const key of lists) hideNames(doc[key] ||= []);
   const moved = doc.moved.filter(m => !m.returns), up = (list) => list.filter(c => c.to > c.from), down = (list) => list.filter(c => c.to < c.from);
   return {
-    ...doc, range: weekRange(doc.meta.from, doc.meta.to), validators: doc.numbers.validators?.[1] ?? null, moved, back: doc.moved.length - moved.length,
+    ...doc, range: weekRange(doc.meta.from, doc.meta.to), validators: doc.numbers.there?.[1] ?? doc.numbers.validators?.[1] ?? null, there: doc.numbers.there || null, moved, back: doc.moved.length - moved.length,
     raised: up(doc.commission).sort((a, b) => b.to - a.to), lowered: down(doc.commission), mevRaised: up(doc.mev_commission), mevLowered: down(doc.mev_commission),
     outages: doc.outages || [], opened: doc.opened || [], shares: doc.shares || {},
   };
