@@ -1,6 +1,7 @@
 ---
 // What has changed on mainnet in the last seven days, and in every finished week since April 2026:
 // the function in functions/week/ serves this same page as /week/<year>-W<nn>/ with its own words.
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -21,7 +22,7 @@ import '../styles/week.css';
 
   <main class="page-main jp wk">
     <a href="/history/" class="back-link">&larr; History</a>
-    <section class="page-hero"><h1 class="page-title" id="wk-h1">Solana validators this week</h1></section>
+    <section class="page-hero"><h1 class="page-title" id="wk-h1">Solana validators this week</h1><About path="/week/" /></section>
     <p class="jp-lead" id="wk-lead" data-words="lead">Loading the week…</p>
     <nav class="wk-nav" id="wk-nav" aria-label="Other weeks" hidden></nav>
 
@@ -128,7 +129,7 @@ function draw(w) {
   const lead = document.querySelector('#wk-lead');
   $('wk-h1').textContent = asked ? `Solana validators, ${w.range}` : 'Solana validators this week';
   // the words of the server stand; without them the page says the main thing itself
-  if (/^Loading/.test(lead.textContent)) lead.innerHTML = `In the week from ${w.range}, <b>${w.came.length}</b> ${w.came.length === 1 ? 'validator' : 'validators'} came to Solana, <b>${w.left.length}</b> left and <b>${w.moved.length}</b> moved to another city or host. <b>${fmt(w.validators)}</b> ${asked ? 'ran at the end of the week' : 'run now'}.`;
+  if (/^Loading/.test(lead.textContent)) lead.innerHTML = `In the week from ${w.range}, <b>${w.came.length}</b> ${w.came.length === 1 ? 'validator' : 'validators'} came to Solana, <b>${w.left.length}</b> left and <b>${w.moved.length}</b> moved, and <b>${fmt(w.validators)}</b> ${asked ? 'ran at its end' : 'run now'}.`;
   drawShares(w);
   $('wk-came-h').textContent = `${w.came.length || 'Nobody'} came`;
   $('wk-left-h').textContent = `${w.left.length || 'Nobody'} left`;

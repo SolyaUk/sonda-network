@@ -54,6 +54,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
 - `/moving` whether it matters where a validator runs: vote rewards, blocks and stake after every move since May 2024, next to peers, and what followed another commission or an outage
+- `/map` the map of validators week by week since May 2024: cities by share of stake or by number of validators, a line of time over the shares of continents that plays by itself, the largest changes of a city, a list of cities; an address keeps the week and the part of the world
 - `/what-if` switch off hosting providers, cities, countries or client software on a map and see how much of the stake is left, whether finality gets slower or stops, and the fewest of each kind that would stop it; how close mainnet has come, day by day since May 2026; an address keeps what is off
 - `/changelog` what is new, day by day, also as a feed (`/changelog.xml`); the list is `src/data/news.js`
 - `/maintenance` what hosting providers have announced on their status pages: the days ahead on one axis with the hour, the city and how many validators stand there, a calendar for each provider, how many common outages were announced work, and what became of the last notices
@@ -62,13 +63,15 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/week` what changed on mainnet in the last seven days: who came, left, moved or raised the commission, where the stake went. `/week/2026-W51/` is a finished week: the same page, the function in `functions/week/` gives it its words, title and address
 - `/solana-validators-2026` the year of mainnet in figures: who stayed, moved, stopped and came, where the stake went, clients, releases and outages. Drawn when the site is built from `src/data/year-2026.json`, which `node tools/year.mjs 2026` makes from the public files
 - `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting, who has less than the 95% that the Foundation's program asks for
+- `/who-hears-whom` pairs of validators that do not hear each other: the map, the hosts, every pair with the votes that were lost, a look at any validator and what its operator should check
 - `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
 - `/validator-location` for SIMD-0674, by which validators will write their location on chain: the place of every validator, what proves it and the three numbers it would register; what a false place looks like from outside
 - `/data` the open data: every public file and table, with examples; the lists are in `src/data/files.js`
+- `/api/` the public API: sixteen questions by a plain GET, for example `/api/find-validators?country=Japan&limit=5`, and for people a page with a form for each
 - `/mcp` SONDA for AI assistants: a server of the Model Context Protocol for programs, and for people the page about it; `/openapi.json` describes the public files
 - `/methodology` how the numbers are counted: sources, checks and limits
 - `/privacy` what is counted about a visitor and what stays in the browser
-- `/embed` how to put the live card of a validator on another site: find it, look at the card, copy one line; `/embed/validator?id=<vote account>` is the card itself
+- `/embed` live data for another site: the card of a validator (`/embed/validator?id=<vote account>`) and the charts of SONDA; look at it, copy one line. A chart is the card of a page alone: `/frame/<page>/?card=<id>`, the same file through `public/_redirects`, with no storage and no count of the visit
 
 Cards with a Share button turn into a picture for a post: the map of the stake, the shared risk, who finalizes blocks, places for a node, a provider, the outages, four cards of a validator.
 
@@ -147,6 +150,8 @@ src/
     search.js           search over the whole site, opened from the header, by / or Ctrl+K
     share.js            draws a card as a picture and opens a post with it
     embed.js            "Embed" in the Share dialog: the live card of a validator and its code
+    frame.js            the same for the cards of data/frames.js: one card of a page alone in an <iframe>, the height it needs, the code
+                        (tools/previews/frames.py takes their pictures for /embed)
     cards.js            rows of cards.json and how their figures read in previews and in the live card
     names.js            the few names that are not shown, with the key of the node instead
     follow.js           validators that a visitor follows: the star, the list kept in localStorage, what each was like at the last visit
@@ -174,7 +179,8 @@ src/
     words-html.js       the same as HTML, Markdown, CSV and JSON
     words-page.js       the function that writes them into the pages and answers /<page>.md, .json and .csv;
                         data/past-months.json, past-lines.json and past-2021.json (tools/past-months.mjs) are what it knows of the time before our own snapshots
-    mcp.js              the MCP server: fifteen tools that read the public files; node tools/mcp-check.mjs <address> checks it
+    api.js              the public API: the tools of mcp.js by a plain GET (functions/api/[tool].js)
+    mcp.js              the MCP server: sixteen tools that read the public files; node tools/mcp-check.mjs <address> checks it
     link-preview.js     the function of the pages of one validator and one provider, and the sitemap of these pages
     countries.js        names of countries, also inside a sentence
     join.js             how to join a cluster: the lines of a start script, whose snapshots to take (/join)
@@ -244,8 +250,8 @@ The theme follows the system until it is switched in the header; the choice is s
 | First scripts | Done, 2023 to March 2026 | Compared datacenters by how validators do there; grew into a pipeline that checks where every node runs |
 | The site | Done, April to May 2026 | Four clusters: how decentralized each of them is and how the services around are doing |
 | Every validator and datacenter | Done, May to December 2026 | Lists with filters, a page for each of them, ranks in five stake pools, missed votes and finality, shared risk, a map, the methodology, a live card for other sites |
-| History | In progress | Places and moves, outages, endpoints, places for a node compared, a validator epoch by epoch. Next: the same charts for providers, a guide to joining a cluster |
-| Open data | Planned | A public API, downloads, credits for tools built on SONDA, pages for search engines and AI assistants |
+| History | In progress, since December 2026 | Where the stake was since May 2021, week by week on a map too; moves, outages, announced work of hosting providers, places for a node compared, every validator and provider epoch by epoch, how to join a cluster, what happens when a host fails |
+| Open data | In progress, since December 2026 | Every file with examples, tables since May 2021, a calendar, the numbers of every page as Markdown, JSON and CSV, a server for AI assistants, a public API, cards and charts for other sites. Next: credits for tools built on SONDA |
 | Validator Score and Datacenter Score | Vision | One score for a validator and one for a datacenter, with public weights; ratings and a stake pool that delegates by the score; alerts, more languages |
 
 ## Links

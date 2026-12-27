@@ -7,7 +7,7 @@ export const CLUSTERS = ['mainnet-beta', 'testnet', 'devnet', 'alpenglow-communi
 export const DEFAULT_CLUSTER = 'mainnet-beta';
 
 /** Pages that show the cluster chosen in the header: every page without "only" in its layout. */
-export const OF_EVERY = /^\/(?:(?:validators?|datacenters?|history|endpoints|join|data|embed|what-if)\/?)?$/;
+export const OF_EVERY = /^\/(?:(?:validators?|datacenters?|history|endpoints|join|data|embed|what-if|who-hears-whom|map)\/?)?$/;
 
 /** The cluster that a page is about whatever has been chosen, <BaseLayout only="...">; null on pages that show every cluster. */
 export function onlyCluster() {

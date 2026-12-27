@@ -1,4 +1,6 @@
 ---
+import About from '../components/About.astro';
+import { continentMark } from '../lib/continent-mark.js';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -20,7 +22,7 @@ import '../styles/what-if.css';
 
   <main class="page-main jp wi">
     <a href="/decentralization/" class="back-link">&larr; Decentralization</a>
-    <section class="page-hero"><h1 class="page-title">What would it take to stop Solana?</h1></section>
+    <section class="page-hero"><h1 class="page-title">What would it take to stop Solana?</h1><About path="/what-if/" /></section>
     <p class="jp-lead" id="wi-lead" data-words="lead">Loading the stake of every validator…</p>
 
     <div class="jp-body" id="wi-body" hidden>
@@ -34,7 +36,7 @@ import '../styles/what-if.css';
           <div class="wi-chosen" id="wi-chosen"></div>
           <div class="wi-acts"><button type="button" class="share-btn" id="wi-share"></button><button type="button" class="wi-reset" id="wi-reset">Switch all on</button></div>
         </div>
-        <div class="wi-side"><div class="wi-map" id="wi-map"></div><div class="wm-views" id="wi-views" role="group" aria-label="Part of the world">{[['world', 'World'], ['EU', 'Europe'], ['NA', 'North America'], ['AS', 'Asia']].map(([k, name], i) => <button type="button" data-view={k} aria-pressed={i ? 'false' : 'true'}>{name}</button>)}</div></div>
+        <div class="wi-side"><div class="wi-map" id="wi-map"></div><div class="wm-views" id="wi-views" role="group" aria-label="Part of the world">{[['world', 'World'], ['EU', 'Europe'], ['NA', 'North America'], ['AS', 'Asia']].map(([k, name], i) => <button type="button" data-view={k} aria-pressed={i ? 'false' : 'true'}><Fragment set:html={continentMark(k)} />{name}</button>)}</div></div>
       </section>
 
       <section class="jp-card" id="switches">

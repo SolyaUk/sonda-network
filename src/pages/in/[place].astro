@@ -1,5 +1,6 @@
 ---
 // One place, a country or a city that is counted like one: /in/germany/. The list is in data/places.js.
+import About from '../../components/About.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
 import StatusStrip from '../../components/StatusStrip.astro';
@@ -28,7 +29,7 @@ const { cc } = Astro.props, here = inSentence(cc), file = placePath(cc).slice(1,
 
   <main class="page-main jp pl" id="pl" data-cc={cc} data-name={countryName(cc)} data-here={here}>
     <a href="/" class="back-link">&larr; Back to overview</a>
-    <section class="page-hero"><h1 class="page-title pl-title"><span id="pl-flag" aria-hidden="true"></span>Solana validators in {here}</h1></section>
+    <section class="page-hero"><h1 class="page-title pl-title"><span id="pl-flag" aria-hidden="true"></span>Solana validators in {here}</h1><About path="/in/" /></section>
     <p class="jp-lead" id="pl-lead" data-words="lead">Loading the validators…</p>
 
     <div class="jp-body" id="pl-body" hidden>
@@ -47,6 +48,7 @@ const { cc } = Astro.props, here = inSentence(cc), file = placePath(cc).slice(1,
         </div>
         <div class="jp-card" id="hosts">
           <h2 class="jp-title">Who hosts them</h2>
+          <p class="jp-say" id="pl-hosts-say" data-words="hosts" hidden></p>
           <ul class="pl-hosts" id="pl-hosts"></ul>
         </div>
       </section>
@@ -114,10 +116,10 @@ function cities() {
   for (const r of s.mine) { const k = place(r) || name, x = by.get(k) || { city: k, cc, count: 0, delinquent: 0, stake: 0, hosts: new Set() }; x.count++; x.stake += r.activated_stake_lamports || 0; if (r.delinquent) x.delinquent++; x.hosts.add(host(r)); by.set(k, x); }
   const rows = [...by.values()].map(x => ({ ...x, pct: (100 * x.stake) / all, tip: `${x.city}\n${plural(x.count, 'validator')} at ${plural(x.hosts.size, 'provider')}, ${fmtStakeSol(x.stake)} SOL` })).sort((a, b) => b.pct - a.pct || b.count - a.count);
   // one city needs no list of cities: its hosts stand next to the map instead
-  const one = rows.length === 1, list = $('pl-hosts');
+  const one = rows.length === 1, list = $('pl-hosts'), told = $('pl-hosts-say');
   $('pl-where-title').textContent = one ? 'Who hosts them' : 'Where they stand';
   $('hosts').hidden = one; $('pl-two').classList.toggle('is-one', one);
-  if (one) $('pl-cities').replaceChildren(list); else { if (list.parentElement !== $('hosts')) $('hosts').append(list); $('pl-cities').innerHTML = placeRowsHtml(rows, { still: true, shown: CITIES }); }
+  if (one) $('pl-cities').replaceChildren(told, list); else { if (list.parentElement !== $('hosts')) $('hosts').append(told, list); $('pl-cities').innerHTML = placeRowsHtml(rows, { still: true, shown: CITIES }); }
   $('pl-cities-more').hidden = rows.length <= CITIES || $('pl-cities').classList.contains('is-expanded');
   $('pl-cities-more').textContent = `Show all ${fmt(rows.length)}`;
   map.draw(s.mine, stakeOf(s.records));

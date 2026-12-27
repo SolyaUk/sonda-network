@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -20,7 +21,7 @@ import '../styles/upgrades.css';
 
   <main class="page-main jp up">
     <a href="/upgrades/" class="back-link">&larr; All next upgrades</a>
-    <section class="page-hero"><h1 class="page-title">Is Solana quantum resistant yet?</h1></section>
+    <section class="page-hero"><h1 class="page-title">Is Solana quantum resistant yet?</h1><About path="/post-quantum/" /></section>
     <p class="jp-lead" id="up-lead" data-words="lead">Loading the readiness of the network…</p>
 
     <div class="jp-body" id="up-body" hidden>

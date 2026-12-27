@@ -2,6 +2,7 @@
 // The year 2026 of Solana mainnet. Everything is drawn from data/year-2026.json when the site is
 // built (tools/year.mjs makes the file), so the page reads without a script; the chart of clients
 // and the picture to share need one.
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -57,7 +58,7 @@ const OPEN = dataset({ name: `Solana validators in ${y.year}, month by month`, a
 
   <main class="page-main jp yr">
     <a href="/history/" class="back-link">&larr; History</a>
-    <section class="page-hero"><h1 class="page-title">{w.title}</h1></section>
+    <section class="page-hero"><h1 class="page-title">{w.title}</h1><About text={w.about} /></section>
     <p class="jp-lead" set:html={w.lead.map(bold).join(' ')} />
     <p class="yr-as">{y.complete ? `Mainnet, 1 January to ${asOf}.` : `Mainnet, 1 January to ${asOf}. The year is not over: the last figures come in January.`}</p>
 

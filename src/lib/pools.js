@@ -69,7 +69,7 @@ export function inPool(r, key) {
   if (key === 'jito' && typeof e.in_set === 'boolean') return e.in_set;
   if (key === 'jito') return e.eligible === true && (jitoPlaces == null || (typeof e.rank === 'number' && e.rank <= jitoPlaces));
   if (key === 'shinobi') return shinobiStatus(e) ? shinobiStatus(e).place : e.in_pool === true;
-  if (key === 'jpool_perf') return e.has_perf_stake === true;
+  if (key === 'jpool_perf') return e.has_perf_stake === true && !(e.perf_stake_sol <= 0);   // a zero is stake for something else
   if (key === 'jagpool' && typeof e.target_sol === 'number') return e.target_sol > 0;
   return e.has_stake === true;
 }

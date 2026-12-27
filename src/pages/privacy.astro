@@ -3,6 +3,7 @@
 // (sonda-cluster, sonda-theme, sonda-follow and the cards that are folded), what is counted (visits, and
 // the presses of Share: count() in lib/share.js), what is loaded from others
 // (plausible.io, flagcdn.com, icon_url of a validator), what the functions keep (only the public files).
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -32,8 +33,8 @@ const CARDS = [
 
   <main class="page-main jp pv">
     <a href="/" class="back-link">&larr; Overview</a>
-    <section class="page-hero"><h1 class="page-title">Privacy</h1></section>
-    <p class="jp-lead">SONDA has no accounts, no cookies and no ads, and it sells nothing. It never asks for a wallet.</p>
+    <section class="page-hero"><h1 class="page-title">Privacy</h1><About path="/privacy/" /></section>
+    <p class="jp-lead">And SONDA never asks for a wallet.</p>
     <div class="pv-grid">
       {CARDS.map(([title, d, text]) => <section class="jp-card pv-card"><span class="pv-icon" set:html={icon(d)} /><h2 class="jp-title">{title}</h2>{text.map(t => <p set:html={t} />)}</section>)}
     </div>

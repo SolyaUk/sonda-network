@@ -3,6 +3,12 @@
  * the homepage. big: [title, what it is for, address, picture in public/og]; small: what else changed.
  */
 export const NEWS = [
+  { day: '2026-12-28', big: [
+    ['Which validators do not hear each other?', 'Between two servers every vote can get lost while everybody else hears both. Look up yours, and see what to check.', '/who-hears-whom/', 'who-hears-whom'],
+    ['Charts for your article', 'The map, the stake by host, clients, outages: live on your own site with one line of code.', '/embed/', 'embed'],
+    ['The map of validators week by week', 'Press play and watch where the stake went since May 2024, city by city.', '/map/', 'map'],
+    ['An API without a key', 'Sixteen questions by a plain address: a sentence, the figures and the page to link to.', '/api/', 'api'],
+  ], small: ['One line under every heading says what the page is for, and the figures stand under it', 'Validators of the Jito pool and of the program of the Foundation by their logos: choose one and see where it stands', 'When a validator without a place in the Jito pool gives its stake back: in turns, the lowest scores first', 'A warning about an old version ends with the update that answers it', 'Dollars next to SOL where the income of a validator is counted, and its server in dollars', 'Continents have marks of their own, as countries have flags', 'A calmer footer'] },
   { day: '2026-12-27', big: [
     ['What would it take to stop Solana?', 'Switch off hosts, cities, countries or software on a map, and see how close it has come, day by day.', '/what-if/', 'what-if'],
     ['Work that hosting providers have announced', 'The hour, the city and how many validators stand there, with a calendar for each provider.', '/maintenance/', 'maintenance'],

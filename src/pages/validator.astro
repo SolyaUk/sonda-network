@@ -126,7 +126,8 @@ import Footer from '../components/Footer.astro';
 <style is:global>
   /* as high as the window while it waits for its data, else the footer jumps by a screen */
   .page-main { max-width: 1180px; min-height: 100vh; min-height: 100svh; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
-  @media (max-width: 900px) { .page-main { padding: 0.85rem 1rem 3rem; } }
+  body .next-pages { max-width: 1180px; padding: 0 1.5rem; }
+  @media (max-width: 900px) { .page-main { padding: 0.85rem 1rem 3rem; } body .next-pages { padding: 0 1rem; } }
   .back-link { color: var(--text-muted); font-size: 0.85rem; text-decoration: none; display: inline-block; margin-bottom: 1.2rem; }
   .back-link:hover { color: var(--cluster-accent); }
   .page-loading, .page-error { text-align: center; color: var(--text-muted); padding: 4rem 1rem; }
@@ -542,6 +543,8 @@ function renderValidator(r, cluster, opts = {}) {
   if (back?.dataset.fromProvider && r.geolocation?.provider) back.textContent = `\u2190 Back to ${r.geolocation.provider}`;
   document.getElementById('v-loading').style.display = 'none';
   document.getElementById('v-content').style.display = 'block';
+  // the questions after this page, about this same validator; two of them are asked on mainnet only
+  document.querySelectorAll('.next-pages a').forEach(link => { const page = (link.dataset.page ||= link.getAttribute('href').split('?')[0]); link.setAttribute('href', cluster === 'mainnet-beta' || page === '/who-hears-whom/' ? `${page}?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}` : page); });
   document.title = validatorTitle({ name: r.name, key: r.identity_pubkey || r.vote_account, city: r.geolocation?.city, provider: r.geolocation?.provider || r.geolocation?.asn_name }, cluster);
 
   document.getElementById('v-icon').innerHTML = logoHtml(r, 72, 'v-icon-large');

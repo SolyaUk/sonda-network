@@ -106,9 +106,17 @@ const REPO = 'https://github.com/SolyaUk/sonda';
             <li>"Not admitted" means that a validator is outside the voting set of the epoch: it had no 0.8 SOL for the epoch ticket or no BLS key.</li>
           </ul>
           <p>On 24 December 2026 we compared this with per-slot data of Vortex on mainnet: the price of a vote was the same for all 635 validators, the missed votes for all 29 that we compared over 2,576 slots.</p>
+          <h3 id="pairs">Who does not hear whom</h3>
+          <p>Only one leader can put a vote into a block and have it paid: the one eight slots after the slot that the vote is for. It is paid as much for each vote in its block as the validator that sent it, and the vote of every validator has a price of its own, because it follows the stake. So what a leader earns in one turn tells how many votes its blocks had and, when some were missing, whose they were. Most turns have every vote. Those that do not usually lack the same ones, turn after turn: <a href="/who-hears-whom/">two servers that do not hear each other</a>.</p>
+          <ul>
+            <li>A pair is named when at least half of the votes are missing since the first loss, in two turns or more, and chance is ruled out. A validator that was offline is no pair.</li>
+            <li>What it costs is counted for a whole epoch, at the price of a vote now.</li>
+            <li>To say where to look first, we count with how many servers each of the two has this. One that has it with many, while they have it with nobody else, is the likely cause. That is a hint and no proof.</li>
+            <li>What helps and how such pairs end was counted once, on 26 December 2026: the leaders that no vote of a validator reached, for 62 epochs in the open records of <a href="https://vx.tools" target="_blank" rel="noopener">Vortex (vx.tools)</a>, CC BY 4.0, next to the moves, restarts and outages of both servers.</li>
+          </ul>
           <h3>Who finalizes</h3>
           <p>A block is final when a certificate has collected votes of enough stake. It closes at that moment, and votes that arrive later are not in it. Every 20 seconds we look whose signatures are in the newest certificate, and compare the share of signatures with the share of stake by country, provider and city. After the start of an epoch this needs 100 samples, about 35 minutes; until then the last epoch is shown.</p>
-          <div class="md-cant"><p><b>What this cannot tell</b></p><p>A validator that is rarely in certificates is usually far from most of the stake. It loses no rewards and is not at fault. A problem shows in missed votes, not here.</p></div>
+          <div class="md-cant"><p><b>What this cannot tell</b></p><p>A validator that is rarely in certificates is usually far from most of the stake. It loses no rewards and is not at fault. A problem shows in missed votes, not here. Of two servers that do not hear each other the chain does not say which one is the cause, and a validator with few leader slots may not hear somebody without anybody knowing.</p></div>
         </section>
 
         <section id="performance">
