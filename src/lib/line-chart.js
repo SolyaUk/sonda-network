@@ -165,28 +165,53 @@ export function sparkline(values, { width = 220, height = 46, color = 'var(--clu
   return `<svg class="spark" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true" style="--c:${color}"><path d="${linePath(xs, values, y)}" vector-effect="non-scaling-stroke"/>${values[last] != null ? `<circle cx="${xs[last]}" cy="${y(values[last]).toFixed(1)}" r="2.6"/>` : ''}</svg>`;
 }
 
-/**
- * One line with its axis on the canvas of a picture to share: p is the painter of share.js.
- * marks: [{ i, text, below }] name moments of it, for example the lowest one.
- */
-export function paintLine(p, { times, values, color, fmt, marks = [], xticks = null, upright = [] }, { x, y, w, h }) {
-  const { ctx } = p, left = 62, right = 16, foot = 34, t0 = times[0], t1 = times[times.length - 1], top = Math.max(...values.filter(v => v != null));
+/** The axis of a picture to share: p is the painter of share.js. upright: [{ t, text, row, left }] lines at a moment. Returns { X(t), Y(v), x0 }. */
+function axes(p, { times, top, fmt, xticks = null, upright = [] }, { x, y, w, h }) {
+  const { ctx } = p, left = 62, right = 16, foot = 34, t0 = times[0], t1 = times[times.length - 1];
   const step = niceStep(top * 1.04, 4), max = Math.ceil((top * 1.04) / step) * step, X = (t) => x + left + ((w - left - right) * (t - t0)) / (t1 - t0 || 1), Y = (v) => y + (h - foot) * (1 - v / max), small = { size: 17, face: 'mono', fill: 'text-muted' };
   for (let v = 0; v <= max + step / 2; v += step) { p.line([[x + left, Y(v)], [x + w, Y(v)]], 1, 'border'); p.text(fmt(v), x + left - 12, Y(v) + 6, { ...small, align: 'right' }); }
   for (const [t, name] of xticks || timeTicks(t0, t1, (w - left) * 0.8)) p.text(name, X(t), y + h, { ...small, align: 'center' });
   for (const { t, text, row = 0, left: before = false } of upright) { ctx.save(); ctx.setLineDash([3, 6]); p.line([[X(t), y], [X(t), Y(0)]], 2, 'text-muted'); ctx.restore(); p.text(text, X(t) + (before ? -10 : 10), y + 16 + 28 * row, { size: 19, weight: 600, fill: 'text-secondary', align: before ? 'right' : 'left' }); }
+  return { X, Y, x0: x + left };
+}
+/** A line that may have gaps. */
+function stroke(p, points, wide, color) {
+  let part = [];
+  for (const q of [...points, null]) { if (q) part.push(q); else { if (part.length > 1) p.line(part, wide, color); part = []; } }
+}
+
+/**
+ * One line with its axis on the canvas of a picture to share.
+ * marks: [{ i, text, below }] name moments of it, for example the lowest one.
+ */
+export function paintLine(p, { times, values, color, fmt, marks = [], xticks = null, upright = [] }, { x, y, w, h }) {
+  const { ctx } = p, { X, Y, x0 } = axes(p, { times, top: Math.max(...values.filter(v => v != null)), fmt, xticks, upright }, { x, y, w, h });
   const known = values.map((v, i) => (v == null ? null : [X(times[i]), Y(v)])), run = known.filter(Boolean);
   ctx.save(); ctx.beginPath(); run.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.lineTo(run[run.length - 1][0], Y(0)); ctx.lineTo(run[0][0], Y(0)); ctx.closePath();
   ctx.globalAlpha = 0.13; ctx.fillStyle = p.color(color); ctx.fill(); ctx.restore();
-  let part = [];
-  for (const q of [...known, null]) { if (q) part.push(q); else { if (part.length > 1) p.line(part, 4, color); part = []; } }
+  stroke(p, known, 4, color);
   for (const { i, text, below } of marks) {
     const [a, b] = known[i], end = i === values.length - 1;
     ctx.save(); ctx.beginPath(); ctx.arc(a, b, 7, 0, 2 * Math.PI); ctx.fillStyle = p.color(color); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = p.color('bg-primary'); ctx.stroke(); ctx.restore();
-    const align = end ? 'right' : i === 0 ? 'left' : 'center', at = end ? a + 4 : Math.max(x + left + 4, a), foot = below ? b + 34 : b - 18, type = { size: 20, weight: 600, face: 'mono' };
+    const align = end ? 'right' : i === 0 ? 'left' : 'center', at = end ? a + 4 : Math.max(x0 + 4, a), foot = below ? b + 34 : b - 18, type = { size: 20, weight: 600, face: 'mono' };
     p.font(20, 600, 'mono');
     const wide = ctx.measureText(text).width;
     p.box(at - (align === 'right' ? wide : align === 'center' ? wide / 2 : 0) - 5, foot - 19, wide + 10, 26, 5, 'bg-primary', 0.72);
     p.text(text, at, foot, { ...type, align });
+  }
+}
+
+/** Several lines on one axis; ends = room on the right for their names with the last values. series: [{ name, color, values }] */
+export function paintLines(p, { times, series, fmt, last = fmt, upright = [], ends = 280 }, { x, y, w: whole, h }) {
+  const w = whole - ends, { ctx } = p, { X, Y } = axes(p, { times, top: Math.max(...series.flatMap(s => s.values.filter(v => v != null))), fmt, upright }, { x, y, w, h }), n = times.length;
+  for (const s of [...series].reverse()) stroke(p, s.values.map((v, i) => (v == null ? null : [X(times[i]), Y(v)])), 3.5, s.color);
+  // names from the bottom up, each at the end of its line and at least a row above the one before
+  const step = 28, low = y + h - 38, list = series.filter(s => s.values[n - 1] != null).map(s => ({ s, v: s.values[n - 1], at: Y(s.values[n - 1]) + 7 })).sort((a, b) => a.v - b.v);
+  list.forEach((e, i) => { e.at = Math.min(e.at, i ? list[i - 1].at - step : low); });
+  for (let i = list.length - 1, top = y + 16; i >= 0; i--) { if (list[i].at < top) list[i].at = top; top = list[i].at + step; }
+  for (const e of list) {
+    ctx.save(); ctx.fillStyle = p.color(e.s.color); ctx.beginPath(); ctx.arc(x + w + 14, e.at - 7, 7, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+    const wide = p.text(e.s.name, x + w + 30, e.at, { size: 19, weight: 500, max: ends - 105 });
+    p.text(last(e.v), x + w + 38 + wide, e.at, { size: 18, face: 'mono', fill: 'text-secondary' });
   }
 }

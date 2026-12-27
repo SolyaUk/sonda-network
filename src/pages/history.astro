@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -19,7 +20,7 @@ import '../styles/share.css';
 
   <main class="page-main">
     <a href="/" class="back-link" id="back-link">&larr; Back to overview</a>
-    <section class="page-hero"><h1 class="page-title">How Solana stake has moved since May 2021</h1></section>
+    <section class="page-hero"><h1 class="page-title">How Solana stake has moved since May 2021</h1><About path="/history/" /></section>
     <Words part="lead" />
     <div class="vsummary-line" id="h-summary">Loading history…</div>
     <YearStrip />
@@ -45,7 +46,7 @@ import '../styles/share.css';
 
     <div class="h-body" id="h-body" hidden>
       <section class="story h-card" id="h-trend-card">
-        <div class="story-header"><span class="story-tag cluster-tag">Stake</span><a class="story-link" id="h-whole" href="/decentralization/" hidden></a></div>
+        <div class="story-header"><span class="story-tag cluster-tag">Stake</span><a class="story-link" id="h-whole" href="/decentralization/" hidden></a><button type="button" class="share-btn" id="h-trend-share"></button></div>
         <div class="story-title" id="h-trend-title"></div>
         <p class="h-lead" id="h-trend-lead"></p>
         <div class="h-trend">
@@ -105,7 +106,8 @@ import { startAutoRefresh } from '../lib/refresh.js';
 import { placeMark } from '../lib/places.js';
 import { inSentence } from '../lib/countries.js';
 import { cameAndLeft, dayText, endToEnd, fetchMoves, fetchLong, fetchTrends, fetchWhole, firstOf, flows, forgetHistory, has2021, movesSince, partners, placeKey, monthText, points, timesOf } from '../lib/history.js';
-import { lineChart, sparkline } from '../lib/line-chart.js';
+import { lineChart, paintLines, sparkline } from '../lib/line-chart.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
 import { movesHtml } from '../lib/moves-list.js';
 import { drawSharedRisk } from '../lib/shared-risk.js';
 import { eventsHtml, eventsLead, eventsOf, EVENTS_NOTE, fetchOutages, fetchPastOutages, forgetOutages, PAST_NOTE, withPast } from '../lib/outages.js';
@@ -219,10 +221,21 @@ function drawTrend() {
     // on 21 October 2026, the night of Alpenglow, BAM was off for half a day almost everywhere: the line of Jito jumps
     marks: [...(since2021() ? [{ t: HETZNER, text: window.innerWidth < 640 ? 'Hetzner' : 'Hetzner cuts Solana off', left: true }, { t: Date.parse(s.whole.dates[0]), text: 'from the chain', low: true }] : []), ...(data() === s.whole && s.whole ? [{ t: Date.parse(s.trends.dates[0]), text: 'our own snapshots' }] : []), ...(s.dim === 'client' && ALPENGLOW[s.cluster] ? [{ t: v.times[v.epochs.indexOf(ALPENGLOW[s.cluster])], text: 'Alpenglow', low: true }] : [])],
   });
+  s.trend = { v, drawn, since };
   const old = since2021(), u = data() === s.whole && s.dim === 'client' ? s.whole.unsure : null, at = u && [u.from_epoch, u.to_epoch].map(e => v.times[v.epochs.indexOf(e)]), sum = u && u.together_pct;
   $('h-trend-note').hidden = !u && !old;
   if (old) $('h-trend-note').textContent = `Until May 2024 the data is from public records of the Solana Foundation and Marinade Finance. The provider is certain there, the country is right for about nine tenths of the stake${s.dim === 'city' ? ', the city for about eight: take it as a rough picture' : ''}.`;
   if (u) $('h-trend-note').textContent = `From ${dayText(at[0])} to ${dayText(at[1])} the client of Jito said that it ran BAM even where it did not, so the two have no line there. Together they had ${Math.round(Math.min(...sum))} to ${Math.round(Math.max(...sum))}% of stake.`;
+}
+
+/** The chart as a picture to share: the lines with their names, the largest first. */
+function shareTrend() {
+  const { v, drawn, since } = s.trend, now = drawn.sort((a, b) => b.now - a.now).slice(0, 9), top = now[0], first = mark(top.key).label, main = s.cluster === 'mainnet-beta', what = { provider: 'hosting providers', country: 'countries', city: 'cities', client: 'clients' }[s.dim];
+  openShare({
+    title: DIMS[s.dim][1], subtitle: `Share of ${main ? "Solana's" : 'the'} stake since ${since}. ${first}: ${pct(top.now)}, was ${pct(top.was)}`, file: `solana-stake-by-${s.dim}`, url: location.href.split('#')[0],
+    text: `Who holds the stake of ${main ? 'Solana' : `Solana's ${s.cluster}`}, by ${what}: ${now.slice(0, 3).map(r => `${mark(r.key).label} ${pct(r.now)}`).join(', ')}. Every epoch since ${since}:`,
+    draw: (p, { w, pad }) => paintLines(p, { times: v.times, series: now.map(r => ({ name: mark(r.key).label, color: r.color || 'text-primary', values: r.values })), fmt: (x) => `${Number(x.toFixed(1))}%`, last: pct, ends: 300, upright: since2021() ? [{ t: HETZNER, text: 'Hetzner cuts Solana off' }] : [] }, { x: pad - 10, y: 196, w: w - 2 * pad + 10, h: 420 }),
+  });
 }
 
 // ---- moves ----
@@ -385,6 +398,8 @@ function pick(key, dim) {
   writeUrl(); syncBar(); drawTrend(); drawMoves(); drawOutages();
 }
 
+$('h-trend-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('h-trend-share').addEventListener('click', () => { if (s.trend) shareTrend(); });
 $('h-dim').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === s.dim) return; Object.assign(s, { dim: b.dataset.v, focus: null, all: false, shown: PAGE }); writeUrl(); render(); });
 $('h-days').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-v]');
