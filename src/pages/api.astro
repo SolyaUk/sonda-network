@@ -1,0 +1,169 @@
+---
+// The public API for people: every question with a form, its address, the answer and the code. The answers themselves are lib/api.js.
+import About from '../components/About.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/page.css';
+import '../styles/history.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/data-page.css';
+import '../styles/mcp-page.css';
+import '../styles/api-page.css';
+import { QUESTION_GROUPS as GROUPS } from '../data/questions.js';
+import { QUESTIONS } from '../lib/api.js';
+import { ldText } from '../lib/structured.js';
+
+const HINT = {
+  cluster: 'mainnet-beta when left out', top: 'rows', limit: 'rows', name: 'part of a name or an address', country: 'name or code', city: 'name', hosting_provider: 'name', max_commission_pct: 'percent', validator: 'name or address', min_validators: 'at least this many there', simd: 'its number', hosting_providers: 'names with commas', cities: 'names with commas', countries: 'names or codes with commas', names: 'with commas', from: 'YYYY-MM', week: 'YYYY-Www', stake_sol: 'SOL', commission_pct: 'percent', region: 'for example frankfurt',
+};
+const of = (name) => QUESTIONS.find(q => q.name === name);
+const missing = QUESTIONS.filter(q => !GROUPS.some(([, list]) => list.some(([n]) => n === q.name)));
+if (missing.length) throw new Error(`src/data/questions.js says nothing about ${missing.map(q => q.name).join(', ')}`);
+const first = 'find_validators', FIRST = 'https://sonda.network/api/find-validators?country=Japan&max_commission_pct=0&limit=5';
+const API = { '@context': 'https://schema.org', '@type': 'WebAPI', name: 'SONDA API', description: 'Live figures of Solana validators, hosting providers, upgrades and outages as JSON, by a plain GET without a key.', url: 'https://sonda.network/api/', documentation: 'https://sonda.network/openapi.json', isAccessibleForFree: true, provider: { '@type': 'Organization', name: 'SONDA', url: 'https://sonda.network/' } };
+const NUMBERS = ['twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'], many = NUMBERS[QUESTIONS.length - 12] ?? String(QUESTIONS.length);
+const CODES = [['curl', 'curl'], ['js', 'JavaScript'], ['py', 'Python']];
+---
+
+<BaseLayout only="all" ogImage="/og/api.jpg" title="Solana validator API: free, no key, no account | SONDA" description={`${many[0].toUpperCase()}${many.slice(1)} questions about Solana validators as plain web addresses that answer in JSON: one validator, places compared, outages, upgrades, missed votes.`}>
+  <Header activePage="methodology" part="api" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp od mc ap">
+    <a href="/data/" class="back-link">&larr; Open data</a>
+    <section class="page-hero"><h1 class="page-title">Solana validator API</h1><About path="/api/" /></section>
+    <p class="jp-lead">Every answer about Solana validators is a sentence, the figures behind it, the page of SONDA to link to and the time of the data.</p>
+
+    <div class="ap-grid">
+      <section class="jp-card ap-list" id="questions">
+        <h2 class="jp-title">What can I ask?</h2>
+        {GROUPS.map(([group, list]) => <div class="ap-group">
+          <h3>{group}</h3>
+          {list.map(([name, title, says, start]) => { const q = of(name); return (
+            <details class="ap-q" id={q.path.slice(5)} name="question" open={name === first} data-path={q.path}>
+              <summary><b>{title}</b><code>{q.path}</code></summary>
+              <p>{says}</p>
+              <form novalidate>
+                {q.arguments.length > 0 && <div class="ap-args">{q.arguments.map(([key, p, needed]) => (
+                  <label class:list={['ap-arg', p.type === 'boolean' && 'is-check']}>
+                    <span>{key}</span>
+                    {p.enum ? <select name={key} data-default={needed ? '' : p.default ?? ''}>{p.default === undefined && <option value="">any</option>}{p.enum.map(v => <option value={v} selected={v === (start[key] ?? p.default)}>{v}</option>)}</select>
+                      : p.type === 'boolean' ? <input type="checkbox" name={key} />
+                      : <input type="text" name={key} inputmode={p.type === 'integer' ? 'numeric' : p.type === 'number' ? 'decimal' : undefined} value={start[key] ?? ''} placeholder={p.default !== undefined ? String(p.default) : undefined} data-default={p.default ?? ''} maxlength="200" autocomplete="off" spellcheck="false" autocapitalize="off" />}
+                    <small>{[needed && 'needed', p.type !== 'boolean' && !p.enum && HINT[key]].filter(Boolean).join(', ')}</small>
+                  </label>))}</div>}
+                <button type="submit" class="ap-ask">Ask</button>
+              </form>
+            </details>); })}
+        </div>)}
+      </section>
+
+      <div class="ap-side">
+        <section class="jp-card" id="answer">
+          <h2 class="jp-title">The answer</h2>
+          <div class="od-code ap-address"><pre tabindex="0" aria-label="Address of the question"><code id="ap-address">{FIRST}</code></pre><button type="button" class="od-copy" id="ap-copy" data-copy={FIRST} data-copy-label="the address">Copy</button></div>
+          <div class="mc-answer" id="ap-answer" aria-live="polite" hidden></div>
+        </section>
+        <section class="jp-card" id="code">
+          <div class="jp-head"><h2 class="jp-title">The same in code</h2><div class="seg" id="ap-tabs" role="group" aria-label="Language">{CODES.map(([id, name], i) => <button type="button" data-tab={id} aria-pressed={i ? 'false' : 'true'}>{name}</button>)}</div></div>
+          <div class="od-code"><pre tabindex="0"><code id="ap-code">{`curl "${FIRST}"`}</code></pre><button type="button" class="od-copy" id="ap-copy-code" data-copy={`curl "${FIRST}"`} data-copy-label="the code">Copy</button></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="jp-card ap-know" id="rules">
+      <h2 class="jp-title">Good to know</h2>
+      <dl>
+        <div><dt>What is in an answer?</dt><dd><code>answer</code> says it in a sentence, the figures follow, <code>page</code> is the page of SONDA to link to and <code>as_of</code> the time of the data. <code>null</code> means that a figure is not known, never zero.</dd></div>
+        <div><dt>What if I ask wrong?</dt><dd>The status is 400 and <code>error</code> says in words what to change. 404 means that there is no such question, 503 that the data is away for a moment: ask again in a minute.</dd></div>
+        <div><dt>How fresh are the answers?</dt><dd>Mainnet is read every one to two minutes. An answer can be up to five minutes old and always says how old it is.</dd></div>
+        <div><dt>Is there a limit?</dt><dd>Be gentle: a few requests a minute are fine. If you need everything at once, take the files from the <a href="/data/">open data page</a>: the whole list of validators, every epoch, tables since May 2021.</dd></div>
+        <div><dt>Can my assistant use it?</dt><dd>Yes. There is <a href="/mcp/">a server for Claude, ChatGPT and other assistants</a> that answers the same questions. Any site may call the API from the browser, and programs that read descriptions find one in <a href="/openapi.json">openapi.json</a>.</dd></div>
+        <div><dt>How do I cite it?</dt><dd>Name SONDA as the source next to the figures, with a link to the page where they come from.</dd></div>
+      </dl>
+    </section>
+    <script is:inline type="application/ld+json" set:html={ldText(API)} />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+import { esc } from '../lib/ui.js';
+
+const $ = (id) => document.getElementById(id), SITE = 'https://sonda.network';
+const list = [...document.querySelectorAll('.ap-q')];
+let code = 'curl', now = null, asked = 0;
+
+/** What the form says, without what is the default anyway. */
+function wordsOf(q) {
+  const out = [];
+  for (const el of q.querySelectorAll('input, select')) {
+    const v = el.type === 'checkbox' ? (el.checked ? 'true' : '') : el.value.trim();
+    if (v && v !== el.dataset.default) out.push([el.name, v]);
+  }
+  return out;
+}
+const search = (words) => (words.length ? `?${words.map(([k, v]) => `${k}=${encodeURIComponent(v).replaceAll('%2C', ',')}`).join('&')}` : '');
+const quoted = (v) => (/^(true|false)$/.test(v) || (/^-?\d+(\.\d+)?$/.test(v) && !/^0\d/.test(v)) ? v : JSON.stringify(v));
+const SAID = {
+  curl: (url) => `curl "${url}"`,
+  js: (url) => `const res = await fetch("${url}");\nconst data = await res.json();\nconsole.log(data.answer);`,
+  py: (url, path, words) => `import requests\n\nres = requests.get("${SITE}${path}"${words.length ? `, params={\n${words.map(([k, v]) => `    "${k}": ${quoted(v).replace(/^(true|false)$/, x => `"${x}"`)},`).join('\n')}\n}` : ''})\nprint(res.json()["answer"])`,
+};
+function show() {
+  if (!now) return;
+  const words = wordsOf(now), url = `${SITE}${now.dataset.path}${search(words)}`, said = SAID[code](url, now.dataset.path, words);
+  $('ap-address').textContent = url; $('ap-copy').dataset.copy = url;
+  $('ap-code').textContent = said; $('ap-copy-code').dataset.copy = said;
+}
+const local = (url) => (url?.startsWith(`${SITE}/`) ? url.slice(SITE.length) : url || '/');
+async function ask() {
+  const me = ++asked, box = $('ap-answer');
+  show(); box.classList.add('is-waiting');
+  try {
+    const t = performance.now(), res = await fetch(`${now.dataset.path}${search(wordsOf(now))}`), d = await res.json();
+    if (me !== asked) return;
+    box.innerHTML = `<p>${esc(d.answer || d.error || '')}</p>
+      <small>${res.ok ? `${esc(d.source)}, <a href="${esc(local(d.page))}">${esc(String(d.page || SITE).replace('https://', ''))}</a>` : `status ${res.status}`}, ${Math.max(1, Math.round(performance.now() - t))} ms</small>
+      <pre tabindex="0" aria-label="The whole answer">${esc(JSON.stringify(d, null, 1))}</pre>`;
+  } catch {
+    if (me !== asked) return;
+    box.innerHTML = '<p>There is no answer right now. Please try again in a minute.</p>';
+  }
+  box.hidden = false; box.classList.remove('is-waiting');
+}
+for (const q of list) {
+  q.addEventListener('toggle', () => { if (q.open && now !== q) { now = q; ask(); history.replaceState(null, '', `${location.pathname}${location.search}#${q.id}`); } });
+  q.addEventListener('input', () => { now = q; show(); });
+  q.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault(); now = q; ask();
+    // on a small screen the answer stands below the list
+    if ($('answer').getBoundingClientRect().top > innerHeight - 120) $('answer').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+}
+$('ap-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  code = b.dataset.tab; $('ap-tabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); show();
+});
+function byAddress() {
+  const q = list.find(x => x.id === decodeURIComponent(location.hash.slice(1)));
+  if (q && !q.open) { q.open = true; q.scrollIntoView({ block: 'center' }); }
+  return q;
+}
+window.addEventListener('hashchange', byAddress);
+
+async function strip() {
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const s = await fetchSummary('mainnet-beta').catch(() => null);
+  if (s) window.sondaUpdateStrip?.(s);
+}
+bootstrapCluster();
+strip();
+now = byAddress() || list.find(q => q.open);
+ask();
+</script>
