@@ -1,0 +1,296 @@
+---
+import About from '../components/About.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import { BOTH, CHECKS, DOCS, ENDS, FIREDANCER, LEVEL, LOG, LOG_ALL, WHOSE } from '../data/lost-votes.js';
+import { COPY_ICON } from '../lib/ui.js';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/suggest.css';
+import '../styles/world-map.css';
+import '../styles/network.css';
+import '../styles/validator.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/who-hears-whom.css';
+/** What could be seen on one of the two servers when it began and when it ended. */
+const WHY = [['nothing_seen', 'nothing could be seen'], ['moved', 'one of the two had moved'], ['offline', 'one had been offline'], ['restarted', 'one had restarted']];
+const SIDES = [['began', 'Where do these pairs come from?', ENDS.began], ['ends', 'Does it go away by itself?', ENDS.ended]];
+---
+
+<BaseLayout words="who-hears-whom" ogImage="/og/who-hears-whom.jpg" first={['current/~/network_summary', 'current/~/validators', 'current/~/unheard']} title="Vote blackholes on Solana: who does not hear whom | SONDA" description="Two validators that never hear each other lose votes in every epoch. All such pairs on Solana, what they cost, since when, and what your log says about it.">
+  <Header activePage="validators" part="who-hears-whom" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp whw">
+    <a href="/validators/" class="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title">Which validators do not hear each other?</h1><About path="/who-hears-whom/" /></section>
+    <p class="jp-lead" id="uh-lead" data-words="lead">Loading the votes…</p>
+
+    <div class="jp-body" id="uh-body" hidden>
+      <section class="jp-card" id="map">
+        <div class="jp-head"><h2 class="jp-title">Where the votes get lost</h2><button type="button" class="share-btn" id="uh-share"></button></div>
+        <div class="vh-map uh-map" id="uh-map"></div>
+        <p class="uh-key"><span><svg width="42" height="12" viewBox="0 0 42 12" aria-hidden="true"><path d="M2 6h38" stroke-dasharray="5 4"/><path d="M17.5 2.5l7 7M24.5 2.5l-7 7"/></svg>servers of two cities</span><span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" stroke-dasharray="4.5 3.4"/></svg>servers of one city</span><span id="uh-hint">Click a line to see its pairs</span></p>
+      </section>
+      <section class="jp-top">
+        <div class="jp-card jp-find" id="find">
+          <h2 class="jp-title">Does everybody hear mine?</h2>
+          <div class="sg"><input type="search" id="uh-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+          <div class="jp-picks" id="uh-picks" hidden></div>
+          <div class="jp-answer" id="uh-answer" aria-live="polite"></div>
+        </div>
+        <div class="jp-card uh-help" id="help">
+          <h2 class="jp-title">What can I do about it?</h2>
+          <ol><li><b>{WHOSE[0]}</b> {WHOSE[1]} <a href="#pairs">All pairs</a></li><li><b>What does the log say?</b> The log of the validator whose votes are missing often names the reason. <a href="#log">What to look for</a></li>{CHECKS.map(([q, a, more]) => <li><b>{q}</b> {a}{more && <Fragment> <a href={more[1]} target="_blank" rel="noopener">{more[0]}</a></Fragment>}</li>)}</ol>
+          <p class="uh-both">{BOTH} <a href={DOCS} target="_blank" rel="noopener">The ports of a validator</a></p>
+        </div>
+      </section>
+      <section class="jp-card" id="log">
+        <h2 class="jp-title">How do I find the reason?</h2>
+        <p class="jp-say">Agave and every client built on it try to reach each peer once a second and write a line when that fails. This command lists whom your node cannot reach, and why. It only reads the log.</p>
+        <div class="uh-code"><pre tabindex="0"><code>{LOG_ALL}</code></pre><button type="button" class="uh-copy" data-copy={LOG_ALL} data-copy-label="the command" set:html={`${COPY_ICON}<span>Copy</span>`} /></div>
+        <dl class="uh-lines">{LOG.map(([line, means]) => <div><dt>{line}</dt><dd>{means}</dd></div>)}<div><dt>on Firedancer</dt><dd>{FIREDANCER.replace(/^Firedancer/, 'It')}</dd></div></dl>
+        <p class="uh-level">{LEVEL}</p>
+        <p class="jp-hint">The keys in the log are identities, not vote accounts. Look up a validator above to copy a command for each leader that does not hear it. <a href="/methodology/#pairs">How the pairs are found</a></p>
+      </section>
+      <section class="jp-card" id="hosts">
+        <h2 class="jp-title">Between which hosts</h2>
+        <p class="jp-say">Many pairs between the same two hosts point to something that the hosts can fix: a route, or a filter of theirs.</p>
+        <ul class="uh-hosts" id="uh-hosts"></ul>
+      </section>
+      <section class="jp-card" id="pairs">
+        <div class="jp-head"><h2 class="jp-title" id="uh-count">All pairs</h2><div class="uh-tools"><button type="button" class="uh-pick" id="uh-pick" hidden></button><div class="sg"><input type="search" id="uh-filter" class="filter-search" placeholder="Name, city or host" aria-label="Filter the pairs" /></div></div></div>
+        <table class="jp-table uh-table">
+          <thead><tr><th>#</th><th>One</th><th>and the other</th><th data-tip="Votes of the other one that are missing in the blocks of the first">Votes the first does not have</th><th data-tip="Votes of the first one that are missing in the blocks of the other">Votes the other does not have</th><th class="uh-cost" data-tip="Vote rewards that the two of them lose in a whole epoch">SOL an epoch</th><th class="uh-since">Since epoch</th></tr></thead>
+          <tbody id="uh-rows"></tbody>
+        </table>
+        <p class="jp-hint" id="uh-none" hidden>No pair fits.</p>
+        <button type="button" class="h-more" id="uh-more"></button>
+      </section>
+      <section class="jp-card" id="ends">
+        <div class="uh-cases">
+          {SIDES.map(([slot, title, x]) => <div>
+            <h2 class="jp-title">{title}</h2>
+            <p class="jp-say" data-words={slot}></p>
+            <div class="uh-ends">
+              <div role="img" aria-label={`${x.all} cases: ${WHY.map(([k, what]) => `${x[k]} ${what}`).join(', ')}`}>{WHY.map(([k]) => <i class={`is-${k}`} style={`flex-grow:${x[k]}`} />)}</div>
+              <ul>{WHY.map(([k, what]) => <li class={`is-${k}`}><b>{x[k]}</b><span>{what}</span></li>)}</ul>
+            </div>
+          </div>)}
+        </div>
+        <p class="jp-hint">Between {ENDS.from} and {ENDS.to}. One case is a server with all of its pairs that came or went together. Leaders that were out of reach: <a href={ENDS.url} target="_blank" rel="noopener">{ENDS.name}</a>, CC BY 4.0. Moves, restarts and outages: SONDA.</p>
+      </section>
+      <section class="jp-card" id="epochs" hidden>
+        <h2 class="jp-title">Is it getting better?</h2>
+        <p class="jp-say" id="uh-trend"></p>
+        <div id="uh-chart"></div>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, fetchValidators, getCluster } from '../lib/data.js';
+import { CLUSTER_SHORT, clusterInText } from '../lib/clusters.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { esc } from '../lib/ui.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { loadIfAny } from '../lib/load.js';
+import { followedIn, initFollow } from '../lib/follow.js';
+import { fmtStakeSol, logoHtml, validatorHref } from '../lib/validator-table.js';
+import { countryName, providerMark } from '../lib/places.js';
+import { between, couples, overTime, pairsOf, partnersOf, sideText } from '../lib/pairs.js';
+import { codeOf } from '../lib/clients.js';
+import { lineChart } from '../lib/line-chart.js';
+import { solText } from '../lib/earnings.js';
+import { aboutSol, drawLost, lostText, pairText, rowsHtml, waysOf } from '../lib/unheard.js';
+import { mapPicture, mapPictureNames, pairMap } from '../lib/world-map.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+import { suggest } from '../lib/suggest.js';
+import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
+
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', FIRST = 20;
+const s = { cluster: M, sum: null, at: new Map(), rows: [], e: null, list: [], id: new URLSearchParams(location.search).get('id'), pick: null, q: '', all: false, wide: 0, chart: null, over: null };
+const town = (r) => r?.geolocation?.city || (r?.geolocation?.country_code ? countryName(r.geolocation.country_code) : ''), host = (r) => r?.geolocation?.provider || '';
+const byId = (id) => s.at.get(id) || s.rows.find(r => r.identity_pubkey === id) || null, chosen = () => (s.id ? byId(s.id) : null);
+const who = (vote) => (s.at.get(vote) ? nameOf(s.at.get(vote)) : `${vote.slice(0, 6)}\u2026${vote.slice(-4)}`), when = () => (s.e.full ? `epoch ${s.e.epoch}` : `epoch ${s.e.epoch}, so far`);
+
+function words() {
+  const main = s.cluster === M, slots = slotsOf(wordsOf('/who-hears-whom/', { summary: s.sum, cards: s.cards, unheard: s.file }) || { lead: [], asks: [] });
+  document.querySelectorAll('[data-words]').forEach(el => { const html = slots[el.dataset.words]; if (main && html && !el.contains(document.activeElement) && !el.querySelector('details[open]')) { el.innerHTML = html; el.hidden = false; } else if (!main && el.dataset.words === 'body') el.hidden = true; });
+  $('ends').hidden = !main;
+  if (!main) { const n = s.list.length; $('uh-lead').innerHTML = n ? `In ${when()}, <b>${plural(n, 'pair')}</b> of validators of ${esc(clusterInText(s.cluster))} did not hear each other: when one of the two was the leader, the votes of the other were missing in its blocks.` : `In ${when()}, every leader of ${esc(clusterInText(s.cluster))} had the votes of all validators in its blocks.`; }
+}
+
+// ---------- the map ----------
+/** Cities and the lines between them: places and lines for pairMap(). A line stands for all pairs of its two cities. */
+function drawn() {
+  const places = new Map(), lines = new Map(), put = (r) => {
+    const g = r?.geolocation;
+    if (g?.latitude == null || g.longitude == null) return null;
+    const key = `${town(r)}|${g.country_code}`, p = places.get(key) || { key, name: town(r), lat: g.latitude, lon: g.longitude, votes: new Set(), color: 'var(--status-critical)' };
+    p.votes.add(r.vote_account); places.set(key, p);
+    return key;
+  };
+  for (const x of s.list) {
+    const a = put(s.at.get(x.a)), b = put(s.at.get(x.b));
+    if (!a || !b) continue;
+    const key = [a, b].sort().join('~'), l = lines.get(key) || { key, a: key.split('~')[0], b: key.split('~')[1], count: 0 };
+    l.count++; lines.set(key, l); x.line = key;
+  }
+  const top = Math.max(1, ...[...lines.values()].map(l => l.count)), most = Math.max(1, ...[...places.values()].map(p => p.votes.size));
+  for (const p of places.values()) { p.size = p.votes.size / most; p.tip = `${p.name}: ${plural(p.votes.size, 'server')}`; }
+  const name = (k) => places.get(k).name;
+  return [[...places.values()], [...lines.values()].sort((p, q) => p.count - q.count).map(l => ({ ...l, n: top > 1 ? (l.count - 1) / (top - 1) : 0, tip: `${l.a === l.b ? `${name(l.a)}, inside the city` : `${name(l.a)} and ${name(l.b)}`}: ${plural(l.count, 'pair')}` }))];
+}
+function map() {
+  const el = $('uh-map'), wide = el.clientWidth || 1100, small = wide < 620;
+  s.wide = wide;
+  [s.places, s.lines] = drawn();
+  $('map').hidden = !s.lines.length;
+  el.innerHTML = s.lines.length ? pairMap(s.places, s.lines, small ? { w: 420, h: 260, count: 5 } : { w: 1100, h: 430, count: 12 }) : '';
+  light();
+}
+function light() { document.querySelectorAll('#uh-map .wm-lost').forEach(g => g.classList.toggle('is-off', !!s.pick && g.dataset.pair !== s.pick)); }
+const lineName = (key) => { const l = s.lines.find(x => x.key === key), name = (k) => s.places.find(p => p.key === k)?.name; return !l ? '' : l.a === l.b ? `Inside ${name(l.a)}` : `${name(l.a)} and ${name(l.b)}`; };
+function pick(key) { s.pick = key; s.all = false; light(); table(); }
+
+// ---------- one validator ----------
+/** Votes on their way to a leader: three arrive, one never does. */
+const figure = () => {
+  const X = 34, L = 404, M = 88, ys = [22, 66, 110, 154], bad = 2, at = (y, t) => { const c = X + 190, q = (a, b, d) => (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * d; return [q(X, c, L), q(y, y, M)].map(v => v.toFixed(1)); };
+  const server = (x, y, r, cls) => `<g class="${cls}"><circle cx="${x}" cy="${y}" r="${r}"/>${[-1, 0, 1].map(k => `<path d="M${(x - r * 0.42).toFixed(1)} ${(y + k * r * 0.38).toFixed(1)}h${(r * 0.84).toFixed(1)}"/>`).join('')}</g>`;
+  return `<figure class="uh-fig"><svg viewBox="0 0 460 178" role="img" aria-label="Four validators vote. The votes of three reach the leader, those of one do not">${ys.map((y, i) => { const [mx, my] = at(y, 0.55), [hx, hy] = at(y, 0.47); return i === bad
+    ? `<path class="is-lost" d="M${X} ${y}Q${X + 100} ${y} ${hx} ${hy}"/><g class="is-lost" transform="translate(${mx} ${my})"><circle r="11"/><path d="M-4 -4l8 8M4 -4l-8 8"/></g>`
+    : `<path class="is-way" d="M${X} ${y}Q${X + 190} ${y} ${L} ${M}"/>${[0.28, 0.5, 0.72].map(t => { const [x, q] = at(y, t); return `<circle class="is-vote" cx="${x}" cy="${q}" r="3.6"/>`; }).join('')}`; }).join('')}${ys.map((y, i) => server(X, y, 15, i === bad ? 'is-lost' : 'is-server')).join('')}${server(L, M, 28, 'is-leader')}<text x="${L}" y="${M + 48}" text-anchor="middle">leader</text></svg>
+    <figcaption>Everybody else has the votes of the third one. The leader does not, and only the votes in its block are paid.</figcaption></figure>`;
+};
+const LOOK = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.4"/><path d="M12.7 12.7l4.3 4.3"/></svg>';
+function answer() {
+  const r = chosen(), el = $('uh-answer');
+  if (!r) { el.innerHTML = `<p class="jp-hint">${s.id ? `This account is not among the validators of ${esc(clusterInText(s.cluster))}.` : 'Type a name, or click a pair in the list.'}</p>${s.id ? '' : figure()}`; return; }
+  const side = (mine, other) => s.e.pairs.filter(p => p[mine] === r.vote_account).map(p => ({ ...p, vote: p[other], r: s.at.get(p[other]) || null })), out = side('validator', 'leader'), back = side('leader', 'validator');
+  const with_ = s.partners.get(r.vote_account), first = sideText(with_?.size, [...(with_ || [])].map(v => s.partners.get(v).size));
+  const x = waysOf(r), main = s.cluster === M, cost = (v) => (main && v != null ? `, ${aboutSol(v)} in every epoch` : '');
+  const head = `<div class="jp-who">${logoHtml(r, 44)}<div><a href="${validatorHref(r, s.cluster)}">${esc(nameOf(r))}</a><small>${fmtStakeSol(r.activated_stake_lamports || 0)} SOL of stake${town(r) ? `, ${esc([town(r), host(r)].filter(Boolean).join(', '))}` : ''}</small></div></div>`;
+  const part = (list, big, text, what) => (list.length ? `<div class="uh-part"><h3>${big}</h3><p>${text}</p>${rowsHtml(list.slice(0, 10), list.length - 10, s.cluster, what, codeOf(r.client_type) !== 'firedancer')}</div>` : '');
+  const none = r.delinquent ? 'It does not vote now, so there is nothing to hear.' : x?.heard ? `Every leader of ${when()} had its votes${x.turns ? ', and its own blocks had the votes of everybody' : ''}.` : 'No loss on the way was found. Its votes could not all be counted in this epoch.';
+  el.innerHTML = head + (out.length || back.length
+    ? (first ? `<p class="uh-first">${LOOK}<span>${esc(first)}</span></p>` : '') + part(out, `${plural(out.length, 'leader')} ${out.length === 1 ? 'does' : 'do'} not hear it`, `${x?.out ? `It loses ${lostText(x.out.lost_pct)} of its votes there${cost(x.out.cost_sol)}.` : 'Its votes are missing in their blocks.'}`, 'Its votes that this leader does not have')
+      + part(back, `It does not hear ${plural(back.length, 'validator')}`, `${x?.back ? `Its blocks lack ${lostText(x.back.pct)} of all votes${cost(x.back.cost_sol)}.` : 'Their votes are missing in its blocks.'}`, 'Votes of this validator that its blocks do not have')
+    : `<div class="jp-verdict ${x?.heard && !r.delinquent ? 'is-keeps' : ''}">${x?.heard && !r.delinquent ? 'Everybody hears it' : 'Nothing found'}</div><p>${none}</p>`);
+}
+function address() { const u = new URL(location.href); if (s.id) u.searchParams.set('id', s.id); else u.searchParams.delete('id'); history.replaceState(history.state, '', u); }
+function choose(vote) { s.id = vote; $('uh-q').value = ''; address(); answer(); }
+function find(q) {
+  const t = q.toLowerCase();
+  if (!t) return [];
+  const lost = new Set(s.e?.pairs.flatMap(p => [p.leader, p.validator]) || []);
+  const fit = (r) => { const n = nameOf(r).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [r.vote_account, r.identity_pubkey].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
+  return s.rows.map(r => [fit(r), r]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || b[1].activated_stake_lamports - a[1].activated_stake_lamports).slice(0, 7).map(([, r]) => ({ item: r.vote_account, html: `${logoHtml(r, 24)}<span>${esc(nameOf(r))}</span><small${lost.has(r.vote_account) ? ' class="is-loses"' : ''}>${lost.has(r.vote_account) ? 'has lost somebody' : ''}</small>` }));
+}
+const box = suggest($('uh-q'), { label: 'Validators', find, take: choose });
+function picks() {
+  const mine = followedIn(s.cluster).map(([v]) => byId(v)).filter(Boolean).slice(0, 8), el = $('uh-picks');
+  el.hidden = !mine.length;
+  el.innerHTML = mine.length ? `<span>You follow</span>${mine.map(r => `<button type="button" data-vote="${esc(r.vote_account)}">${logoHtml(r, 18)}${esc(nameOf(r))}</button>`).join('')}` : '';
+}
+
+// ---------- hosts and all pairs ----------
+function hosts() {
+  const groups = between(s.list, (v) => host(s.at.get(v))).filter(g => g.n > 1).slice(0, 8), top = groups[0]?.n || 1, mark = (n) => `${providerMark(n, s.sum)}<span>${esc(n)}</span>`;
+  $('hosts').hidden = groups.length < 2;
+  $('uh-hosts').innerHTML = groups.map(g => `<li><button type="button" data-hosts="${esc(g.key)}" aria-pressed="${s.pick === `host:${g.key}`}">${g.names[0] === g.names[1] ? `<span class="uh-two">${mark(g.names[0])}<i>among its own servers</i></span>` : `<span class="uh-two">${mark(g.names[0])}<i>and</i>${mark(g.names[1])}</span>`}<u><b style="width:${((100 * g.n) / top).toFixed(1)}%"></b></u><em>${plural(g.n, 'pair')}</em><small>${plural(g.votes.size, 'validator')}</small></button></li>`).join('');
+}
+function shown() {
+  const t = s.q.toLowerCase().trim(), key = s.pick?.startsWith('host:') ? s.pick.slice(5) : null, text = (v) => { const r = s.at.get(v); return `${who(v)} ${v} ${town(r)} ${host(r)}`.toLowerCase(); };
+  return s.list.filter(x => (!s.pick || (key ? [host(s.at.get(x.a)), host(s.at.get(x.b))].sort().join('|') === key : x.line === s.pick)) && (!t || text(x.a).includes(t) || text(x.b).includes(t)));
+}
+/** With how many more servers this one has the trouble: where to look first. */
+const others = (v) => { const n = (s.partners.get(v)?.size || 0) - 1; return n >= 2 ? `<i class="uh-hub" data-tip="It has the same trouble with ${n} more servers, so this is the side to look at first">has this with ${n} more</i>` : ''; };
+function table() {
+  const list = shown(), rows = s.all ? list : list.slice(0, FIRST), name = (v) => { const r = s.at.get(v); return `<a class="jp-name" href="${r ? validatorHref(r, s.cluster) : `/validator/?id=${encodeURIComponent(v)}&cluster=${encodeURIComponent(s.cluster)}`}">${r ? logoHtml(r, 26) : '<i class="uh-gone"></i>'}<span>${esc(who(v))}<small>${esc([town(r), host(r)].filter(Boolean).join(', '))}</small>${others(v)}</span></a>`; };
+  const cell = (p) => (p ? `<b>${pairText(p)}</b>` : '<span class="uh-ok" data-tip="No loss was found this way. A validator with few leader slots cannot always be judged">none found</span>');
+  const priced = s.cluster === M && s.list.some(x => x.cost_sol != null), dated = s.list.some(x => x.since_epoch != null);
+  $('uh-count').textContent = list.length === s.list.length ? `All ${plural(list.length, 'pair')}` : `${fmt(list.length)} of ${plural(s.list.length, 'pair')}`;
+  $('uh-rows').innerHTML = rows.map((x, i) => `<tr data-vote="${esc(x.b)}"><td>${fmt(i + 1)}</td><td>${name(x.a)}</td><td>${name(x.b)}</td><td data-label="Votes the first does not have">${cell(x.there)}</td><td data-label="Votes the other does not have">${cell(x.back)}</td>${priced ? `<td class="uh-cost" data-label="SOL an epoch">${solText(x.cost_sol)}</td>` : ''}${dated ? `<td class="uh-since" data-label="Since epoch"${x.since_exact ? '' : ' data-tip="It was so already when SONDA began to look"'}>${x.since_exact ? '' : '<i>at least</i> '}${x.since_epoch}</td>` : ''}</tr>`).join('');
+  document.querySelectorAll('#pairs th.uh-cost').forEach(e => { e.hidden = !priced; }); document.querySelectorAll('#pairs th.uh-since').forEach(e => { e.hidden = !dated; });
+  $('uh-none').hidden = !!list.length;
+  $('uh-more').hidden = list.length <= FIRST;
+  $('uh-more').textContent = s.all ? 'Show fewer' : `Show all ${fmt(list.length)}`;
+  $('uh-pick').hidden = !s.pick;
+  if (s.pick) $('uh-pick').innerHTML = `${esc(s.pick.startsWith('host:') ? [...new Set(s.pick.slice(5).split('|'))].join(' and ') : lineName(s.pick))}<svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="remove"><path d="M5 5l10 10M15 5L5 15"/></svg>`;
+}
+
+// ---------- epoch after epoch ----------
+function trend() {
+  const o = s.over, el = $('epochs');
+  s.chart?.destroy(); s.chart = null;
+  el.hidden = !o || o.epochs.length < 3;
+  if (el.hidden) return;
+  const n = o.epochs.length, main = s.cluster === M, a = o.pairs[0], b = o.pairs[n - 1], step = Math.max(1, Math.ceil(n / Math.max(3, Math.floor((el.clientWidth || 900) / 110))));
+  $('uh-trend').innerHTML = `In epoch ${o.epochs[0]}, <b>${plural(a, 'pair')}</b> did not hear each other; in epoch ${o.epochs[n - 1]} it was <b>${fmt(b)}</b>.`;
+  s.chart = lineChart($('uh-chart'), {
+    times: o.epochs, title: 'Pairs that did not hear each other, epoch by epoch', height: 220, area: true, fmt: (v) => fmt(v), when: (i) => `Epoch ${o.epochs[i]}`, xticks: o.epochs.filter((_, i) => (n - 1 - i) % step === 0).map(e => [e, `${e}`]),
+    series: [{ key: 'pairs', name: 'Pairs', color: 'var(--status-critical)', values: o.pairs, strong: true, dots: n < 20 }],
+    rows: (i) => [{ name: 'Pairs', text: fmt(o.pairs[i]), color: 'var(--status-critical)', strong: true }, ...(main && o.cost_sol[i] != null ? [{ name: 'Lost together', text: aboutSol(o.cost_sol[i]) }] : []), ...(o.complete_pct[i] != null ? [{ name: 'Leader turns with every vote', text: `${o.complete_pct[i].toFixed(1)}%` }] : [])],
+  });
+}
+
+function picture() {
+  const n = s.list.length, main = s.cluster === M, cost = main && s.e.cost_sol >= 0.5 ? `about ${fmt(Math.round(s.e.cost_sol))} SOL lost in every epoch` : '';
+  return {
+    title: 'Validators that do not hear each other', subtitle: `Solana ${main ? 'mainnet' : CLUSTER_SHORT[s.cluster] || s.cluster}, ${when()}`, file: 'sonda-who-hears-whom', footer: 'Counted from what leaders are paid for the votes in their blocks',
+    text: `${plural(n, 'pair')} of Solana validators${main ? '' : ` on ${CLUSTER_SHORT[s.cluster] || s.cluster}`} did not hear each other in ${when()}${cost ? `: ${cost}` : ''}.`, url: `https://sonda.network/who-hears-whom/${main ? '' : `?cluster=${s.cluster}`}`,
+    async draw(p, pic) {
+      const { w, h, pad } = pic, cw = 300, cities = s.places.map(q => ({ city: q.name, lat: q.lat, lon: q.lon, pct: 1.5 + 9 * q.size })), at = await mapPicture(p, { cities, view: 'fit', colorOf: () => 'status-critical' }, { x: pad + cw + 24, y: 168, w: w - 2 * pad - cw - 24, h: h - 250 }, pic);
+      drawLost(p, at, s.places, s.lines, 0.62); mapPictureNames(p, { ...at, names: at.names.map(q => ({ ...q, share: '' })) });
+      p.text(fmt(n), pad, 318, { size: 112, weight: 700, face: 'display', fill: 'status-critical', max: cw });
+      const y = p.lines(`${n === 1 ? 'pair' : 'pairs'} of servers did not hear each other`, pad, 362, cw, 32, { size: 25, fill: 'text-primary' });
+      if (cost) p.lines(cost.replace(/^about/, 'About'), pad, y + 26, cw, 28, { size: 21, fill: 'text-secondary' });
+    },
+  };
+}
+
+const GONE = 'Who hears whom is not available at the moment. Please come later.';
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  const [sum, vals, file, cards, epochs] = await Promise.all([fetchSummary(cluster).catch(() => null), fetchValidators(cluster).catch(() => null), loadIfAny(`/current/${cluster}/unheard.json`), cluster === M ? loadIfAny(`/current/${M}/cards.json`) : null, loadIfAny(`/epochs/${cluster}/unheard.json`)]);
+  if (cluster !== getCluster()) return;
+  if (sum) window.sondaUpdateStrip?.(sum);
+  const e = pairsOf(file), rows = (vals?.records || []).filter(r => r.vote_account);
+  if (!e || !rows.length) { if (!s.e || s.cluster !== cluster) { s.e = null; $('uh-body').hidden = true; $('uh-lead').textContent = GONE; delete $('uh-lead').dataset.words; } return; }
+  if (s.cluster !== cluster) { s.pick = null; s.q = $('uh-filter').value = ''; s.all = false; }
+  Object.assign(s, { cluster, sum, file, cards, e, rows, over: overTime(epochs), partners: partnersOf(e.pairs), at: new Map(rows.map(r => [r.vote_account, r])), list: couples(e.pairs) });
+  $('uh-lead').dataset.words = 'lead'; $('uh-body').hidden = false; $('pairs').hidden = !s.list.length; $('uh-share').hidden = !s.list.length;
+  words(); map(); answer(); hosts(); table(); picks(); trend();
+}
+
+$('uh-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('uh-share').addEventListener('click', () => { if (s.e) openShare(picture()); });
+$('uh-picks').addEventListener('click', (e) => { const b = e.target.closest('[data-vote]'); if (b) choose(b.dataset.vote); });
+$('uh-map').addEventListener('click', (e) => { const g = e.target.closest('[data-pair]'); if (g) pick(s.pick === g.dataset.pair ? null : g.dataset.pair); });
+$('uh-hosts').addEventListener('click', (e) => { const b = e.target.closest('[data-hosts]'); if (!b) return; const key = `host:${b.dataset.hosts}`; pick(s.pick === key ? null : key); hosts(); $('uh-hosts').querySelector(`[data-hosts="${CSS.escape(b.dataset.hosts)}"]`)?.focus(); });
+$('uh-pick').addEventListener('click', () => { pick(null); hosts(); });
+$('uh-filter').addEventListener('input', (e) => { s.q = e.target.value; s.all = false; table(); });
+$('uh-more').addEventListener('click', () => { s.all = !s.all; table(); if (!s.all) $('pairs').scrollIntoView({ block: 'start' }); });
+$('uh-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) { choose(r.dataset.vote); $('find').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
+document.addEventListener('sonda-follow', picks);
+window.addEventListener('sonda:cluster-change', () => { box.close(); load(); });
+window.addEventListener('resize', () => { if (s.e && (s.wide < 620) !== ($('uh-map').clientWidth < 620)) map(); });
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(load, { intervalMs: 300000 });
+</script>

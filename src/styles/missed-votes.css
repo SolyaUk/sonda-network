@@ -17,8 +17,7 @@
 .mo-bands li.is-bad { color: var(--text-secondary); }
 .mo-table td b { font-weight: 600; }
 #mo-lead { margin-bottom: 0.6rem; }
-.jp-lead.mo-program { font-family: var(--font-body); font-size: 0.95rem; font-weight: 400; color: var(--text-secondary); }
-.jp-lead.mo-program b { color: var(--text-primary); }
+.jp-lead.mo-program { padding: 0.7rem 1rem; border-left: 3px solid var(--cluster-accent); border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--cluster-accent) 7%, transparent); }
 .mo-program:empty { display: none; }
 .mo .jp-head .seg { margin-left: auto; }
 .mo-table .jp-name { display: inline-flex; vertical-align: middle; }

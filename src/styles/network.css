@@ -45,3 +45,8 @@
 
 @media (max-width: 960px) { .nv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .nv { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+/* does every leader hear it, one line among its votes */
+.nv p.wk-heard, .jp-answer p.wk-heard { display: flex; gap: 0.5rem; margin-top: 0.75rem; font-size: 0.82rem; line-height: 1.45; color: var(--text-secondary); cursor: help; }
+.wk-heard svg { flex-shrink: 0; margin-top: 0.16rem; color: var(--status-good); }
+.wk-heard.is-no svg { color: var(--status-critical); }
+.wk-heard b { font-weight: 600; color: var(--text-primary); }

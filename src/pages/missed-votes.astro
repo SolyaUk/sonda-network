@@ -1,4 +1,5 @@
 ---
+import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -21,7 +22,7 @@ import '../styles/missed-votes.css';
 
   <main class="page-main jp rw mo">
     <a href="/validators/" class="back-link">&larr; All validators</a>
-    <section class="page-hero"><h1 class="page-title">Missed votes of Solana validators</h1></section>
+    <section class="page-hero"><h1 class="page-title">Missed votes of Solana validators</h1><About path="/missed-votes/" /></section>
     <p class="jp-lead" id="mo-lead" data-words="lead">Loading the votes…</p>
     <p class="jp-lead mo-program" data-words="program"></p>
 
@@ -68,6 +69,7 @@ import { followedIn, initFollow } from '../lib/follow.js';
 import { fmtStakeSol, logoHtml } from '../lib/validator-table.js';
 import { fmtMissed, missedPct, NOT_ADMITTED_TIP, notMeasured, votesScope } from '../lib/votes.js';
 import { breaksHtml, breaksOf } from '../lib/works-card.js';
+import { heardLine } from '../lib/unheard.js';
 import { RANGES } from '../lib/ranges.js';
 import { isBelow, limitsOf, standingOf } from '../lib/sfdp.js';
 import { votesNote } from '../lib/upgrade-strip.js';
@@ -96,12 +98,12 @@ const countOf = (e) => (!e ? '' : e.admitted === false ? 'It was not in the voti
 function answer() {
   const r = chosen(), el = $('mo-answer');
   if (!r) { el.innerHTML = s.id ? '<p class="jp-hint">This account is not among the validators of mainnet.</p>' : '<p class="jp-hint">Type a name, or click a validator in the list.</p>'; return; }
-  const a = now(r), b = last(r), e = a || b, open = a?.epoch, breaks = breaksOf(r, s.sum);
+  const a = now(r), b = last(r), e = a || b, open = a?.epoch, breaks = breaksOf(r, s.sum), heard = heardLine(r);
   const who = `<div class="jp-who">${logoHtml(r, 44)}<div><a href="${href(r)}">${esc(nameOf(r))}</a><small>${fmtStakeSol(r.activated_stake_lamports || 0)} SOL of stake${r.delinquent ? ', <b class="is-bad">offline now</b>' : ''}</small></div></div>`;
   const big = !e ? '<p>Its votes have not been counted yet.</p>' : e.admitted === false ? `<div class="rw-big"><b class="is-word">Does not vote</b><span>${NOT_ADMITTED_TIP.replace('Not in the voting set of this epoch: when', 'When').replace('the set was formed', 'the voting set of this epoch was formed')}</span></div>`
     : !e.possible ? `<div class="rw-big"><b class="is-word">Not measured</b><span>${notMeasured(r)}</span></div>`
       : `<div class="rw-big ${!e.missed_own ? 'is-good' : shareOf(e) >= 1 ? 'is-bad' : ''}"><b>${said(e)}</b><span>${e.missed_own ? `of its votes missed in epoch ${e.epoch}${open === e.epoch ? ' so far' : ''}: ${fmt(e.missed_own)} of ${fmt(e.possible)}` : `votes missed in epoch ${e.epoch}${open === e.epoch ? ' so far' : ''}, out of ${fmt(e.possible)}`}</span></div>`;
-  el.innerHTML = `${who}${big}${a && b ? `<p class="mo-last">Epoch ${b.epoch}: ${countOf(b)}</p>` : ''}${breaks ? `<div class="nv-block mo-breaks">${breaksHtml(breaks)}</div>` : ''}`;
+  el.innerHTML = `${who}${big}${a && b ? `<p class="mo-last">Epoch ${b.epoch}: ${countOf(b)}</p>` : ''}${heard ? `${heard}${heard.includes('is-no') ? `<p class="mo-last"><a href="/who-hears-whom/?id=${encodeURIComponent(r.vote_account)}">See who they are and what to look at</a></p>` : ''}` : ''}${breaks ? `<div class="nv-block mo-breaks">${breaksHtml(breaks)}</div>` : ''}`;
 }
 function address() { const u = new URL(location.href); if (s.id) u.searchParams.set('id', s.id); else u.searchParams.delete('id'); history.replaceState(history.state, '', u); }
 function choose(vote) { s.id = vote; $('mo-q').value = ''; address(); answer(); bands(); }
