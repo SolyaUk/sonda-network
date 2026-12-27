@@ -29,7 +29,7 @@
 .pl b.is-warn { color: var(--status-warning); font-weight: 600; }
 .pl b.is-bad { color: var(--status-critical); font-weight: 600; }
 .pl-dim { font-family: var(--font-body); font-size: 0.77rem; color: var(--text-muted); }
-.pl-note { margin: 0.9rem 0 0; font-size: 0.82rem; }
+.pl-note { display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; margin: 0.9rem 0 0; font-size: 0.82rem; }
 .pl-note a, .pl-all { color: var(--accent-ink); }
 .pl-all { font-size: 0.82rem; }
 .pl-table td:nth-child(3) { font-family: var(--font-body); font-size: 0.84rem; white-space: normal; }

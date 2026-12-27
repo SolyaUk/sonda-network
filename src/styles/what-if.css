@@ -1,0 +1,97 @@
+/* What if a hosting provider fails: a map, a gauge and switches (src/pages/what-if.astro) */
+.wi { --off: var(--status-good); }
+.wi-try { display: grid; grid-template-columns: minmax(19rem, 0.8fr) minmax(0, 1.5fr); gap: 1.2rem 2.4rem; align-items: center; scroll-margin-top: 120px; }
+.wi [data-state="slow"] { --off: var(--status-warning); }
+.wi [data-state="stop"] { --off: var(--status-critical); }
+.wi-pct { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; margin: 0; font-size: 0.95rem; color: var(--text-secondary); }
+.wi-pct b { font-family: var(--font-display); font-size: 3.4rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); }
+.wi-gauge { position: relative; height: 16px; margin-top: 1.1rem; border-radius: 8px; background: color-mix(in srgb, var(--text-muted) 20%, transparent); }
+.wi-gauge i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: var(--off); transition: width 0.45s cubic-bezier(0.2, 0.8, 0.3, 1), background-color 0.3s; }
+.wi-gauge u { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-primary); }
+.wi-marks { position: relative; height: 1.1rem; margin-top: 0.45rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.wi-marks span { position: absolute; transform: translateX(-50%); }
+.wi-says { margin: 0.8rem 0 0; font-family: var(--font-display); font-size: 1.45rem; font-weight: 600; line-height: 1.25; color: var(--text-primary); }
+.wi-why { margin: 0.4rem 0 0; min-height: 4.6em; font-size: 0.88rem; line-height: 1.55; color: var(--text-secondary); }
+.wi-chosen { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.9rem; }
+.wi-chosen:empty { display: none; }
+.wi-chosen button { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; padding: 0.28rem 0.6rem; border: 1px solid var(--border-accent); border-radius: 999px; background: var(--bg-card-hover); font: inherit; font-size: 0.8rem; color: var(--text-primary); cursor: pointer; }
+.wi-chosen button:hover { border-color: var(--text-muted); }
+.wi-chosen i { font-style: normal; font-size: 1rem; line-height: 1; color: var(--text-muted); }
+.wi-chosen .dc-logo, .wi-chosen svg, .wi-chosen img { flex: none; width: 16px; height: 16px; }
+.wi-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
+.wi-reset { padding: 0.4rem 0; border: 0; background: none; font: inherit; font-size: 0.84rem; color: var(--cluster-accent); cursor: pointer; }
+.wi-reset:hover { text-decoration: underline; }
+.wi-reset[hidden], .wi-acts .share-btn[hidden] { display: none; }
+
+.wi-side { min-width: 0; }
+.wi-side .wm-views { justify-content: center; margin-top: 0.4rem; }
+.wi-map .wm-cities circle { cursor: pointer; transition: fill 0.3s, stroke 0.3s; }
+.wi-map .wm-cities .is-gone { fill: color-mix(in srgb, var(--status-critical) 45%, transparent); stroke: var(--status-critical); }
+.wi-map .wm-cities .is-part { fill: color-mix(in srgb, var(--status-warning) 42%, transparent); stroke: var(--status-warning); }
+.wi-map .wm-cities circle:hover { stroke: var(--text-primary); }
+
+.wi-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); gap: 0.55rem; }
+.wi-key { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0.65rem; min-width: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 11px; background: var(--bg-card-hover); font: inherit; text-align: left; color: var(--text-primary); cursor: pointer; }
+.wi-key:hover { border-color: var(--border-accent); }
+.wi-key .dc-logo, .wi-key > svg, .wi-key > img { width: 22px; height: 22px; }
+.wi-key[data-code] { grid-template-columns: minmax(0, 1fr) auto auto; }
+.wi-name { min-width: 0; font-size: 0.88rem; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.wi-name small { display: block; font-size: 0.74rem; font-weight: 400; color: var(--text-muted); }
+.wi-key b { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 600; }
+.wi-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+/* a switch: on by default, red and to the left when off */
+.wi-sw { position: relative; width: 34px; height: 20px; border-radius: 10px; background: var(--status-good); transition: background-color 0.2s; }
+.wi-sw::after { content: ''; position: absolute; top: 3px; left: 17px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 0.2s; }
+.wi-key[aria-checked="false"] { border-color: color-mix(in srgb, var(--status-critical) 55%, transparent); background: color-mix(in srgb, var(--status-critical) 9%, transparent); }
+.wi-key[aria-checked="false"] .wi-sw { background: var(--status-critical); }
+.wi-key[aria-checked="false"] .wi-sw::after { left: 3px; }
+.wi-key.is-gone .wi-sw { background: color-mix(in srgb, var(--status-critical) 55%, var(--bg-card-hover)); }
+.wi-none { grid-column: 1 / -1; margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+.wi-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.2rem; margin-top: 0.9rem; }
+.wi-more button { padding: 0.3rem 0; border: 0; background: none; font: inherit; font-size: 0.86rem; color: var(--cluster-accent); cursor: pointer; }
+.wi-more button:hover { text-decoration: underline; }
+.wi-more button[hidden], .wi-find[hidden] { display: none; }
+.wi-find { margin-left: auto; }
+.wi-find input { width: 15rem; max-width: 100%; padding: 0.5rem 0.8rem; border: 1px solid var(--border-accent); border-radius: 9px; background: var(--bg-card); font: inherit; font-size: 0.86rem; color: var(--text-primary); }
+
+.wi-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin-top: 1rem; }
+.wi-ways button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 0; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card-hover); font: inherit; text-align: left; color: var(--text-primary); cursor: pointer; }
+.wi-ways button:hover { border-color: var(--cluster-accent); }
+.wi-ways b { font-family: var(--font-display); font-size: 2.1rem; font-weight: 700; line-height: 1.1; }
+.wi-what { font-size: 0.9rem; font-weight: 500; }
+.wi-who { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.5rem; font-size: 0.82rem; color: var(--text-secondary); }
+.wi-who > span { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.wi-who .dc-logo, .wi-who svg, .wi-who img { flex: none; width: 16px; height: 16px; }
+.wi-ways small { margin-top: auto; padding-top: 0.6rem; font-size: 0.78rem; color: var(--text-muted); }
+
+.wi-past { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2.4rem; margin-top: 1.1rem; }
+.wi-past p { margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+.wi-past p b { color: var(--text-primary); }
+.wi-past small { display: block; font-size: 0.76rem; color: var(--text-muted); }
+.wi-past .wi-gauge { height: 12px; margin: 0.8rem 0 0.7rem; }
+.wi-past .wi-gauge i { background: var(--status-warning); }
+.wi-past .wi-then { font-size: 0.82rem; }
+.wi-then b { font-family: var(--font-mono); }
+
+/* the figure once more at the lower edge, while the switches are used and it is out of sight */
+.wi-bar { position: sticky; bottom: 0.7rem; z-index: 40; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; width: fit-content; min-width: min(30rem, 100%); max-width: calc(100% - 3.6rem); margin: 0.9rem 0 0; padding: 0.6rem 1rem; border: 1px solid var(--border-accent); border-radius: 13px; background: var(--bg-card); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28); font-size: 0.86rem; }
+.wi-bar[hidden] { display: none; }
+.wi-bar b { font-family: var(--font-display); font-size: 1.2rem; }
+.wi-bar .wi-gauge { height: 10px; margin: 0; }
+.wi-bar .wi-gauge u { top: -3px; bottom: -3px; }
+
+@media (max-width: 1000px) {
+  .wi-try { grid-template-columns: minmax(0, 1fr); }
+  .wi-side { order: -1; }
+  .wi-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .wi-pct b { font-size: 2.8rem; }
+  .wi-keys { grid-template-columns: minmax(0, 1fr); }
+  .wi-past { grid-template-columns: minmax(0, 1fr); }
+  .wi-find, .wi-find input { width: 100%; }
+  .wi-bar { min-width: 0; width: auto; }
+}
+@media (max-width: 380px) { .wi-ways button { padding: 0.75rem 0.8rem; } }
+@media (prefers-reduced-motion: reduce) { .wi-gauge i, .wi-sw, .wi-sw::after { transition: none; } }
+@media (forced-colors: active) { .wi-gauge, .wi-gauge i, .wi-gauge u, .wi-sw, .wi-sw::after, .wi-dot, .wi-map circle { forced-color-adjust: none; } }

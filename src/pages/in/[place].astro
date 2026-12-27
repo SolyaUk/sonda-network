@@ -54,7 +54,7 @@ const { cc } = Astro.props, here = inSentence(cc), file = placePath(cc).slice(1,
         <h2 class="jp-title">Places for a node in {here}</h2>
         <p class="jp-say">What a newcomer would share with others there, and how steady each place has been.</p>
         <div class="pl-scroll"><table class="jp-table pl-places"><thead><tr><th>Place</th><th data-tip="How much of all stake is at the same provider or in the same country">Shared risk</th><th data-tip="How long the median validator was offline in 90 days">Offline, 90 days</th><th data-tip="How many times several validators went offline there at the same time">Down together</th><th>Validators</th></tr></thead><tbody id="pl-places"></tbody></table></div>
-        <p class="pl-note"><a id="pl-where" href="/where/">Compare with all other places</a></p>
+        <p class="pl-note"><a id="pl-where" href="/where/">Compare with all other places</a><a href={`/what-if/?off=country:${cc}`}>What if {here} goes offline?</a></p>
       </section>
       <section class="jp-card" id="list">
         <div class="jp-head"><h2 class="jp-title">Validators by stake</h2><a class="pl-all" id="pl-all" href="/validators/">Filter and sort them</a></div>

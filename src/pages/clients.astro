@@ -45,6 +45,7 @@ import '../styles/clients.css';
             <h2 class="jp-title">Why does it matter?</h2>
             <div id="cl-code"></div>
             <p class="jp-say cl-why" data-words="why"></p>
+            <p class="jp-hint"><a href="/what-if/?off=code:agave">Switch off everything on Agave code and see what is left</a></p>
           </div>
         </div>
       </section>
@@ -86,8 +87,10 @@ function words() {
 /** Every client as a band, those with one code together. Where only the sum of Jito and JitoBAM is known, a striped band stands for both. */
 function bands(by) {
   const t = all(), n = t.epochs.length, names = stacked(Object.keys(t.by.client).filter(k => t.by.client[k][by].some(v => v > (by === 'validators' ? 0 : 0.05))));
-  const series = names.map(name => ({ key: name, name, color: clientColor(name), values: t.by.client[name][by].map(v => v || 0) })), u = by === 'stake_pct' ? t.unsure : null;
-  if (u) series.splice(names.indexOf('Jito') + 1, 0, { key: 'either', name: JITOS, color: clientColor('Jito'), hatch: [clientColor('Jito'), clientColor('JitoBAM')], values: Array.from({ length: n }, (_, i) => (t.epochs[i] >= u.from_epoch && t.epochs[i] <= u.to_epoch ? u.together_pct[t.epochs[i] - u.from_epoch] : 0)) });
+  const series = names.map(name => ({ key: name, name, color: clientColor(name), values: t.by.client[name][by].map(v => v || 0) })), u = t.unsure;
+  // of the stake the sum of the two is known; of the validators it is what the other clients leave
+  const rest = Object.entries(t.by.client).filter(([k]) => !u?.clients?.includes(k)), both = (i) => (by === 'stake_pct' ? u.together_pct[t.epochs[i] - u.from_epoch] : Math.max(0, (t.lines.validators[i] || 0) - rest.reduce((sum, [, x]) => sum + (x.validators[i] || 0), 0)));
+  if (u) series.splice(names.indexOf('Jito') + 1, 0, { key: 'either', name: JITOS, color: clientColor('Jito'), hatch: [clientColor('Jito'), clientColor('JitoBAM')], values: Array.from({ length: n }, (_, i) => (t.epochs[i] >= u.from_epoch && t.epochs[i] <= u.to_epoch ? both(i) : 0)) });
   return series;
 }
 const groups = (series) => {
@@ -101,7 +104,7 @@ function chart() {
   const t = all(), series = bands(s.by), stake = s.by === 'stake_pct', most = Math.max(...t.lines.validators);
   s.charts.push(stackChart($('cl-chart'), { times: timesOf(t.dates), series, groups: groups(series), marks: mark(), fmt: stake ? pct : (v) => fmt(v), max: stake ? 100 : 4 * niceStep(most, 4), unit: stake ? '%' : '', height: innerWidth < 700 ? 320 : 420, title: `Clients by ${stake ? 'stake' : 'validators'} since ${since()}`, when: (i) => `${longDate(Date.parse(t.dates[i]))}, epoch ${fmt(t.epochs[i])}` }));
   $('cl-title').textContent = `Clients by ${stake ? 'stake' : 'number of validators'} since ${since()}`;
-  $('cl-note').innerHTML = `The thick lines part the code: Firedancer below, Agave above${t.by.client.Frankendancer ? ', Frankendancer between them' : ''}.${stake && t.unsure ? ` From ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.from_epoch)]))} to ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.to_epoch)]))} the chain does not tell Jito from JitoBAM.` : ''}${night()}`;
+  $('cl-note').innerHTML = `The thick lines part the code: Firedancer below, Agave above${t.by.client.Frankendancer ? ', Frankendancer between them' : ''}.${t.unsure ? ` From ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.from_epoch)]))} to ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.to_epoch)]))} the chain does not tell Jito from JitoBAM, so the striped band shows the two together.` : ''}${night()}`;
 }
 
 /** The night of the change to Alpenglow, in words, when the files have it. */

@@ -1,0 +1,213 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/share.css';
+import '../styles/world-map.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/closest.css';
+import '../styles/what-if.css';
+---
+
+<BaseLayout words="what-if" first={['current/~/network_summary', 'current/~/validators', 'epochs/mainnet-beta/trends']} ogImage="/og/what-if.jpg" title="What would it take to stop Solana? Try it live | SONDA" description="Switch off hosting providers, cities, countries or clients on a map of Solana and see at once if the network goes on, slows down or stops. Live stake.">
+  <Header activePage="overview" part="what-if" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp wi">
+    <a href="/decentralization/" class="back-link">&larr; Decentralization</a>
+    <section class="page-hero"><h1 class="page-title">What would it take to stop Solana?</h1></section>
+    <p class="jp-lead" id="wi-lead" data-words="lead">Loading the stake of every validator…</p>
+
+    <div class="jp-body" id="wi-body" hidden>
+      <section class="jp-card wi-try" id="try">
+        <div class="wi-out">
+          <p class="wi-pct"><b id="wi-pct"></b><span>of the stake is off</span></p>
+          <div class="wi-gauge" id="wi-gauge" role="img"><i></i><u style="left:20%"></u><u style="left:40%"></u></div>
+          <div class="wi-marks" aria-hidden="true"><span style="left:20%">20%</span><span style="left:40%">40%</span></div>
+          <h2 class="wi-says" id="wi-says" aria-live="polite"></h2>
+          <p class="wi-why" id="wi-why"></p>
+          <div class="wi-chosen" id="wi-chosen"></div>
+          <div class="wi-acts"><button type="button" class="share-btn" id="wi-share"></button><button type="button" class="wi-reset" id="wi-reset">Switch all on</button></div>
+        </div>
+        <div class="wi-side"><div class="wi-map" id="wi-map"></div><div class="wm-views" id="wi-views" role="group" aria-label="Part of the world">{[['world', 'World'], ['EU', 'Europe'], ['NA', 'North America'], ['AS', 'Asia']].map(([k, name], i) => <button type="button" data-view={k} aria-pressed={i ? 'false' : 'true'}>{name}</button>)}</div></div>
+      </section>
+
+      <section class="jp-card" id="switches">
+        <div class="jp-head"><h2 class="jp-title">What do you switch off?</h2><div class="seg" id="wi-kinds" role="group" aria-label="What can be switched off"></div></div>
+        <div class="wi-keys" id="wi-keys"></div>
+        <div class="wi-more"><button type="button" id="wi-more" hidden></button><label class="wi-find" id="wi-find"><span class="sr-only">Find by name</span><input type="search" class="filter-search" id="wi-q" placeholder="Find by name" autocomplete="off" spellcheck="false" /></label></div>
+      </section>
+
+      <section class="jp-card" id="take">
+        <h2 class="jp-title">How many does it take?</h2>
+        <p class="jp-say" data-words="take"></p>
+        <div class="wi-ways" id="wi-ways"></div>
+      </section>
+
+      <section class="jp-card" id="close" hidden>
+        <div class="jp-head"><h2 class="jp-title">How close has it come?</h2><button type="button" class="share-btn" id="wi-close-share"></button></div>
+        <p class="jp-say" data-words="close"></p>
+        <div class="cs" id="wi-close"></div>
+      </section>
+
+      <section class="jp-card" id="happened">
+        <h2 class="jp-title">Has a host ever failed?</h2>
+        <p class="jp-say" data-words="happened"></p>
+        <div class="wi-past" id="wi-past"></div>
+        <p class="jp-hint">Until 21 October 2026 a third of the stake was enough to stop the network, now it takes 40%. <a href="/outages/">Every outage of Solana</a>, <a href="/departures/">when a host is left at once</a>, <a href="/methodology/#shared-risk">how risk is shared</a></p>
+      </section>
+    </div>
+    <div class="wi-bar" id="wi-bar" hidden aria-hidden="true"><b></b><div class="wi-gauge"><i></i><u style="left:20%"></u><u style="left:40%"></u></div><span></span></div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, clientLabel, fetchSummary, fetchValidators, getCluster, providerLogoUrl } from '../lib/data.js';
+import { loadIfAny } from '../lib/load.js';
+import { clusterLabel } from '../lib/clusters.js';
+import { clientColor, fmt, plural } from '../lib/formatters.js';
+import { inSentence } from '../lib/countries.js';
+import { placeMark } from '../lib/places.js';
+import { esc } from '../lib/ui.js';
+import { codesOf, fewestOf, KINDS, offOf, readOff, switchesOf, totalOf, unitsOf, writeOff } from '../lib/what-if.js';
+import { citiesOf, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
+import { flagUrl, openShare, SHARE_ICON } from '../lib/share.js';
+import { closest } from '../lib/closest.js';
+import { closestPicture, drawClosest } from '../lib/closest-view.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+
+const $ = (id) => document.getElementById(id), FEW = 12, pct = (v) => (v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`);
+const s = { units: [], total: 0, chosen: new Set(), kind: 'provider', q: '', all: false, summary: null, cities: [], map: null, view: 'world', off: null };
+const SAYS = {
+  none: ['Everything is on', 'Switch something off below, or press a city on the map.'],
+  ok: ['Solana goes on as before', 'More than 80% of the stake answers, so a block still becomes final in one round of votes.'],
+  slow: ['Finality gets slower', 'Less than 80% of the stake answers: a block needs a second round of votes to become final. The network goes on.'],
+  stop: ['Finality stops', 'Less than 60% of the stake answers: new blocks do not become final until enough of it is back.'],
+};
+// the same for a picture and for a post, where nothing stands around it
+const SHORT = { none: ['', ''], ok: ['A block still becomes final in one round of votes.', 'and Solana goes on as before'], slow: ['A block needs a second round of votes to become final. The network goes on.', 'finality gets slower, and the network goes on'], stop: ['New blocks do not become final until enough of the stake is back.', 'and new blocks do not become final until enough of it is back'] };
+const nameOf = (key) => { const at = key.indexOf(':'), kind = key.slice(0, at), name = key.slice(at + 1); return kind === 'code' ? { marker: '', label: name === 'agave' ? 'the code of Agave' : 'the code of Firedancer' } : placeMark(kind, name, { summary: s.summary, cluster: getCluster() }); };
+const dot = (name) => `<span class="wi-dot" style="--c:${clientColor(name)}" aria-hidden="true"></span>`;
+const stateOf = (off) => (!off.validators ? 'none' : off.state);
+
+/** "TeraSwitch, Germany and 3 more" */
+function who() {
+  const names = [...s.chosen].map(k => (k.startsWith('country:') ? inSentence(k.slice(8)) : nameOf(k).label));
+  return names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+}
+/** What is off as one sentence, for a post and for those who cannot see the picture. */
+const sentence = () => (s.chosen.size ? `Without ${who()} ${pct(s.off.pct)} of the stake is off` : 'Nothing is switched off');
+const question = () => ([...s.chosen].every(k => k.startsWith('code:')) ? `What if ${who()} has a bug?` : `What if ${who()} ${s.chosen.size === 1 ? 'goes' : 'go'} offline?`);
+function drawOut() {
+  const off = s.off = offOf(s.units, s.chosen, s.total), k = stateOf(off), [title, why] = SAYS[k], missing = Math.round(off.pct);
+  $('try').dataset.state = k;
+  $('wi-pct').textContent = pct(off.pct);
+  document.querySelectorAll('#wi-gauge i, #wi-bar i').forEach(i => { i.style.width = `${Math.min(100, off.pct).toFixed(2)}%`; });
+  $('wi-gauge').setAttribute('aria-label', `${sentence(off)}. Finality gets slower from 20% and stops at 40%.`);
+  $('wi-says').textContent = title;
+  $('wi-why').textContent = `${why}${k !== 'none' && missing ? ` ${plural(off.validators, 'validator')} ${off.validators === 1 ? 'is' : 'are'} off, and about ${missing} of 100 blocks would be missing.` : ''}`;
+  $('wi-chosen').innerHTML = [...s.chosen].map(key => { const m = nameOf(key); return `<button type="button" data-key="${esc(key)}" aria-label="Switch ${esc(m.label)} on again">${m.marker || ''}<span>${esc(m.label)}</span><i aria-hidden="true">&times;</i></button>`; }).join('');
+  $('wi-reset').hidden = $('wi-share').hidden = k === 'none';
+  $('wi-bar').dataset.state = k; $('wi-bar').querySelector('b').textContent = pct(off.pct); $('wi-bar').querySelector('span').textContent = title;
+}
+/** A circle for every city: what is off in it, in red, over the rest. */
+function drawMap() {
+  const part = (c) => { const city = `${c.city}, ${c.cc}`, all = (c.pct / 100) * s.total; return all ? (s.off.by.get(city) || 0) / all : 0; };
+  const options = { cities: s.cities, names: innerWidth < 700 ? 4 : 7, label: `Map of the stake: ${sentence()}`,
+    attrs: (c) => { const p = part(c); return `data-key="city:${esc(`${c.city}, ${c.cc}`)}"${p > 0.99 ? ' class="is-gone"' : p > 0.01 ? ' class="is-part"' : ''}`; },
+    say: (c) => { const left = c.pct * (1 - part(c)); return part(c) > 0.99 ? 'off' : pct(left); },
+    tip: (c) => { const p = part(c); return `${pct(c.pct)} of the stake, ${plural(c.count, 'validator')}${p > 0.99 ? '\nAll of it is off' : p > 0.01 ? `\n${pct(c.pct * p)} is off` : ''}`; } };
+  if (s.map) s.map.update(options); else s.map = worldMap($('wi-map'), { ...options, view: s.view });
+}
+function drawKeys() {
+  const q = s.q.trim().toLowerCase(), list = switchesOf(s.units, s.kind, s.chosen, s.total), fits = list.filter(x => !q || nameOf(x.key).label.toLowerCase().includes(q)), shown = s.all || q ? fits.slice(0, 60) : fits.slice(0, FEW), both = s.kind === 'client' && !q ? codesOf(s.units, s.chosen, s.total) : [];
+  $('wi-kinds').innerHTML = KINDS.map(([k, name]) => `<button type="button" data-kind="${k}" aria-pressed="${k === s.kind}">${name}</button>`).join('');
+  $('wi-keys').innerHTML = [...both, ...shown].map(x => {
+    const m = nameOf(x.key), on = !s.chosen.has(x.key), gone = on && x.on < x.pct - 0.05, dark = gone && x.on < 0.05;
+    return `<button type="button" class="wi-key${dark ? ' is-gone' : ''}" role="switch" aria-checked="${on}" data-key="${esc(x.key)}"${x.key.startsWith('code:') ? ' data-code' : ''}>${x.key.startsWith('client:') ? dot(x.name) : m.marker || ''}<span class="wi-name">${esc(x.key.startsWith('code:') ? x.name : m.label)}<small>${plural(x.validators, 'validator')}${gone ? `, ${dark ? 'all off already' : `${pct(x.on)} still on`}` : ''}</small></span><b>${pct(x.pct)}</b><i class="wi-sw" aria-hidden="true"></i></button>`;
+  }).join('') || `<p class="wi-none">Nothing of that name.</p>`;
+  $('wi-more').hidden = !!q || fits.length <= FEW; $('wi-more').textContent = s.all ? 'Show fewer' : `Show all ${fits.length}`;
+  $('wi-find').hidden = list.length <= FEW;
+}
+function drawWays() {
+  const of = (kind) => fewestOf(switchesOf(s.units, kind, new Set(), s.total).map(x => [x.key, x.pct])), code = codesOf(s.units, new Set(), s.total).find(x => x.pct >= 40);
+  const WAYS = [['hosting provider', of('provider')], ['city', of('city'), 'cities'], ['country', of('country'), 'countries'], code ? ['bug', { list: [[code.key, code.pct]], pct: code.pct }] : ['client', of('client')]].filter(x => x[1]);
+  $('wi-ways').innerHTML = WAYS.map(([name, x, more]) => { const marks = x.list.slice(0, 4).map(([key]) => { const m = nameOf(key); return key.startsWith('code:') ? { ...m, label: `in ${m.label}` } : m; }); return `<button type="button" data-set="${esc(x.list.map(y => y[0]).join('~'))}"><b>${fmt(x.list.length)}</b><span class="wi-what">${x.list.length === 1 ? name : more || `${name}s`}</span><span class="wi-who">${marks.map(m => `<span>${m.marker || ''}${esc(m.label)}</span>`).join('')}${x.list.length > 4 ? `<span>and ${x.list.length - 4} more</span>` : ''}</span><small>${pct(x.pct)} of the stake</small></button>`; }).join('');
+}
+const PAST = [['Hetzner', '2 November 2022', 22.9, 'blocked its Solana servers'], ['TeraSwitch', '12 August 2026', 28.9, 'was offline for 31 minutes']];
+function drawPast() {
+  $('wi-past').innerHTML = PAST.map(([name, day, v, what]) => `<div><p><b>${name}</b> ${what}<small>${day}</small></p><div class="wi-gauge is-then"><i style="width:${v}%"></i><u style="left:33.33%"></u></div><p class="wi-then"><b>${v}%</b> of the stake, a third would have stopped it</p></div>`).join('');
+}
+function words() {
+  const w = s.cluster === 'mainnet-beta' && wordsOf('/what-if/', { summary: s.summary, trends: s.trends, early: s.early, halts: s.halts }), slots = w && slotsOf(w);
+  if (slots) document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html) e.innerHTML = html; });
+}
+function draw() { drawOut(); drawMap(); drawKeys(); }
+function write() { const u = new URL(location.href); if (s.chosen.size) u.searchParams.set('off', writeOff(s.chosen)); else u.searchParams.set('off', 'none'); history.replaceState(history.state, '', u); }
+function flip(key) { if (s.chosen.has(key)) s.chosen.delete(key); else s.chosen.add(key); write(); draw(); }
+
+document.addEventListener('click', (e) => {
+  const t = e.target instanceof Element ? e.target : null, key = t?.closest('#wi-keys [data-key], #wi-chosen [data-key], #wi-map [data-key]'), kind = t?.closest('[data-kind]'), set = t?.closest('[data-set]'), view = t?.closest('[data-view]');
+  if (key) { const again = key.classList.contains('wi-key'), k = key.dataset.key; flip(k); if (again) document.querySelector(`#wi-keys [data-key="${CSS.escape(k)}"]`)?.focus(); }
+  else if (view) { s.view = view.dataset.view; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b === view))); s.map.go(s.view); }
+  else if (kind) { s.kind = kind.dataset.kind; s.q = $('wi-q').value = ''; s.all = false; drawKeys(); document.querySelector(`[data-kind="${s.kind}"]`)?.focus(); }
+  else if (set) { s.chosen = readOff(set.dataset.set); s.kind = set.dataset.set.split(':')[0].replace('code', 'client'); write(); draw(); $('try').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+});
+$('wi-more').addEventListener('click', () => { s.all = !s.all; drawKeys(); });
+$('wi-q').addEventListener('input', (e) => { s.q = e.target.value; drawKeys(); });
+$('wi-reset').addEventListener('click', () => { s.chosen.clear(); write(); draw(); });
+
+// the figure stays in sight while the switches are used on a small screen
+new IntersectionObserver(([x]) => { $('wi-bar').hidden = x.isIntersecting || x.boundingClientRect.top > 0 || !s.units.length; }, { rootMargin: '-120px 0px 0px 0px' }).observe($('wi-pct'));
+
+/** The logos of the hosts and the flags of the places that are off, for the picture. */
+const faces = () => [...s.chosen].map(key => { const at = key.indexOf(':'), kind = key.slice(0, at), name = key.slice(at + 1); return kind === 'provider' ? providerLogoUrl(s.summary, name, '') : kind === 'country' || kind === 'city' ? flagUrl(name.slice(-2)) : null; }).filter(Boolean);
+$('wi-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('wi-share').addEventListener('click', () => {
+  const off = s.off, k = stateOf(off), title = SAYS[k][0], part = (c) => (s.off.by.get(`${c.city}, ${c.cc}`) || 0) / ((c.pct / 100) * s.total || 1), u = new URL(location.href);
+  openShare({ title: question(), face: faces(), subtitle: `${pct(off.pct)} of ${s.cluster === 'mainnet-beta' ? "Solana's stake" : 'the stake'} is off: ${k === 'ok' ? 'Solana goes on as before' : title.toLowerCase()}`, file: 'solana-what-if', url: `https://sonda.network/what-if/?off=${encodeURIComponent(writeOff(s.chosen))}${s.cluster === 'mainnet-beta' ? '' : `&cluster=${s.cluster}`}`, text: k === 'stop' && s.chosen.size < 4 ? `I stopped Solana with ${s.chosen.size === 1 ? 'one switch' : `${['', '', 'two', 'three'][s.chosen.size]} switches`}: ${who()}.${s.chosen.size > 1 ? ` Can you do it with ${s.chosen.size === 2 ? 'one' : 'fewer'}?` : ''}` : `${question()} ${pct(off.pct)} of ${s.cluster === 'mainnet-beta' ? "Solana's stake" : 'the stake'} goes silent, ${SHORT[k][1]}. Try it:`,
+    draw: async (p, { w, h, pad }) => {
+      const room = { x: pad, y: 192, w: w - 2 * pad, h: 330 }, map = await mapPicture(p, { cities: s.cities, view: 'world', ring: null, colorOf: (c) => (part(c) > 0.99 ? 'status-critical' : part(c) > 0.01 ? 'status-warning' : 'cluster-accent') }, room, { w, h });
+      mapPictureNames(p, { ...map, names: map.names.slice(0, 5).map(n => (part(n.c) > 0.99 ? { ...n, share: 'off' } : { ...n, share: pct(n.c.pct * (1 - part(n.c))) })) });
+      const y = h - 118, W = w - 2 * pad, at = (v) => pad + (W * v) / 100, fill = { ok: 'status-good', slow: 'status-warning', stop: 'status-critical', none: 'status-good' }[k];
+      p.box(pad, y, W, 26, 13, 'bg-card-hover'); p.box(pad, y, Math.max(26, (W * off.pct) / 100), 26, 13, fill);
+      for (const v of [20, 40]) { p.line([[at(v), y - 8], [at(v), y + 34]], 3, 'text-primary'); p.text(`${v}%`, at(v), y - 16, { size: 18, face: 'mono', fill: 'text-secondary', align: 'center' }); }
+      p.text(SHORT[k][0], pad, h - 42, { size: 22, fill: 'text-secondary', max: W });
+    } });
+});
+
+async function load() {
+  s.cluster = getCluster();
+  const [vals, summary, trends, early, halts] = await Promise.all([fetchValidators(s.cluster), fetchSummary(s.cluster).catch(() => null), s.cluster === 'mainnet-beta' ? loadIfAny('/epochs/mainnet-beta/trends.json') : null, import('../data/past-2021.json').then(m => m.default).catch(() => null), s.cluster === 'mainnet-beta' ? loadIfAny('/epochs/mainnet-beta/halts.json') : null]);
+  if (summary) window.sondaUpdateStrip?.(summary);
+  s.summary = summary; s.trends = trends; s.early = early; s.halts = halts;
+  const records = vals.records.filter(r => (r.activated_stake_lamports || 0) > 0);
+  s.units = unitsOf(records, clientLabel); s.total = totalOf(s.units); s.cities = citiesOf(records, records.reduce((a, r) => a + r.activated_stake_lamports, 0));
+  if (!s.units.length) { $('wi-lead').textContent = 'The stake of the validators is not available at the moment. Please come later.'; return; }
+  const asked = new URLSearchParams(location.search).get('off'), first = switchesOf(s.units, 'provider', new Set(), s.total)[0];
+  s.chosen = asked == null ? new Set(first ? [first.key] : []) : readOff(asked);
+  $('wi-body').hidden = false;
+  words(); drawWays(); drawPast(); draw();
+  const near = closest(halts);
+  $('close').hidden = !near;
+  if (near) { drawClosest($('wi-close'), near); $('wi-close-share').innerHTML = `${SHARE_ICON}<span>Share</span>`; $('wi-close-share').onclick = () => openShare(closestPicture(near, 'https://sonda.network/what-if/#close')); }
+  // the questions below the page are about mainnet
+  const below = document.querySelector('.wi .wd');
+  if (below) below.hidden = s.cluster !== 'mainnet-beta' || !below.childElementCount;
+  if (s.cluster !== 'mainnet-beta') { $('happened').hidden = true; $('take').querySelector('.jp-say').hidden = true; $('wi-lead').textContent = `Switch off hosts, cities, countries or software of ${clusterLabel(s.cluster)} and see what is left.`; }
+}
+const failed = () => { $('wi-lead').textContent = 'The stake of the validators is not available at the moment. Please come later.'; $('wi-body').hidden = true; };
+bootstrapCluster();
+load().catch(failed);
+window.addEventListener('sonda:cluster-change', () => { const u = new URL(location.href); u.searchParams.delete('off'); history.replaceState(history.state, '', u); Object.assign(s, { q: '', all: false, kind: 'provider' }); $('happened').hidden = false; $('take').querySelector('.jp-say').hidden = false; load().catch(failed); });
+let turn = 0, wide = innerWidth < 700;
+addEventListener('resize', () => { clearTimeout(turn); turn = setTimeout(() => { if (s.units.length && (innerWidth < 700) !== wide) { wide = innerWidth < 700; drawMap(); } }, 200); });
+</script>
