@@ -1,0 +1,45 @@
+/**
+ * What is new on the site, the latest day first: the page /changelog/, its feed and the line on
+ * the homepage. big: [title, what it is for, address, picture in public/og]; small: what else changed.
+ */
+export const NEWS = [
+  { day: '2026-12-27', big: [
+    ['What would it take to stop Solana?', 'Switch off hosts, cities, countries or software on a map, and see how close it has come, day by day.', '/what-if/', 'what-if'],
+    ['Work that hosting providers have announced', 'The hour, the city and how many validators stand there, with a calendar for each provider.', '/maintenance/', 'maintenance'],
+    ['Who does not hear your validator?', 'On its page: the leaders that never get its votes, what that costs, and what its operator should do today.', '/validators/', 'validator'],
+  ], small: ["What the Foundation itself says of each validator of its program: hours without metrics, epochs that its testnet node has passed, and the last ten epochs of all", "What a late update cost: the Foundation took 1.17M SOL back from 19 validators on 26 December", 'More entrypoints for the community cluster, only those that answer', 'How a validator takes its updates: over a spare server or with a restart, and how long it was offline', 'AI assistants can ask about failures, announced work and lost votes too, and one click adds SONDA to Claude, Cursor or VS Code', 'A link to a part of the validators opens at their list and says what was chosen', 'No place where a validator has been is missing on its map, even if nobody runs one there now', 'A page about what is counted here and what is not: Privacy'] },
+  { day: '2026-12-26', big: [
+    ['Does a validator pass the SFDP rules?', 'The program of the Solana Foundation: which version by when, votes, fees and place, checked for each of its validators.', '/sfdp/', 'sfdp'],
+    ['The stake since May 2021', 'Shares of providers and countries in every epoch, and why most of the validators of 2023 are gone.', '/history/?days=2021', 'history'],
+    ['Does it matter where a validator runs?', 'Votes, blocks and stake after more than 4,000 moves of validators.', '/moving/', 'moving'],
+    ['How much stake does a validator need?', 'What an epoch brings, what it costs, and who is still there a year later.', '/validator-earnings/', 'validator-earnings'],
+    ['When validators leave a host all at once', 'Latitude.sh on 7 December and TeraSwitch on 12 August, minute by minute.', '/departures/', 'departures'],
+    ['Solana validators in 2026', 'Who stayed where they were, who moved, who stopped and who is new.', '/solana-validators-2026/', 'solana-validators-2026'],
+    ['This week on Solana', 'Validators that came, left, moved or raised their commission; every finished week has an address.', '/week/', 'week'],
+    ['A new node joins a cluster', 'Fresh snapshots, the shred version and options for the start script, on all four clusters.', '/join/', 'join'],
+    ['Missed votes', 'Look up a validator: how many votes it missed, and what they cost.', '/missed-votes/', 'missed-votes'],
+    ['Open data', 'Every file with examples, and the whole history as tables for a spreadsheet.', '/data/', 'data'],
+    ['Ask your assistant', 'A server that lets Claude, ChatGPT or Cursor answer from live figures.', '/mcp/', 'mcp'],
+    ['Where every validator stands', 'How its place is known, and what it would register on chain under SIMD-0674.', '/validator-location/', 'validator-location'],
+    ['Validators by country', '18 countries have a page of their own.', '/in/germany/', 'in/germany'],
+  ], small: ["A validator of the Foundation's program sees at the top of its page when its votes fall below 95% of the cluster median or come close, and while it is offline, how many minutes are left", 'Pages about mainnet keep its look, whatever cluster was chosen before', 'Pictures to share show the logo of the pool, the host or the validator that they are about', 'Dates of upgrades for the program of your calendar', 'A raise of the commission is shown before it counts', 'Everything that has happened to a validator in one list, also as a feed', 'Common outages of providers since December 2024', 'Hours when mainnet ran and many of its blocks were missing', 'What distance costs the network', 'Corrected: Solana had 1,727 validators in May 2024 and 789 in January 2026, not 1,765 and 808', 'Corrected: whoever missed a vote or two of 400,000 is no longer counted among those that missed none'] },
+  { day: '2026-12-25', big: [
+    ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', '/decentralization/', 'decentralization'],
+    ['Which software runs Solana', 'Every client by its share of the stake, epoch by epoch.', '/clients/', 'clients'],
+    ['What do stakers really get?', 'What every validator passed on, measured on chain, with a calculator.', '/staking-rewards/', 'staking-rewards'],
+    ['The next upgrades', 'What is in line, and how much of the stake is ready for each.', '/upgrades/', 'upgrades'],
+    ['Every stop of Solana', 'Each outage of mainnet since 2020 with its length, cause and report.', '/outages/', 'outages'],
+    ['Endpoints', 'Jito, BAM, Harmonic and public RPC: what answers now and how it was day by day.', '/endpoints/', 'endpoints'],
+    ['Who keeps a place in the Jito pool?', 'The next scoring, validator by validator, and what to change.', '/jito-stake-pool/', 'jito-stake-pool'],
+    ['A card for your site', 'Live figures of a validator, one line of code.', '/embed/', 'embed'],
+  ], small: ['A new page of a validator, and one of a provider', 'The stake on a map of the world', 'Search over validators, providers, cities, outages and pages', 'A star on every validator, and what has changed with yours since the last visit', 'Stake, missed rewards and fees of every validator epoch by epoch since May 2024', 'JagPool as the fifth stake pool', 'Every page with numbers also as JSON, CSV and Markdown'] },
+  { day: '2026-12-24', big: [
+    ['Where to run a node', 'Places compared by shared risk, time offline and what stake pools make of them.', '/where/', 'where'],
+    ['Validators by what they do for the network', 'Shared risk, 90 days online, the record of commission and five checks, not only size.', '/validators/', 'validators'],
+    ['Methodology', 'How every figure is made, and what it cannot tell.', '/methodology/', 'methodology'],
+  ], small: ['Alpenglow on mainnet: exact missed votes, whose stake makes blocks final, thresholds of 20% and 40%', 'Post-quantum transactions on the community cluster', 'Cities proven by ping', 'Every move of a validator since April 2026, and its path before that', 'The code is under the MIT license'] },
+  { day: '2026-10-10', big: [], small: ['Age of validators and their ranks in four stake pools', 'The location penalty of SOL Strategies for every provider', 'The bar of a cluster restart', 'Better on touch screens'] },
+  { day: '2026-09-28', big: [], small: ['Filters that include or exclude', 'Providers that run infrastructure of Solana without validators', 'Datacenters grouped by hosting provider, with a page for each'] },
+  { day: '2026-06-01', big: [], small: ['Lists of validators and datacenters, with a page for every validator'] },
+  { day: '2026-05-02', big: [], small: ['sonda.network opens with the state of the clusters of Solana'] },
+];

@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import Footer from '../components/Footer.astro';
+import { NEWS } from '../data/news.js';
+import { longDate } from '../lib/history.js';
+import '../styles/page.css';
+import '../styles/changelog.css';
+
+const days = NEWS.map(n => ({ ...n, long: longDate(Date.parse(n.day)) }));
+---
+
+<BaseLayout only="all" alternate={[['application/atom+xml', '/changelog.xml']]} ogImage="/og/home.jpg" title="What is new on SONDA, day by day | SONDA" description="Every new page, figure and file of SONDA, the open data on Solana validators, in plain words and by date. Follow it as a feed.">
+  <Header activePage="methodology" part="changelog" />
+  <StatusStrip />
+
+  <main class="page-main ch">
+    <a href="/" class="back-link">&larr; Overview</a>
+    <section class="page-hero"><h1 class="page-title">What is new on SONDA</h1></section>
+    <p class="ch-lead">New pages and data, the latest first. The same as a <a href="/changelog.xml">feed</a>; every change of the code is on <a href="https://github.com/SolyaUk/sonda-network/commits/main" target="_blank" rel="noopener">GitHub</a>. Something is missing? Write to <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>
+
+    {days.map((d, i) => (
+      <section class="ch-day" id={d.day}>
+        <h2><time datetime={d.day}>{d.long}</time></h2>
+        <div>
+          {d.big.length > 0 && <ul class="ch-big">{d.big.map(([name, what, href, pic]) => (
+            <li><a href={href}><img src={`/og/small/${pic}.webp`} alt="" width="480" height="252" loading={i ? 'lazy' : 'eager'} decoding="async" /><b>{name}</b><span>{what}</span></a></li>
+          ))}</ul>}
+          {d.small.length > 0 && <ul class="ch-small">{d.small.map(t => <li>{t}</li>)}</ul>}
+        </div>
+      </section>
+    ))}
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+bootstrapCluster();
+const strip = () => fetchSummary('mainnet-beta').then(d => window.sondaUpdateStrip?.(d)).catch(() => {});
+strip();
+</script>

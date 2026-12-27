@@ -19,6 +19,8 @@ p { font: 400 30px/1.38 IN; color: var(--ink2); max-width: 520px; text-wrap: pre
 .brand { position: absolute; left: 64px; top: 52px; display: flex; align-items: center; gap: 16px; font: 700 34px/1 SG; letter-spacing: .01em; }
 .brand img { width: 52px; height: 52px; border-radius: 12px; }
 .addr { position: absolute; left: 64px; bottom: 52px; font: 500 24px/1 JB; color: #8ab4ff; }
+.last { white-space: nowrap; }
+.last img { width: 62px; height: 62px; margin-left: 20px; border-radius: 50%; object-fit: cover; vertical-align: -7px; box-shadow: 0 0 0 2px rgba(196,193,212,.28); }
 .whose { width: 92px; height: 92px; border-radius: 50%; margin-bottom: -4px; }
 .whose.is-word { width: 152px; height: 60px; border-radius: 0; margin-bottom: 8px; }
 .type:has(.whose) { padding-top: 34px; padding-bottom: 0; }
@@ -66,6 +68,8 @@ const PAGES = {
   decentralization: ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', 'sonda.network/decentralization'],
   'solana-validators-2026': ['Solana validators in 2026', 'Who stayed where they were, who moved, who stopped and who is new.', 'sonda.network/solana-validators-2026'],
   moving: ['Does it matter where a validator runs?', 'Vote rewards, blocks and stake after every move of Solana validators since May 2024.', 'sonda.network/moving'],
+  'what-if': ['What would it take to stop Solana?', 'Switch off hosting providers, cities, countries or software and see whether Solana goes on.', 'sonda.network/what-if'],
+  maintenance: ['What do hosts plan?', 'Work announced at the hosting providers of Solana validators: the hour, the city, a calendar for each.', 'sonda.network/maintenance'],
   departures: ['When validators leave a host all at once', 'Twice in 2026: how much stake left, minute by minute, and where it went.', 'sonda.network/departures'],
   'validator-earnings': ['How much stake does a validator need?', 'What an epoch of voting on Solana really brings, and what it costs.', 'sonda.network/validator-earnings'],
   week: ['Solana validators this week', 'Validators that came, left, moved or raised their commission, and where the stake went.', 'sonda.network/week'],
@@ -77,6 +81,13 @@ const PAGES = {
 const GOOD = '#22c55e', SOME = '#fbbf24', BAD = '#fb7185', LINES = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'];
 const asked = new URLSearchParams(location.search), page = asked.get('p'), cc = asked.get('cc'), [title, line, address, whose] = page === 'in' ? [`Solana validators in ${inSentence(cc)}`, 'Their stake, cities and hosts, and which places there are steady.', `sonda.network${placePath(cc).slice(0, -1)}`] : PAGES[page];
 document.getElementById('title').textContent = title;
+// a country has its flag at the end of the title, on one line with its last word
+if (cc) {
+  const at = title.lastIndexOf(' ') + 1, last = Object.assign(document.createElement('span'), { className: 'last', textContent: title.slice(at) }), flag = Object.assign(new Image(), { src: `/flags/${cc.toLowerCase()}`, alt: '' });
+  last.append(flag); document.getElementById('title').replaceChildren(title.slice(0, at), last); await flag.decode();
+  await document.fonts.ready;
+  const h1 = document.getElementById('title'); if (h1.offsetHeight > 250) h1.style.fontSize = '69px';   // three lines at most
+}
 document.getElementById('line').textContent = line;
 document.getElementById('address').textContent = address;
 // a page about one pool has its logo above the title
@@ -236,6 +247,16 @@ const DRAW = {
   moving() {
     const rows = [[59, 70, 82], [56, 60, 64], [58, 61, 65], [47, 50, 53], [38, 42, 46], [26, 36, 46]], x = (v) => 650 + ((v - 20) / 70) * 500;
     show(`${rows.map(([lo, v, hi], i) => { const y = 92 + i * 86, c = lo > 50 ? '#00a888' : hi < 50 ? '#e76624' : '#8c89a3'; return `<rect x="650" y="${y - 8}" width="500" height="16" rx="8" fill="rgba(255,255,255,.08)"/><rect x="${x(lo).toFixed(1)}" y="${y - 8}" width="${(x(hi) - x(lo)).toFixed(1)}" height="16" rx="8" fill="${c}" fill-opacity=".5"/><circle cx="${x(v).toFixed(1)}" cy="${y}" r="17" fill="${c}" stroke="#0a0a0f" stroke-width="5"/>`; }).join('')}<path d="M${x(50).toFixed(1)} 58V556" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-dasharray="4 12" stroke-linecap="round"/>`);
+  },
+  // three switches, one of them off, and the gauge with its two marks
+  'what-if'() {
+    const sw = (y, off) => `<rect x="690" y="${y}" width="150" height="82" rx="41" fill="${off ? '#ef4444' : '#22c55e'}"/><circle cx="${off ? 731 : 799}" cy="${y + 41}" r="30" fill="#fff"/><rect x="876" y="${y + 18}" width="${off ? 250 : 190}" height="18" rx="9" fill="#fff" fill-opacity="${off ? 0.32 : 0.55}"/><rect x="876" y="${y + 48}" width="120" height="14" rx="7" fill="#fff" fill-opacity=".18"/>`;
+    show(`${sw(74, true)}${sw(188, false)}${sw(302, false)}<rect x="690" y="462" width="460" height="42" rx="21" fill="#fff" fill-opacity=".12"/><rect x="690" y="462" width="142" height="42" rx="21" fill="#f97316"/>${[20, 40].map(v => `<path d="M${690 + v * 4.6} 446V520" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`).join('')}`);
+  },
+  // days as columns, work ahead as marks, today as a line
+  maintenance() {
+    const X = (d) => 672 + d * 58, rows = [[0.9, 1.1], [2.6, 0.7], [1.7, 0.5], [5.2, 1.5], [6.9, 0.8]];
+    show(`${range(9, i => `<path d="M${X(i)} 70V560" stroke="rgba(255,255,255,.09)" stroke-width="2"/>`).join('')}${rows.map(([d, w], i) => { const y = 112 + i * 98; return `<path d="M${X(0)} ${y}H1200" stroke="rgba(255,255,255,.07)" stroke-width="40" stroke-linecap="round"/><rect x="${X(d)}" y="${y - 20}" width="${(w * 58).toFixed(1)}" height="40" rx="11" fill="#d28e05"/>`; }).join('')}<path d="M${X(0)} 58V572" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-dasharray="4 12" stroke-linecap="round"/>`);
   },
   // the stake at one provider going down step by step, the hour in which most of it left lit up
   async departures() {

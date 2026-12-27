@@ -10,7 +10,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE)); OUT = os.environ.get('OUT', f'{REPO}/public/og')
-PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter', 'outages', 'endpoints', 'jito-stake-pool', 'sfdp', 'embed', 'upgrades', 'inflation-cut', 'validator-location', 'post-quantum', 'jagpool', 'staking-rewards', 'decentralization', 'clients', 'missed-votes', 'data', 'mcp', 'join', 'solana-validators-2026', 'week', 'validator-earnings', 'moving', 'departures', 'in']
+PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter', 'outages', 'endpoints', 'jito-stake-pool', 'sfdp', 'embed', 'upgrades', 'inflation-cut', 'validator-location', 'post-quantum', 'jagpool', 'staking-rewards', 'decentralization', 'clients', 'missed-votes', 'data', 'mcp', 'join', 'solana-validators-2026', 'week', 'validator-earnings', 'moving', 'what-if', 'maintenance', 'departures', 'in']
 
 def data(name):
     """mainnet-beta_validators.json, epochs_mainnet-beta_trends.json"""
@@ -26,6 +26,10 @@ def serve(route):
     elif p.startswith(('/lib/', '/data/')): f = f'{REPO}/src{p}'
     elif p == '/logo': f = f'{REPO}/public/logo-500.png'
     elif p.startswith('/pools/'): f = f'{REPO}/public{p}'
+    elif p.startswith('/flags/'):
+        # FLAGS=<folder with de.svg, jp.svg ...> takes them from there
+        f = f"{os.environ['FLAGS']}/{p[7:9]}.svg" if os.environ.get('FLAGS') else None
+        if not f: return route.fulfill(status=200, body=urllib.request.urlopen(urllib.request.Request(f'https://flagcdn.com/w160/{p[7:9]}.png', headers={'User-Agent': 'Mozilla/5.0 (SONDA previews)'}), timeout=60).read(), content_type='image/png')
     elif p.startswith('/font/'): f = f'{REPO}/node_modules/@fontsource-variable/{p[6:]}/files/{p[6:]}-latin-wght-normal.woff2'
     if not f or not os.path.exists(f): return route.abort()
     route.fulfill(status=200, body=open(f, 'rb').read(), content_type='text/javascript' if f.endswith('.js') else mimetypes.guess_type(f)[0] or 'application/octet-stream')
@@ -41,4 +45,7 @@ with sync_playwright() as p:
         page.goto(f'https://previews.local/?p={query}'); page.wait_for_function('window.READY', timeout=60000); page.wait_for_timeout(150)
         os.makedirs(os.path.dirname(f'{OUT}/{name}.jpg'), exist_ok=True)
         Image.open(io.BytesIO(page.screenshot())).convert('RGB').save(f'{OUT}/{name}.jpg', quality=88, subsampling=0, optimize=True, progressive=True)
+        # a small one for the page of what is new
+        if name == 'jagpool' or (name.startswith('in/') and name != 'in/germany'): print(f'{name}.jpg'); continue
+        os.makedirs(os.path.dirname(f'{OUT}/small/{name}.webp'), exist_ok=True); Image.open(f'{OUT}/{name}.jpg').resize((480, 252), Image.LANCZOS).save(f'{OUT}/small/{name}.webp', quality=82, method=6)
         print(f'{name}.jpg', os.path.getsize(f'{OUT}/{name}.jpg') // 1024, 'KB')

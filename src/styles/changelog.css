@@ -1,0 +1,24 @@
+/* What is new on SONDA (src/pages/changelog.astro) */
+.ch { max-width: 1180px; }
+.ch-lead { max-width: 62rem; margin: 0 0 2rem; font-size: 0.95rem; line-height: 1.6; color: var(--text-secondary); }
+.ch-lead a { color: var(--cluster-accent); }
+.ch-day { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.6rem 2rem; padding: 1.8rem 0 2.2rem; border-top: 1px solid var(--border); scroll-margin-top: 110px; }
+.ch-day h2 { margin: 0; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); }
+.ch-big { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1.4rem 1.1rem; list-style: none; margin: 0; padding: 0; }
+.ch-big a { display: flex; flex-direction: column; gap: 0.25rem; color: var(--text-primary); text-decoration: none; }
+.ch-big img { display: block; width: 100%; height: auto; margin-bottom: 0.45rem; border: 1px solid var(--border); border-radius: 12px; background: #09090f; transition: border-color 0.15s; }
+.ch-big a:hover img { border-color: var(--cluster-accent); }
+.ch-big a:hover b { text-decoration: underline; }
+.ch-big b { font-size: 0.95rem; font-weight: 600; line-height: 1.35; }
+.ch-big span { font-size: 0.84rem; line-height: 1.5; color: var(--text-secondary); }
+.ch-small { list-style: disc; margin: 0; padding: 0 0 0 1.1rem; font-size: 0.9rem; line-height: 1.75; color: var(--text-secondary); }
+.ch-big + .ch-small { margin-top: 1.4rem; }
+.ch-small li::marker { color: var(--text-muted); }
+@media (max-width: 860px) {
+  .ch-day { grid-template-columns: minmax(0, 1fr); padding: 1.4rem 0 1.6rem; }
+}
+@media (max-width: 560px) {
+  .ch-big { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .ch-big a { display: grid; grid-template-columns: 8.4rem minmax(0, 1fr); column-gap: 0.9rem; align-content: start; }
+  .ch-big img { grid-row: 1 / 3; margin: 0; border-radius: 9px; }
+}
