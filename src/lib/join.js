@@ -22,10 +22,14 @@ export const isFresh = (x, d) => { const min = behindMin(x, d); return min != nu
 /** "9.1 GB", "110 MB", "0.9 MB" */
 export const sizeText = (bytes) => (bytes == null ? '' : bytes >= 1e10 ? `${Math.round(bytes / 1e9)} GB` : bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes >= 1e7 ? `${Math.round(bytes / 1e6)} MB` : `${(bytes / 1e6).toFixed(1)} MB`);
 
-/** Entry points by the name to write down, without repeats; `up` null: not checked. */
+/**
+ * Entry points by the name to write down, without repeats; `up` null: not checked. Any node of the gossip network can be one, so
+ * where the documentation names none the backend adds nodes that have been there the longest and answer now: more, epochs.
+ */
 export function entriesOf(d) {
   const by = new Map();
   for (const e of d.entrypoints || []) { const at = e.host || e.address; if (at && !by.get(at)?.up) by.set(at, { at, up: e.reachable }); }
+  for (const e of d.more_entrypoints || []) if (e.address && !by.has(e.address)) by.set(e.address, { at: e.address, up: true, more: true, epochs: e.age_epochs ?? null });
   return [...by.values()];
 }
 
@@ -75,7 +79,8 @@ export const namedCount = (d) => (d.docs?.validators?.length ? { all: d.docs.val
 
 /** The freshest snapshot and what has to be downloaded with it. */
 export function bestOf(d) {
-  const list = (d.sources || []).filter(s => isFresh(s, d)), s = list.reduce((a, x) => (!a || x.behind_slots < a.behind_slots ? x : a), null);
+  // a node may tell what it has without the size of the file: then the size is that of the next one that does
+  const freshest = (a, x) => (!a || x.behind_slots < a.behind_slots ? x : a), list = (d.sources || []).filter(s => isFresh(s, d)), s = list.reduce(freshest, null), sized = s?.full_bytes != null ? s : list.filter(x => x.full_bytes != null).reduce(freshest, null);
   const behind = s?.behind_slots ?? Math.min(...(d.places || []).filter(p => p.fresh).map(p => p.behind_slots));
-  return { min: Number.isFinite(behind) ? behindMin({ behind_slots: behind }, d) : null, full: s?.full_bytes ?? null, more: s?.incremental_bytes ?? null };
+  return { min: Number.isFinite(behind) ? behindMin({ behind_slots: behind }, d) : null, full: sized?.full_bytes ?? null, more: sized?.incremental_bytes ?? null };
 }

@@ -2,16 +2,17 @@
  * What a validator earns in an epoch next to its ticket (analyzer 3.27.0, mainnet). Under Alpenglow
  * every epoch in which a validator votes costs it 0.8 SOL, however little stake it has.
  *
- * record.earnings = { epochs, slots, commission_sol, blocks_sol, others_sol, tips_sol, net_sol }: SOL
+ * record.earnings = { epochs, slots, commission_sol, blocks_sol, others_sol, tips_sol, net_sol, bam_sol }: SOL
  * in an average epoch of the last ten, or null with fewer than three epochs. metrics.earnings: how
  * many cover the ticket, what 100,000 SOL of stake bring, how much stake is needed. The server is
- * not in it: nobody knows what it costs. Blocks are counted by Trillium.
+ * not in it: nobody knows what it costs. Blocks are counted by Trillium. bam_sol, what Jito adds for
+ * running BAM, is counted since analyzer 3.29.0.
  */
 import { fmt } from './formatters.js';
 
 /** "1.92", "0.05", "14.8", "120" */
 export const solText = (v) => (Math.abs(v) >= 100 ? fmt(Math.round(v)) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
-export const PARTS = [['commission_sol', 'commission on staking rewards'], ['blocks_sol', 'fees of the transactions in its blocks'], ['tips_sol', 'its part of the tips of Jito'], ['others_sol', 'payments past the blocks: Gravity, Rakurai, BAM']];
+export const PARTS = [['commission_sol', 'commission on staking rewards'], ['blocks_sol', 'fees of the transactions in its blocks'], ['tips_sol', 'its part of the tips of Jito'], ['others_sol', 'payments past the blocks: Gravity, Rakurai, BAM'], ['bam_sol', 'the subsidy of Jito for running BAM']];
 
 /** { income, ticket, net, parts: [[name, SOL], ...], epochs }, null while nothing is known. */
 export function earningsOf(r, summary) {

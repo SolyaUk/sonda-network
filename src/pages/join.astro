@@ -37,6 +37,7 @@ import '../styles/join.css';
           <p class="jp-say" id="jo-say"></p>
           <div class="od-code"><pre tabindex="0"><code id="jo-code"></code></pre><button type="button" class="od-copy" id="jo-copy" data-copy="" data-copy-label="the lines">Copy</button></div>
           <p class="jo-note" id="jo-note"></p>
+          <p class="jo-note" id="jo-from"></p>
         </div>
         <div class="jp-card" id="facts">
           <h2 class="jp-title">What stands in them</h2>
@@ -48,6 +49,7 @@ import '../styles/join.css';
         <div class="jp-head"><h2 class="jp-title">Who gives a snapshot now?</h2><div class="seg" id="jo-near" role="group" aria-label="Near which part of the world"></div></div>
         <p class="jp-say" id="jo-who"></p>
         <div class="jo-map" id="jo-map"></div>
+        <p class="jo-ticks" id="jo-ticks"></p>
         <div id="jo-named-box" hidden><h3 class="jo-h3" id="jo-named-title">Named by the documentation of Agave</h3><ul class="jo-list" id="jo-named"></ul></div>
         <div id="jo-others-box" hidden><h3 class="jo-h3" id="jo-others-title">Others who give one</h3><ul class="jo-list" id="jo-others"></ul></div>
         <button type="button" class="h-more" id="jo-more" hidden></button>
@@ -111,9 +113,10 @@ function facts(d) {
   $('jo-facts').innerHTML = [
     d.shred_version ? row('Shred version', `<b>${d.shred_version}</b>${copyButtonHtml(d.shred_version, 'Copy the shred version')}`, `${odd ? `${fmt(v[0].nodes)} nodes with ${v[0].stake_pct.toFixed(1)}% of stake have it, ${fmt(odd)} still another one` : `the same on all ${fmt(v[0]?.nodes ?? d.counts.nodes)} nodes`}${d.shred_since ? `, since ${new Date(d.shred_since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}`) : '',
     row('Genesis hash', `<code>${esc(d.genesis_hash)}</code>${copyButtonHtml(d.genesis_hash, 'Copy the genesis hash')}`),
-    row(entries.length === 1 ? 'Entrypoint' : 'Entrypoints', `<ul>${entries.map(e => `<li class="${e.up === false ? 'is-down' : e.up ? 'is-up' : ''}"><i></i><code>${esc(e.at)}</code>${e.up === false ? '<em>does not answer</em>' : ''}</li>`).join('')}</ul>`),
+    row(entries.length === 1 ? 'Entrypoint' : 'Entrypoints', `<ul>${entries.map(e => `<li class="${e.up === false ? 'is-down' : e.up ? 'is-up' : ''}"><i></i><code>${esc(e.at)}</code>${e.up === false ? '<em>does not answer</em>' : e.more && e.epochs ? `<small>a validator, here for ${plural(e.epochs, 'epoch')}</small>` : ''}</li>`).join('')}</ul>`),
     best.full != null ? row('To download', `<b>${sizeText(best.full)}</b>`, best.more ? `and ${sizeText(best.more)} of what came after, that leaves ${behindText(best.min)} of the chain to replay` : '') : '',
   ].join('');
+  $('jo-from').textContent = `SONDA reads the shred version, the genesis hash and the snapshots from the nodes of the cluster itself, every ${fmt(d.meta.every_minutes || 10)} minutes, the last time at ${d.meta.generated.slice(11, 16)} UTC. After a restart or a new genesis the new numbers stand here by themselves. The entrypoints are those ${getCluster() === 'alpenglow-community' ? 'that were named in the Discord of the cluster' : 'of the documentation'}, and one that does not answer is marked.${entries.some(e => e.more) ? ' Any node of the network can be an entrypoint, so the validators that have been here the longest are listed too, as long as they answer.' : ''}`;
 }
 
 // ---------- who gives a snapshot ----------
@@ -127,7 +130,7 @@ function who(x) {
 function rowHtml(x, d, ids, label = '') {
   const min = behindMin(x, d), on = ids.includes(x.identity), name = x.name || shortKey(x.identity);
   return `<li class="${isFresh(x, d) ? '' : 'is-old'}">
-    <label class="jo-tick"><input type="checkbox" data-id="${esc(x.identity)}"${on ? ' checked' : ''} aria-label="Take the snapshot from ${esc(name)}" /></label>
+    <label class="jo-tick" data-tip="${on ? 'In your start script: a node to take the snapshot from. Untick it to leave it out' : 'Tick it, and it goes into your start script as a node to take the snapshot from'}"><input type="checkbox" data-id="${esc(x.identity)}"${on ? ' checked' : ''} aria-label="Take the snapshot from ${esc(name)}" /></label>
     ${who(x)}<small>${label ? `${esc(label)}, ` : ''}${x.vote_account ? 'validator' : 'RPC node'}${x.version ? ` ${esc(x.version)}` : ''}</small></span>
     <span class="jo-place">${flag(x.country_code)}<span><b>${esc(x.city || 'Not known')}</b><small>${esc(x.provider || '')}</small></span></span>
     <span class="jo-short"><b>${behindText(min)}</b> behind, ${x.other_hash ? `<i class="is-bad">${plural(x.other_hash, 'node')} ${x.other_hash === 1 ? 'differs' : 'differ'}</i>` : x.same_hash ? `same file as ${plural(x.same_hash, 'other')}` : 'nobody has the same file'}</span>
@@ -138,6 +141,11 @@ function rowHtml(x, d, ids, label = '') {
 /** A validator that the documentation names and that gives nothing now. */
 const idleHtml = (v, d) => { const [kind, text] = namedState(v, d); return `<li class="is-idle is-${kind}"><span class="jo-tick"><i></i></span><span class="jo-face">${logoHtml({ identity_pubkey: v.identity }, 28)}</span><span class="jo-name"><b>${esc(shortKey(v.identity))}</b><small>${esc(v.operator || '')}</small></span><span class="jo-state">${esc(text)}</span></li>`; };
 
+/** What the ticks do, in words that follow them. */
+function ticks(d) {
+  const ids = trusted(d), named = ids.filter(id => (d.docs?.validators || []).some(v => v.identity === id)).length, ticked = ids.length;
+  $('jo-ticks').innerHTML = `<b>What the ticks do.</b> ${ticked ? `The ${plural(ticked, 'ticked node')} ${ticked === 1 ? 'stands' : 'stand'} in the lines for your start script above, and your node takes its snapshot only from ${ticked === 1 ? 'it' : 'them'}.${s.own[getCluster()] ? '' : ` ${ticked === 1 ? 'It was' : 'They were'} ticked for you: ${named ? 'named by the documentation, or because their files are' : ticked === 1 ? 'its file is' : 'their files are'} the same as those of most others.`}` : 'No node is ticked, so yours would take a snapshot from anybody.'} Tick those you know and trust, and the lines change at once.`;
+}
 function givers(d) {
   const ids = trusted(d), only = d.meta.listed === 'docs', c = d.counts, named = namedCount(d), here = clusterInText(getCluster());
   const parts = Object.entries((d.sources.length && !only ? d.sources : []).reduce((o, x) => { const k = continentOf(x.country_code); if (k) o[k] = (o[k] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]);
@@ -164,6 +172,7 @@ function givers(d) {
   $('jo-others').innerHTML = shown.map(x => rowHtml(x, d, ids)).join('');
   $('jo-more').hidden = others.length <= FEW;
   $('jo-more').textContent = s.all ? 'Show fewer' : `Show all ${fmt(others.length)}`;
+  ticks(d);
   $('jo-when').innerHTML = `Every ${fmt(d.meta.every_minutes || 10)} minutes SONDA asks each open RPC which snapshot it has, and downloads none. Last time at ${esc(d.meta.generated.slice(11, 16))} UTC on ${esc(d.meta.generated.slice(0, 10))}. The same as a file: <a href="https://data.sonda.network/${joinFile(getCluster())}.json" target="_blank" rel="noopener">snapshots.json</a>.`;
 }
 
@@ -200,7 +209,7 @@ $('snapshots').addEventListener('change', (e) => {
   if (!box || !d) return;
   const ids = trusted(d).filter(id => id !== box.dataset.id);
   s.own[getCluster()] = box.checked ? [...ids, box.dataset.id] : ids;
-  lines(d);
+  lines(d); ticks(d);
 });
 window.addEventListener('sonda:cluster-change', () => { Object.assign(s, { near: null, all: false, cards: null }); load(); });
 

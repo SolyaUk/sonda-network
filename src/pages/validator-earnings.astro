@@ -147,7 +147,7 @@ function answer() {
   }
   const e = earningsOf(r, s.sum), who = `<div class="jp-who">${face(r, 44)}<div><a href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=mainnet-beta">${esc(nameOf(r))}</a><small>${solShort(solOf(r))} SOL of stake, commission ${r.commission == null ? 'not known' : pct(Number(r.commission))}</small></div></div>`;
   if (!e) { el.innerHTML = `${who}<p>It has voted for less than three epochs, so there is nothing to count yet.</p>`; return; }
-  const kind = { 'commission on staking rewards': ['commission', 'fee'], 'fees of the transactions in its blocks': ['blocks', 'kept'], 'its part of the tips of Jito': ['tips of Jito', 'tips'] };
+  const kind = { 'commission on staking rewards': ['commission', 'fee'], 'fees of the transactions in its blocks': ['blocks', 'kept'], 'its part of the tips of Jito': ['tips of Jito', 'tips'], 'the subsidy of Jito for running BAM': ['subsidy for BAM', 'bam'] };
   el.innerHTML = `${who}<div class="rw-big ${e.net >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(e.net)} SOL</b><span>an epoch after the ticket: ${solText(e.income)} earned, ${String(e.ticket)} paid</span></div>
     ${barHtml(e.parts.map(([name, v]) => [(kind[name] || ['other'])[0], v, (kind[name] || [0, 'missed'])[1]]), [['ticket', e.ticket]])}<p>An average epoch of the last ${e.epochs}. The server is not in it.</p>`;
 }

@@ -22,6 +22,7 @@
 .ve .is-kept { background: var(--line-3); }
 .ve .is-fee { background: var(--line-1); }
 .ve .is-tips { background: var(--line-7); }
+.ve .is-bam { background: var(--line-5); }
 .ve .is-missed { background: color-mix(in srgb, var(--text-muted) 70%, transparent); }
 .ve .rw-key .is-kept { background: var(--line-3); }
 .ve .rw-key .is-fee { background: var(--line-1); }
