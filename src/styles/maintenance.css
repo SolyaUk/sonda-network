@@ -1,0 +1,88 @@
+/* What hosting providers have announced (src/pages/maintenance.astro) */
+.mt-host { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; font-weight: 600; color: var(--text-primary); text-decoration: none; }
+.mt-host:hover { text-decoration: underline; }
+.mt-host .dc-logo { flex: none; width: 20px; height: 20px; }
+.mt-city { display: inline-flex; align-items: center; gap: 0.35rem; margin-right: 0.8rem; }
+.mt-city svg, .mt-city img { flex: none; width: 14px; height: 14px; }
+.mt-zone { font-size: 0.76rem; color: var(--text-muted); }
+.mt-none { margin: 0; font-size: 0.9rem; color: var(--text-secondary); }
+
+/* the days ahead: one track for each notice, all on the same axis */
+.mt-plan { --cols: 8.6rem minmax(0, 15rem) minmax(0, 1fr) 12.6rem 6.4rem; }
+.mt-axis { display: grid; grid-template-columns: var(--cols); gap: 1.1rem; height: 1.2rem; }
+.mt-axis div { grid-column: 3; position: relative; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
+.mt-axis span { position: absolute; top: 0; white-space: nowrap; }
+/* where the track is short, fewer days have a name */
+@media (min-width: 861px) and (max-width: 1180px) { .mt-axis span:nth-child(even) { display: none; } }
+@media (min-width: 861px) and (max-width: 980px) { .mt-axis span:not(:nth-child(4n + 1)) { display: none; } }
+.mt-rows { list-style: none; margin: 0; padding: 0; }
+.mt-row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 0.3rem 1.1rem; border-top: 1px solid var(--border); font-size: 0.88rem; }
+.mt-what { min-width: 0; padding: 0.7rem 0; overflow-wrap: anywhere; color: var(--text-primary); }
+.mt-what a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.mt-what a:hover { text-decoration-color: currentColor; }
+.mt-what small { display: flex; flex-wrap: wrap; align-items: center; margin-top: 0.2rem; font-size: 0.78rem; color: var(--text-secondary); }
+.mt-track { position: relative; align-self: stretch; min-height: 1.6rem; }
+.mt-track u { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--border); }
+.mt-track i { position: absolute; top: 50%; height: 14px; min-width: 9px; margin-top: -7px; border-radius: 4px; background: var(--line-4); }
+.mt-track em { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 0.74rem; font-style: normal; color: var(--text-muted); }
+.mt-when b { display: block; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: var(--accent-amber); }
+.mt-when small { font-size: 0.76rem; color: var(--text-secondary); }
+.mt-many { font-size: 0.8rem; text-align: right; color: var(--text-secondary); }
+.mt-many b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.mt-many small { display: block; font-size: 0.74rem; color: var(--text-muted); }
+.mt-many.is-hit b { color: var(--status-warning); }
+.mt-many.is-none { color: var(--text-muted); }
+
+.mt .an-row { grid-template-columns: 6.4rem minmax(0, 1fr) auto; }
+.mt .an-what .mt-host { margin-right: 0.5rem; vertical-align: middle; }
+.mt .an-what small { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0; margin-top: 0.3rem; }
+.mt-note { display: block; margin-top: 0.3rem; font-size: 0.84rem; color: var(--text-secondary); }
+.mt-all { margin-top: 0.8rem; padding: 0; border: 0; background: none; font: inherit; font-size: 0.86rem; color: var(--cluster-accent); cursor: pointer; }
+.mt-all:hover { text-decoration: underline; }
+
+.mt-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+.mt-two > :only-child, .mt-two > [hidden] + * { grid-column: 1 / -1; }
+.mt-big { margin: 1.1rem 0 0; font-size: 0.86rem; color: var(--text-secondary); }
+.mt-big b { display: block; font-family: var(--font-display); font-size: 2rem; font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+.mt-dots { display: grid; grid-template-columns: repeat(15, 18px); gap: 7px; margin-top: 0.9rem; }
+.mt-dots i, .mt-key i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; }
+.mt-key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 1rem; font-size: 0.82rem; color: var(--text-secondary); }
+.mt-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.mt-key i { width: 10px; height: 10px; }
+.mt-key b { font-family: var(--font-mono); color: var(--text-primary); }
+.mt .is-planned { background: var(--line-4); }
+.mt .is-told { background: var(--line-7); }
+.mt .is-silent { background: color-mix(in srgb, var(--text-muted) 38%, transparent); }
+
+.mt-hosts { list-style: none; margin: 0; padding: 0; }
+.mt-hosts li { display: grid; grid-template-columns: 9.2rem minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 0.8rem; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
+.mt-hosts li:first-child { border-top: 0; }
+.mt-hosts small { font-size: 0.78rem; color: var(--text-muted); }
+.mt-hosts small.is-off { color: var(--status-warning); }
+.mt-take { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-size: 0.8rem; }
+.mt-take a { color: var(--cluster-accent); }
+
+@media (max-width: 1100px) {
+  .mt-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .mt-plan { --cols: minmax(0, 1fr); }
+  .mt-axis div { grid-column: 1; }
+  .mt-row { grid-template-columns: minmax(0, 1fr) auto; padding: 0.8rem 0; }
+  .mt-what { grid-column: 1; grid-row: 2; padding: 0; }
+  .mt-when { grid-column: 1 / -1; grid-row: 3; }
+  .mt-when b { display: inline; margin-right: 0.5rem; }
+  .mt-row .mt-many { grid-column: 2; grid-row: 1 / 3; }
+  .mt-track { grid-column: 1 / -1; grid-row: 4; min-height: 1.4rem; margin-top: 0.3rem; background: color-mix(in srgb, var(--text-muted) 18%, transparent); border-radius: 4px; }
+}
+@media (max-width: 620px) {
+  .mt .an-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .mt .an-row .an-what { grid-column: 1 / -1; grid-row: 2; }
+  .mt .an-row .mt-many { grid-column: 2; grid-row: 1; }
+  .mt .an-row .mt-many small { display: inline; margin-left: 0.4rem; }
+}
+@media (max-width: 480px) {
+  .mt-dots { grid-template-columns: repeat(10, 18px); }
+  .mt-hosts li { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+}
+@media (forced-colors: active) { .mt-track, .mt-track i, .mt-dots i, .mt-key i { forced-color-adjust: none; } }

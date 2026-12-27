@@ -12,6 +12,7 @@ import '../styles/share.css';
 import '../styles/page-head.css';
 import '../styles/world-map.css';
 import '../styles/group.css';
+import '../styles/announced.css';
 ---
 
 <BaseLayout ogImage="/og/datacenter.jpg" first={['current/~/network_summary', 'current/~/validators', 'current/~/infrastructure']} title="Solana hosting provider | SONDA" canonical={false} description="A hosting provider of Solana validators: its cities, outages, share of stake and how it changed, what stake pools think of the location, and all its validators.">
@@ -76,6 +77,7 @@ import '../styles/group.css';
         <h2 class="v-card-title is-who" data-who="How steady # is">How steady it is</h2>
         <div id="dc-outages"></div>
         <p class="gp-hint" id="dc-departures"></p>
+        <p class="gp-hint" id="dc-what-if"></p>
       </section>
 
       <!-- places in the performance pools and what they think of the location (mainnet) -->
@@ -193,7 +195,7 @@ import '../styles/group.css';
   .filter-chip { display: inline-flex; align-items: center; gap: 0.35rem; background: color-mix(in srgb, var(--cluster-accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, transparent); color: var(--text-primary); border-radius: 999px; padding: 0.25rem 0.6rem; font-size: 0.76rem; }
   .filter-chip .chip-x { cursor: pointer; color: var(--text-muted); font-size: 0.9rem; line-height: 1; }
   .filter-chip .chip-x:hover { color: var(--text-primary); }
-  .filter-clear { background: color-mix(in srgb, var(--cluster-accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--cluster-accent) 55%, transparent); color: var(--text-primary); border-radius: 999px; padding: 0.35rem 0.8rem; font-size: 0.76rem; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .filter-clear { background: var(--cluster-accent); border: 1px solid transparent; color: var(--on-accent); border-radius: 999px; padding: 0.35rem 0.8rem; font-size: 0.76rem; font-weight: 600; cursor: pointer; font-family: inherit; }
   .results-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; gap: 1rem; }
   .result-count { font-size: 0.85rem; color: var(--text-muted); }
   .sort-controls { display: flex; align-items: center; gap: 0.5rem; }
@@ -362,7 +364,9 @@ function renderHeader(e) {
     headMapFor = key;
     document.getElementById('dc-head-map').innerHTML = allProviderRecords.length ? mapStrip(citiesOf(dcRecords), null, { w: 560, h: 236, own: citiesOf(allProviderRecords, dcClusterStake) }) : '';
     renderPresence(e, getCluster());
-    fetchNotices().then(list => { if (headMapFor !== key) return; const box = document.getElementById('dc-notice'), html = noteLine(noteOf(list, e.provider)); box.innerHTML = html; box.hidden = !html; const said = announcedHtml(list, e.provider, getCluster()); document.getElementById('dc-announced').innerHTML = said; document.getElementById('dc-announced-card').hidden = !said; });
+    fetchNotices().then(list => { if (headMapFor !== key) return; const box = document.getElementById('dc-notice'), html = noteLine(noteOf(list, e.provider)); box.innerHTML = html; box.hidden = !html; const said = announcedHtml(list, e.provider, getCluster()); const top = document.querySelector('#dc-announced-card .is-who'), who = list.some(n => n.provider === e.provider && n.by) ? 'What is announced for #' : 'What # has announced'; top.dataset.who = who; top.innerHTML = titled(who); document.getElementById('dc-announced').innerHTML = said; document.getElementById('dc-announced-card').hidden = !said; });
+    const share = e.stake_pct || 0;
+    document.getElementById('dc-what-if').innerHTML = share < 1 ? '' : `If all of ${esc(e.provider)} went offline, ${share.toFixed(1)}% of the stake would be silent: <a href="/what-if/?off=${encodeURIComponent(`provider:${e.provider}`)}&cluster=${encodeURIComponent(getCluster())}">see what that does to the network</a>.`;
     departureLine(e.provider, getCluster()).then(html => { if (headMapFor === key) document.getElementById('dc-departures').innerHTML = html; });
   }
 }

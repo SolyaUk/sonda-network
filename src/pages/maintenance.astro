@@ -1,0 +1,145 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/announced.css';
+import '../styles/maintenance.css';
+---
+
+<BaseLayout only="mainnet" words="maintenance" ogImage="/og/maintenance.jpg" title="Maintenance at Solana's hosting providers | SONDA" description="Planned work and failures announced by five hosts of Solana validators in one list, with city, time and how many validators stand there. With a calendar.">
+  <Header activePage="where" part="maintenance" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp mt">
+    <a href="/where/" class="back-link">&larr; Where to run a node</a>
+    <section class="page-hero"><h1 class="page-title">What Solana's hosting providers have announced</h1></section>
+    <p class="jp-lead" id="mt-lead" data-words="lead">Loading the notices of the hosting providers…</p>
+
+    <div class="jp-body" id="mt-body" hidden>
+      <section class="jp-card" id="now" hidden>
+        <h2 class="jp-title">What is going on now?</h2>
+        <ul class="an-rows" id="mt-now"></ul>
+      </section>
+
+      <section class="jp-card" id="planned">
+        <div class="jp-head"><h2 class="jp-title">What is planned?</h2><span class="mt-zone">hours in UTC</span></div>
+        <div class="mt-plan" id="mt-plan"></div>
+        <details class="an-more" id="mt-parts" hidden><summary></summary><ul class="an-rows"></ul></details>
+      </section>
+
+      <div class="mt-two">
+        <section class="jp-card" id="worth" hidden>
+          <h2 class="jp-title">Does planned work take validators down?</h2>
+          <p class="jp-say" data-words="worth"></p>
+          <p class="mt-big" id="mt-big"></p>
+          <div class="mt-dots" id="mt-dots" aria-hidden="true"></div>
+          <div class="mt-key" id="mt-key"></div>
+        </section>
+        <section class="jp-card" id="calendar">
+          <h2 class="jp-title">How do I hear of it in time?</h2>
+          <p class="jp-say" data-words="calendar"></p>
+          <ul class="mt-hosts" id="mt-hosts"></ul>
+        </section>
+      </div>
+
+      <section class="jp-card" id="before" hidden>
+        <h2 class="jp-title">What became of the last ones?</h2>
+        <p class="jp-say" id="mt-became"></p>
+        <ul class="an-rows" id="mt-over"></ul>
+        <button type="button" class="mt-all" id="mt-all" hidden></button>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+import { linksOf } from '../lib/calendar.js';
+import { countryName } from '../lib/countries.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { dayText, monthText } from '../lib/history.js';
+import { loadIfAny } from '../lib/load.js';
+import { foretold, outageOf, placeOn, planOf, spanOf, ticksOf } from '../lib/maintenance.js';
+import { byText, hoursOf, plainTitle, soonText, untilText } from '../lib/notices.js';
+import { duration, eventSize, fetchOutages, fetchPastOutages } from '../lib/outages.js';
+import { flagMark, providerMark } from '../lib/places.js';
+import { esc, safeUrl } from '../lib/ui.js';
+import { wordsOf } from '../lib/words.js';
+import { slotsOf } from '../lib/words-html.js';
+
+const $ = (id) => document.getElementById(id), FEW = 6, s = { doc: null, summary: null, outages: null, before: null, all: false };
+const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), on = (n, cluster) => Number(n.validators?.[cluster]) || 0;
+const host = (name) => `<a class="mt-host" href="/datacenter/?provider=${encodeURIComponent(slug(name))}">${providerMark(name, s.summary)}<span>${esc(name)}</span></a>`;
+const title = (n) => { const url = safeUrl(n.url), t = plainTitle(n.title), tip = t === n.title ? '' : ` data-tip="${esc(n.title)}"`; return url ? `<a href="${esc(url)}" target="_blank" rel="noopener"${tip}>${esc(t)}</a>` : esc(t); };
+const cities = (n) => (n.cities || []).map(c => `<span class="mt-city">${flagMark(c.country_code)}${esc(c.city)}</span>`).join('');
+/** "41 validators", with those on testnet below: the notice does not ask on which cluster a node runs. */
+const standing = (n) => { const a = on(n, 'mainnet-beta'), b = on(n, 'testnet'); return a || b ? `<span class="mt-many"><b>${fmt(a || b)}</b> ${a === 1 || (!a && b === 1) ? 'validator' : 'validators'}${a ? '' : ' on testnet'}${a && b ? `<small>${fmt(b)} on testnet</small>` : ''}</span>` : `<span class="mt-many is-none">${n.cities?.length ? 'no validators there' : ''}</span>`; };
+
+function drawPlan(p, now) {
+  if (!p.ahead.length) { $('mt-plan').innerHTML = '<p class="mt-none">Nothing is announced for a whole site.</p>'; return; }
+  const span = spanOf(p.ahead, now), ticks = ticksOf(span, innerWidth < 700 ? 5 : 7), named = ticks.filter(t => t.left < 93);
+  $('mt-plan').innerHTML = `<div class="mt-axis" aria-hidden="true"><div>${named.map((t, i) => `<span style="left:${t.left.toFixed(2)}%">${i ? `${new Date(t.t).getUTCDate()} ${monthText(t.t)}` : 'today'}</span>`).join('')}</div></div>
+    <ul class="mt-rows">${p.ahead.map(n => {
+      const at = placeOn(n, span);
+      return `<li class="mt-row">${host(n.provider)}<div class="mt-what">${title(n)}<small>${cities(n)}${n.by ? `<span>${esc(byText(n))}</span>` : ''}</small></div>
+        <div class="mt-track" aria-hidden="true">${ticks.map(t => `<u style="left:${t.left.toFixed(2)}%"></u>`).join('')}${at ? `<i style="left:${at.left.toFixed(2)}%;width:${at.width.toFixed(2)}%" data-tip="${esc(`${n.title}\n${hoursOf(n, now)}`)}"></i>` : '<em>later</em>'}</div>
+        <div class="mt-when"><b>${soonText(n, now)}</b><small>${esc(hoursOf(n, now).replace(/ UTC$/, ''))}</small></div>${standing(n)}</li>`;
+    }).join('')}</ul>`;
+}
+const line = (n, now, tail) => `<li class="an-row${n.kind === 'incident' ? ' is-incident' : ''}"><span class="an-when${tail == null ? ' is-now' : ''}">${tail == null ? `since ${hoursOf(n, now).replace(/^since /, '').split(',')[0]}` : tail.when}</span><span class="an-what">${host(n.provider)} ${title(n)}<small>${cities(n)}<span>${esc(tail == null ? untilText(n, now) : hoursOf(n, now))}</span>${n.by ? `<span>${esc(byText(n))}</span>` : ''}</small>${n.note ? `<span class="mt-note">${esc(n.note)}</span>` : ''}</span>${tail?.right ?? standing(n)}</li>`;
+
+/** What happened in the hours of a notice that is over: a common outage there, or none that SONDA saw. */
+function drawOver(p, now) {
+  const hits = p.over.map(n => [n, outageOf(n, s.outages?.events)]), struck = hits.filter(x => x[1]).length;
+  $('before').hidden = !hits.length || !s.outages;
+  if ($('before').hidden) return;
+  $('mt-became').innerHTML = `${plural(hits.length, 'notice')} about whole sites in the last 60 days. ${struck ? `In the hours of <b>${fmt(struck)}</b> of them several validators there went offline together.` : 'In none of these hours did several validators there go offline together.'}`;
+  $('mt-over').innerHTML = (s.all ? hits : hits.slice(0, FEW)).map(([n, e]) => { const x = e && eventSize(e); return line(n, now, { when: dayText(Date.parse(n.from), now), right: `<span class="mt-many${e ? ' is-hit' : ''}">${e ? `<b>${fmt(x.validators)}</b> went offline<small>for ${duration(x.minutes)}</small>` : 'no common outage'}</span>` }); }).join('');
+  $('mt-all').hidden = hits.length <= FEW; $('mt-all').textContent = s.all ? 'Show less' : `Show all ${hits.length}`;
+}
+function drawWorth() {
+  const f = foretold(s.outages, s.before);
+  $('worth').hidden = !f;
+  if (!f) return;
+  const parts = [['is-planned', f.planned, 'announced work'], ['is-told', f.reported, 'incidents it reported'], ['is-silent', f.silent, 'not on the status page']];
+  $('mt-big').innerHTML = `<b>${fmt(f.planned)} of ${fmt(f.all)}</b> common outages were announced work`;
+  $('mt-dots').innerHTML = parts.map(([c, n]) => `<i class="${c}"></i>`.repeat(n)).join('');
+  $('mt-key').innerHTML = parts.filter(x => x[1]).map(([c, n, t]) => `<span><i class="${c}"></i><b>${fmt(n)}</b> ${t}</span>`).join('');
+}
+function drawHosts(p) {
+  const v = s.summary?.metrics?.validators, stake = (name) => v?.stake_by_provider?.[name];
+  $('mt-hosts').innerHTML = [...p.pages].sort((a, b) => (stake(b.name) || 0) - (stake(a.name) || 0)).map(x => { const take = linksOf(`calendar/providers/${slug(x.name)}.ics`), url = safeUrl(x.url); return `<li>${host(x.name)}<small${x.ok ? '' : ' class="is-off"'}>${!x.ok ? 'does not answer now' : stake(x.name) ? `${stake(x.name).toFixed(1)}% of stake` : ''}</small><span class="mt-take"><a href="${take.google}" target="_blank" rel="noopener" aria-label="Google: calendar of ${esc(x.name)}">Google</a><a href="${take.apps}" aria-label="Apple, Outlook: calendar of ${esc(x.name)}">Apple, Outlook</a>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="Status page of ${esc(x.name)}">Status page</a>` : ''}</span></li>`; }).join('');
+}
+function draw() {
+  const now = Date.now(), p = planOf(s.doc, now), w = wordsOf('/maintenance/', { notices: s.doc, outages: s.outages, before: s.before, summary: s.summary }), slots = w && slotsOf(w);
+  if (slots) document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html) e.innerHTML = html; });
+  $('mt-body').hidden = false;
+  $('now').hidden = !p.now.length; $('mt-now').innerHTML = p.now.map(n => line(n, now)).join('');
+  drawPlan(p, now);
+  $('mt-parts').hidden = !p.parts.length; $('mt-parts').querySelector('summary').textContent = `${plural(p.parts.length, 'notice')} about single racks and lines between sites`; $('mt-parts').querySelector('ul').innerHTML = p.parts.map(n => line(n, now, { when: soonText(n, now) })).join('');
+  drawWorth(); drawHosts(p); drawOver(p, now);
+}
+$('mt-all').addEventListener('click', () => { s.all = !s.all; draw(); });
+
+async function load() {
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const [doc, summary, outages, before] = await Promise.all([loadIfAny('/notices.json').catch(() => null), fetchSummary('mainnet-beta').catch(() => null), fetchOutages('mainnet-beta').catch(() => null), fetchPastOutages('mainnet-beta')]);
+  if (summary) window.sondaUpdateStrip?.(summary);
+  Object.assign(s, { doc, summary, outages, before });
+  if (!doc?.notices) { $('mt-lead').textContent = 'The notices of the hosting providers are not available at the moment. Please come later.'; return; }
+  draw();
+  if (location.hash.length > 1) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+}
+bootstrapCluster();
+load();
+let turn = 0, wide = innerWidth < 700;
+addEventListener('resize', () => { clearTimeout(turn); turn = setTimeout(() => { if (s.doc && (innerWidth < 700) !== wide) { wide = innerWidth < 700; draw(); } }, 200); });
+</script>
