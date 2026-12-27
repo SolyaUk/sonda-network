@@ -10,6 +10,7 @@
  *   2026-07-28            every request stands alone, its version is in params._meta and headers;
  *   2025-11-25 and older  a client says "initialize" first; the server keeps no session for it.
  */
+import { BOTH, CHECKS, DOCS, FIREDANCER, LEVEL, LOG, LOG_ALL } from '../data/lost-votes.js';
 import { months as records21 } from '../data/past-2021.json';
 import { PLACES } from '../data/places.js';
 import { findCard, readCards } from './cards.js';
@@ -24,9 +25,11 @@ import { ecef, PROOFS } from './ecef.js';
 import { endpointRows } from './endpoint-rows.js';
 import { departuresOf } from './departures.js';
 import { hideNames } from './names.js';
+import { failureOf } from './decentralization.js';
+import { outageOf, planOf } from './maintenance.js';
 import { noteOf, noticesOf } from './notices.js';
 import { grouped, longDay } from './plain.js';
-import { countedByVotes, metricsOf } from './sfdp.js';
+import { countedByVotes, limitsOf, metricsOf, oldLimit } from './sfdp.js';
 import { byPlace, lastYear, LINE_SOL } from './survival.js';
 import { plainOf } from './upgrades.js';
 import { weekOf, weekPath } from './week.js';
@@ -66,6 +69,7 @@ async function cardsOf(ctx) {
 /* ------------------------------------------------------------------ words and numbers */
 
 const round = (v, digits = 2) => (v == null ? null : Math.round(v * 10 ** digits) / 10 ** digits);   // toFixed makes 81.5 of 81.55
+const thousands = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ',');
 /** For sentences: a share below one percent keeps two digits. */
 const pct = (v, digits = v > 0 && v < 1 ? 2 : 1) => `${round(v, digits)}%`;
 const many = (n, one, more = `${one}s`) => `${grouped(n)} ${n === 1 ? one : more}`;
@@ -121,7 +125,7 @@ const TOOLS = [
   {
     name: 'network_overview',
     title: 'Solana network now',
-    description: 'Live state of the Solana validator network: number of validators, stake, shares of stake by country, city, hosting provider and client software, how many validators, providers, cities or countries hold a third of the stake, finality, speed and what staking has paid lately. Use it for questions about how decentralized Solana is or where its stake sits today.',
+    description: 'Live state of the Solana validator network, for questions such as "how decentralized is Solana", "how many validators does it have" and "where is its stake". Returns the number of validators and the stake; the countries, cities, hosting providers and clients with the most stake, largest first (top sets how many rows of each); how many validators, providers, cities or countries hold a third of the stake; slot time, transactions per second and finality; and what staking paid a year over the last 30 epochs. Mainnet is read every one to two minutes.',
     inputSchema: { type: 'object', properties: { cluster: CLUSTER, top: LIMIT(8) } },
     async run({ top: n }, ctx) {
       const [s, trends] = await Promise.all([summaryOf(ctx), ctx.read(`epochs/${ctx.cluster}/trends.json`, 600).catch(() => null)]);
@@ -181,18 +185,20 @@ const TOOLS = [
   {
     name: 'validator_details',
     title: 'One Solana validator',
-    description: 'Everything SONDA knows in short about one Solana validator: where it runs and who hosts it, stake, commissions, time online, missed votes, the places it has been since May 2024, changes of commission, the last events (moves, outages, commissions, delegation of the Solana Foundation, warnings), readiness for the next upgrades and its place in the Jito stake pool. Give its name, vote account or identity.',
+    description: 'One Solana validator in short: where it runs and who hosts it, stake and rank, commissions, time online in 90 days, missed votes, what reached its stakers, upgrades it is not ready for and its place in the Jito stake pool. Also its past: the places since May 2024, changes of commission and the last 12 events. Takes a name, a vote account or an identity; a part of a name gives the first match, and an error in words says when there is none.',
     inputSchema: { type: 'object', properties: { validator: { type: 'string', minLength: 2, maxLength: 100, description: 'Name, vote account or identity.' }, cluster: CLUSTER }, required: ['validator'] },
     async run({ validator }, ctx) {
       const { rows, as_of, epoch } = await cardsOf(ctx), r = findOne(rows, validator);
       if (!r) throw new BadInput(`No validator on ${ctx.cluster} has the name or key "${validator}". Try find_validators with a part of the name.`);
       const main = ctx.cluster === CLUSTERS[0], none = () => null;
-      const [moves, series, axis, jito, timeline] = await Promise.all([
+      const [moves, series, axis, jito, timeline, unheard, todo] = await Promise.all([
         ctx.read(`epochs/${ctx.cluster}/moves.json`, 600).catch(none),
         main ? ctx.read(`epochs/mainnet-beta/series/${r.vote}.json`, 600).catch(none) : null,
         main ? ctx.read('epochs/mainnet-beta/series/axis.json', 600).catch(none) : null,
         main ? ctx.read('current/mainnet-beta/jito.json', 300).catch(none) : null,
         main ? ctx.read(`epochs/mainnet-beta/timeline/${r.vote}.json`, 600).catch(none) : null,
+        ctx.read(`current/${ctx.cluster}/unheard.json`, 300).catch(none),
+        ctx.read(`current/${ctx.cluster}/todo.json`, 300).catch(none),
       ]);
       // its own file knows the places before our snapshots; past_stays.json (260 KB) is for the days when it does not yet
       const early = !main ? [] : series?.stays && axis ? earlyStays(series.stays, axis) : staysOf(await ctx.read('epochs/mainnet-beta/past_stays.json', 3600).catch(none), r.vote);
@@ -207,6 +213,8 @@ const TOOLS = [
       return {
         answer: `${r.name || r.vote} is a Solana validator in ${inPlace(own.city, r.country_code)}, hosted by ${r.provider || 'an unknown provider'}. It holds ${many(r.stake_sol, 'SOL', 'SOL')} of stake (number ${r.stake_rank} of ${rows.length}), takes ${pct(r.commission_pct)} of rewards${r.mev_commission_pct == null ? '' : ` and ${pct(r.mev_commission_pct)} of MEV`}, and was online ${pct(r.online_90d_pct, 2)} of the last 90 days.${r.delinquent ? ' It is offline right now.' : ''}${r.apy_pct == null ? '' : ` In the last 30 epochs ${pct(r.kept_pct)} of the inflation rewards its stake could earn reached the stakers, which is ${pct(r.apy_pct, 2)} a year.`}`,
         ...own, as_of, epoch, identity: r.identity,
+        for_its_operator_today: todo?.validators ? (todo.validators[r.vote] || []).map(x => x.text) : undefined,
+        votes_lost_on_the_way: lostOf(unheard, r.vote, rows),
         next_upgrades_it_is_not_ready_for: r.upgrades_missed ?? null,
         location_to_register_on_chain: main && ecef(r.lat, r.lon) ? { proposal: 'SIMD-0674', x_y_z: ecef(r.lat, r.lon), means: 'the city, in metres from the centre of the Earth (ECEF, WGS84, height 0)', place_known_by: PROOFS[r.basis]?.[0] ?? null, page: page(`/validator-location/?id=${r.vote}`) } : undefined,
         places_since_may_2024: places, commission_history: fees,
@@ -281,7 +289,7 @@ const TOOLS = [
   {
     name: 'jito_stake_pool_forecast',
     title: 'Who keeps a place in the Jito stake pool',
-    description: 'Forecast of the next scoring of the Jito stake pool (JitoSOL), by the rules of the pool program itself on live data: when it happens, how many validators keep or lose a place, what the last place costs, and for one validator whether it stays and what it has to change.',
+    description: "Who keeps a place in the Jito stake pool (JitoSOL) at its next scoring: the rules of the pool's program, repeated on live data. It is a forecast and changes when validators change their commission. Without a validator it returns the time of the scoring, how many keep, lose or get a place, the rules and what the last place costs. With one it returns its rank, whether it stays and what it has to change. The answer says how many scores came out the same last time.",
     inputSchema: { type: 'object', properties: { validator: { type: 'string', minLength: 2, maxLength: 100, description: 'Name or vote account, optional.' } } },
     async run({ validator }, ctx) {
       const j = await ctx.read('current/mainnet-beta/jito.json', 120), f = j.forecast, rows = hideNames(j.rows.map(r => Object.fromEntries(j.fields.map((k, i) => [k, r[i]]))));
@@ -300,27 +308,66 @@ const TOOLS = [
   {
     name: 'foundation_program',
     title: "Rules of the Foundation's program",
-    description: 'Does a validator meet the rules of the Solana Foundation Delegation Program (SFDP)? The oldest version of Agave and Firedancer that the program takes in this epoch and in the next ones, with the time when each epoch begins, the limits of commission and the share of votes, how many of its validators still have to update and the largest of them. Give a validator (name, vote account or identity) to check one: what it does not meet now and which version it needs by when. Mainnet only.',
+    description: 'Does a validator meet the rules of the Solana Foundation Delegation Program (SFDP)? The oldest version of Agave and Firedancer that the program takes in this epoch and in the next ones, with the time when each epoch begins, the limits of commission, of votes and of stake from others, how long a member may stay, how many of its validators still have to update and the largest of them. Give a validator (name, vote account or identity) to check one: what it does not meet now and which version it needs by when. Mainnet only.',
     inputSchema: { type: 'object', properties: { validator: { type: 'string', minLength: 2, maxLength: 100, description: 'Name, vote account or identity, optional.' }, limit: LIMIT(10) } },
     async run({ validator, limit }, ctx) {
-      const j = await ctx.read('current/mainnet-beta/sfdp.json', 120), p = j.program, rows = hideNames(j.rows.map(r => Object.fromEntries(j.fields.map((k, i) => [k, r[i]])))), [need, ...later] = p.versions, next = later[0], RULE = { version: 'the version of its software', commission: 'commission', mev_commission: 'commission on MEV', votes: 'votes' };
-      const when = (v) => `epoch ${v.epoch}${v.begins ? `, about ${day(v.begins)}` : ''}`, late = rows.filter(r => r.version_from_epoch != null), asks = `votes of at least ${p.rules.votes_pct}% of the cluster median and for metrics every hour`, counts = countedByVotes(j.fields);
-      const base = {
+      const j = await ctx.read('current/mainnet-beta/sfdp.json', 120), p = j.program, rows = hideNames(j.rows.map(r => Object.fromEntries(j.fields.map((k, i) => [k, r[i]])))), [need, ...later] = p.versions, next = later[0], RULE = { version: 'the version of its software', commission: 'commission', mev_commission: 'commission on MEV', votes: 'votes', stake: 'stake from others', metrics: 'metrics', testnet: 'its testnet node', testnet_metrics: 'metrics of its testnet node', provider: 'the share of its hosting provider', site: 'the share of its datacenter' }, o = p.official, SAY = new Map((o?.issues || []).map(x => [x.code, x.text])), GAVE = { Bonus: 'the whole stake', Baseline: 'a part of the stake', None: 'no stake' };
+      const when = (v) => `epoch ${v.epoch}${v.begins ? `, about ${day(v.begins)}` : ''}`, late = rows.filter(r => r.version_from_epoch != null), asks = `votes of at least ${p.rules.votes_pct}% of the cluster median and for metrics every hour${o?.metrics?.too_few != null ? `; in epoch ${o.epoch}, ${o.metrics.too_few} of them sent too few` : ''}`, counts = countedByVotes(j.fields);
+      const LIMITS = limitsOf(p), old = oldLimit(LIMITS, p), base = {
         page: page('/sfdp/'), as_of: j.meta?.updated || p.updated, epoch: need.epoch, validators_in_the_program: p.validators, their_share_of_all_stake_pct: p.stake_pct,
         oldest_versions_allowed: p.versions.map(v => ({ from_epoch: v.epoch, epoch_begins: v.begins || 'now', agave: v.agave, firedancer: v.firedancer, validators_that_run_something_older: v.not_ready })),
         rules: { commission_up_to_pct: p.rules.commission_pct, mev_commission_up_to_pct: p.rules.mev_commission_pct, votes_of_the_cluster_median_from_pct: p.rules.votes_pct, votes_are_asked_from: p.rules.votes_from, votes_are_asked_from_stake_sol: p.rules.votes_from_sol, frankendancer: 'not allowed', all_rules: p.url },
+        rules_of_6_november_2026: { months_in_the_program: LIMITS.months, stake_from_others_up_to_sol: LIMITS.others_new_sol, validators_at_a_time: LIMITS.places, who_is_outside_them: 'retires in weekly groups and may apply to stay', members_with_more_stake_from_others: j.fields.includes('others_sol') ? rows.filter(r => r.others_sol > LIMITS.others_new_sol).length : undefined, the_foundation_still_used: old ? { stake_from_others_up_to_sol: old.sol, epoch: old.epoch } : undefined },
         limits_of_places_pct: p.rules.provider_pct == null ? undefined : { hosting_provider_less_than: p.rules.provider_pct, datacenter_up_to: p.rules.site_pct, providers_above: p.places?.providers?.filter(x => x.over).map(x => ({ name: x.provider, stake_pct: x.stake_pct })) },
-        not_seen_from_outside: `Whether a validator sends its metrics every hour: on ${day(LISTED.as_of)} the Foundation posted the keys that were not reporting, ${LISTED.count.mainnet} on mainnet and ${LISTED.count.testnet} on testnet. The Foundation counts datacenters with a list of its own.`,
+        ...(o ? { judged_by_the_foundation: { epoch: o.epoch, epoch_of_testnet: o.testnet_epoch, got: Object.fromEntries(Object.entries(o.states || {}).map(([k, n]) => [GAVE[k] || k, n])), why_less: (o.issues || []).map(x => ({ what: x.text, validators: x.validators })), sent_too_few_metrics: o.metrics?.too_few, sent_none: o.metrics?.none, hours_in_that_epoch: o.metrics?.hours, hours_allowed_to_miss: p.rules.metrics_missed, metrics_are_asked_from: p.rules.metrics_from }, would_not_meet_the_rules_of_january: p.will_fail_any } : {}),
+        not_seen_from_outside: `${o ? '' : `Whether a validator sends its metrics every hour: on ${day(LISTED.as_of)} the Foundation posted the keys that were not reporting, ${LISTED.count.mainnet} on mainnet and ${LISTED.count.testnet} on testnet. `}The Foundation counts datacenters with a list of its own.`,
       };
       const listed = (r) => { const x = metricsOf({ identity_pubkey: r.identity }); return `its key ${x.listed ? 'was' : 'was not'} on the list of ${day(x.as_of)}`; };
-      const one = (r) => ({ name: r.name, vote_account: r.vote, stake_sol: r.stake_sol, runs: [r.client, r.version].filter(Boolean).join(' '), does_not_meet_now: r.fails.map(k => RULE[k] || k), needs_version: r.version_needed, from_epoch: r.version_from_epoch, votes_pct_of_the_cluster_median: counts ? r.votes_pct : undefined, epochs_below_the_limit_of_votes: counts ? `${r.votes_below} of ${r.votes_of}` : undefined, foundations_list_of_missing_metrics: listed(r),
+      const one = (r) => ({ name: r.name, vote_account: r.vote, stake_sol: r.stake_sol, runs: [r.client, r.version].filter(Boolean).join(' '), does_not_meet_now: r.fails.map(k => RULE[k] || k), needs_version: r.version_needed, from_epoch: r.version_from_epoch, votes_pct_of_the_cluster_median: counts ? r.votes_pct : undefined, epochs_below_the_limit_of_votes: counts ? `${r.votes_below} of ${r.votes_of}` : undefined, ...(r.state ? { judged_by_the_foundation: { epoch: o?.epoch, got: GAVE[r.state] || r.state, why_less: (r.issues || []).map(k => SAY.get(k) || k), epochs_in_a_row_without_stake: r.without || undefined, hours_without_metrics: r.metrics_missed, epochs_in_a_row_with_too_few_metrics: r.metrics_epochs || undefined, testnet_epochs_passed_of_last_10: r.testnet_passed, testnet_hours_without_metrics: r.testnet_metrics_missed }, would_not_meet_in_january: (r.will_fail || []).map(k => RULE[k] || k) } : { foundations_list_of_missing_metrics: listed(r) }),
         testnet_node: r.testnet_version === undefined ? undefined : r.testnet_version ? { runs: [r.testnet_client, r.testnet_version].filter(Boolean).join(' '), votes: !r.testnet_delinquent, needs_version: r.testnet_version_needed, from_epoch_of_testnet: r.testnet_version_from_epoch } : 'not seen on testnet now',
-        its_provider_holds_pct_of_all_stake: r.provider_pct, its_datacenter_holds_pct_of_all_stake: r.site_pct, place_above_the_limit: r.place_over ?? undefined, page: page(`/sfdp/?id=${r.vote}`) });
+        stake_from_others_sol: r.others_sol, its_provider_holds_pct_of_all_stake: r.provider_pct, its_datacenter_holds_pct_of_all_stake: r.site_pct, place_above_the_limit: r.place_over ?? undefined, page: page(`/sfdp/?id=${r.vote}`) });
       if (!validator) return { answer: `${many(p.validators, 'validator')} are in the delegation program of the Solana Foundation. ${next ? `From ${when(next)}, it takes no Agave older than ${next.agave} and no Firedancer older than ${next.firedancer}: ${next.not_ready} of them still run something older.` : `It takes no Agave older than ${need.agave} and no Firedancer older than ${need.firedancer}: ${need.not_ready} of them run something older.`} From ${day(p.rules.votes_from)} it also asks for ${asks}.`, ...base, have_to_update: late.slice(0, limit).map(one), have_to_update_in_all: late.length };
       const r = findOne(rows, validator);
       if (!r) throw new BadInput(`"${validator}" is not among the ${p.validators} validators of the program.`);
       const v = p.versions.find(x => x.epoch === r.version_from_epoch), now = r.fails.length ? `does not meet ${r.fails.length === 1 ? 'a rule' : `${r.fails.length} rules`} now: ${joined(r.fails.map(k => RULE[k] || k))}` : 'meets every rule that can be seen from outside now';
-      return { answer: `${r.name || r.vote} is in the delegation program of the Solana Foundation and ${now}.${v && !r.fails.includes('version') ? ` It runs ${r.version}, and from ${when(v)}, it needs ${r.version_needed} or newer.` : v && r.version_needed ? ` It runs ${r.version} and needs ${r.version_needed} or newer.` : ''}`, ...base, page: page(`/sfdp/?id=${r.vote}`), validator: one(r) };
+      return { answer: `${r.name || r.vote} is in the delegation program of the Solana Foundation and ${now}.${r.others_sol > LIMITS.others_new_sol ? ` It has ${thousands(r.others_sol)} SOL of stake from others, and by the rules of 6 November 2026 a member with more than ${thousands(LIMITS.others_new_sol)} retires.` : ''}${v && !r.fails.includes('version') ? ` It runs ${r.version}, and from ${when(v)}, it needs ${r.version_needed} or newer.` : v && r.version_needed ? ` It runs ${r.version} and needs ${r.version_needed} or newer.` : ''}${r.will_fail?.length ? ` From ${day(p.rules.votes_from)} it would not meet the ${r.will_fail.length === 1 ? 'rule' : 'rules'} on ${joined(r.will_fail.map(k => RULE[k] || k))}${r.metrics_missed > p.rules.metrics_missed ? `: in epoch ${o.epoch} they were missing in ${r.metrics_missed >= o.metrics?.hours ? `all ${o.metrics.hours}` : `${r.metrics_missed}${o.metrics?.hours ? ` of the ${o.metrics.hours}` : ''}`} hours` : ''}.` : ''}${o && r.state && r.state !== 'Bonus' ? ` For epoch ${o.epoch} the Foundation gave it ${GAVE[r.state] || r.state}${r.without > 1 ? `, as for ${r.without >= 10 ? 'ten epochs or more' : `${r.without} epochs in a row`}` : ''}${r.issues?.length ? `: ${r.issues.map(k => SAY.get(k) || k).join('; ').replace(/^[A-Z](?=[a-z ])/, c => c.toLowerCase())}` : ''}.` : ''}`, ...base, page: page(`/sfdp/?id=${r.vote}`), validator: one(r) };
+    },
+  },
+  {
+    name: 'what_if_it_fails',
+    title: 'What if a hosting provider, a city or a country fails',
+    description: 'How much of the stake of Solana goes silent when everything at the named hosting providers, cities and countries fails at once, each validator counted once, and whether blocks still become final: from 20% of the stake on finality gets slower, from 40% on it stops. Use it for "what happens to Solana if AWS goes down", "what if Germany cuts it off" or "can TeraSwitch and Cherry Servers stop Solana". Without names it says what it would take to stop the network.',
+    inputSchema: { type: 'object', properties: { hosting_providers: { type: 'array', items: { type: 'string', maxLength: 60 }, maxItems: 20, description: 'For example ["Amazon","Hetzner"]. AWS is Amazon.' }, cities: { type: 'array', items: { type: 'string', maxLength: 60 }, maxItems: 20 }, countries: { type: 'array', items: { type: 'string', maxLength: 60 }, maxItems: 20, description: 'Names or two-letter codes.' }, cluster: CLUSTER } },
+    async run(a, ctx) {
+      const { rows, as_of, epoch } = await cardsOf(ctx), has = (value, wanted) => plain(value).includes(plain(wanted)), aws = (name) => (plain(name) === 'aws' ? 'amazon' : name), total = rows.reduce((s, r) => s + (r.stake_sol || 0), 0) || 1;
+      const kinds = [['hosting_provider', a.hosting_providers || [], (r, w) => has(r.provider, aws(w)), (r) => r.provider], ['city', a.cities || [], (r, w) => has(r.metro || r.city, w) || has(r.city, w), (r) => r.metro || r.city], ['country', a.countries || [], (r, w) => isCountry(r.country_code, w), (r) => country(r.country_code)]];
+      const share = (list) => (100 * list.reduce((s, r) => s + (r.stake_sol || 0), 0)) / total, said = { ok: 'Blocks would go on becoming final as before', slow: 'Blocks would take longer to become final, and the network would not stop', stop: 'New blocks would not become final until enough of the stake is back' };
+      const asked = kinds.flatMap(([kind, names, fits]) => names.map(name => { const hit = rows.filter(r => fits(r, name)); return { [kind]: name, validators: hit.length, stake_pct: round(share(hit)), hit }; })), off = rows.filter(r => asked.some(x => x.hit.includes(r))), v = share(off);
+      const fewest = Object.fromEntries(kinds.map(([kind, , , of]) => { const by = new Map(); for (const r of rows) if (of(r)) by.set(of(r), (by.get(of(r)) || 0) + (r.stake_sol || 0)); const list = [...by].sort((x, y) => y[1] - x[1]), out = []; let sum = 0; for (const [name, x] of list) { if (sum >= 40) break; out.push(name); sum += (100 * x) / total; } return [`${kind === 'hosting_provider' ? 'hosting_providers' : kind === 'city' ? 'cities' : 'countries'}`, { count: out.length, names: out, stake_pct: round(sum) }]; }));
+      const none = asked.filter(x => !x.hit.length).map(x => x.hosting_provider || x.city || x.country);
+      return {
+        answer: !asked.length ? `It takes 40% of the stake to stop finality: ${joined(fewest.hosting_providers.names)} have ${pct(fewest.hosting_providers.stake_pct)} together.` : `${many(off.length, 'validator')} with ${pct(v)} of the stake would go silent. ${off.length ? said[failureOf(v)] : 'Nothing would change'}.${none.length ? ` No validator stands at ${joined(none.map(n => `"${n}"`))}.` : ''}`,
+        page: page('/what-if/', ctx.cluster), as_of, epoch, stake_off_pct: round(v), validators_off: off.length, validators_in_all: rows.length, result: asked.length ? { ok: 'as before', slow: 'finality gets slower', stop: 'finality stops' }[failureOf(v)] : undefined,
+        each_by_itself: asked.map(({ hit, ...x }) => x), fewest_that_stop_finality: fewest, note: 'A validator at two of the named places is counted once. The turns of silent validators pass empty, so about the same share of blocks would be missing.',
+      };
+    },
+  },
+  {
+    name: 'announced_work',
+    title: 'Maintenance that hosting providers have announced',
+    description: 'Planned work and incidents at the hosting providers of Solana validators, from the status pages of TeraSwitch, Cherry Servers, OVHcloud, Servers.com, Latitude.sh and Vultr, read once an hour: when, in which city, how many validators stand there. Use it for "is there maintenance planned at TeraSwitch in Frankfurt" or "why might my validator go offline this week".',
+    inputSchema: { type: 'object', properties: { hosting_provider: { type: 'string', maxLength: 60 }, city: { type: 'string', maxLength: 60 }, also_single_racks_and_lines: { type: 'boolean', default: false, description: 'Also notices about a single rack or a line between two sites.' }, past_60_days: { type: 'boolean', default: false, description: 'Also what is over, and whether validators there went offline together in those hours.' } } },
+    async run(a, ctx) {
+      const [doc, outages] = await Promise.all([ctx.read('notices.json', 600), a.past_60_days ? ctx.read('epochs/mainnet-beta/outages.json', 600).catch(() => null) : null]), has = (value, wanted) => plain(value).includes(plain(wanted));
+      const fits = (n) => (!a.hosting_provider || has(n.provider, a.hosting_provider) || has(n.by || '', a.hosting_provider)) && (!a.city || (n.cities || []).some(c => has(c.city, a.city))), p = planOf(doc), through = [...new Set((doc.notices || []).flatMap(n => [n.provider, n.by]).filter(Boolean))], read = p.pages.map(x => x.name), known = !a.hosting_provider || [...read, ...through].some(n => has(n, a.hosting_provider));
+      const show = (n, over) => { const e = over ? outageOf(n, outages?.events) : null; return { hosting_provider: n.provider, announced_by: n.by || undefined, title: String(n.title).slice(0, 200), kind: n.kind, what: { site: 'a whole site', rack: 'a single rack', backbone: 'a line between sites', service: 'a panel or a service' }[n.part] || undefined, from: n.from, to: n.to, cities: (n.cities || []).map(c => inPlace(c.city, c.country_code)), validators_there: n.validators || {}, note: n.note || undefined, what_to_do: n.warning || undefined, status_page: n.url || undefined, ...(over ? { validators_that_went_offline_together: e ? e.validators : 0 } : {}) }; };
+      const now = p.now.filter(fits), ahead = p.ahead.filter(fits), parts = p.parts.filter(fits), first = ahead[0], at = (n) => (n.cities?.length ? ` in ${n.cities.map(c => inPlace(c.city, c.country_code)).join(' and ')}` : '');
+      return {
+        answer: !known ? `SONDA does not read a status page of "${a.hosting_provider}", only those of ${read.join(', ')}.` : `${now.length ? `${many(now.length, 'notice')} ${now.length === 1 ? 'is' : 'are'} open now. ` : ''}${first ? `${many(ahead.length, 'notice')} of work on a whole site ${ahead.length === 1 ? 'lies' : 'lie'} ahead, the next at ${first.provider}${at(first)} from ${first.from.slice(0, 16).replace('T', ' ')} UTC${first.to ? ` to ${first.to.slice(0, 16).replace('T', ' ')} UTC` : ''}.` : 'No work on a whole site is announced.'}`,
+        page: page('/maintenance/'), as_of: doc.meta?.updated ?? null, status_pages_read: read,
+        now: now.map(n => show(n)), ahead: ahead.map(n => show(n)), ...(a.also_single_racks_and_lines ? { single_racks_and_lines: parts.map(n => show(n)) } : { single_racks_and_lines: parts.length }), ...(a.past_60_days ? { past_60_days: p.over.filter(fits).map(n => show(n, true)) } : {}),
+        note: 'Titles are in the words of the provider. Providers that announce nothing may still have work.',
+      };
     },
   },
   {
@@ -397,7 +444,7 @@ const TOOLS = [
   {
     name: 'validator_economics',
     title: 'What a Solana validator earns, where it matters and what its decisions bring',
-    description: 'How much stake a Solana validator needs to cover the ticket of an epoch (the price of voting under Alpenglow), what 100,000 SOL of stake bring through blocks, tips and commission, how many validators are still there a year later by stake, whether it matters on which continent a validator runs (vote rewards, blocks, stake), and what happened to the stake of validators in the 90 days after they moved, lowered or raised their commission or were offline, next to peers of the same size. Give a stake and a commission to count one case.',
+    description: 'What a Solana validator earns and what followed its decisions, measured on mainnet. Returns the stake that covers the ticket, the price of one epoch of voting; what 100,000 SOL of stake bring through blocks, tips and commission; how many small and large validators are still there a year later; what each continent changes in vote rewards, blocks and stake; and the stake 90 days after a move, a change of commission or an outage, next to peers of the same size. Give stake_sol, and commission_pct if it is not 5, to count one validator. The cost of a server is not included.',
     inputSchema: { type: 'object', properties: { stake_sol: { type: 'number', minimum: 1, maximum: 100000000, description: 'Stake of the validator to count, SOL.' }, commission_pct: { type: 'number', minimum: 0, maximum: 100, default: 5, description: 'Its commission on staking rewards.' } } },
     async run({ stake_sol: stake, commission_pct: fee }, ctx) {
       const maybe = (name) => ctx.read(`epochs/mainnet-beta/${name}.json`, 3600).catch(() => null), [s, stakes, moves, blocks, survival] = await Promise.all([ctx.read('current/mainnet-beta/network_summary.json'), ...['what_followed', 'after_move', 'block_income', 'survival'].map(maybe)]), m = s.metrics.earnings, year = lastYear(survival), last = byPlace(survival);
@@ -469,6 +516,19 @@ const TOOLS = [
 ];
 
 /** [[from, to, place], ...] of one validator as places with dates. */
+/** How the operator of the validator whose votes are missing finds the reason. */
+const REASON = { command_that_lists_the_peers_a_node_cannot_reach: LOG_ALL, what_the_lines_of_the_log_mean: { ...Object.fromEntries(LOG), Firedancer: FIREDANCER, note: LEVEL }, what_to_look_at: CHECKS.map(c => c.join(' ')), documentation: DOCS };
+/** Leaders that do not hear a validator and validators that it does not hear, from unheard.json: in the last full epoch, or in this one where there is no other. */
+function lostOf(file, vote, rows) {
+  const e = [file?.previous, file?.now].find(x => Array.isArray(x?.pairs)), [leader, validator, lost, of] = ['leader', 'validator', 'lost', 'of'].map(k => file?.fields?.indexOf(k) ?? -1);
+  if (!e || Math.min(leader, validator, lost, of) < 0) return undefined;
+  const at = new Map(rows.map(r => [r.vote, r])), show = (key) => (p) => { const r = at.get(p[key]); return { name: r?.name || null, vote_account: p[key], place: r ? [r.metro || r.city, r.provider].filter(Boolean).join(', ') : null, votes_lost: p[lost], of: p[of] }; };
+  const out = e.pairs.filter(p => p[validator] === vote), back = e.pairs.filter(p => p[leader] === vote);
+  return {
+    epoch: e.epoch, leaders_that_do_not_hear_it: out.length, validators_that_it_does_not_hear: back.length, ...(out.length ? { its_votes_are_missing_in_the_blocks_of: out.slice(0, 20).map(show(leader)) } : {}), ...(back.length ? { its_blocks_lack_the_votes_of: back.slice(0, 20).map(show(validator)) } : {}),
+    ...(out.length || back.length ? { means: `A vote is paid only when one leader, the one eight slots later, has it in its block. These servers do not hear each other. ${BOTH}`, ...REASON } : {}),
+  };
+}
 function staysOf(file, vote) {
   const date = (e) => file.dates[file.epochs.indexOf(e)] ?? null;
   return (file?.stays?.[vote] || []).map(([from, to, i]) => { const p = file.places[i]; return { from: date(from), to: to == null ? null : date(to), hosting_provider: p.provider, city: p.city, country: country(p.country_code) }; });

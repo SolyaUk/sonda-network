@@ -13,6 +13,12 @@ import '../styles/mcp-page.css';
 import { LIST } from '../lib/mcp.js';
 
 const AT = 'https://sonda.network/mcp';
+// these addresses open the form of the assistant with everything filled in; ChatGPT has none
+const ADD = [
+  ['Claude', `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=SONDA&connectorUrl=${encodeURIComponent(AT)}`],
+  ['Cursor', `https://cursor.com/en/install-mcp?name=sonda&config=${encodeURIComponent(btoa(JSON.stringify({ url: AT })))}`],
+  ['VS Code', `https://vscode.dev/redirect?url=vscode:mcp/install%3F${encodeURIComponent(JSON.stringify({ name: 'sonda', type: 'http', url: AT }))}`],
+];
 const HOW = [
   ['claude', 'Claude', AT, 'Open claude.ai/customize/connectors, press Add custom connector and paste the address. No sign-in is needed.'],
   ['chatgpt', 'ChatGPT', AT, 'On the web open chatgpt.com/plugins, press +, choose Add custom MCP server and paste the address. No sign-in is needed.'],
@@ -29,6 +35,8 @@ const ASK = [
   ['Does Solya meet the rules of the Foundation\'s program?', 'foundation_program', { validator: 'Solya' }],
   ['Where would a new node share the least risk with others?', 'compare_places', { limit: 5 }],
   ['How do I join Solana testnet with a new node?', 'join_cluster', { cluster: 'testnet' }],
+  ['What happens to Solana if AWS goes down?', 'what_if_it_fails', { hosting_providers: ['AWS'] }],
+  ['Which hosting provider plans work on its network?', 'announced_work', {}],
   ['When did Solana last stop?', 'solana_outages', {}],
   ['What changed on Solana this week?', 'week_on_solana', {}],
   ['Does a validator with 80,000 SOL and no commission pay for itself?', 'validator_economics', { stake_sol: 80000, commission_pct: 0 }],
@@ -45,10 +53,14 @@ const ASK = [
     <a href="/data/" class="back-link">&larr; Open data</a>
     <section class="page-hero"><h1 class="page-title">Ask your assistant about Solana</h1></section>
     <p class="jp-lead">Add one address, and Claude, ChatGPT or Cursor answers questions about Solana validators from the live data of SONDA, with a link to check every figure. It is free and needs no key and no account.</p>
+    <p class="mc-listed">SONDA is in the <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.SolyaUk/sonda" target="_blank" rel="noopener">official MCP registry</a> and on <a href="https://glama.ai/mcp/connectors/io.github.SolyaUk/sonda" target="_blank" rel="noopener">Glama</a>, which tests it.</p>
 
     <section class="mc-top">
       <div class="jp-card" id="connect">
         <div class="jp-head"><h2 class="jp-title">How do I connect it?</h2></div>
+        <p class="jp-say">With one click, and one more to confirm it there:</p>
+        <div class="mc-add">{ADD.map(([name, href]) => <a href={href} target="_blank" rel="noopener"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Add to {name}</a>)}</div>
+        <p class="jp-say">Or by hand:</p>
         <div class="seg mc-tabs" id="mc-tabs" role="group" aria-label="Your assistant">{HOW.map(([id, name], i) => <button type="button" data-tab={id} aria-pressed={i ? 'false' : 'true'}>{name}</button>)}</div>
         {HOW.map(([id, , code, note], i) => <div class="od-code" data-code={id} hidden={i > 0}><pre tabindex="0"><code>{code}</code></pre><button type="button" class="od-copy" data-copy={code} data-copy-label={code === AT ? 'the address' : 'the code'}>Copy</button><p>{note}</p></div>)}
         <h3 class="mc-h3">What comes back?</h3>
@@ -65,7 +77,7 @@ const ASK = [
     </section>
 
     <section class="jp-card" id="tools">
-      <h2 class="jp-title">Thirteen tools, read only</h2>
+      <h2 class="jp-title">Fifteen tools, read only</h2>
       <ul class="od-list mc-tools">{LIST.map(t => <li><span><b>{t.name}</b><i>{t.description}</i></span></li>)}</ul>
     </section>
   </main>
