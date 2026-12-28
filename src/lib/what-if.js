@@ -9,11 +9,18 @@ import { failureOf, STOPS } from './decentralization.js';
 export const KINDS = [['provider', 'Hosting providers'], ['city', 'Cities'], ['country', 'Countries'], ['client', 'Software']];
 const known = (k) => !!k && !/^(unknown|unresolved|null|undefined|\?\?)\b/i.test(k);
 
-/** Validators with stake as { sol, provider, city, country, client, code }; labelOf reads the client of a record. */
+/** The place of a server as the switches know it. */
+const placeOf = (g) => ({ provider: g.provider || g.asn_name || null, city: g.city ? `${g.city}, ${g.country_code}` : null, country: g.country_code || null });
+/** Where a node of this validator waits right now (second_server, analyzer 3.38.0): the server that it does not run on, null when none is seen or it has moved only once ("maybe"), as the collector counts it. */
+function waitsAt(r) {
+  const x = r.second_server, p = x?.waits?.in_gossip && x.kind !== 'maybe' ? (x.runs_on === 'second' ? x.main : x.second) : null;
+  return p ? placeOf(p) : null;
+}
+/** Validators with stake as { sol, provider, city, country, client, code, other }; labelOf reads the client of a record, other = the place of a node that waits. */
 export function unitsOf(records, labelOf) {
   return (records || []).filter(r => (r.activated_stake_lamports || 0) > 0).map(r => {
-    const g = r.geolocation || {}, client = labelOf(r);
-    return { sol: r.activated_stake_lamports / 1e9, provider: g.provider || g.asn_name || null, city: g.city ? `${g.city}, ${g.country_code}` : null, country: g.country_code || null, client: client || null, code: client && known(client) ? codeOf(client) : null };
+    const g = r.geolocation || {}, client = labelOf(r), code = client && known(client) ? codeOf(client) : null, other = waitsAt(r);
+    return { other: other && { ...other, client: client || null, code }, sol: r.activated_stake_lamports / 1e9, ...placeOf(g), client: client || null, code };
   });
 }
 export const totalOf = (units) => units.reduce((s, u) => s + u.sol, 0);
@@ -22,13 +29,16 @@ export function hits(u, key) {
   const at = key.indexOf(':'), kind = key.slice(0, at), name = key.slice(at + 1);
   return kind === 'code' ? (name === 'agave' ? u.code === 'agave' || u.code === 'both' : u.code === name) : u[kind] === name;
 }
-/** { sol, pct, validators, by: Map(city -> SOL that is off), state } of everything that is switched off. */
+/** { sol, pct, validators, by: Map(city -> SOL that is off), state, waits: { pct, validators } } of everything that is switched off; waits = those of them with a node on a server that is still on. */
 export function offOf(units, chosen, total = totalOf(units)) {
   const keys = [...chosen], by = new Map();
-  let sol = 0, n = 0;
-  for (const u of units) if (keys.some(k => hits(u, k))) { sol += u.sol; n++; if (u.city) by.set(u.city, (by.get(u.city) || 0) + u.sol); }
+  let sol = 0, n = 0, ready = 0, m = 0;
+  for (const u of units) if (keys.some(k => hits(u, k))) {
+    sol += u.sol; n++; if (u.city) by.set(u.city, (by.get(u.city) || 0) + u.sol);
+    if (u.other && !keys.some(k => hits(u.other, k))) { ready += u.sol; m++; }
+  }
   const pct = total ? (100 * sol) / total : 0;
-  return { sol, pct, validators: n, by, state: failureOf(pct) };
+  return { sol, pct, validators: n, by, state: failureOf(pct), waits: { pct: total ? (100 * ready) / total : 0, validators: m } };
 }
 /** What can be switched off of one kind, the largest first: { key, name, pct, on, validators }; on = the part that is not off already. */
 export function switchesOf(units, kind, chosen = new Set(), total = totalOf(units)) {

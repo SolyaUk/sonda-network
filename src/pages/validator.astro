@@ -62,6 +62,7 @@ import Footer from '../components/Footer.astro';
         </div>
         <div class="v-name-note" id="v-name-note" role="note" hidden></div>
         <div class="v-ahead" id="v-ahead" role="note" hidden></div>
+        <div class="v-ahead" id="v-next-identity" role="note" hidden></div>
         <div class="v-ahead" id="v-few-votes" role="note" hidden></div>
       </section>
 
@@ -84,6 +85,7 @@ import Footer from '../components/Footer.astro';
           <div class="v-card-head"><span class="v-card-tag">PLACE</span><div class="v-card-from" id="v-history-from" hidden><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
           <h2 class="v-card-title is-who" id="v-history-title">Where it has been</h2>
           <div id="v-history"></div>
+          <div class="v-second" id="v-second" hidden></div>
           <div class="v-place" id="v-place"></div>
           <div class="v-loc-alts" id="v-loc-alts" style="display:none"></div>
         </div>
@@ -266,6 +268,7 @@ import { isProven, proofText, sourceName } from '../lib/place-proof.js';
 import { epochsPicture, renderEpochs } from '../lib/validator-epochs.js';
 import { incomePicture, renderIncome } from '../lib/income.js';
 import { renderTimeline } from '../lib/timeline.js';
+import { renderSecond } from '../lib/second-server.js';
 import { aheadOf } from '../lib/commission-ahead.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
@@ -378,6 +381,10 @@ function renderAhead(r) {
   el.hidden = !a;
   el.className = `v-ahead${a && !a.up ? ' is-down' : ''}`;
   el.innerHTML = a ? `<div class="va-two" aria-hidden="true"><span>${a.from}</span>${TO_ICON}<b>${a.to}</b></div><p><b>${a.title}</b>${a.text}</p>` : '';
+  // the vote account names a new identity that the network will want its blocks from (identity_next, analyzer 3.37.0)
+  const next = document.getElementById('v-next-identity'), n = r.identity_next, short = (k) => `${k.slice(0, 4)}...${k.slice(-4)}`;
+  next.hidden = !n?.identity; next.className = 'v-ahead is-down';
+  next.innerHTML = n?.identity ? `<div class="va-two" aria-hidden="true"><span>${esc(short(r.identity_pubkey || ''))}</span>${TO_ICON}<b>${esc(short(n.identity))}</b></div><p><b>It changes its identity</b>Its vote account already names the new one, <span class="mono">${esc(n.identity)}</span>.${n.from_epoch ? ` The network wants its blocks from that one from epoch ${n.from_epoch} on. Until then the server runs under this one.` : ''}</p>` : '';
   // a member of the Foundation's program with too few votes, or with hardly enough
   const few = document.getElementById('v-few-votes'), x = votesNote(r, latestSummary);
   few.hidden = !x;
@@ -643,6 +650,9 @@ function renderHeadMap(r) {
 function renderPlace(r, cluster) {
   const el = document.getElementById('v-place'), g = r.geolocation || {}, seen = isInGossip(r);
   const cell = (label, body, cls = '') => `<div class="vp${cls}"><div class="nv-label">${label}</div>${body}</div>`;
+  renderSecond(document.getElementById('v-second'), r, latestSummary);
+  // it votes, but is not in gossip for a while: the last place it was seen at (as_of_epoch, analyzer 3.37.0)
+  if (!seen && g.as_of_epoch && g.city) { el.innerHTML = cell('Where it was', `<div class="vp-main">${/^[A-Z]{2}$/.test(g.country_code || '') ? circleFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span class="v-loc-city">${esc(g.city_exact || g.city)}</span></div><p>Not in gossip right now. This is where it was in epoch ${g.as_of_epoch}${g.provider ? `, at ${esc(g.provider)}` : ''}.</p>`, ' is-wide'); renderGeoAlternatives(null); return; }
   if (!seen) { el.innerHTML = cell('Now', '<div class="vp-main v-loc-city">Not in gossip</div><p class="v-loc-country">No IP is visible for this node this cycle</p>', ' is-wide'); renderGeoAlternatives(null); return; }
   const area = [g.city_exact ? `${g.city} area` : '', g.region, g.country || g.country_code].filter((x, i, a) => x && a.indexOf(x) === i && x !== (g.city_exact || g.city)).join(', ');
   const provider = g.provider || g.asn_name, asn = /^AS\d+$/.test(g.asn || '') ? `<a class="vp-link" href="https://bgp.tools/as/${g.asn.slice(2)}" target="_blank" rel="noopener" data-tip="${esc(g.asn_name || g.asn)}: the network on bgp.tools, opens in a new tab">${esc(g.asn)}${EXT_ICON}</a>` : esc(g.asn || '');

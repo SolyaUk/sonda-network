@@ -57,6 +57,17 @@ import '../styles/spare-server.css';
         </section>
       </div>
       <div class="sp-two">
+        <section class="jp-card" id="apart" hidden>
+          <h2 class="jp-title">What if the whole data centre goes dark?</h2>
+          <p class="jp-say" data-words="apart"></p>
+          <div class="sp-parts" id="sp-apart"></div>
+        </section>
+        <section class="jp-card" id="self">
+          <h2 class="jp-title">Does it take over by itself?</h2>
+          <p class="jp-say" data-words="self"></p>
+        </section>
+      </div>
+      <div class="sp-two">
         <section class="jp-card" id="faster" hidden>
           <h2 class="jp-title" id="sp-faster">Is a restart getting faster?</h2>
           <p class="jp-say" data-words="faster"></p>
@@ -81,12 +92,14 @@ import { fmt } from '../lib/formatters.js';
 import { lastUpdatesHtml, updatesOf } from '../lib/last-updates.js';
 import { loadIfAny } from '../lib/load.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
+import { esc } from '../lib/ui.js';
 import { failures, restarts, spell, WAYS } from '../lib/updates.js';
 import { wordsOf } from '../lib/words/spare-server.js';
 import { slotsOf } from '../lib/words-html.js';
 
 const $ = (id) => document.getElementById(id), M = 'mainnet-beta', s = { file: null, rows: [], id: new URLSearchParams(location.search).get('id') };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WHO = { always: 'Always update over a spare', sometimes: 'Sometimes', never: 'Never' }, COLOR = { always: 'line-1', sometimes: 'line-3', never: 'line-2' };
+const APART = [['same_place', 'in one data centre', 'line-2'], ['same_provider', 'at one host', 'line-3'], ['same_city', 'in one city', 'line-4'], ['same_country', 'in one country', 'line-5'], ['elsewhere', 'nothing in common', 'line-1']];
 /** The three measures of a failure: [heading, what it means, figure, how it reads]. Each has a scale of its own. */
 const MEASURES = [['Longer than an hour', 'times a year', (x) => x.a_year, (x) => x.a_year.toFixed(1)], ['Offline in a usual year', 'the validator in the middle', (x) => x.hours_a_year, (x) => spell(x.hours_a_year)], ['Offline in a bad year', 'one in ten was longer', (x) => x.tenth_most_hours_a_year, (x) => spell(x.tenth_most_hours_a_year)]];
 
@@ -97,6 +110,10 @@ function draw() {
   $('sp-place').textContent = `${all.in_place.minutes.toFixed(1)} minutes offline in the middle, one in ten more than ${Math.round(all.in_place.tenth_longest_min)}`;
   $('sp-spare').textContent = `${Math.round(all.over_a_spare.unseen_pct)} in 100 are not seen offline`;
   $('sp-have').innerHTML = `<div role="img" aria-label="${WAYS.map(([k, name]) => `${o[k]} ${name}`).join(', ')}">${WAYS.map(([k]) => `<i style="flex-grow:${o[k]};--c:var(--${COLOR[k]})"></i>`).join('')}</div><ul>${WAYS.map(([k, name]) => `<li style="--c:var(--${COLOR[k]})"><b>${fmt(o[k])}</b><span>${name}</span></li>`).join('')}</ul>`;
+  // what the two servers of a validator have in common: from everything to nothing
+  const apart = s.second?.apart, parts = apart ? APART.map(([k, name, color]) => [apart[k]?.validators || 0, name, color]).filter(x => x[0]) : [];
+  $('apart').hidden = !parts.length;
+  $('sp-apart').innerHTML = parts.length ? `<div role="img" aria-label="${parts.map(([n, name]) => `${n} ${name}`).join(', ')}">${parts.map(([n, , c]) => `<i style="flex-grow:${n};--c:var(--${c})"></i>`).join('')}</div><ul>${parts.map(([n, name, c]) => `<li style="--c:var(--${c})"><b>${fmt(n)}</b><span>${name}</span></li>`).join('')}</ul>` : '';
   $('faster').hidden = m.length < 3;
   const top = Math.max(...m.map(x => x.minutes));
   $('sp-months').innerHTML = m.map((x, i) => `<li data-tip="${fmt(x.updates)} restarts"><b>${x.minutes.toFixed(1)}</b><i style="--h:${(x.minutes / top).toFixed(3)}"></i><span>${MONTHS[+x.month.slice(5) - 1]}</span></li>`).join('');
@@ -104,7 +121,7 @@ function draw() {
 }
 function one() {
   const x = s.id ? findCard(s.rows, s.id) : null, list = x ? updatesOf(s.file, x.vote) : [], n = list.length;
-  $('sp-one').innerHTML = !x ? `<p class="jp-hint">${s.id ? 'There is no such validator on mainnet.' : 'Type a name to see its last four updates and how long each one took it offline.'}</p>` : `${whoHtml(x)}${n ? lastUpdatesHtml(list) : '<p class="jp-hint">SONDA has not seen an update of it since May 2026.</p>'}`;
+  $('sp-one').innerHTML = !x ? `<p class="jp-hint">${s.id ? 'There is no such validator on mainnet.' : 'Type a name to see its last four updates and how long each one took it offline.'}</p>` : `${whoHtml(x)}${n ? lastUpdatesHtml(list) : '<p class="jp-hint">SONDA has not seen an update of it since May 2026.</p>'}${x.other_server ? `<p class="sp-other">A node of it waits on a second server right now, ${x.other_server[0] ? `at <b>${esc(x.other_server[0])}</b>` : ''}${x.other_server[2] ? ` in <b>${esc(x.other_server[2])}</b>` : ''}. <a href="/validator/?id=${esc(x.vote)}#v-second">Both of its servers</a></p>` : ''}`;
 }
 function choose(vote) { s.id = vote; keepId(vote); one(); }
 const show = cardPicker({ input: $('sp-q'), picks: $('sp-picks'), choose });
@@ -134,7 +151,7 @@ async function load() {
   if (!w) { if (!s.file) $('sp-lead').textContent = 'The updates are not available at the moment. Please come later.'; return; }
   const slots = slotsOf(w);
   document.querySelectorAll('[data-words]').forEach(e => { const html = slots[(e as HTMLElement).dataset.words]; if (html) e.innerHTML = html; });
-  Object.assign(s, { file, rows: readCards(cards).filter(x => x.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) });
+  Object.assign(s, { file, second: sum.metrics?.second_servers || null, rows: readCards(cards).filter(x => x.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) });
   $('sp-body').hidden = false;
   draw(); show(s.rows); one();
 }

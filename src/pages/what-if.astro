@@ -29,10 +29,11 @@ import '../styles/what-if.css';
       <section class="jp-card wi-try" id="try">
         <div class="wi-out">
           <p class="wi-pct"><b id="wi-pct"></b><span>of the stake is off</span></p>
-          <div class="wi-gauge" id="wi-gauge" role="img"><i></i><u style="left:20%"></u><u style="left:40%"></u></div>
+          <div class="wi-gauge" id="wi-gauge" role="img"><i></i><s></s><u style="left:20%"></u><u style="left:40%"></u></div>
           <div class="wi-marks" aria-hidden="true"><span style="left:20%">20%</span><span style="left:40%">40%</span></div>
           <h2 class="wi-says" id="wi-says" aria-live="polite"></h2>
           <p class="wi-why" id="wi-why"></p>
+          <p class="wi-waits" id="wi-waits" hidden></p>
           <div class="wi-chosen" id="wi-chosen"></div>
           <div class="wi-acts"><button type="button" class="share-btn" id="wi-share"></button><button type="button" class="wi-reset" id="wi-reset">Switch all on</button></div>
         </div>
@@ -113,6 +114,11 @@ function drawOut() {
   $('try').dataset.state = k;
   $('wi-pct').textContent = pct(off.pct);
   document.querySelectorAll('#wi-gauge i, #wi-bar i').forEach(i => { i.style.width = `${Math.min(100, off.pct).toFixed(2)}%`; });
+  // a node on a server that is still on could take over, but somebody has to switch it; a bug in the software would hit that one too
+  const w = off.waits, asked = s.units.some(u => u.other) && k !== 'none' && ![...s.chosen].every(x => /^(client|code):/.test(x));
+  $('wi-gauge').querySelector('s').style.cssText = asked && w.pct > 0.05 ? `left:${Math.min(100, off.pct - w.pct).toFixed(2)}%;width:${w.pct.toFixed(2)}%` : 'width:0';
+  $('wi-waits').hidden = !asked;
+  $('wi-waits').innerHTML = !asked ? '' : w.pct > 0.05 ? `<i aria-hidden="true"></i><span>For <b>${pct(w.pct)}</b> a node waits on a server that is still on, but somebody has to switch it. If all of them did, <b>${pct(off.pct - w.pct)}</b> would be off. <a href="/spare-server/#self">Why it does not take over by itself</a></span>` : '<span>No node is seen that waits for them on a server that is still on.</span>';
   $('wi-gauge').setAttribute('aria-label', `${sentence(off)}. Finality gets slower from 20% and stops at 40%.`);
   $('wi-says').textContent = title;
   $('wi-why').textContent = `${why}${k !== 'none' && missing ? ` ${plural(off.validators, 'validator')} ${off.validators === 1 ? 'is' : 'are'} off, and about ${missing} of 100 blocks would be missing.` : ''}`;

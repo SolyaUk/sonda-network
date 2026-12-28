@@ -124,6 +124,9 @@ function findOne(rows, id) {
   return findCard(rows, String(id).trim()) || named.find(r => plain(r.name) === asked) || named.find(r => plain(r.name).startsWith(asked)) || named.find(r => plain(r.name).includes(asked)) || null;
 }
 
+/** The place of a node that waits on a second server right now (cards.json, other_server), as a row of its own; null when none is seen. */
+const waitsAt = (r) => (Array.isArray(r.other_server) ? { provider: r.other_server[0], country_code: r.other_server[1], city: r.other_server[2] } : null);
+
 const TOOLS = [
   {
     name: 'network_overview',
@@ -221,6 +224,7 @@ const TOOLS = [
         for_its_operator_today: todo?.validators ? (todo.validators[r.vote] || []).map(x => x.text) : undefined,
         votes_lost_on_the_way: lostOf(unheard, r.vote, rows),
         next_upgrades_it_is_not_ready_for: r.upgrades_missed ?? null,
+        node_that_waits_on_a_second_server: waitsAt(r) ? { hosting_provider: waitsAt(r).provider, city: inPlace(waitsAt(r).city, waitsAt(r).country_code), means: 'seen there right now; it does not take over by itself, the operator has to give it the voting key', page: page('/spare-server/') } : undefined,
         location_to_register_on_chain: main && ecef(r.lat, r.lon) ? { proposal: 'SIMD-0674', x_y_z: ecef(r.lat, r.lon), means: 'the city, in metres from the centre of the Earth (ECEF, WGS84, height 0)', place_known_by: PROOFS[r.basis]?.[0] ?? null, page: page(`/validator-location/?id=${r.vote}`) } : undefined,
         places_since_may_2024: places, commission_history: fees,
         last_events: timeline ? newsOf(past).slice(0, 12).map(e => ({ date: e.date, epoch: e.epoch, what: e.text })) : null,
@@ -377,9 +381,12 @@ const TOOLS = [
       const asked = kinds.flatMap(([kind, names, fits]) => names.map(name => { const hit = rows.filter(r => fits(r, name)); return { [kind]: name, validators: hit.length, stake_pct: round(share(hit)), hit }; })), off = rows.filter(r => asked.some(x => x.hit.includes(r))), v = share(off);
       const fewest = Object.fromEntries(kinds.map(([kind, , , of]) => { const by = new Map(); for (const r of rows) if (of(r)) by.set(of(r), (by.get(of(r)) || 0) + (r.stake_sol || 0)); const list = [...by].sort((x, y) => y[1] - x[1]), out = []; let sum = 0; for (const [name, x] of list) { if (sum >= 40) break; out.push(name); sum += (100 * x) / total; } return [`${kind === 'hosting_provider' ? 'hosting_providers' : kind === 'city' ? 'cities' : 'countries'}`, { count: out.length, names: out, stake_pct: round(sum) }]; }));
       const none = asked.filter(x => !x.hit.length).map(x => x.hosting_provider || x.city || x.country);
+      // a node on a server that is still on could take over, but somebody has to switch it
+      const ready = off.filter(r => { const o = waitsAt(r); return o && !kinds.some(([, names, fits]) => names.some(name => fits(o, name))); }), w = share(ready);
       return {
-        answer: !asked.length ? `It takes 40% of the stake to stop finality: ${joined(fewest.hosting_providers.names)} have ${pct(fewest.hosting_providers.stake_pct)} together.` : `${many(off.length, 'validator')} with ${pct(v)} of the stake would go silent. ${off.length ? said[failureOf(v)] : 'Nothing would change'}.${none.length ? ` No validator stands at ${joined(none.map(n => `"${n}"`))}.` : ''}`,
+        answer: !asked.length ? `It takes 40% of the stake to stop finality: ${joined(fewest.hosting_providers.names)} have ${pct(fewest.hosting_providers.stake_pct)} together.` : `${many(off.length, 'validator')} with ${pct(v)} of the stake would go silent. ${off.length ? said[failureOf(v)] : 'Nothing would change'}.${w >= 0.05 ? ` For ${pct(w)} a node waits on a server elsewhere, but it does not take over by itself.` : ''}${none.length ? ` No validator stands at ${joined(none.map(n => `"${n}"`))}.` : ''}`,
         page: page('/what-if/', ctx.cluster), as_of, epoch, stake_off_pct: round(v), validators_off: off.length, validators_in_all: rows.length, result: asked.length ? { ok: 'as before', slow: 'finality gets slower', stop: 'finality stops' }[failureOf(v)] : undefined,
+        a_node_waits_elsewhere: off.length ? { validators: ready.length, stake_pct: round(w), stake_off_if_all_of_them_switched_pct: round(v - w), means: 'seen on a second server at a place that is not named here' } : undefined,
         each_by_itself: asked.map(({ hit, ...x }) => x), fewest_that_stop_finality: fewest, note: 'A validator at two of the named places is counted once. The turns of silent validators pass empty, so about the same share of blocks would be missing.',
       };
     },
