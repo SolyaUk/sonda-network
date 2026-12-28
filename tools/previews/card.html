@@ -68,6 +68,7 @@ const PAGES = {
   api: ['Solana validator API', 'Ask by a plain address, get JSON with live figures. Free, no key.', 'sonda.network/api'],
   mcp: ['Ask your assistant about Solana', 'Live data of SONDA in Claude, ChatGPT and Cursor. Free, no key.', 'sonda.network/mcp'],
   data: ['Open data on Solana validators', 'JSON and CSV, no key, a new snapshot every one to two minutes.', 'sonda.network/data'],
+  compare: ['Compare Solana validators', 'Up to four side by side: rewards, fees, votes and the risk they share.', 'sonda.network/compare'],
   'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
   decentralization: ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', 'sonda.network/decentralization'],
   'solana-validators-2026': ['Solana validators in 2026', 'Who stayed where they were, who moved, who stopped and who is new.', 'sonda.network/solana-validators-2026'],
@@ -322,6 +323,12 @@ const DRAW = {
   data() {
     const rows = [['name', '"Solya"', LINES[0]], ['city', '"Hong Kong"', LINES[0]], ['provider', '"Amarutu"', LINES[0]], ['stake_sol', '151832', LINES[1]], ['commission_pct', '0', LINES[1]], ['online_90d_pct', '100', LINES[1]], ['missed_votes_pct', '0', LINES[1]]];
     show(`<g font-family="JB" font-size="27"><text x="650" y="112" fill="#8c89a3">{</text>${rows.map(([k, v, c], i) => `<text x="690" y="${168 + i * 56}"><tspan fill="#c4c1d4">"${k}"</tspan><tspan fill="#8c89a3">: </tspan><tspan fill="${c}">${v}</tspan>${i < rows.length - 1 ? '<tspan fill="#8c89a3">,</tspan>' : ''}</text>`).join('')}<text x="650" y="${168 + rows.length * 56}" fill="#8c89a3">}</text></g>`);
+  },
+  // three columns of bars, the best one of every row is green
+  compare() {
+    const X = [704, 874, 1044], rows = [[0.96, 0.9, 0.74], [0.62, 0.86, 0.95], [0.9, 0.55, 0.78], [0.7, 0.93, 0.6], [0.94, 0.8, 0.88]];
+    show(X.map((x, i) => `<rect x="${x}" y="70" width="142" height="7" rx="3.5" fill="${LINES[i]}"/><circle cx="${x + 30}" cy="128" r="28" fill="${LINES[i]}"/><rect x="${x + 72}" y="112" width="${[70, 52, 64][i]}" height="13" rx="6.5" fill="#f0ede8"/><rect x="${x + 72}" y="135" width="${[46, 62, 40][i]}" height="10" rx="5" fill="rgba(196,193,212,.4)"/>`).join('')
+      + rows.map((r, k) => { const y = 208 + k * 74, best = r.indexOf(Math.max(...r)); return `<path d="M690 ${y - 24}H1200" stroke="rgba(255,255,255,.1)" stroke-width="2"/>${r.map((v, i) => `<rect x="${X[i]}" y="${y}" width="${(136 * v).toFixed(0)}" height="22" rx="6" fill="${i === best ? GOOD : 'rgba(196,193,212,.34)'}"/>${i === best ? `<g transform="translate(${X[i] + 136 * v - 16} ${y + 11})"><path d="M-6 0l4 5 8-9" fill="none" stroke="#0a0a0f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>` : ''}`).join('')}`; }).join(''));
   },
   // a coin cut into what reached the stakers, the commission and what was lost
   'staking-rewards'() {

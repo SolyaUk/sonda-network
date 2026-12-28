@@ -19,6 +19,7 @@ export const PAGE_GROUPS = [
   ]],
   ['Stake SOL', [
     ['validators', '/validators/', 'All validators', 'Places, fees, checks, with filters'],
+    ['compare', '/compare/', 'Compare', 'Up to four, side by side'],
     ['staking-rewards', '/staking-rewards/', 'Staking rewards', 'What reached the stakers'],
     ['inflation-cut', '/inflation-cut/', 'Inflation cut', 'When it starts and who is ready'],
     ['post-quantum', '/post-quantum/', 'Post-quantum', 'Is it ready for quantum computers'],

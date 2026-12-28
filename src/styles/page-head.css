@@ -65,9 +65,9 @@ a.vpill:hover { filter: brightness(1.15); }
 .v-status-pill { display: inline-block; padding: 0.3rem 0.8rem; border-radius: 14px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
 .v-status-active { background: rgba(34, 197, 94, 0.15); color: var(--status-good); border: 1px solid rgba(34, 197, 94, 0.3); }
 .v-status-delinquent { background: rgba(239, 68, 68, 0.15); color: var(--status-critical); border: 1px solid rgba(239, 68, 68, 0.3); }
-.v-website { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--cluster-accent); text-decoration: none; font-size: 0.82rem; }
+.v-website, .v-compare { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--cluster-accent); text-decoration: none; font-size: 0.82rem; }
 .v-website .ext-ico { width: 12px; height: 12px; flex-shrink: 0; }
-.v-website:hover { text-decoration: underline; }
+.v-website:hover, .v-compare:hover { text-decoration: underline; }
 
 .v-cards-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1.3rem; }
 .v-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.35rem 1.3rem; }

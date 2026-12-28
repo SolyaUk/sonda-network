@@ -11,7 +11,8 @@ import { jitoRows, jitoVerdictText, weekPage, WORDS, wordsOf } from './words.js'
 import { csv, json, markdown, slotsOf } from './words-html.js';
 import { crumbsOf, ldText } from './structured.js';
 import { weekPath } from './week.js';
-import { shortKey } from './cards.js';
+import { readCards, shortKey } from './cards.js';
+import { idsOf, previewOf } from './compare.js';
 import months from '../data/past-months.json';
 import past from '../data/past-lines.json';
 import early from '../data/past-2021.json';
@@ -64,8 +65,10 @@ export async function answer(ctx) {
   const shell = await next(), path = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`, cluster = url.searchParams.get('cluster');
   if (!WORDS[path] || shell.status !== 200 || !shell.headers.get('content-type')?.includes('text/html') || (cluster && cluster !== 'mainnet-beta' && OF_EVERY.test(path))) return shell;
   try {
-    const id = path === '/jito-stake-pool/' ? url.searchParams.get('id') : null;
-    const made = Promise.all([kept(`${WORDS[path].file}.slots`, async () => { const w = await wordsFor(path, env); return w ? JSON.stringify(slotsOf(w)) : null; }, ctx), id ? ofValidator(id, env).catch(() => null) : null]);
+    const id = path === '/jito-stake-pool/' ? url.searchParams.get('id') : null, ids = path === '/compare/' ? idsOf(url.searchParams.get('ids')) : [];
+    // a link to one validator or to a comparison says in its preview what it is about
+    const own = id ? ofValidator(id, env) : ids.length > 1 ? ask(env, WORDS[path].read.cards).then(d => previewOf(readCards(d), ids)) : null;
+    const made = Promise.all([kept(`${WORDS[path].file}.slots`, async () => { const w = await wordsFor(path, env); return w ? JSON.stringify(slotsOf(w)) : null; }, ctx), own?.catch(() => null)]);
     const [text, one] = await Promise.race([made, new Promise((_, no) => { setTimeout(() => no(new Error('late')), WAIT); })]);
     if (!text) return shell;
     const slots = JSON.parse(text), rewriter = new HTMLRewriter().on('[data-words]', { element(e) { const html = slots[e.getAttribute('data-words')]; if (!html) return; e.setInnerContent(html, { html: true }); e.removeAttribute('hidden'); } });

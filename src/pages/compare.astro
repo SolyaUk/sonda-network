@@ -1,0 +1,232 @@
+---
+import About from '../components/About.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/share.css';
+import '../styles/suggest.css';
+import '../styles/world-map.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/compare.css';
+---
+
+<BaseLayout words="compare" ogImage="/og/compare.jpg" first={['current/~/network_summary', 'current/~/validators']} title="Compare Solana validators side by side | SONDA" description="Compare up to four Solana validators side by side: what their stakers really got, commission and its raises, time online, missed votes and shared risk.">
+  <Header activePage="validators" part="compare" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp cv">
+    <a href="/validators/" class="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title">Compare Solana validators</h1><About path="/compare/" /></section>
+    <p class="jp-lead" id="cv-lead" data-words="lead">Loading the validators…</p>
+
+    <div class="jp-body" id="cv-body" hidden>
+      <section class="jp-card" id="table">
+        <div class="jp-head"><h2 class="jp-title" id="cv-title">Side by side</h2><button type="button" class="share-btn" id="cv-share"></button></div>
+        <div class="cv-add"><div class="sg"><input type="search" id="cv-q" class="filter-search" placeholder="Add a validator: name or vote account" aria-label="Add a validator" /></div><p class="cv-full" id="cv-full" hidden>Four at most. Take one out to add another.</p></div>
+        <div class="jp-picks" id="cv-picks"></div>
+        <p class="cv-says" id="cv-says" aria-live="polite"></p>
+        <div id="cv-table"></div>
+      </section>
+      <section class="jp-card" id="places">
+        <h2 class="jp-title">Where do they stand?</h2>
+        <div class="cv-map" id="cv-map"></div>
+      </section>
+      <section class="jp-card" id="size" hidden>
+        <div class="jp-head"><h2 class="jp-title">Does a bigger validator pay more?</h2><button type="button" class="share-btn" id="cv-share-size"></button></div>
+        <p class="jp-say" data-words="size"></p>
+        <ol class="cv-size" id="cv-size"></ol>
+      </section>
+      <section class="cv-three">
+        <div class="jp-card"><h2 class="jp-title">What should I compare?</h2><p class="jp-say" data-words="what"></p></div>
+        <div class="jp-card"><h2 class="jp-title">What hardly matters?</h2><p class="jp-say" data-words="little"></p></div>
+        <div class="jp-card"><h2 class="jp-title">Which one is the best?</h2><p class="jp-say" data-words="best"></p></div>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary, fetchValidators, getCluster, isValidatorRecord } from '../lib/data.js';
+import { clusterInText } from '../lib/clusters.js';
+import { bestOf, fromCard, fromRecord, GROUPS, idsOf, inWords, middleOf, MOST, quarters, together, usualCommission } from '../lib/compare.js';
+import { readCards } from '../lib/cards.js';
+import { loadIfAny } from '../lib/load.js';
+import { followedIn, initFollow } from '../lib/follow.js';
+import { townName } from '../lib/countries.js';
+import { displayClient, fmt } from '../lib/formatters.js';
+import { countryName } from '../lib/places.js';
+import { checksHtml, compareForNetwork, neverRaised, noOutage, takesNothing } from '../lib/network-value.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { avatar, nameOf, openShare, SHARE_ICON } from '../lib/share.js';
+import { suggest } from '../lib/suggest.js';
+import { esc } from '../lib/ui.js';
+import { ageInfo, circleFlagSvg, fmtStakeSol, logoHtml, validatorHref } from '../lib/validator-table.js';
+import { slotsOf } from '../lib/words-html.js';
+import { wordsOf } from '../lib/words.js';
+import { wayMap } from '../lib/world-map.js';
+
+const M = 'mainnet-beta', $ = (id) => document.getElementById(id), asked = () => new URLSearchParams(location.search), COLOR = ['var(--line-1)', 'var(--line-2)', 'var(--line-3)', 'var(--line-4)'];
+const s = { cluster: null, sum: null, cards: null, all: [], mid: {}, ids: idsOf(asked().get('ids') || asked().get('id')), chosen: !!(asked().get('ids') || asked().get('id')) };
+const byId = (id) => s.all.find(r => r.vote_account === id || r.identity_pubkey === id), chosen = () => s.ids.map(byId).filter(Boolean), flag = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? circleFlagSvg(cc.toLowerCase(), { tip: '' }) : '');
+const rank = (r) => s.all.filter(x => (x.activated_stake_lamports || 0) > (r.activated_stake_lamports || 0)).length + 1;
+
+// ---------- who can be chosen at once ----------
+const SETS = {
+  largest: ['The three largest', () => s.all.slice(0, 3)],
+  quiet: ['No fees, never down', () => { const list = s.all.filter(r => takesNothing(r) && noOutage(r) && neverRaised(r) && r.checks?.failed === 0); return list.length >= 3 ? list.sort(compareForNetwork).slice(0, 3) : []; }],
+};
+/** One is chosen: the two next to it by stake to compare it with. */
+const near = () => { const [r, more] = chosen(), i = r && !more ? s.all.indexOf(r) : -1; return i < 0 ? [] : [s.all[i - 1], s.all[i + 1]].filter(Boolean); };
+const mine = () => followedIn(s.cluster).map(([v]) => byId(v)).filter(Boolean).slice(0, MOST);
+function picks() {
+  const own = mine(), sets = Object.entries(SETS).filter(([, [, who]]) => who().length > 1);
+  $('cv-picks').innerHTML = `${s.chosen && near().length ? '<button type="button" class="cv-set" data-set="near">Two of about its size</button>' : ''}${own.length > 1 ? `<button type="button" class="cv-set" data-set="mine">Those you follow</button>` : ''}${sets.map(([k, [name]]) => `<button type="button" class="cv-set" data-set="${k}">${name}</button>`).join('')}`;
+}
+/** Nobody chosen yet: those that the reader follows, or the largest as an example. */
+const first = () => (mine().length > 1 ? mine() : SETS.largest[1]()).map(r => r.vote_account);
+
+// ---------- the table ----------
+/** What only the full record says. */
+const MORE = [
+  ['Raised a commission', 'The last time that it did', (r) => (!r.commission_record ? null : r.commission_record.last_raise || r.commission_record.mev_last_raise ? `<b>${raised(r)}</b><small>${when(r)}</small>` : '<b class="cv-good">never</b>'), 'commission'],
+  ['Ready for what comes next', 'Its software knows the features in line', (r) => (!r.upgrades?.of ? null : r.upgrades.ready === r.upgrades.of ? '<b>yes</b>' : `<b class="cv-warn">${r.upgrades.ready} of ${r.upgrades.of}</b>`), 'missed'],
+];
+/** The newer one of the last raises of both commissions, [epoch, was, now]. */
+const raised = (r) => { const x = [r.commission_record.last_raise, r.commission_record.mev_last_raise].filter(Boolean).sort((p, q) => q[0] - p[0])[0]; return `${x[1]}% to ${x[2]}%`; }, when = (r) => `in epoch ${fmt(Math.max(r.commission_record.last_raise?.[0] || 0, r.commission_record.mev_last_raise?.[0] || 0))}`;
+function table() {
+  const list = chosen(), rows = list.map(r => fromRecord(r, nameOf(r))), n = list.length, el = $('cv-table');
+  $('cv-full').hidden = n < MOST; $('cv-q').parentElement.hidden = n >= MOST; $('cv-share').hidden = n < 2;
+  if (!n) { el.innerHTML = ''; $('cv-says').textContent = s.chosen ? `None of these accounts is a validator of ${clusterInText(s.cluster)}.` : ''; $('places').hidden = true; return; }
+  $('cv-says').textContent = n > 1 ? `${s.chosen ? '' : 'For example, the three largest. '}${inWords(rows).slice(0, 3).join(' ')}` : 'Add one more to compare it with.';
+  const line = (name, what, cells, mid = '') => `<tr><th scope="row"><span>${name}</span>${what ? `<small>${what}</small>` : ''}</th>${cells.join('')}<td class="cv-mid">${mid}</td></tr>`;
+  const extra = (after) => MORE.filter(m => m[3] === after).map(([name, what, read]) => { const cells = list.map(read); return cells.every(c => c == null) ? '' : line(name, what, cells.map(c => `<td>${c ?? '<span class="cv-none">\u2014</span>'}</td>`)); }).join('');
+  const BAR = { shared: (x) => x.shared, kept: (x) => x.kept };
+  const body = GROUPS.map(([title, group]) => {
+    const inside = group.map(row => {
+      const [key, name, what, , read] = row;
+      if (rows.every(x => x[key] == null)) return extra(key);
+      const best = bestOf(rows, row);
+      return line(name, what, rows.map((x, i) => `<td${best.includes(i) ? ' class="is-best"' : ''}>${x[key] == null ? '<span class="cv-none">\u2014</span>' : `${key === 'passed' ? checksHtml(list[i]) : ''}<b>${read(x[key], x)}</b>${key === 'commission' && x.next != null ? `<small class="cv-warn">${x.next}% from epoch ${fmt(x.next_epoch)}</small>` : ''}${BAR[key] ? `<i class="cv-bar" style="--w:${Math.max(1, Math.min(100, BAR[key](x))).toFixed(1)}%"></i>` : ''}`}</td>`), s.mid[key] == null ? '' : key === 'passed' ? `${s.mid[key]} of ${s.mid.judged}` : read(s.mid[key], {})) + extra(key);
+    }).join('');
+    return inside ? `<tbody><tr class="cv-group"><th colspan="${n + 2}" scope="rowgroup">${title}</th></tr>${inside}</tbody>` : '';
+  }).join('');
+  const about = [
+    ['Place', '', (r) => `<span class="cv-place">${flag(r.geolocation?.country_code)}<span>${esc(townName(r.geolocation?.city) || 'not known')}<small>${esc(r.geolocation?.provider || '')}</small></span></span>`],
+    ['Stake', s.cluster === M ? 'A large validator pays no more than a small one' : '', (r) => `<b>${fmtStakeSol(r.activated_stake_lamports)} SOL</b><small>number ${fmt(rank(r))}</small>`],
+    ['Software', '', (r) => `<span>${esc(displayClient(r.client_type, r.client_id_raw).label || 'not known').replace(/([a-z])([A-Z])/g, '$1<wbr>$2')}<small>${esc(r.version && r.version !== 'unknown' ? r.version : '')}</small></span>`],
+    ['Age', 'Epochs in which it has voted', (r) => { const a = ageInfo(r); return a ? `<b>${esc(a.value)}</b>` : '<span class="cv-none">\u2014</span>'; }],
+  ].map(([name, what, read]) => line(name, what, list.map(r => `<td>${read(r)}</td>`))).join('');
+  const had = document.activeElement?.closest?.('.cv-out')?.dataset.vote;
+  el.innerHTML = `<table class="cv-table" style="--n:${n}"><caption class="sr-only">${esc(together(rows.map(x => x.name)))} side by side; the best figure of a row is marked</caption>
+    <thead><tr><td></td>${list.map((r, i) => `<th scope="col" style="--c:${COLOR[i]}"><a href="${esc(validatorHref(r, s.cluster))}">${logoHtml(r, 40)}<span>${esc(nameOf(r))}</span></a>${n > 1 || s.chosen ? `<button type="button" class="cv-out" data-vote="${esc(r.vote_account)}" aria-label="Take out ${esc(nameOf(r))}" data-tip="Take out">&times;</button>` : ''}</th>`).join('')}<th scope="col" class="cv-mid" data-tip="Half of the validators that vote have more, half have less">In the middle of all</th></tr></thead>
+    ${body}<tbody><tr class="cv-group"><th colspan="${n + 2}" scope="rowgroup">What it is</th></tr>${about}</tbody></table>`;
+  if (had) el.querySelector(`.cv-out[data-vote="${CSS.escape(had)}"]`)?.focus();
+  // on the map every one has the colour of its column
+  const at = list.map((r, i) => ({ r, i, g: r.geolocation || {} })).filter(x => Number.isFinite(x.g.latitude) && Number.isFinite(x.g.longitude));
+  $('places').hidden = !at.length;
+  if (at.length) $('cv-map').innerHTML = wayMap(at.map(({ r, i, g }) => ({ key: String(i), name: nameOf(r), lat: g.latitude, lon: g.longitude, days: 1, now: true, color: COLOR[i] })), [], { w: innerWidth < 600 ? 460 : 1040, h: innerWidth < 600 ? 260 : 300 }) + `<ul class="cv-key">${at.map(({ r, i, g }) => `<li><i style="background:${COLOR[i]}"></i><b>${esc(nameOf(r))}</b><span>${esc([g.city, g.city === countryName(g.country_code) ? '' : countryName(g.country_code)].filter(Boolean).join(', '))}</span></li>`).join('')}</ul>`;
+}
+function words(summary) {
+  const slots = slotsOf((summary && s.cards && wordsOf('/compare/', { summary, cards: s.cards })) || { lead: [], asks: [] });
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement)) { e.innerHTML = html; e.hidden = false; } });
+}
+
+/** Four groups by stake with the same commission: circles of very different size over the same bar. */
+function size() {
+  const all = s.cards ? readCards(s.cards).map(fromCard) : [], usual = usualCommission(all), q = usual == null ? null : quarters(all, usual), el = $('size');
+  el.hidden = !q;
+  if (!q) return;
+  const most = Math.max(...q.map(x => x.middle)), high = Math.max(...q.map(x => x.apy));
+  s.size = { q, usual, most, high };
+  $('cv-size').innerHTML = q.map(x => `<li><span class="cv-ball"><i style="--d:${Math.sqrt(x.middle / most).toFixed(3)}"></i></span><b>${x.apy.toFixed(2)}%</b><u><i style="width:${((100 * x.apy) / high).toFixed(1)}%"></i></u><span>${x.name}</span><small>${fmtStakeSol(x.from * 1e9)} to ${fmtStakeSol(x.to * 1e9)} SOL</small></li>`).join('');
+}
+
+// ---------- choosing ----------
+function address() {
+  const u = new URL(location.href); u.searchParams.delete('id'); u.searchParams.delete('ids');
+  history.replaceState(history.state, '', `${u.pathname}${u.search}${s.chosen && s.ids.length ? `${u.search ? '&' : '?'}ids=${s.ids.join(',')}` : ''}${u.hash}`);
+}
+function take(ids) { s.ids = ids.slice(0, MOST); s.chosen = true; address(); picks(); table(); }
+function find(q) {
+  const t = q.toLowerCase();
+  if (!t) return [];
+  const fit = (r) => { const n = nameOf(r).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [r.vote_account, r.identity_pubkey].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
+  return s.all.filter(r => !s.ids.includes(r.vote_account) || !s.chosen).map(r => [fit(r), r]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || b[1].activated_stake_lamports - a[1].activated_stake_lamports).slice(0, 7).map(([, r]) => ({ item: r.vote_account, html: `${logoHtml(r, 24)}<span>${esc(nameOf(r))}</span><small>${esc(r.geolocation?.city || '')}</small>` }));
+}
+// the first one that a reader adds takes the place of the example
+const box = suggest($('cv-q'), { label: 'Validators', find, take: (vote) => { $('cv-q').value = ''; take(s.chosen ? [...s.ids, vote] : [vote]); } });
+
+// ---------- a picture ----------
+function picture() {
+  const list = chosen(), rows = list.map(r => fromRecord(r, nameOf(r))), names = rows.map(x => x.name), shown = GROUPS.flatMap(([, g]) => g).filter(([key]) => key !== 'mev' && rows.some(x => x[key] != null)).slice(0, 7);
+  return {
+    title: 'Side by side', subtitle: together(names), file: 'sonda-compare', footer: 'The best figure of a row is green',
+    text: `${together(names)} side by side. ${inWords(rows).slice(0, 2).join(' ')}`, url: `https://sonda.network/compare/?ids=${list.map(r => r.vote_account).join(',')}${s.cluster === M ? '' : `&cluster=${s.cluster}`}`,
+    async draw(p, { w: W, pad }) {
+      const left = pad + 250, wide = (W - pad - left) / list.length, y0 = 250, logos = await Promise.all(list.map(r => avatar(r, p)));
+      list.forEach((r, i) => { const x = left + i * wide; p.box(x, y0 - 42, wide - 18, 4, 2, `line-${i + 1}`); p.round(logos[i], x, y0 - 22, 50, nameOf(r)[0]); p.text(nameOf(r), x + 62, y0, { size: 23, weight: 700, max: wide - 84 }); p.text(r.geolocation?.city || '', x + 62, y0 + 25, { size: 17, fill: 'text-muted', max: wide - 84 }); });
+      shown.forEach((row, k) => {
+        const y = y0 + 78 + k * 44, best = bestOf(rows, row);
+        p.text(row[1], pad, y, { size: 21, fill: 'text-secondary', max: 235 });
+        rows.forEach((x, i) => p.text(x[row[0]] == null ? '\u2013' : row[4](x[row[0]], x), left + i * wide, y, { size: 25, weight: 600, face: 'mono', fill: best.includes(i) ? 'status-good' : 'text-primary', max: wide - 22 }));
+      });
+    },
+  };
+}
+
+function sizePicture() {
+  const { q, usual, most, high } = s.size, [a, b] = [q[0].apy, q[3].apy];
+  return {
+    title: 'Does a bigger validator pay more?', subtitle: `Solana validators with a commission of ${usual}%, in four groups by stake`, file: 'sonda-does-size-pay', footer: 'What reached the stakers over the last 30 epochs, as a year',
+    text: `Over the last 30 epochs the largest quarter of Solana validators with a ${usual}% commission paid stakers ${a.toFixed(2)}% a year, the smallest quarter ${b.toFixed(2)}%.`, url: 'https://sonda.network/compare/',
+    draw(p, { w: W, pad }) {
+      const wide = (W - 2 * pad) / 4, base = 372, { ctx } = p;
+      q.forEach((x, i) => {
+        const left = pad + i * wide, r = 78 * Math.sqrt(x.middle / most), room = wide - 40;
+        ctx.beginPath(); ctx.arc(left + r + 2, base - r, r, 0, 2 * Math.PI); ctx.fillStyle = p.color('line-1'); ctx.globalAlpha = 0.24; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = 2.5; ctx.strokeStyle = p.color('line-1'); ctx.stroke();
+        p.text(`${x.apy.toFixed(2)}%`, left, base + 62, { size: 44, weight: 700, face: 'display' });
+        p.box(left, base + 82, room, 9, 4.5, 'bg-card-hover'); p.box(left, base + 82, (room * x.apy) / high, 9, 4.5, 'line-1');
+        p.text(x.name, left, base + 128, { size: 23, weight: 600, max: room }); p.text(`${fmtStakeSol(x.from * 1e9)} to ${fmtStakeSol(x.to * 1e9)} SOL`, left, base + 158, { size: 19, fill: 'text-muted', max: room });
+      });
+    },
+  };
+}
+
+async function load() {
+  const cluster = getCluster();
+  window.sondaSetClusterBanner?.(cluster);
+  // the words speak of mainnet, the table of the chosen cluster
+  const [sum, vals, main, cards] = await Promise.all([fetchSummary(cluster).catch(() => null), fetchValidators(cluster).catch(() => null), cluster === M ? null : fetchSummary(M).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null)]);
+  if (cluster !== getCluster()) return;
+  if (sum) window.sondaUpdateStrip?.(sum);
+  const all = (vals?.records || []).filter(r => isValidatorRecord(r) && r.vote_account);
+  if (!all.length) { if (!s.all.length) { $('cv-lead').textContent = 'The validators are not available at the moment. Please come later.'; delete $('cv-lead').dataset.words; } return; }
+  const other = s.cluster && s.cluster !== cluster;
+  Object.assign(s, { cluster, sum, cards, all: all.sort((a, b) => (b.activated_stake_lamports || 0) - (a.activated_stake_lamports || 0)), mid: middleOf(all.map(r => fromRecord(r, ''))) });
+  if (other && !chosen().length) { s.chosen = false; s.ids = []; address(); }
+  if (!s.chosen) s.ids = first();
+  $('cv-body').hidden = false;
+  words(cluster === M ? sum : main); picks(); table(); size();
+}
+
+$('cv-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('cv-share').addEventListener('click', () => { if (chosen().length > 1) openShare(picture()); });
+$('cv-share-size').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('cv-share-size').addEventListener('click', () => { if (s.size) openShare(sizePicture()); });
+$('cv-picks').addEventListener('click', (e) => { const k = e.target.closest('[data-set]')?.dataset.set; if (k) take((k === 'mine' ? mine() : k === 'near' ? [...chosen(), ...near()] : SETS[k][1]()).map(r => r.vote_account)); });
+$('cv-table').addEventListener('click', (e) => { const v = e.target.closest('.cv-out')?.dataset.vote; if (v) { take(s.ids.filter(x => x !== v)); $('cv-q').focus(); } });
+document.addEventListener('sonda-follow', picks);
+window.addEventListener('sonda:cluster-change', () => { box.close(); load(); });
+
+bootstrapCluster();
+initFollow(() => null);
+load();
+startAutoRefresh(load, { intervalMs: 120000 });
+</script>

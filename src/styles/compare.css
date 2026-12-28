@@ -1,0 +1,81 @@
+/* /compare: up to four validators side by side */
+.cv-add { margin-top: 0.9rem; max-width: 30rem; }
+.cv-add .sg[hidden] { display: none; }
+.cv-full { margin: 0; font-size: 0.84rem; color: var(--text-secondary); }
+.cv .jp-picks button.cv-set { padding: 0.3rem 0.8rem; }
+.cv-says { margin: 1.1rem 0 1.2rem; max-width: 60rem; font-size: 1rem; line-height: 1.6; color: var(--text-primary); }
+.cv-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cv-table thead td, .cv-table th[scope="row"] { width: 15.5rem; }
+.cv-table thead th { position: relative; padding: 0.9rem 1.9rem 0.9rem 0.8rem; border-top: 3px solid var(--c); text-align: left; vertical-align: top; }
+.cv-table thead th a { display: flex; align-items: center; gap: 0.65rem; font-size: 0.95rem; font-weight: 600; line-height: 1.3; color: var(--text-primary); text-decoration: none; }
+.cv-table thead th a span { min-width: 0; overflow-wrap: anywhere; }
+.cv-table thead th a:hover span { text-decoration: underline; }
+.cv-out { position: absolute; top: 0.55rem; right: 0.35rem; width: 1.6rem; height: 1.6rem; border: 0; border-radius: 6px; background: none; font-size: 1.1rem; line-height: 1; color: var(--text-muted); cursor: pointer; }
+.cv-out:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+.cv-group th { padding: 1.3rem 0 0.45rem; font-family: var(--font-display); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; text-align: left; color: var(--text-muted); }
+.cv-table th[scope="row"] { padding: 0.6rem 0.8rem 0.6rem 0; border-top: 1px solid var(--border); text-align: left; vertical-align: top; font-weight: 500; font-size: 0.88rem; color: var(--text-primary); }
+.cv-table small { display: block; margin-top: 0.1rem; font-size: 0.74rem; font-weight: 400; line-height: 1.4; color: var(--text-muted); }
+.cv-table td { padding: 0.6rem 0.8rem; border-top: 1px solid var(--border); vertical-align: top; font-size: 0.86rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.cv-table thead td { border: 0; }
+.cv-table td > b { font-family: var(--font-mono); font-size: 0.98rem; font-weight: 600; color: var(--text-primary); }
+.cv-table td.is-best > b { color: var(--status-good); }
+.cv-table td.is-best > b::after { content: ''; display: inline-block; width: 0.5em; height: 0.26em; margin-left: 0.45em; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(0.12em, -0.25em); }
+.cv-table .cv-good { color: var(--status-good); }
+.cv-table .cv-warn { color: var(--status-warning); }
+.cv-none { color: var(--text-muted); }
+.cv-table .cv-mid { width: 7.6rem; border-left: 1px dashed var(--border); font-family: var(--font-mono); font-size: 0.86rem; color: var(--text-muted); }
+.cv-table thead th.cv-mid { padding-right: 0.4rem; border-top: 0; font-family: var(--font-body); font-size: 0.78rem; font-weight: 500; cursor: help; }
+.cv-bar { display: block; height: 4px; margin-top: 0.4rem; border-radius: 2px; background: linear-gradient(to right, var(--line-1) var(--w), var(--bg-card-hover) var(--w)); }
+.cv-table .vchecks { margin-right: 0.55rem; vertical-align: middle; }
+.cv-place { display: flex; gap: 0.5rem; align-items: flex-start; color: var(--text-primary); }
+.cv-place > :first-child:not(:last-child) { flex-shrink: 0; margin-top: 0.12rem; }
+.cv-map svg { display: block; width: 100%; height: auto; margin-top: 0.8rem; }
+.cv-key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin: 0.9rem 0 0; padding: 0; list-style: none; font-size: 0.84rem; color: var(--text-secondary); }
+.cv-key li { display: flex; align-items: baseline; gap: 0.45rem; }
+.cv-key i { width: 0.65rem; height: 0.65rem; border-radius: 50%; flex-shrink: 0; }
+.cv-key b { font-weight: 600; color: var(--text-primary); }
+/* four groups by stake: the size of the circle is the stake of the one in the middle */
+.cv-size { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem 1.6rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.cv-size li { display: flex; flex-direction: column; font-size: 0.86rem; color: var(--text-primary); }
+.cv-ball { display: flex; align-items: flex-end; height: 5.4rem; margin-bottom: 0.7rem; }
+.cv-ball i { display: block; width: calc(var(--d) * 5.4rem); aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--line-1) 26%, transparent); border: 1.5px solid var(--line-1); }
+.cv-size b { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 600; }
+.cv-size u { display: block; height: 6px; margin: 0.45rem 0 0.6rem; border-radius: 3px; background: var(--bg-card-hover); text-decoration: none; overflow: hidden; }
+.cv-size u i { display: block; height: 100%; border-radius: 3px; background: var(--line-1); }
+.cv-size small { margin-top: 0.1rem; font-size: 0.76rem; color: var(--text-muted); }
+@media (max-width: 760px) { .cv-size { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cv-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+@media (max-width: 1240px) { .cv-table[style*="--n:4"] thead th a { flex-direction: column; align-items: flex-start; gap: 0.4rem; } }
+@media (max-width: 960px) { .cv-three { grid-template-columns: minmax(0, 1fr); } }
+/* on a narrow screen the name of a row stands over its figures */
+@media (max-width: 960px) {
+  .cv-table, .cv-table thead, .cv-table tbody { display: block; }
+  .cv-table tr { display: grid; grid-template-columns: repeat(calc(var(--n) + 1), minmax(0, 1fr)); gap: 0 0.6rem; }
+  .cv-table .cv-mid { width: auto; border: 0; font-size: 0.8rem; }
+  .cv-table thead th.cv-mid { padding: 0.6rem 0; font-size: 0.7rem; }
+  .cv-table thead td { display: none; }
+  .cv-table thead { position: sticky; top: var(--sticky-offset, 0); z-index: 3; margin: 0 -0.2rem; padding: 0 0.2rem; background: var(--bg-card); border-bottom: 1px solid var(--border); }
+  .cv-table thead th { padding: 0.6rem 0 0.6rem; }
+  .cv-table thead th a { flex-direction: column; align-items: flex-start; gap: 0.35rem; font-size: 0.8rem; }
+  .cv-out { top: 0.3rem; right: 0; }
+  .cv-group th, .cv-table th[scope="row"] { grid-column: 1 / -1; width: auto; }
+  .cv-table th[scope="row"] { padding: 0.6rem 0 0.1rem; font-size: 0.8rem; color: var(--text-secondary); }
+  .cv-table th[scope="row"] small { display: none; }
+  .cv-table td { padding: 0.1rem 0 0.6rem; border: 0; font-size: 0.8rem; }
+  .cv-table td > b { font-size: 0.9rem; }
+  .cv-table .vchecks { display: none; }
+  .cv-place { flex-direction: column; gap: 0.25rem; }
+}
+/* four of them leave no room for the middle on a phone, three none on a small one */
+@media (max-width: 600px) {
+  .cv-table[style*="--n:4"] tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cv-table[style*="--n:4"] .cv-mid { display: none; }
+}
+@media (max-width: 420px) {
+  .cv-table[style*="--n:3"] tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cv-table[style*="--n:3"] .cv-mid { display: none; }
+  .cv-table[style*="--n:4"] tr { column-gap: 0.4rem; }
+  .cv-table[style*="--n:4"] td, .cv-table[style*="--n:4"] thead th a { font-size: 0.7rem; }
+  .cv-table[style*="--n:4"] td > b { font-size: 0.76rem; }
+  .cv-table[style*="--n:4"] small { font-size: 0.62rem; }
+}

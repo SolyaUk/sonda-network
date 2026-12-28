@@ -125,7 +125,8 @@ export function testnetOf(r) {
   const x = r.sfdp?.testnet, past = r.sfdp?.official?.testnet;
   if (!x && !past) return null;
   const why = !x ? null : !x.seen ? 'gone' : x.delinquent ? 'silent' : x.version_from_epoch == null ? null : 'old';
-  return { ok: !why, why, version: x?.version, client: x?.client, needed: x?.version_needed, from: x?.version_from_epoch, passed: past?.passed ?? null, missed: past?.metrics_missed ?? null };
+  const ten = past?.of_ten;   // our count: a day ahead of the list of the Foundation (analyzer 3.32.0)
+  return { ok: !why, why, version: x?.version, client: x?.client, needed: x?.version_needed, from: x?.version_from_epoch, passed: ten?.passed ?? past?.passed ?? null, tooFewAfter: ten?.too_few_after ?? null, enoughAfter: ten?.enough_after ?? null, missed: past?.metrics_missed ?? null };
 }
 
 /**

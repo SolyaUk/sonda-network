@@ -14,6 +14,7 @@ export const ABOUT = {
   '/missed-votes/': 'Look up any validator: what it missed in this epoch and the last, next to all others.',
   '/join/': 'Who gives one right now on each cluster, with the shred version and the entrypoints.',
   '/sfdp/': 'Look up any member: software, votes, metrics, fees and place, rule by rule.',
+  '/compare/': 'Up to four side by side: what reaches the stakers, votes, time online and shared risk.',
   '/who-hears-whom/': "Pairs of servers that lose each other's votes: what it costs and what to do about it.",
   '/map/': 'Every week since May 2024. Press Play, or stop at any of them.',
   '/data/': 'Eleven tables since May 2021 and the live files. No key, no sign-up.',

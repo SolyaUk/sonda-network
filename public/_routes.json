@@ -65,6 +65,8 @@
     "/missed-votes.json",
     "/missed-votes.md",
     "/missed-votes.csv",
+    "/compare/",
+    "/compare.*",
     "/who-hears-whom/",
     "/who-hears-whom.*",
     "/join/",
