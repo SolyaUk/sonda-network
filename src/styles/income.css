@@ -23,9 +23,15 @@
 .in-after b small { margin-left: 0.6rem; font-size: 0.95rem; font-weight: 500; color: var(--text-secondary); }
 .in-after.is-good b { color: var(--status-good); }
 .in-after.is-bad b { color: var(--status-critical); }
-.in-after label { display: block; margin-top: 0.3rem; font-size: 0.88rem; line-height: 1.9; color: var(--text-secondary); }
-.in-price { width: 4.6rem; margin: 0 0.25rem 0 0.1rem; padding: 0.15rem 0.45rem; border: 1px solid var(--accent-ink); border-radius: 7px; background: var(--bg-card); color: var(--text-primary); font: 600 0.88rem/1.4 var(--font-mono); }
-.in-sum .in-hint { margin: 0.45rem 0 0; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); }
+.in-sum .in-ask { margin: 0.3rem 0 0.55rem; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
+.in-prices { display: grid; gap: 0.55rem; }
+.in-prices label { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 0 0.35rem; font-size: 0.84rem; line-height: 1.4; color: var(--text-secondary); }
+.in-prices small { display: block; font-size: 0.74rem; color: var(--text-muted); }
+.in-prices small a { color: var(--accent-ink); }
+.in-prices i, .in-prices span { padding-top: 0.2rem; }
+.in-prices i { font-style: normal; color: var(--text-muted); }
+.in-price { width: 4.6rem; padding: 0.15rem 0.45rem; border: 1px solid var(--accent-ink); border-radius: 7px; background: var(--bg-card); color: var(--text-primary); font: 600 0.88rem/1.4 var(--font-mono); }
+.in-sum .in-hint { margin: 0.75rem 0 0; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); }
 .in-hint a { color: var(--accent-ink); }
 .in-forget { padding: 0; border: 0; background: none; color: var(--accent-ink); font: inherit; text-decoration: underline; cursor: pointer; }
 .in-parts { list-style: none; margin: 0; padding: 0; }

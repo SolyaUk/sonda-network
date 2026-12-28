@@ -4,7 +4,7 @@
  */
 export const NEWS = [
   { day: '2026-12-28', big: [
-    ['What has a validator earned?', 'On the page of each one, epoch by epoch: blocks, tips, commission and what Jito adds for BAM, less the tickets, the fees of stake pools and a server at your price.', '/validator/?id=HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC#v-income-card', 'validator-earnings'],
+    ['What has a validator earned?', 'On the page of each one, epoch by epoch: blocks, tips, commission and what Jito adds for BAM, less the tickets, the fees of stake pools and servers at your price.', '/validator/?id=HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC#v-income-card', 'validator-earnings'],
     ['Compare validators side by side', 'Up to four at once: what reaches their stakers, how they vote and what one failure would take down with them.', '/compare/', 'compare'],
     ['Which validators do not hear each other?', 'Between two servers every vote can get lost while everybody else hears both. Look up yours, and see what to check.', '/who-hears-whom/', 'who-hears-whom'],
     ['Charts for your article', 'The map, the stake by host, clients, outages: live on your own site with one line of code.', '/embed/', 'embed'],

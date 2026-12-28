@@ -14,7 +14,8 @@ import { esc } from './ui.js';
 import { columnChart } from './column-chart.js';
 import { dayText, monthText, startsOf } from './history.js';
 import { priceOf, solText, usdText } from './earnings.js';
-import { MONTH, SERVER_PRICES, keepServer, pricesDay, serverOf } from './costs.js';
+import { MONTH, SERVER_PRICES, TESTNET_PRICE, keepServer, pricesDay, serversOf } from './costs.js';
+import { updatesOf } from './last-updates.js';
 
 /** [key, name, color, columns of the file]: where the SOL comes from, in the order of the columns. */
 export const SOURCES = [
@@ -103,27 +104,30 @@ const monthName = (t) => `${new Date(t).toLocaleDateString('en-US', { month: 'lo
 const link = (l, text) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${text}</a>`, asks = (l) => link(l, `$${fmt(l.usd)}`);
 /** What has been taken off before the sum that is left. */
 const paidOf = (s) => (s.pools > 0.004 ? 'the tickets and the fees of pools' : 'the tickets');
-/** Where the price of the server comes from. Which server it is, is not seen from outside, so a price list is a guess too. */
-function priceHint(server, record) {
-  if (server.from === 'own') return 'Your price. It stays in this browser and is sent nowhere. <button type="button" class="in-forget">Forget it</button>';
-  const whole = SERVER_PRICES.filter(p => p.exact), l = server.list, day = pricesDay();
-  const why = l ? `${esc(l.provider)}, where it stands, asks ${l.exact ? '' : 'from '}${asks(l)} for ${l.what}` : `for a server that fits, price lists ask from ${whole.map(p => `${asks(p)} at ${esc(p.provider)}`).join(' to ')}`;
-  return `A guess: ${why} (${day}). Which server this one is cannot be seen from outside. Put in what you really pay${record.is_sfdp ? ', with the node on testnet' : ''}: the number stays in this browser.`;
+/** Where the price of a server comes from. Which server it is, is not seen from outside, so a price list is a guess too. updates: the last ones of the validator (last-updates.js). */
+function priceNote(row, list, updates) {
+  if (row.own) return 'your price';
+  if (row.key === 'testnet') return `the program of the Foundation asks for one, from ${asks(TESTNET_PRICE)} at ${esc(TESTNET_PRICE.provider)}`;
+  if (row.key === 'spare') { const over = updates.filter(u => u.spare).length, n = updates.length; return over < 2 ? 'not counted' : `${over === n ? `all of its last ${n}` : `${over} of its last ${n}`} updates went over one. Not counted: one can serve several validators`; }
+  const whole = SERVER_PRICES.filter(p => p.exact);
+  return list ? `${list.exact ? '' : 'from '}${asks(list)} at ${esc(list.provider)}, where it stands, for ${list.what}` : whole.map(p => `${asks(p)} at ${esc(p.provider)}`).join(' to ');
 }
+const priceHint = (servers) => (servers.own ? `Your price${servers.own > 1 ? 's stay' : ' stays'} in this browser and ${servers.own > 1 ? 'are' : 'is'} sent nowhere. <button type="button" class="in-forget">Forget ${servers.own > 1 ? 'them' : 'it'}</button>`
+  : `A guess by the price lists of ${pricesDay()}: which servers these are cannot be seen from outside. Put in what you really pay, it stays in this browser.`);
 const VIEWS = [['10', '10 epochs'], ['30', '30 epochs'], ['all', 'Since 7 November'], ['months', 'By month']];
 
 /** Fills the card; false while there is nothing to show. */
 export async function renderIncome(el, record, summary) {
-  const d = await fetchIncome(record.vote_account);
+  const [d, updates] = await Promise.all([fetchIncome(record.vote_account), loadIfAny('/epochs/mainnet-beta/updates.json').then(f => updatesOf(f, record.vote_account)).catch(() => [])]);
   if (!d || d.rows.length < 3) return false;
   const near = d.rows.filter(r => r.epoch >= UNBROKEN), price = priceOf(summary), usd = (v) => (price ? usdText(v * price.value) : ''), views = VIEWS.filter(([k]) => (k === 'months' ? d.months.length > 1 : k === 'all' ? near.length > 30 : k === '30' ? near.length > 10 : near.length));
   let view = views.some(([k]) => k === '30') ? '30' : views[0][0], chart = null;
   el.innerHTML = `<div class="seg in-seg" role="group" aria-label="Which time">${views.map(([k, name]) => `<button type="button" data-v="${k}" aria-pressed="${k === view}">${name}</button>`).join('')}</div>
     <div class="in-two"><div class="in-sum"></div><div><div class="in-chart"></div><ul class="in-key"></ul><div class="in-facts"></div></div></div><p class="h-note in-note"></p>`;
   const list = (parts) => { const told = SOURCES.filter(([k]) => parts[k] > 0.004 || (k === 'commission' && parts[k] != null)), of = shares(told.map(([k]) => parts[k])); return told.map(([k, name, color], i) => `<li><i style="background:${color}"></i><span>${name}</span><b>${sol(parts[k])}</b><small>${of.some(Boolean) ? `${of[i] || (parts[k] > 0 ? '<1' : 0)}%` : ''}</small></li>`).join(''); };
-  // what is paid, and the sum that is left of it all; server: { usd, sol } for as many epochs
+  // what is paid, and the sum that is left of it all; servers: [[name, dollars a month, SOL in as many epochs]]
   const cost = (name, v) => (v > 0.004 ? `<li class="is-cost"><i></i><span>${name}</span><b>-${sol(v)}</b><small></small></li>` : '');
-  const costs = (s, ticket, server) => `${cost(ticket ? `Tickets, ${ticket} SOL an epoch` : 'Tickets', s.cost)}${s.by_pool ? s.by_pool.map(([name, v]) => cost(`Fees of ${name}`, v)).join('') : cost('Fees of stake pools', s.pools)}${server ? `${cost(`Server, $${fmt(server.usd)} a month`, server.sol)}<li class="is-net"><i></i><span>Net</span><b>${signed(s.net - server.sol)}</b><small></small></li>` : ''}`;
+  const costs = (s, ticket, servers) => `${cost(ticket ? `Tickets, ${ticket} SOL an epoch` : 'Tickets', s.cost)}${s.by_pool ? s.by_pool.map(([name, v]) => cost(`Fees of ${name}`, v)).join('') : cost('Fees of stake pools', s.pools)}${servers ? `${servers.map(([name, usd, v]) => cost(`${name}, $${fmt(usd)} a month`, v)).join('')}<li class="is-net"><i></i><span>Net</span><b>${signed(s.net - servers.reduce((a, x) => a + x[2], 0))}</b><small></small></li>` : ''}`;
   const free = record.commission === 0 && !record.mev_commission, all = record.commission >= 90 ? `<p>Its commission is ${fmt(record.commission)}%. What it pays on to its stakers is not seen from outside.</p>` : '';
   // the last day comes from the chain (bam_subsidy, analyzer 3.30.0)
   const end = Date.parse(record.bam_subsidy?.claim_until), till = end ? new Date(end).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
@@ -134,7 +138,7 @@ export async function renderIncome(el, record, summary) {
 
   function draw() {
     chart?.destroy();
-    const monthly = view === 'months', rows = monthly ? d.months : view === 'all' ? near : near.slice(-Number(view)), s = monthly ? null : sumOf(rows), size = near.at(-1)?.peer?.size, ticket = near.at(-1)?.cost, server = serverOf(record), each = !monthly && price && s.net != null ? ((server.usd / MONTH) * (s.days / s.n)) / price.value : null;
+    const monthly = view === 'months', rows = monthly ? d.months : view === 'all' ? near : near.slice(-Number(view)), s = monthly ? null : sumOf(rows), size = near.at(-1)?.peer?.size, ticket = near.at(-1)?.cost, servers = serversOf(record), perEpoch = (v) => ((v / MONTH) * (s.days / s.n)) / price.value, each = !monthly && price && s.net != null ? perEpoch(servers.usd) : null;
     if (monthly) {
       const whole = rows.filter(r => !r.open), last = whole.at(-1), best = whole.reduce((a, r) => (r.income > a.income ? r : a), whole[0]);
       el.querySelector('.in-facts').innerHTML = dzText;
@@ -143,8 +147,8 @@ export async function renderIncome(el, record, summary) {
     } else {
       const more = s.peer && s.income ? (100 * (s.income - s.peer)) / s.peer : null;
       el.querySelector('.in-sum').innerHTML = `<div class="rw-big ${s.net == null ? '' : s.net >= 0 ? 'is-good' : 'is-bad'}"><b>${s.net == null ? `${sol(s.income)} SOL` : `${signed(s.net)} SOL`}${price && s.income ? `<small>${usd(s.net ?? s.income)}</small>` : ''}</b><span>${s.net == null ? 'came in during' : `left after ${paidOf(s)} in`} ${plural(s.n, 'epoch')}, about ${plural(Math.round(s.days), 'day')}</span></div>
-        ${each == null ? '' : `<div class="in-after ${server.from !== 'own' ? '' : s.net >= each * s.n ? 'is-good' : 'is-bad'}"><b>${signed(s.net - each * s.n)} SOL<small>${usd(s.net - each * s.n)}</small></b><label>net, after a server for $<input class="in-price" type="text" inputmode="numeric" size="5" maxlength="7" autocomplete="off" value="${server.usd}" /> a&nbsp;month</label><p class="in-hint">${priceHint(server, record)}</p></div>`}
-        <ul class="in-parts">${list(s.parts)}${costs(s, ticket, each == null ? null : { usd: server.usd, sol: each * s.n })}</ul>`;
+        ${each == null ? '' : `<div class="in-after ${!servers.rows[0].own ? '' : s.net >= each * s.n ? 'is-good' : 'is-bad'}"><b>${signed(s.net - each * s.n)} SOL<small>${usd(s.net - each * s.n)}</small></b><p class="in-ask">net, after the servers. Their prices a month:</p><div class="in-prices">${servers.rows.map(r => `<label><span>${r.name}<small>${priceNote(r, servers.list, updates)}</small></span><i>$</i><input class="in-price" data-k="${r.key}" type="text" inputmode="numeric" size="5" maxlength="7" autocomplete="off" placeholder="0" value="${r.usd || ''}" /></label>`).join('')}</div><p class="in-hint">${priceHint(servers)}</p></div>`}
+        <ul class="in-parts">${list(s.parts)}${costs(s, ticket, each == null ? null : servers.rows.map(r => [r.short, r.usd, perEpoch(r.usd) * s.n]))}</ul>`;
       el.querySelector('.in-facts').innerHTML = `${more == null ? '' : `<p>${than(more)} the middle one of the validators with ${sizeText(size)}.${free ? ' It takes no commission: its stakers keep all of their rewards.' : ''}</p>`}
         ${s.slots ? `<p>${plural(s.slots, 'leader slot')}, ${s.skipped ? `${fmt(s.skipped)} of them skipped` : 'none skipped'}.</p>` : ''}${all}${dzText}${bam}`;
     }
@@ -162,25 +166,25 @@ export async function renderIncome(el, record, summary) {
         const r = rows[i];
         return [{ name: 'Came in', text: `${sol(r.income)} SOL`, strong: true }, ...told.filter(([k]) => r.parts[k] !== 0).map(([k, name, color]) => ({ name: k === 'past' && r.past?.length ? `Past the blocks: ${r.past.map(x => x[0]).join(', ')}` : name, text: r.parts[k] == null ? 'not known' : sol(r.parts[k]), color })),
           ...(!monthly && r.parts.blocks === 0 && r.slots > r.skipped ? [{ name: 'Its blocks brought no fees', text: '', muted: true }] : []),
-          ...(r.cost != null ? [{ name: monthly ? 'Tickets' : 'The ticket', text: `-${sol(r.cost)}`, muted: true }, ...(r.pools > 0 ? ((monthly ? r.by_pool : byPool([r], r.pools)) || [['stake pools', r.pools]]).map(([name, v]) => ({ name: `Fees of ${name}`, text: `-${sol(v)}`, muted: true })) : []), ...(r.net != null ? [{ name: 'Left', text: `${signed(r.net)} SOL`, strong: true }, ...(each == null ? [] : [{ name: 'After the server', text: `${signed(r.net - each)} SOL` }])] : [])] : []),
+          ...(r.cost != null ? [{ name: monthly ? 'Tickets' : 'The ticket', text: `-${sol(r.cost)}`, muted: true }, ...(r.pools > 0 ? ((monthly ? r.by_pool : byPool([r], r.pools)) || [['stake pools', r.pools]]).map(([name, v]) => ({ name: `Fees of ${name}`, text: `-${sol(v)}`, muted: true })) : []), ...(r.net != null ? [{ name: 'Left', text: `${signed(r.net)} SOL`, strong: true }, ...(each == null ? [] : [{ name: 'After the servers', text: `${signed(r.net - each)} SOL` }])] : [])] : []),
           ...(monthly && paid.some(m => m.month === r.month) ? [{ name: 'DoubleZero, apart', text: usdText(paid.find(m => m.month === r.month).usd) }] : []),
           ...(r.peer?.income != null ? [{ name: 'Middle one of its size', text: sol(r.peer.income), color: 'var(--text-primary)' }] : []), ...(r.slots != null ? [{ name: 'Leader slots', text: `${fmt(Math.round(r.slots))}${r.skipped ? `, ${fmt(Math.round(r.skipped))} skipped` : ''}`, muted: true }] : [])];
       },
     });
-    el.querySelector('.in-key').innerHTML = `${rows.some(r => r.peer?.income != null) ? `<li class="is-mark"><i></i>the middle one of the validators with as much stake</li>` : ''}${monthly || !ticket ? '' : `<li class="is-ticket"><i></i>the ticket, ${ticket} SOL</li>${each == null ? '' : `<li class="is-server"><i></i>the ticket and the server, ${solText(ticket + each)} SOL</li>`}`}${monthly && rows.some(r => r.guess) ? '<li>before 7 November 2026 every fourth epoch is known, and a month is counted from those</li>' : ''}`;
+    el.querySelector('.in-key').innerHTML = `${rows.some(r => r.peer?.income != null) ? `<li class="is-mark"><i></i>the middle one of the validators with as much stake</li>` : ''}${monthly || !ticket ? '' : `<li class="is-ticket"><i></i>the ticket, ${ticket} SOL</li>${each == null ? '' : `<li class="is-server"><i></i>the ticket and the servers, ${solText(ticket + each)} SOL</li>`}`}${monthly && rows.some(r => r.guess) ? '<li>before 7 November 2026 every fourth epoch is known, and a month is counted from those</li>' : ''}`;
     el.querySelector('.in-note').innerHTML = `${monthly && d.rows[0].epoch < d.alpenglow ? `Until Alpenglow (epoch ${d.alpenglow}, October 2026) the chain did not write down the commission on staking rewards and the price of the votes, so there the columns lack both. ` : ''}Blocks are counted by Trillium, the subsidy by Jito. ${d.rows.some(r => r.pools != null) ? 'The fees of stake pools are read from their own bills. ' : ''}Not counted: private deals, what the operator gives back to its stakers${d.rows.some(r => r.pools != null) ? '' : ' or pays for stake'}, its work and taxes: <a href="/validator-earnings/#costs">what a validator pays for</a>.${price ? ` Dollars at the price of now, $${price.value.toFixed(2)} by ${esc(price.source)}.` : ''} <a href="/validator-earnings/?id=${encodeURIComponent(record.vote_account)}">What an epoch brings with other stake and commission</a>`;
   }
   el.querySelector('.in-seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; el.querySelectorAll('.in-seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); });
   el.addEventListener('input', (e) => {
     if (!e.target.matches('.in-price')) return;
-    const v = Number(e.target.value.replace(/[^\d.]/g, '')), at = e.target.selectionStart;
+    const v = Number(e.target.value.replace(/[^\d.]/g, '')), at = e.target.selectionStart, k = e.target.dataset.k;
     if (!/\d/.test(e.target.value) || !(v <= 1e6)) return;
-    keepServer(record.vote_account, Math.round(v)); draw();
-    const field = el.querySelector('.in-price'); field?.focus(); field?.setSelectionRange(Math.min(at, field.value.length), Math.min(at, field.value.length));
+    keepServer(record.vote_account, k, Math.round(v)); draw();
+    const field = el.querySelector(`.in-price[data-k="${k}"]`); field?.focus(); field?.setSelectionRange(Math.min(at, field.value.length), Math.min(at, field.value.length));
   });
   // an empty field is the wish to have the first number back
-  el.addEventListener('change', (e) => { if (e.target.matches('.in-price') && !/\d/.test(e.target.value)) { keepServer(record.vote_account, null); draw(); } });
-  el.addEventListener('click', (e) => { if (e.target.closest('.in-forget')) { keepServer(record.vote_account, null); draw(); el.querySelector('.in-price')?.focus(); } });
+  el.addEventListener('change', (e) => { if (e.target.matches('.in-price') && !/\d/.test(e.target.value)) { keepServer(record.vote_account, e.target.dataset.k, null); draw(); } });
+  el.addEventListener('click', (e) => { if (e.target.closest('.in-forget')) { keepServer(record.vote_account, null, null); draw(); el.querySelector('.in-price')?.focus(); } });
   draw();
   el.shared = { d };
   return true;
