@@ -5,7 +5,7 @@ dialog.search {
   border: 1px solid var(--border-accent); border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,0.45);
 }
 dialog.search[open] { display: flex; }
-dialog.search::backdrop { background: color-mix(in srgb, var(--bg-primary) 62%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+dialog.search::backdrop { background: color-mix(in srgb, var(--bg-primary) 74%, transparent); }
 .sr-top { display: flex; align-items: center; gap: 0.7rem; padding: 0 0.8rem 0 1.1rem; border-bottom: 1px solid var(--border); flex-shrink: 0; }
 .sr-top > svg { width: 20px; height: 20px; color: var(--text-muted); flex-shrink: 0; }
 #sr-q { flex: 1; min-width: 0; height: 58px; border: 0; outline: 0; background: none; color: var(--text-primary); font: 400 1.08rem/1 var(--font-body); }

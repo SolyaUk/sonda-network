@@ -31,7 +31,6 @@
   position: sticky; top: 60px; z-index: 90;
   background: var(--bg-secondary); border-bottom: 1px solid var(--border);
   height: 44px; transition: height 0.25s ease;
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
 .status-strip.shrunk { height: 26px; }
 
@@ -71,14 +70,12 @@
 
 .strip-live { display: flex; align-items: center; gap: 0.3rem; color: var(--status-good); font-size: 0.65rem; font-weight: 600; letter-spacing: 0.08em; text-decoration: none; }
 .strip-live:hover #strip-live-txt { text-decoration: underline; text-underline-offset: 3px; }
-.strip-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--status-good); box-shadow: 0 0 8px var(--status-good); animation: live-pulse 2s infinite; }
-@keyframes live-pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.85); } }
+.strip-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--status-good); box-shadow: 0 0 8px var(--status-good); }
 /* The label follows metrics.chain.status: a halted cluster must not read LIVE in green */
 .strip-live[data-state="halted"] { color: var(--status-critical); }
-.strip-live[data-state="halted"] .strip-live-dot { background: var(--status-critical); box-shadow: 0 0 8px var(--status-critical); animation: none; }
+.strip-live[data-state="halted"] .strip-live-dot { background: var(--status-critical); box-shadow: 0 0 8px var(--status-critical); }
 .strip-live:is([data-state="degraded"], [data-state="delayed"]) { color: var(--status-warning); }
 .strip-live:is([data-state="degraded"], [data-state="delayed"]) .strip-live-dot { background: var(--status-warning); box-shadow: 0 0 8px var(--status-warning); }
-.strip-live[data-state="delayed"] .strip-live-dot { animation: none; }
 
 .strip-ago { color: var(--text-muted); font-size: 0.68rem; }
 
@@ -175,10 +172,14 @@ setInterval(renderState, 5000);
   const note = document.getElementById('source-note'), missing = missingFigures(data);
   if (note) { note.hidden = !missing.length; note.textContent = missing.join(' '); }
   markSources(document.getElementById('data-sources'), data);
+  const fresh = shown?.timestamp !== data.timestamp;
   shown = data;
   (window as any).sondaShownAt = Date.parse(data.timestamp) || 0;   // pictures to share carry this date
   lastCheck = Date.now();
   renderState();
+  // new data: the dot beats three times and rests. An endless beat keeps the graphics card drawing on every page
+  const live = document.getElementById('strip-live'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (fresh && !still && live?.dataset.state === 'live') live.querySelector('.strip-live-dot')?.animate?.([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0.45, transform: 'scale(0.8)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 2000, iterations: 3, easing: 'ease-in-out' });
   // The header pill and the footer line show the same moment
   const footerTs = document.getElementById('footer-ts');
   if (footerTs && data.timestamp) footerTs.textContent = agoText(Date.parse(data.timestamp));
