@@ -1,0 +1,81 @@
+---
+/** The page of one stake pool that chooses its validators by rules of its own: /xshin, /sol-strategies, /jpool (lib/pool-page.js). */
+import About from './About.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from './Header.astro';
+import StatusStrip from './StatusStrip.astro';
+import ClusterBanner from './ClusterBanner.astro';
+import Footer from './Footer.astro';
+import Words from './Words.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/world-map.css';
+import '../styles/suggest.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/group.css';
+import '../styles/jagpool.css';
+import '../styles/pool-page.css';
+const { pool, title, description, heading, places, main, mainId, mainHint = '' } = Astro.props, path = `/${pool}/`, face = { xshin: 'xshin.png', 'sol-strategies': 'solstrategies.png', jpool: 'jpool.svg' }[pool];
+---
+
+<BaseLayout only="mainnet" words={pool} ogImage={`/og/${pool}.jpg`} first={['current/mainnet-beta/network_summary']} title={title} description={description}>
+  <Header activePage="validators" part={pool} />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp jg sp" data-pool={pool}>
+    <a href="/validators/" class="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title jg-h1"><img src={`/pools/${face}`} alt="" width="40" height="40" />{heading}</h1><About path={path} /></section>
+    <p class="jp-lead" id="sp-lead" data-words="lead">Loading the validators of the pool…</p>
+
+    <div class="jp-body" id="sp-body" hidden>
+      <section class="jp-top is-hall">
+        <div class="jp-card jp-find">
+          <h2 class="jp-title">Find your validator</h2>
+          <div class="sg"><input type="search" id="sp-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+          <div class="jp-picks" id="sp-picks" hidden></div>
+          <div class="jp-answer" id="sp-answer" aria-live="polite"></div>
+        </div>
+        <div class="jp-card">
+          <div class="jp-head"><h2 class="jp-title" id="sp-seats-title">{places}</h2><button type="button" class="share-btn" id="sp-share"></button></div>
+          <p class="jp-hint jp-how" id="sp-how"></p>
+          <div class="jp-seats" id="sp-seats"></div>
+          <div class="jp-key" id="sp-key"></div>
+        </div>
+      </section>
+      <section class="jp-card" id={mainId}>
+        <div class="jp-head"><h2 class="jp-title">{main}</h2><div class="seg" id="sp-main-tabs" role="group" aria-label="Which places" hidden></div></div>
+        <p class="jp-say" data-words={mainId}></p>
+        <div class="gp-body sp-main">
+          <div><div id="sp-main"></div><button type="button" class="h-more" id="sp-main-more" hidden></button></div>
+          <div class="gp-map" id="sp-map" hidden></div>
+        </div>
+        <p class="gp-hint">{mainHint}</p>
+      </section>
+      <section class="jp-top">
+        <div class="jp-card" id="choose">
+          <h2 class="jp-title">How does the pool choose?</h2>
+          <p class="jp-say" data-words="choose"></p>
+        </div>
+        <div class="jp-card" id="risk">
+          <h2 class="jp-title">How spread out are they?</h2>
+          <p class="jp-say">How much of all stake shares the provider or the country with a validator, on average.</p>
+          <div id="sp-risk"></div>
+        </div>
+      </section>
+      <section class="jp-card" id="list">
+        <div class="jp-head"><h2 class="jp-title" id="sp-list-title">Around the last place</h2><div class="seg" id="sp-tabs" role="group" aria-label="Which validators"></div></div>
+        <div class="jp-wrap"><table class="jp-table sp-table"><thead id="sp-head"></thead><tbody id="sp-rows"></tbody></table></div>
+        <button type="button" class="h-more" id="sp-more" hidden></button>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { startPoolPage } from '../lib/pool-page.js';
+startPoolPage(document.querySelector('main[data-pool]').dataset.pool);
+</script>
