@@ -73,7 +73,7 @@ import { byText, hoursOf, plainTitle, soonText, untilText } from '../lib/notices
 import { duration, eventSize, fetchOutages, fetchPastOutages } from '../lib/outages.js';
 import { flagMark, providerMark } from '../lib/places.js';
 import { esc, safeUrl } from '../lib/ui.js';
-import { wordsOf } from '../lib/words.js';
+import { wordsOf } from '../lib/words/maintenance.js';
 import { slotsOf } from '../lib/words-html.js';
 
 const $ = (id) => document.getElementById(id), FEW = 6, s = { doc: null, summary: null, outages: null, before: null, all: false };

@@ -17,6 +17,7 @@ import { JAG_GROUPS, JAG_PARTS } from './jagpool.js';
 import { fmt, plural } from './formatters.js';
 import { esc, EXT_ICON } from './ui.js';
 import { jitoVerdict, outlookLine } from './jito-outlook.js';
+import { shinobiReasons as shinobiReasonText } from './pool-reasons.js';
 
 /** One switch for every pool element on the site (chips, sort, filter, validator card, penalty). */
 export const POOLS_ENABLED = true;
@@ -160,21 +161,6 @@ export function jitoFailedText(codes) {
   return (Array.isArray(codes) ? codes : []).map(c => JITO_FAILED[c] || String(c).replace(/_/g, ' '));
 }
 
-/**
- * xSHIN gives its reasons as free text. They are shown as the pool states them, except the
- * blacklist ones, which name other validators and groups: those read "blacklisted by the
- * pool". The text comes from a third party, so it is cut to a sane length; callers escape it.
- */
-export function shinobiReasonText(list) {
-  const out = (Array.isArray(list) ? list : []).map(t => {
-    const s = String(t || '').replace(/\s+/g, ' ').trim();
-    if (!s) return null;
-    if (/^blacklisted/i.test(s)) return 'blacklisted by the pool';
-    const cut = s.length > 70 ? `${s.slice(0, 67)}...` : s;
-    return cut.charAt(0).toLowerCase() + cut.slice(1);
-  }).filter(Boolean);
-  return [...new Set(out)];
-}
 
 const solText = (v) => `${fmt(Math.round(v || 0))} SOL`;
 

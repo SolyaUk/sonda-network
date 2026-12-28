@@ -190,3 +190,5 @@ export function overLimit(summary, provider) {
   return x ? { stake_pct: x.stake_pct, limit: limitsOf(p).provider_pct } : null;
 }
 export const overText = (provider, x) => `${provider} holds ${x.stake_pct.toFixed(1)}% of all stake. The Solana Foundation Delegation Program asks for a provider with less than ${x.limit}%`;
+/** How long a validator may be offline in an epoch and still have enough votes for the Foundation's program, in minutes. */
+export const mayMiss = (s) => { const c = s?.metrics?.chain || {}, ms = c.slot_time_ms_typical || c.slot_time_ms; return ms ? Math.floor(((100 - limitsOf(s.metrics.sfdp).votes_pct) / 100) * 432000 * ms / 300000) * 5 : null; };

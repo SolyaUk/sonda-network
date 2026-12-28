@@ -412,7 +412,7 @@ function renderProviderMark(r) {
 /** Which of the next upgrades its software knows; the queue is in the summary too. */
 function renderUpgrades(r) {
   const el = document.getElementById('v-upgrades'), html = upgradeStripHtml(r, latestSummary, !!todo?.some(x => x.kind === 'program'));
-  el.innerHTML = html && html + lastUpdatesHtml(updates); el.hidden = !html;
+  el.innerHTML = html && html + lastUpdatesHtml(updates, `<a class="us-more" href="/spare-server/?id=${encodeURIComponent(r.vote_account)}">What a spare server is for</a>`); el.hidden = !html;
 }
 /** How it took its last releases, from a file of its own; only on mainnet. */
 let updates = [];

@@ -1,13 +1,13 @@
 /**
- * The words of a page (words.js) as HTML, Markdown, CSV and JSON. The function of Cloudflare
+ * The words of a page (words/<page>.js) as HTML, Markdown, CSV and JSON. The function of Cloudflare
  * Pages writes the HTML into the slots [data-words] of the page and answers /<page>.json,
  * .md and .csv; the page of the Jito pool draws the same slots again when its data change.
  */
 import { datasetOf, ldText } from './structured.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LINK = /\u0001([^\u0001-\u0003]*)\u0002([^\u0001-\u0003]*)\u0003/g;   // a word and where it leads (link() of words.js)
-const CODE = /\u0004([^\u0004\u0005]*)\u0005/g;   // an option or a key (code() of words.js)
+const LINK = /\u0001([^\u0001-\u0003]*)\u0002([^\u0001-\u0003]*)\u0003/g;   // a word and where it leads (link() of words/base.js)
+const CODE = /\u0004([^\u0004\u0005]*)\u0005/g;   // an option or a key (code() of words/base.js)
 /** An address that is written out breaks after a slash and not in the middle of a word. */
 const breaks = (word) => (/^https:\/\//.test(word) ? word.replace(/([^/:])\//g, '$1/<wbr>') : word);
 const bold = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<b>$1</b>').replace(LINK, (_, word, href) => `<a href="${href}"${/^https:/.test(href) ? ' target="_blank" rel="noopener"' : ''}>${breaks(word)}</a>`).replace(CODE, '<code>$1</code>');

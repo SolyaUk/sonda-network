@@ -18,11 +18,11 @@ export function updatesOf(file, vote) {
   return at.some(i => i < 0) || !rows?.length ? [] : rows.map(r => ({ t: r[at[0]], before: r[at[1]], after: r[at[2]], minutes: r[at[3]], spare: !!r[at[4]] }));
 }
 /** A line for the card about its software, '' when nothing is known. */
-export function lastUpdatesHtml(list) {
+export function lastUpdatesHtml(list, more = '') {
   if (!list.length) return '';
   const way = list.length < 2 ? '' : list.every(x => x.spare) ? 'always over a spare server' : list.every(x => !x.spare) ? 'always with a restart in place' : '';
   return `<div class="us-last"><span>Its last updates${way ? `, ${way}` : ''}</span><ol>${list.map(x => {
     const seen = x.minutes > 0, how = x.spare ? 'over a spare server' : 'with a restart in place';
     return `<li data-tip="${esc(`From ${x.before} to ${x.after} on ${day(x.t, LONG, true)}, ${how}\n${seen ? `Offline for ${offText(x.minutes)}` : 'Not seen offline'}`)}"><b>${esc(x.after)}</b><time datetime="${new Date(x.t * 1000).toISOString().slice(0, 10)}">${day(x.t, MONTHS)}</time><em class="${seen ? 'is-off' : 'is-on'}">${seen ? `${offText(x.minutes)} offline` : 'not seen offline'}</em></li>`;
-  }).join('')}</ol></div>`;
+  }).join('')}</ol>${more}</div>`;
 }
