@@ -68,7 +68,9 @@ export function fateOf(x, d) {
   if (!hasStake(x)) return 'none';
   if (x.back != null) return 'back';   // the scoring that gives the place back while the stake is still there (analyzer 3.34.0)
   if (x.leaves?.length) return 'goes';
-  return x.leaves === null ? (x.back === undefined && x.way && !changeText(x.way, d.rules) ? 'back' : 'stays') : '';
+  // until the server has counted who that is (`lose.back` is 0), it is who needs nothing but time
+  const told = d.leaving.lose?.back > 0;
+  return x.leaves === null ? (!told && x.way && !changeText(x.way, d.rules) ? 'back' : 'stays') : '';
 }
 /** From how many validators each turn takes stake, in the order of `leaving.cycles`: remainders of some SOL do not count. */
 export const turnsOf = (d) => (d.leaving?.cycles || []).map(c => d.rows.filter(x => hasStake(x) && x.leaves?.length && x.leaves[0] <= c.scoring_epoch && c.scoring_epoch <= x.leaves.at(-1)).length || c.validators);
