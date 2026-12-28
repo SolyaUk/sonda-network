@@ -1,0 +1,145 @@
+---
+import About from '../components/About.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/share.css';
+import '../styles/suggest.css';
+import '../styles/card-picker.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/validator.css';
+import '../styles/spare-server.css';
+---
+
+<BaseLayout only="mainnet" words="spare-server" ogImage="/og/spare-server.jpg" first={['epochs/mainnet-beta/updates', 'current/mainnet-beta/cards']} title="Does a Solana validator need a spare server? | SONDA" description="How long updates take Solana validators offline, how often those with and without a spare server were down for over an hour, and what a spare is for.">
+  <Header activePage="validators" part="spare-server" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp sp">
+    <a href="/validators/" class="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title">Does a Solana validator need a spare server?</h1><About path="/spare-server/" /></section>
+    <p class="jp-lead" id="sp-lead" data-words="lead">Loading the updates…</p>
+
+    <div class="jp-body" id="sp-body" hidden>
+      <section class="jp-card" id="fails" hidden>
+        <div class="jp-head"><h2 class="jp-title">What happens when the server fails?</h2><button type="button" class="share-btn" id="sp-share"></button></div>
+        <p class="jp-say" data-words="fails"></p>
+        <table class="sp-table" id="sp-fails"></table>
+      </section>
+      <section class="jp-card" id="ways">
+        <h2 class="jp-title">Two ways to take an update</h2>
+        <div class="sp-ways">
+          <div><h3>With a restart in place</h3><p id="sp-place"></p>
+            <div class="sp-lane"><small>the server</small><div role="img" aria-label="One server votes, is offline during the restart, and votes again"><i class="is-on" style="flex-grow:4"></i><i class="is-off" style="flex-grow:2"></i><i class="is-on" style="flex-grow:4.2"></i></div></div>
+            <span class="sp-note is-off">restart, no votes</span></div>
+          <div><h3>Over a second server</h3><p id="sp-spare"></p>
+            <div class="sp-lane"><small>first server</small><div role="img" aria-label="The first server votes until the second one is ready"><i class="is-on" style="flex-grow:5.4"></i><i class="is-idle" style="flex-grow:4.6"></i></div></div>
+            <span class="sp-note is-key"><svg width="13" height="16" viewBox="0 0 13 16" aria-hidden="true"><path d="M6.5 1v13M1.5 9l5 5 5-5" /></svg>the voting key moves</span>
+            <div class="sp-lane"><small>second server, with the new release already</small><div role="img" aria-label="The second server catches up first, then it votes"><i class="is-idle" style="flex-grow:5.4"></i><i class="is-on" style="flex-grow:4.6"></i></div></div></div>
+        </div>
+      </section>
+      <div class="sp-two">
+        <section class="jp-card" id="have">
+          <h2 class="jp-title">How many validators have one?</h2>
+          <p class="jp-say" data-words="have"></p>
+          <div class="sp-parts" id="sp-have"></div>
+        </section>
+        <section class="jp-card" id="mine">
+          <h2 class="jp-title">How did yours take its last updates?</h2>
+          <div class="sg"><input type="search" id="sp-q" class="filter-search" placeholder="Name or vote account" aria-label="Find a validator" /></div>
+          <div class="pk-list" id="sp-picks" hidden></div>
+          <div id="sp-one" aria-live="polite"></div>
+        </section>
+      </div>
+      <div class="sp-two">
+        <section class="jp-card" id="faster" hidden>
+          <h2 class="jp-title" id="sp-faster">Is a restart getting faster?</h2>
+          <p class="jp-say" data-words="faster"></p>
+          <ol class="sp-months" id="sp-months"></ol>
+        </section>
+        <section class="jp-card" id="switch">
+          <h2 class="jp-title">How do I switch without voting twice?</h2>
+          <p class="jp-say" data-words="switch"></p>
+        </section>
+      </div>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+import { cardPicker, keepId, whoHtml } from '../lib/card-picker.js';
+import { findCard, readCards } from '../lib/cards.js';
+import { fmt } from '../lib/formatters.js';
+import { lastUpdatesHtml, updatesOf } from '../lib/last-updates.js';
+import { loadIfAny } from '../lib/load.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { failures, restarts, spell, WAYS } from '../lib/updates.js';
+import { wordsOf } from '../lib/words/spare-server.js';
+import { slotsOf } from '../lib/words-html.js';
+
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', s = { file: null, rows: [], id: new URLSearchParams(location.search).get('id') };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WHO = { always: 'Always update over a spare', sometimes: 'Sometimes', never: 'Never' }, COLOR = { always: 'line-1', sometimes: 'line-3', never: 'line-2' };
+/** The three measures of a failure: [heading, what it means, figure, how it reads]. Each has a scale of its own. */
+const MEASURES = [['Longer than an hour', 'times a year', (x) => x.a_year, (x) => x.a_year.toFixed(1)], ['Offline in a usual year', 'the validator in the middle', (x) => x.hours_a_year, (x) => spell(x.hours_a_year)], ['Offline in a bad year', 'one in ten was longer', (x) => x.tenth_most_hours_a_year, (x) => spell(x.tenth_most_hours_a_year)]];
+
+function draw() {
+  const f = failures(s.file), all = s.file.all, o = s.file.over_a_spare, m = restarts(s.file);
+  $('fails').hidden = !f;
+  if (f) $('sp-fails').innerHTML = `<thead><tr><td></td>${MEASURES.map(([h, what]) => `<th scope="col">${h}<small>${what}</small></th>`).join('')}</tr></thead><tbody>${f.map(x => `<tr><th scope="row">${WHO[x.key]}<small>${fmt(x.validators)} validators</small></th>${MEASURES.map(([h, , get, say]) => `<td data-label="${h}"><b>${say(x)}</b><u><i style="width:${Math.max(1, (100 * get(x)) / Math.max(...f.map(get))).toFixed(1)}%;--c:var(--${COLOR[x.key]})"></i></u></td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('sp-place').textContent = `${all.in_place.minutes.toFixed(1)} minutes offline in the middle, one in ten more than ${Math.round(all.in_place.tenth_longest_min)}`;
+  $('sp-spare').textContent = `${Math.round(all.over_a_spare.unseen_pct)} in 100 are not seen offline`;
+  $('sp-have').innerHTML = `<div role="img" aria-label="${WAYS.map(([k, name]) => `${o[k]} ${name}`).join(', ')}">${WAYS.map(([k]) => `<i style="flex-grow:${o[k]};--c:var(--${COLOR[k]})"></i>`).join('')}</div><ul>${WAYS.map(([k, name]) => `<li style="--c:var(--${COLOR[k]})"><b>${fmt(o[k])}</b><span>${name}</span></li>`).join('')}</ul>`;
+  $('faster').hidden = m.length < 3;
+  const top = Math.max(...m.map(x => x.minutes));
+  $('sp-months').innerHTML = m.map((x, i) => `<li data-tip="${fmt(x.updates)} restarts"><b>${x.minutes.toFixed(1)}</b><i style="--h:${(x.minutes / top).toFixed(3)}"></i><span>${MONTHS[+x.month.slice(5) - 1]}</span></li>`).join('');
+  if (m.length > 2 && m[m.length - 1].minutes > m[0].minutes) $('sp-faster').textContent = 'Is a restart getting slower?';
+}
+function one() {
+  const x = s.id ? findCard(s.rows, s.id) : null, list = x ? updatesOf(s.file, x.vote) : [], n = list.length;
+  $('sp-one').innerHTML = !x ? `<p class="jp-hint">${s.id ? 'There is no such validator on mainnet.' : 'Type a name to see its last four updates and how long each one took it offline.'}</p>` : `${whoHtml(x)}${n ? lastUpdatesHtml(list) : '<p class="jp-hint">SONDA has not seen an update of it since May 2026.</p>'}`;
+}
+function choose(vote) { s.id = vote; keepId(vote); one(); }
+const show = cardPicker({ input: $('sp-q'), picks: $('sp-picks'), choose });
+
+function picture() {
+  const f = failures(s.file);
+  return {
+    title: 'What a spare server is for', subtitle: 'Solana validators, by how they take their updates', file: 'sonda-spare-server', footer: `Since 25 May 2026, when no update was near. ${fmt(f[0].validators)} always update over a spare, ${fmt(f[1].validators)} sometimes, ${fmt(f[2].validators)} never`,
+    text: `Solana validators that never update over a spare server were offline for more than an hour ${f[2].a_year.toFixed(1)} times a year, those that always do ${f[0].a_year.toFixed(1)}.`, url: 'https://sonda.network/spare-server/',
+    draw(p, { w: W, pad }) {
+      const left = pad + 215, wide = (W - pad - left) / 3, y0 = 236;
+      MEASURES.forEach(([h, what], k) => { p.text(h, left + k * wide, y0, { size: 22, weight: 600, max: wide - 24 }); p.text(what, left + k * wide, y0 + 27, { size: 17, fill: 'text-muted', max: wide - 24 }); });
+      f.forEach((x, i) => {
+        const y = y0 + 96 + i * 88;
+        p.text(['Always', 'Sometimes', 'Never'][i], pad, y + 6, { size: 25, weight: 600, max: 200 });
+        MEASURES.forEach(([, , get, say], k) => { const at = left + k * wide, room = wide - 36; p.text(say(x), at, y, { size: 29, weight: 700, face: 'display', max: room }); p.box(at, y + 14, room, 9, 4.5, 'bg-card-hover'); p.box(at, y + 14, Math.max(4, (room * get(x)) / Math.max(...f.map(get))), 9, 4.5, COLOR[x.key]); });
+      });
+    },
+  };
+}
+
+async function load() {
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const [sum, file, cards] = await Promise.all([fetchSummary(M).catch(() => null), loadIfAny(`/epochs/${M}/updates.json`).catch(() => null), loadIfAny(`/current/${M}/cards.json`).catch(() => null)]);
+  if (sum) window.sondaUpdateStrip?.(sum);
+  const w = sum && file && wordsOf('/spare-server/', { summary: sum, updates: file });
+  if (!w) { if (!s.file) $('sp-lead').textContent = 'The updates are not available at the moment. Please come later.'; return; }
+  const slots = slotsOf(w);
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[(e as HTMLElement).dataset.words]; if (html) e.innerHTML = html; });
+  Object.assign(s, { file, rows: readCards(cards).filter(x => x.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) });
+  $('sp-body').hidden = false;
+  draw(); show(s.rows); one();
+}
+$('sp-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('sp-share').addEventListener('click', () => { if (failures(s.file)) openShare(picture()); });
+bootstrapCluster();
+load();
+</script>

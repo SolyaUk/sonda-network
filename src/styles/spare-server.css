@@ -1,0 +1,55 @@
+/* What a second server is for (src/pages/spare-server.astro) */
+.sp .jp-card { margin-bottom: 0.9rem; }
+.sp .jp-card[hidden] { display: none; }
+.sp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.9rem; }
+.sp-two > :only-child, .sp-two > [hidden] + .jp-card { grid-column: 1 / -1; }
+
+/* offline by how updates are taken: every column has a scale of its own */
+.sp-table { width: 100%; margin-top: 1.1rem; border-collapse: collapse; table-layout: fixed; }
+.sp-table :is(th, td) { padding: 0.75rem 1.4rem 0.75rem 0; border-top: 1px solid var(--border); text-align: left; vertical-align: top; font-size: 0.9rem; font-weight: 500; color: var(--text-primary); }
+.sp-table thead :is(th, td) { padding-top: 0; border-top: 0; font-size: 0.84rem; }
+.sp-table small { display: block; margin-top: 0.1rem; font-size: 0.76rem; font-weight: 400; color: var(--text-muted); }
+.sp-table b { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 600; }
+.sp-table u { display: block; height: 7px; margin-top: 0.45rem; border-radius: 3.5px; background: var(--bg-card-hover); text-decoration: none; overflow: hidden; }
+.sp-table u i { display: block; height: 100%; border-radius: 3.5px; background: var(--c); }
+
+.sp-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2.4rem; margin-top: 1rem; }
+.sp-ways h3 { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
+.sp-ways p { margin: 0 0 0.9rem; font-size: 0.84rem; color: var(--text-secondary); }
+.sp-lane small { display: block; margin-bottom: 0.3rem; font-size: 0.78rem; color: var(--text-muted); }
+.sp-lane div { display: flex; gap: 5px; }
+.sp-lane i { flex: 1 1 0; height: 1.05rem; border-radius: 4px; }
+.sp-lane .is-on { background: var(--status-good); }
+.sp-lane .is-idle { background: var(--bg-card-hover); }
+.sp-lane .is-off { border: 1.5px dashed var(--status-critical); }
+.sp-note { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; }
+.sp-note.is-off { justify-content: center; margin-top: 0.4rem; padding-right: 2%; color: var(--critical-ink); }
+.sp-note.is-key { margin: 0.35rem 0 0.35rem calc(54% - 7px); color: var(--text-primary); }
+.sp-note path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.sp-parts { margin-top: 1.1rem; }
+.sp-parts > div { display: flex; gap: 3px; height: 12px; border-radius: 4px; overflow: hidden; }
+.sp-parts i { flex-basis: 0; background: var(--c); }
+.sp-parts ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin: 0.9rem 0 0; padding: 0; list-style: none; }
+.sp-parts li { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.84rem; color: var(--text-secondary); }
+.sp-parts li::before { content: ''; flex: none; align-self: center; width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
+.sp-parts b { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); }
+#sp-one .us-last { margin-top: 1rem; }
+
+.sp-months { display: flex; align-items: flex-end; gap: 0.6rem; height: 8.8rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
+.sp-months li { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; font-size: 0.76rem; color: var(--text-muted); }
+.sp-months b { font-family: var(--font-mono); font-size: 0.84rem; font-weight: 600; color: var(--text-primary); }
+.sp-months i { display: block; width: 100%; height: calc((100% - 2.9rem) * var(--h)); max-width: 3.2rem; margin: 0.3rem 0 0.4rem; border-radius: 4px 4px 0 0; background: var(--line-1); }
+
+@media (max-width: 860px) { .sp-two, .sp-ways { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .sp-table, .sp-table tbody { display: block; }
+  .sp-table thead { display: none; }
+  .sp-table tr { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0.9rem 0; border-top: 1px solid var(--border); }
+  .sp-table :is(th, td) { padding: 0; border: 0; }
+  .sp-table td { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; margin-top: 0.55rem; }
+  .sp-table td::before { content: attr(data-label); font-size: 0.82rem; font-weight: 400; color: var(--text-secondary); }
+  .sp-table td b { font-size: 0.95rem; }
+  .sp-table u { grid-column: 1 / -1; margin-top: 0.3rem; }
+  .sp-months { gap: 0.35rem; }
+}
