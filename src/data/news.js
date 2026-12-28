@@ -3,11 +3,12 @@
  * the homepage. big: [title, what it is for, address, picture in public/og]; small: what else changed.
  */
 export const NEWS = [
-  { day: '2026-12-30', big: [
+  { day: '2026-12-29', big: [
     ['Alerts', 'A Telegram channel for the network, a feed for every validator and calendars: what comes where.', '/alerts/', 'alerts'],
     ['Four more stake pools, each by its own rules', 'xSHIN, SOL Strategies, JPool and JagPool: who has a place, how close the line is, the answer for your validator.', '/xshin/', 'xshin'],
-    ['Does a validator need a spare server?', 'Not for updates. How long validators with and without one were offline when something failed.', '/spare-server/', 'spare-server'],
-  ], small: ['Pages with sentences load 40% less script'] },
+    ['Does a validator need a spare server?', 'How many have one, where it stands, and how long those without one were offline when something failed.', '/spare-server/', 'spare-server'],
+    ['Where is the second server of a validator?', 'On its page: both of them, the one it runs on now, and what a single failure would take with it.', '/validator/?id=HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC#v-second', 'validator'],
+  ], small: ['The income of a validator begins with what is left in hand, after its spare server and its node on testnet too', 'If a host goes dark: for how much of its stake a node waits somewhere else', 'A press on the map of lost votes opens the pairs right there, and every card says for which days it counts', 'The logos of the validators that stand where work is announced', 'How many countries, cities or hosts hold half of the stake, in the middle of the ring that filters the lists', 'A filter says how many it has left and goes to the list', 'Every outage of mainnet as CSV and as text', 'A new identity of a validator is told before it counts', 'Pages with sentences load 40% less script'] },
   { day: '2026-12-28', big: [
     ['What has a validator earned?', 'On the page of each one, epoch by epoch: blocks, tips, commission and what Jito adds for BAM, less the tickets, the fees of stake pools and servers at your price.', '/validator/?id=HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC#v-income-card', 'validator-earnings'],
     ['Compare validators side by side', 'Up to four at once: what reaches their stakers, how they vote and what one failure would take down with them.', '/compare/', 'compare'],
