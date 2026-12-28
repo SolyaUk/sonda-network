@@ -9,12 +9,19 @@ import { plural } from './formatters.js';
 
 const SLOTS = 432000, pct = (v) => `${Number(Number(v).toFixed(2))}%`;
 
-/** Hours until an epoch begins, by the usual time of a slot; null when that is not known or over. */
-export function hoursUntil(summary, epoch) {
+/** Hours from now to the beginning of an epoch, by the usual time of a slot, less than 0 when it has begun; null when that is not known. */
+function hoursTo(summary, epoch) {
   const c = summary?.metrics?.chain || {}, ms = c.slot_time_ms_typical || c.slot_time_ms;
-  if (!ms || summary.epoch == null) return null;
-  const left = epoch - summary.epoch - (summary.epoch_completed_percent || 0) / 100;
-  return left > 0 ? (left * SLOTS * ms) / 3600000 : null;
+  return !ms || summary.epoch == null ? null : ((epoch - summary.epoch - (summary.epoch_completed_percent || 0) / 100) * SLOTS * ms) / 3600000;
+}
+/** Hours until an epoch begins; null when that is not known or over. */
+export function hoursUntil(summary, epoch) { const h = hoursTo(summary, epoch); return h > 0 ? h : null; }
+/** "27 to 28 December": the days of one of the last epochs, in UTC; '' when that is not known. */
+export function epochDays(summary, epoch) {
+  const at = Date.parse(summary?.timestamp), a = hoursTo(summary, epoch), b = hoursTo(summary, epoch + 1);
+  if (!at || a == null || a < -24 * 20) return '';
+  const [x, y] = [a, Math.min(b, 0)].map(h => new Date(at + h * 3600000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })), [d, m] = x.split(' ');
+  return x === y ? x : `${m === y.split(' ')[1] ? d : x} to ${y}`;
 }
 export const inAbout = (hours) => (hours == null ? '' : `in about ${hours < 48 ? plural(Math.max(1, Math.round(hours)), 'hour') : plural(Math.round(hours / 24), 'day')}`);
 

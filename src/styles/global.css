@@ -324,6 +324,13 @@ html { scroll-padding-bottom: 4.5rem; }   /* what the keyboard comes to stops ab
 }
 .to-top.is-visible { opacity: 1; visibility: visible; transform: none; }
 .to-top:hover { color: var(--text-primary); border-color: var(--border-accent); }
+/* what the filters have left, while the list is still below (src/lib/result-pill.js) */
+.to-result { position: fixed; left: 50%; bottom: 1.1rem; z-index: 890; display: flex; align-items: center; gap: 0.6rem; padding: 0.62rem 1.15rem; border: 0; border-radius: 999px; transform: translateX(-50%); background: var(--cluster-accent); color: var(--on-accent, #fff); font: 600 0.88rem/1.2 var(--font-body); white-space: nowrap; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4); animation: to-result 0.22s ease-out; }
+.to-result[hidden] { display: none; }
+.to-result:hover { filter: brightness(1.08); }
+.to-result:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+@keyframes to-result { from { opacity: 0; transform: translate(-50%, 10px); } }
+@media (prefers-reduced-motion: reduce) { .to-result { animation: none; } }
 
 /* what can be copied of one row, under its copy button (src/lib/ui.js) */
 .copy-menu { position: absolute; z-index: 940; min-width: 15rem; max-width: calc(100vw - 1rem); padding: 0.3rem; background: var(--bg-secondary); border: 1px solid var(--border-accent); border-radius: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
@@ -414,6 +421,11 @@ html { scroll-padding-bottom: 4.5rem; }   /* what the keyboard comes to stops ab
 .seg button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
 @media (hover: none) { .seg button { padding: 0.65rem 0.75rem; } }
 @media (max-width: 480px) { .seg { display: flex; flex-wrap: wrap; width: 100%; } .seg button { flex: 1 1 auto; padding: 0.65rem 0.3rem; font-size: 0.76rem; } }
+
+/* All that can be pressed shows the hand, also where it has a tip: over a link a question mark says that nothing will happen. */
+:is(a[href], button:not(:disabled, [aria-busy="true"]), summary, label:has(> input:is([type="checkbox"], [type="radio"])), [role="button"], [role="option"], [role="tab"], th.th-sort, tr[data-href], tr[data-vote], .fw-row[data-href], [data-fkey], [data-copy], html:not([data-frame]) :is(.wm-lost[data-pair], #uh-map [data-place]), #dc-cities-card [data-city], .dc-country[data-cc], #wh-map [data-city], [data-land].is-live) {
+  &, & :not(input, select, textarea, .tooltip-icon) { cursor: pointer !important; }
+}
 
 /* A card alone, inside an <iframe> on another site (src/lib/frame.js). A frame is see-through only when
    its scheme is that of the <iframe>: with a chosen theme both say "light", see embed.css. */
