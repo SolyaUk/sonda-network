@@ -9,6 +9,7 @@ export const TABLES = [
   ['overview', 'Countries: stake and validators'],
   ['in/germany', 'Validators of one country; the same for other places that have a page'],
   ['where', 'Places for a node: shared risk, time offline, common outages'],
+  ['outages', 'Every stop of mainnet since the launch: when it began and ended, how long it took, the cause and the report'],
   ['history', 'Largest providers and countries, month by month since May 2024'],
   ['decentralization', 'How many hold a third of the stake; in CSV every epoch since May 2024'],
   ['map', 'Cities where validators stand, with their share of stake now, a year ago and in May 2024'],

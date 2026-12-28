@@ -7,6 +7,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
+import Film from '../components/Film.astro';
 import Footer from '../components/Footer.astro';
 import { TOLD } from '../lib/departures.js';
 import '../styles/page.css';
@@ -63,6 +64,7 @@ const OPEN = dataset({ name: `Solana validators in ${y.year}, month by month`, a
     <p class="yr-as">{y.complete ? `Mainnet, 1 January to ${asOf}.` : `Mainnet, 1 January to ${asOf}. The year is not over: the last figures come in January.`}</p>
 
     <div class="jp-body">
+      <Film film="year-2026" />
       <section class="jp-card yr-who" id="who">
         <div class="jp-head"><h2 class="jp-title">Where are the {num(y.validators.start)} now?</h2><button type="button" class="share-btn" id="yr-share"></button></div>
         <svg class="yr-waffle" viewBox={`0 0 ${COLS * 10} ${ROWS * 10}`} role="img" aria-label={groups.map(([, n, text]) => `${n} ${text}`).join(', ')}>{waffle.map(g => <path class={`is-${g.kind}`} d={g.d} />)}</svg>

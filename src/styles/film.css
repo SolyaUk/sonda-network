@@ -1,0 +1,7 @@
+/* A film and its words side by side (src/components/Film.astro) */
+.film { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 1.4rem 2.2rem; align-items: start; }
+.film video { display: block; width: 100%; height: auto; border-radius: 10px; background: #0b0b12; }
+.film-words { margin-top: 1rem; font-size: 0.88rem; line-height: 1.6; color: var(--text-secondary); }
+.film-words summary { width: fit-content; color: var(--accent-ink); }
+.film-words p { margin: 0.6rem 0 0; }
+@media (max-width: 760px) { .film { grid-template-columns: minmax(0, 1fr); } }

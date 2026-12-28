@@ -21,7 +21,7 @@ const { rows, minutes, share, last, running, longest } = archive();
 const time = (t) => new Date(t).toISOString().slice(11, 16), lastDay = longDate(last);
 const OPEN = dataset({
   name: 'Every stop of Solana mainnet since 2020', about: 'When Solana mainnet stopped making or finalizing blocks since its launch in March 2020: the start and the end of every stop, its length, the cause and the official report, and the outages that came close to one.',
-  url: '/outages/', since: `${LAUNCH.slice(0, 10)}/..`, at: CHECKED, files: [['Every stop with its cause and source', 'application/json', 'https://sonda.network/outages.json']],
+  url: '/outages/', since: `${LAUNCH.slice(0, 10)}/..`, at: CHECKED, files: [['Every stop with its cause and source', 'application/json', 'https://sonda.network/outages.json'], ['The same as a table', 'text/csv', 'https://sonda.network/outages.csv']],
 });
 const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noopener' });
 ---
@@ -124,7 +124,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
       <p class="h-note">New versions are tried here first, and a stop can be a planned restart. SONDA sees when a cluster made no blocks, but not the reason.</p>
     </section>
 
-    <p class="page-footnote">Stops come from the public reports linked above and the incident feed of <a href="https://status.solana.com/history" target="_blank" rel="noopener">status.solana.com</a>, last compared on {dateText(CHECKED)}. Since 24 April 2026 SONDA watches the clusters itself<span id="ou-watch"></span>. Weeks of congestion, as in January 2022, are not in the list: blocks went on. Open data: <a href="/outages.json">outages.json</a>. Something is missing or wrong? Tell <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>
+    <p class="page-footnote">Stops come from the public reports linked above and the incident feed of <a href="https://status.solana.com/history" target="_blank" rel="noopener">status.solana.com</a>, last compared on {dateText(CHECKED)}. Since 24 April 2026 SONDA watches the clusters itself<span id="ou-watch"></span>. Weeks of congestion, as in January 2022, are not in the list: blocks went on. The list as a file: <a href="/outages.csv">CSV</a>, <a href="/outages.json">JSON</a>, <a href="/outages.md">Markdown</a>. Something is missing or wrong? Tell <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>
     <script is:inline type="application/ld+json" set:html={ldText(OPEN)} />
   </main>
   <Footer />

@@ -10,6 +10,12 @@
 # Open data of the site itself: other sites may read it too.
 /outages.json
   Access-Control-Allow-Origin: *
+/outages.csv
+  Access-Control-Allow-Origin: *
+  Content-Type: text/csv; charset=utf-8
+/outages.md
+  Access-Control-Allow-Origin: *
+  Content-Type: text/markdown; charset=utf-8
 /openapi.json
   Access-Control-Allow-Origin: *
 /solana-validators-2026.*
