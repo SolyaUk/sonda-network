@@ -11,17 +11,17 @@ import '../styles/suggest.css';
 import '../styles/jito-stake-pool.css';
 import '../styles/staking-rewards.css';
 import '../styles/validator-earnings.css';
-import { PRICES_READ, SERVER_PRICES, TESTNET_PRICE } from '../data/server-prices.js';
+import { PRICES_READ, SERVER_PRICES } from '../data/server-prices.js';
 
 const out = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`, usd = (v) => `$${v.toLocaleString('en-US')}`;
-const lists = SERVER_PRICES.filter(p => p.exact).sort((a, b) => a.usd - b.usd), [low, high] = [lists[0], lists.at(-1)], from = SERVER_PRICES.find(p => !p.exact);
+const lists = [...SERVER_PRICES].sort((a, b) => a.usd - b.usd), [low, high] = [lists[0], lists.at(-1)];
 const read = new Date(`${PRICES_READ}T12:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 /** What a validator pays for, as it was on PRICES_READ: [what, how much, for whom and since when]. */
 const COSTS = [
   ['The ticket', '0.8 SOL an epoch', `Every validator, ${out('https://solana.com/upgrades/bls-pubkey-vat', 'since 21 October 2026')}. It is burned. Before that every vote had its own fee, up to 2.16 SOL an epoch.`],
-  ['A server for mainnet', `${usd(low.usd)} to ${usd(high.usd)} a month`, `24 cores and 384 GB of memory by the price lists of ${out(low.url, low.provider)} and ${out(high.url, high.provider)}, ${read}. ${out(from.url, from.provider)} starts at ${usd(from.usd)} with 128 GB, and more memory costs more. Traffic above the allowance comes on top.`],
-  ['A node on testnet', `from ${usd(TESTNET_PRICE.usd)} a month`, `Only for members of the ${out('https://solana.org/delegation-program', 'delegation program')} of the Solana Foundation: there it has to pass five of the last ten epochs. It needs less: this is ${TESTNET_PRICE.what} at ${out(TESTNET_PRICE.url, TESTNET_PRICE.provider)}.`],
-  ['A spare server', 'as much as the first, or a part of it', 'Not required, but most updates go over one: the validator moves there with the new release and is not seen offline. One can serve several validators.'],
+  ['A server for mainnet', `${usd(low.usd)} to ${usd(high.usd)} a month`, `24 cores and 384 GB of memory by the price lists of ${out(low.url, low.provider)} and ${out(high.url, high.provider)}, ${read}. Traffic above the allowance comes on top.`],
+  ['A node on testnet', 'about $80 to $350 a month', `Only for members of the ${out('https://solana.org/delegation-program', 'delegation program')} of the Solana Foundation: there it has to pass five of the last ten epochs. A smaller server does, and hosts differ a lot: <a href="/datacenters/?cluster=testnet">where the nodes on testnet stand</a>.`],
+  ['A spare server', 'half of the first or as much', 'Not required, but most updates go over one: the validator moves there with the new release and is not seen offline. <a href="/spare-server/">Whether it is worth it</a>.'],
   ['Stake from The Vault', '25% of what it brings', `${out('https://docs.thevault.finance/delegation/stake-as-a-service-saas', 'An invoice')} for every epoch, 75% in its Community Pool. In December 2026 it was about 0.02 SOL an epoch for the validator in the middle of the ${out('https://github.com/SolanaVault/stake-as-a-service-data', '96 that got one')}. Stake that holders of vSOL direct to a validator is free.`],
   ['Stake from Marinade', 'a bid in an auction', `So much for every 1,000 SOL and epoch, ${out('https://docs.marinade.finance/marinade-protocol/protocol-overview/stake-auction-market', 'taken from the bond')} of the validator. In December 2026 it was about 1.3 SOL an epoch on average for the 111 that had such stake.`],
   ['Not seen from outside', '', 'Private deals for stake; work and taxes.'],

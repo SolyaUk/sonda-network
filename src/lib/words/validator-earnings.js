@@ -17,7 +17,7 @@ const lasts = (pct) => (pct < 50 ? 'Often not.' : pct < 70 ? 'Not always.' : 'Mo
 
 /** The ticket and a server for mainnet, a month of both: the prices of servers are whole ones from public price lists. */
 function costText(s, m, usd) {
-  const lists = SERVER_PRICES.filter(p => p.exact).sort((a, b) => a.usd - b.usd), [low, high] = [lists[0], lists.at(-1)], tickets = (m.ticket_sol * 30.44) / (s.metrics.rewards?.epoch_days || 1.08);
+  const lists = [...SERVER_PRICES].sort((a, b) => a.usd - b.usd), [low, high] = [lists[0], lists.at(-1)], tickets = (m.ticket_sol * 30.44) / (s.metrics.rewards?.epoch_days || 1.08);
   return [
     `The ticket, ${m.ticket_sol} SOL for every epoch, comes to about [[${num(Math.round(tickets))} SOL]]${usd ? ` or [[${usdText(tickets * usd)}]]` : ''} a month.`,
     `A server for mainnet costs [[$${num(low.usd)}]] to [[$${num(high.usd)}]] a month in the price lists of ${low.provider} and ${high.provider} of ${day(PRICES_READ, true)}.`,
