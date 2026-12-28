@@ -1,0 +1,43 @@
+/* What SONDA tells by itself (src/pages/alerts.astro) */
+/* The honest answer first: a line of its own above the three ways */
+.al-first { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 0.4rem 2rem; align-items: start; margin-bottom: 0.9rem; }
+.al-first .jp-say { margin: 0.1rem 0 0; max-width: none; }
+@media (max-width: 860px) { .al-first { grid-template-columns: minmax(0, 1fr); } }
+.al-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 0.9rem; }
+.al-way { display: flex; flex-direction: column; min-width: 0; }
+.al-top { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.7rem; }
+.al-top svg { flex: none; padding: 0.45rem; box-sizing: content-box; border-radius: 11px; color: var(--cluster-accent); background: color-mix(in srgb, var(--cluster-accent) 13%, transparent); }
+.al-top .jp-title { margin: 0; }
+.al-top small { font-size: 0.8rem; color: var(--text-secondary); }
+.al-do { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+.al-btn { padding: 0.5rem 0.9rem; border: 1px solid var(--border-accent); border-radius: 9px; font-size: 0.86rem; font-weight: 500; color: var(--text-primary); text-decoration: none; }
+.al-btn:hover { border-color: var(--cluster-accent); }
+.al-btn.is-main { border-color: transparent; color: #fff; background: var(--accent-fill, #2563eb); }
+.al-btn.is-main:hover { filter: brightness(1.12); }
+.al-more { display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; margin-top: 0.9rem; font-size: 0.84rem; }
+.al-more a { color: var(--blue-ink); text-decoration: none; }
+.al-more a:hover { text-decoration: underline; }
+.al-ask { margin-top: 0.9rem; }
+.al-none { margin: 0.9rem 0 0; font-size: 0.86rem; color: var(--text-secondary); }
+
+.al-last { margin-top: auto; padding-top: 1.2rem; }
+.al-last h3 { margin: 0 0 0.2rem; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.al-last ol { list-style: none; margin: 0; padding: 0; }
+.al-last li { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 0.7rem; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.85rem; line-height: 1.45; }
+.al-last li:first-child { border-top: 0; }
+.al-last time { font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.6; color: var(--text-secondary); }
+.al-last time small { display: block; color: var(--text-muted); }
+.al-last p { margin: 0; overflow-wrap: anywhere; }
+.al-last :is(b, a) { font-weight: 500; color: var(--text-primary); }
+.al-last p small { display: block; margin-top: 0.1rem; font-size: 0.8rem; color: var(--text-secondary); }
+
+.al-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.al-table th { padding: 0.55rem 0.6rem; font-weight: 400; text-align: left; color: var(--text-primary); border-top: 1px solid var(--border); }
+.al-table thead th { padding-top: 0; font-size: 0.78rem; color: var(--text-muted); border-top: 0; vertical-align: bottom; }
+.al-table :is(td, thead th:not(:first-child)) { width: 17%; text-align: center; }
+.al-table td { border-top: 1px solid var(--border); color: var(--status-good); }
+.al-table td svg { display: block; margin: 0 auto; }
+
+.al-asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin-top: 0.9rem; }
+@media (max-width: 1020px) { .al-ways, .al-asks { grid-template-columns: 1fr; } .al-last { margin-top: 0; } }
+@media (max-width: 560px) { .al-table { font-size: 0.82rem; } .al-table th { padding-inline: 0.2rem; } .al-table :is(td, thead th:not(:first-child)) { width: 4rem; font-size: 0.7rem; } }
