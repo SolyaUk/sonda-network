@@ -13,6 +13,8 @@
 .is-warning .tl-mark { --c: var(--status-warning); }
 .is-stake .tl-mark { --c: var(--line-3); }
 .is-software .tl-mark { --c: var(--line-7); }
+.is-around .tl-mark { --c: var(--line-5); }
+.is-steady .tl-mark { --c: var(--status-good); }
 .tl-list { min-height: 12rem; }
 .tl-list ol { list-style: none; margin: 0; padding: 0; }
 .tl-year { margin: 1rem 0 0.2rem; font-family: var(--font-mono); font-size: 0.76rem; font-weight: 500; color: var(--text-muted); }

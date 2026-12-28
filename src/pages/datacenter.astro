@@ -13,6 +13,7 @@ import '../styles/page-head.css';
 import '../styles/world-map.css';
 import '../styles/group.css';
 import '../styles/announced.css';
+import '../styles/timeline.css';
 ---
 
 <BaseLayout ogImage="/og/datacenter.jpg" first={['current/~/network_summary', 'current/~/validators', 'current/~/infrastructure']} title="Solana hosting provider | SONDA" canonical={false} description="A hosting provider of Solana validators: its cities, outages, share of stake and how it changed, what stake pools think of the location, and all its validators.">
@@ -69,6 +70,14 @@ import '../styles/announced.css';
         <span class="v-card-tag">History</span>
         <h2 class="v-card-title is-who" data-who="How # has changed">How it has changed</h2>
         <div class="ph" id="dc-history"></div>
+      </section>
+
+      <!-- the same as a feed: who came and left, common outages, announced work (feeds/host/<slug>.xml) -->
+      <section class="v-card" id="dc-feed-card" hidden>
+        <span class="v-card-tag">Feed</span>
+        <h2 class="v-card-title is-who" data-who="Know what happens at #">Know what happens there</h2>
+        <p class="dc-feed-say">Validators that came and left, common outages and announced work, as a feed. No account needed.</p>
+        <div class="dc-feed" id="dc-feed"></div>
       </section>
 
       <!-- when its validators went dark together, how steady its places are (mainnet) -->
@@ -169,6 +178,9 @@ import '../styles/announced.css';
   /* context strip: how the reader got here (a flag on the list) and how to leave */
   .dc-notice { margin: -0.4rem 0 1rem; padding: 0.7rem 0.95rem; border: 1px solid color-mix(in srgb, var(--accent-amber) 45%, var(--border)); border-radius: 10px; background: color-mix(in srgb, var(--accent-amber) 7%, var(--bg-card)); font-size: 0.88rem; line-height: 1.5; color: var(--text-primary); }
   .dc-notice[hidden] { display: none; }
+  .dc-feed-say { margin: 0.15rem 0 0; font-size: 0.88rem; line-height: 1.55; color: var(--text-secondary); }
+  .dc-feed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.6rem; }
+  @media (max-width: 760px) { .dc-feed { grid-template-columns: minmax(0, 1fr); } }
   .dc-notice p { margin: 0; }
   .dc-notice a { color: var(--accent-ink); }
   .dc-scope { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: -0.4rem 0 1rem; padding: 0.6rem 0.9rem; border-radius: 10px; background: color-mix(in srgb, var(--cluster-accent) 10%, var(--bg-card)); border: 1px solid color-mix(in srgb, var(--cluster-accent) 45%, transparent); font-size: 0.86rem; color: var(--text-primary); }
@@ -225,6 +237,8 @@ import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { renderProviderHistory } from '../lib/provider-history.js';
 import { fetchOutages, renderProviderOutages } from '../lib/outages.js';
 import { announcedHtml, fetchNotices, noteLine, noteOf } from '../lib/notices.js';
+import { hostFeedUrl } from '../lib/events.js';
+import { feedRows } from '../lib/timeline.js';
 import { departureLine } from '../lib/departures-view.js';
 import { providerPicture } from '../lib/places-table.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
@@ -367,8 +381,16 @@ function renderHeader(e) {
     fetchNotices().then(list => { if (headMapFor !== key) return; const box = document.getElementById('dc-notice'), html = noteLine(noteOf(list, e.provider)); box.innerHTML = html; box.hidden = !html; const said = announcedHtml(list, e.provider, getCluster()); const top = document.querySelector('#dc-announced-card .is-who'), who = list.some(n => n.provider === e.provider && n.by) ? 'What is announced for #' : 'What # has announced'; top.dataset.who = who; top.innerHTML = titled(who); document.getElementById('dc-announced').innerHTML = said; document.getElementById('dc-announced-card').hidden = !said; });
     const share = e.stake_pct || 0;
     document.getElementById('dc-what-if').innerHTML = share < 1 ? '' : `If all of ${esc(e.provider)} went offline, ${share.toFixed(1)}% of the stake would be silent: <a href="/what-if/?off=${encodeURIComponent(`provider:${e.provider}`)}&cluster=${encodeURIComponent(getCluster())}">see what that does to the network</a>.`;
+    hostFeed(e.slug).then(html => { if (headMapFor !== key) return; document.getElementById('dc-feed').innerHTML = html; document.getElementById('dc-feed-card').hidden = !html; });
     departureLine(e.provider, getCluster()).then(html => { if (headMapFor === key) document.getElementById('dc-departures').innerHTML = html; });
   }
+}
+
+/** Its feed, '' where there is none: only hosts of mainnet have one. */
+async function hostFeed(slug) {
+  if (getCluster() !== 'mainnet-beta' || !slug) return '';
+  const url = hostFeedUrl(slug);
+  try { return (await fetch(url, { method: 'HEAD' })).ok ? feedRows(url) : ''; } catch { return ''; }
 }
 
 // The same provider on the other clusters, each a link in the colour of its cluster

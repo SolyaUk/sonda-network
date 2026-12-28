@@ -7,6 +7,8 @@
 export const DATA = 'https://data.sonda.network';
 /** The same events as a feed, Atom. */
 export const feedUrl = (vote) => `${DATA}/feeds/${vote}.xml`;
+/** What happens at one hosting provider (analyzer 3.31.0): who came and left, common outages, announced work. */
+export const hostFeedUrl = (slug) => `${DATA}/feeds/host/${slug}.xml`;
 export const NETWORK_FEED = `${DATA}/events.xml`;
 
 /** [{ date, epoch, kind, text }], whatever else the file gets one day. */
