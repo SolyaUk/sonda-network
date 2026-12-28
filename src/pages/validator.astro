@@ -11,6 +11,7 @@ import '../styles/world-map.css';
 import '../styles/page-head.css';
 import '../styles/validator.css';
 import '../styles/timeline.css';
+import '../styles/income.css';
 import Footer from '../components/Footer.astro';
 ---
 
@@ -97,6 +98,12 @@ import Footer from '../components/Footer.astro';
           <div class="v-card-head"><span class="v-card-tag">VOTES</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-unheard"></button></div></div>
           <h2 class="v-card-title is-who" id="v-unheard-title">Who does not hear it</h2>
           <div id="v-unheard"></div>
+        </div>
+        <!-- What every epoch brought its operator, source by source (mainnet) -->
+        <div class="v-card span-4" id="v-income-card" style="display:none">
+          <div class="v-card-head"><span class="v-card-tag">EARNINGS</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-income"></button></div></div>
+          <h2 class="v-card-title is-who" id="v-income-title">What it earns</h2>
+          <div id="v-income"></div>
         </div>
         <!-- Stake, missed rewards and fees of up to 512 epochs, from the chain (mainnet) -->
         <div class="v-card span-4" id="v-epochs-card" style="display:none">
@@ -257,6 +264,7 @@ import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { coordsOf, historyPicture, placeMapHtml, renderValidatorHistory } from '../lib/validator-history.js';
 import { isProven, proofText, sourceName } from '../lib/place-proof.js';
 import { epochsPicture, renderEpochs } from '../lib/validator-epochs.js';
+import { incomePicture, renderIncome } from '../lib/income.js';
 import { renderTimeline } from '../lib/timeline.js';
 import { aheadOf } from '../lib/commission-ahead.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
@@ -341,6 +349,18 @@ async function renderEpochsCard(r, cluster) {
   const shown = cluster === 'mainnet-beta' && r.vote_account && await renderEpochs(document.getElementById('v-epochs'), r).catch((e) => console.warn('[SONDA] epochs:', e));
   card.style.display = shown ? 'block' : 'none';
   if (shown) nameCard('epochs', r, cluster, (name) => `${name}, epoch by epoch`, epochsPicture);
+}
+// What every epoch brought: written once per epoch, only on mainnet. The price of SOL is in the summary, which may come after the record.
+let incomeFor = null;
+async function renderIncomeCard(r, cluster) {
+  if (incomeFor === `${cluster}/${r.vote_account}`) return;
+  incomeFor = `${cluster}/${r.vote_account}`;
+  await summaryReady;
+  const card = document.getElementById('v-income-card');
+  card.style.display = 'block';   // the chart needs a width to be drawn
+  const shown = cluster === 'mainnet-beta' && r.vote_account && await renderIncome(document.getElementById('v-income'), r, latestSummary).catch((e) => console.warn('[SONDA] income:', e));
+  card.style.display = shown ? 'block' : 'none';
+  if (shown) nameCard('income', r, cluster, (name) => `What ${name} earns`, incomePicture);
 }
 // What has happened to it, one line for each event: written once per epoch, only on mainnet.
 let timelineFor = null;
@@ -582,7 +602,7 @@ function renderValidator(r, cluster, opts = {}) {
     : '<span class="v-status-pill v-status-active">Active</span>';
   const siteUrl = safeUrl(r.website);
   const website = siteUrl ? `<a class="v-website" href="${esc(siteUrl)}" target="_blank" rel="noopener noreferrer" data-tip="Website of the validator, opens in a new tab">Website${EXT_ICON}</a>` : '';
-  document.getElementById('v-head-side').innerHTML = statusPill + followButton(r, { wide: true }) + website;
+  document.getElementById('v-head-side').innerHTML = statusPill + followButton(r, { wide: true }) + `<a class="v-compare" href="/compare/?ids=${encodeURIComponent(r.vote_account)}${cluster === 'mainnet-beta' ? '' : `&cluster=${encodeURIComponent(cluster)}`}">Compare</a>` + website;
   headLine(r, cluster);
 
   document.getElementById('v-among').innerHTML = amongHtml(r, allRecordsForRank, cluster);
@@ -598,6 +618,7 @@ function renderValidator(r, cluster, opts = {}) {
   renderPoolsCard(r);
   renderNetwork(r, cluster);
   renderHistoryCard(r, cluster);
+  renderIncomeCard(r, cluster);
   renderEpochsCard(r, cluster);
   renderTimelineCard(r, cluster);
 

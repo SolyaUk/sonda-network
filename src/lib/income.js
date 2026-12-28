@@ -1,0 +1,210 @@
+/**
+ * Validator page, card "What it earns" (mainnet, analyzer 3.29.0): what every epoch brought its
+ * operator, source by source, next to the ticket and to validators with as much stake.
+ *   epochs/mainnet-beta/income/<vote>.json   its own epochs: every one since 1080 (7 November
+ *                                            2026), every fourth one from 613 (May 2024) before it
+ *   epochs/mainnet-beta/income.json          the validator in the middle of each size, by epoch
+ *   epochs/mainnet-beta/series/axis.json     when every epoch began
+ * null is not zero: until Alpenglow (epoch 1064) the chain did not write down the commission on
+ * staking rewards and what the votes cost, so for those epochs it is not known what was left.
+ */
+import { loadIfAny } from './load.js';
+import { fmt, nameOf, plural } from './formatters.js';
+import { esc } from './ui.js';
+import { columnChart } from './column-chart.js';
+import { dayText, monthText, startsOf } from './history.js';
+import { priceOf, solText, usdText } from './earnings.js';
+import { MONTH, SERVER_PRICES, keepServer, pricesDay, serverOf } from './costs.js';
+
+/** [key, name, color, columns of the file]: where the SOL comes from, in the order of the columns. */
+export const SOURCES = [
+  ['commission', 'Commission on rewards', 'var(--line-1)', ['commission_sol']],
+  ['blocks', 'Fees in its blocks', 'var(--line-3)', ['fees_sol']],
+  ['tips', 'Its part of Jito tips', 'var(--line-7)', ['tips_sol']],
+  ['past', 'Payments past the blocks', 'var(--line-4)', ['gravity_sol', 'rakurai_sol', 'landx_sol', 'preconf_sol']],
+  ['bam', "Jito's subsidy for BAM", 'var(--line-5)', ['bam_sol']],
+];
+/** The names of the payments past the blocks, for the tooltip. */
+const PAST = { gravity_sol: 'Gravity', rakurai_sol: 'Rakurai', landx_sol: 'LandX', preconf_sol: 'BAM' };
+/** Shares in whole per cent that add up to a hundred: what rounding leaves over goes to the largest remainders. */
+export function shares(values) {
+  const all = values.reduce((a, v) => a + Math.max(0, v || 0), 0), exact = values.map(v => (all ? (100 * Math.max(0, v || 0)) / all : 0)), out = exact.map(Math.floor);
+  let left = all ? 100 - out.reduce((a, v) => a + v, 0) : 0;
+  for (const i of exact.map((v, i) => i).sort((a, b) => exact[b] % 1 - exact[a] % 1)) if (left > 0) { out[i]++; left--; }
+  return out;
+}
+/** The pools whose bills are open, by the column of the file. */
+const POOLS = { the_vault_sol: 'The Vault', marinade_sol: 'Marinade', marinade_select_sol: 'Marinade Select' };
+/** The fees of some epochs pool by pool, [[name, SOL]]; null where the file has only the sum, or where the two do not agree. */
+function byPool(rows, whole, times = 1) {
+  const sums = new Map();
+  for (const [k, v] of rows.flatMap(r => r.bills || [])) sums.set(k, (sums.get(k) || 0) + v * times);
+  const all = [...sums.values()].reduce((a, v) => a + v, 0);
+  return sums.size && [...sums.keys()].every(k => POOLS[k]) && Math.abs(all - whole) <= 0.02 + 0.01 * whole ? [...sums].map(([k, v]) => [POOLS[k], v]) : null;
+}
+const SHORT = { commission: 'commission', blocks: 'blocks', tips: 'tips of Jito', past: 'past the blocks', bam: 'subsidy for BAM' };
+const DAY = 86400000, UNBROKEN = 1080;
+const add = (xs) => (xs.some(v => v != null) ? xs.reduce((a, v) => a + (v || 0), 0) : null), signed = (v) => `${v < 0 ? '-' : '+'}${solText(Math.abs(v))}`;
+/** "0" stays short, small sums keep two digits */
+const sol = (v) => (v == null ? 'not known' : v === 0 ? '0' : Math.abs(v) < 0.005 ? '<0.01' : solText(v));
+
+let shared = null, axis = null;
+export async function fetchIncome(vote) {
+  shared ??= loadIfAny('/epochs/mainnet-beta/income.json').then(d => { if (!d?.epochs?.length) shared = null; return d; });
+  axis ??= loadIfAny('/epochs/mainnet-beta/series/axis.json').then(a => { if (!a?.starts?.length) axis = null; return a; });
+  const [own, all, when] = await Promise.all([loadIfAny(`/epochs/mainnet-beta/income/${vote}.json`), shared, axis]);
+  if (!own?.rows?.length || !when) return null;
+  return { bam: own.bam, doublezero: monthsPaid(own.doublezero), meta: all?.meta || {}, ...incomeRows(own, all, when) };
+}
+
+/** What DoubleZero paid for the blocks that reached it (analyzer 3.32.0): once a month, a month late, in USDC. null: nothing yet. */
+function monthsPaid(d) {
+  const at = d?.fields?.indexOf('usdc'), months = (d?.months || []).map(m => ({ month: m[0], usd: m[at] })).filter(m => m.usd > 0);
+  return months.length || d?.waits_usdc > 0 ? { months, address: d.address, waits: d.waits_usdc || 0 } : null;
+}
+
+/** Every epoch of the file as { epoch, t, stake, slots, skipped, parts: { commission, ... }, income, cost, net, peer: { income, net } }; starts = when each epoch began. */
+export function incomeRows(own, all, when) {
+  const at = Object.fromEntries(own.fields.map((k, i) => [k, i])), starts = startsOf(when.starts), begins = (e) => starts[e - when.from_epoch] ?? null, place = new Map((all?.epochs || []).map((e, i) => [e, i]));
+  const names = own.pool_fees?.fields?.slice(1) || [], bills = new Map((own.pool_fees?.rows || []).map(([e, ...sums]) => [e, names.map((k, i) => [k, sums[i]]).filter(([, v]) => v > 0)]));
+  const rows = own.rows.map(r => {
+    const v = (k) => r[at[k]] ?? null, parts = Object.fromEntries(SOURCES.map(([key, , , cols]) => [key, add(cols.map(v))])), stake = v('stake_sol'), size = (all?.by_stake || []).find(b => stake >= b.from_sol && (b.to_sol == null || stake < b.to_sol)), i = place.get(v('epoch'));
+    return { epoch: v('epoch'), t: begins(v('epoch')), stake, slots: v('slots'), skipped: v('skipped'), parts, past: Object.entries(PAST).map(([k, name]) => [name, v(k)]).filter(([, x]) => x > 0), income: add(Object.values(parts)) ?? 0, cost: v('cost_sol'), pools: v('pool_fees_sol'), bills: bills.get(v('epoch')) || null, net: v('net_sol') == null ? null : v('net_sol') - (v('pool_fees_sol') || 0), peer: size && i != null ? { size, income: size.median_income_sol?.[i] ?? null, net: size.median_net_sol?.[i] ?? null } : null };
+  }).filter(r => r.t != null).sort((a, b) => a.epoch - b.epoch);
+  return { rows, months: monthsOf(rows, starts, when.from_epoch), alpenglow: when.alpenglow_from_epoch };
+}
+
+/**
+ * The same by month. Where only every fourth epoch is known, a month is the average of its known epochs times the
+ * number of epochs that began in it. In October 2026 the commission is known from Alpenglow on and counted from there:
+ * the parts of a month add up to what came in. guess: at least one epoch of it is not known; open: the month is not over.
+ */
+export function monthsOf(rows, starts, first) {
+  const key = (t) => new Date(t).toISOString().slice(0, 7), began = new Map(), by = new Map(), last = rows.at(-1)?.epoch, own = rows[0]?.epoch;
+  starts.forEach((t, i) => { const e = first + i; if (t != null && e >= own && e <= last) began.set(key(t), (began.get(key(t)) || 0) + 1); });
+  for (const r of rows) by.set(key(r.t), [...(by.get(key(r.t)) || []), r]);
+  return [...by].map(([m, xs]) => {
+    const n = began.get(m) || xs.length, mean = (f) => { const v = xs.map(f).filter(x => x != null); return v.length ? (n * v.reduce((a, x) => a + x, 0)) / v.length : null; };
+    const whole = xs.every(x => x.cost != null), end = Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 1);
+    return { month: m, t: Date.parse(`${m}-01`), epochs: n, guess: xs.length < n, open: rows.at(-1).t + 3 * DAY < end, parts: Object.fromEntries(SOURCES.map(([k]) => [k, xs.some(x => x.parts[k] != null) ? mean(x => x.parts[k] ?? 0) : null])), income: mean(x => x.income), cost: whole ? mean(x => x.cost) : null, pools: mean(x => x.pools), by_pool: byPool(xs, mean(x => x.pools) || 0, n / (xs.filter(x => x.pools != null).length || 1)), net: whole ? mean(x => x.net) : null, peer: { income: mean(x => x.peer?.income) }, slots: mean(x => x.slots), skipped: mean(x => x.skipped) };
+  });
+}
+
+/** What some epochs brought together: { n, days, parts, income, cost, net, slots, skipped, peer: income of the middle one }; net is null when one of them has none. */
+export function sumOf(rows, next = null) {
+  const total = (f) => add(rows.map(f)), fees = total(r => r.pools), last = rows.at(-1), long = rows.length > 1 ? (last.t - rows[0].t) / (rows.length - 1) : 1.08 * DAY;
+  return { n: rows.length, days: ((next ?? last.t + long) - rows[0].t) / DAY, parts: Object.fromEntries(SOURCES.map(([k]) => [k, total(r => r.parts[k])])), income: total(r => r.income) ?? 0, cost: rows.every(r => r.cost != null) ? total(r => r.cost) : null, pools: fees, by_pool: byPool(rows, fees || 0), net: rows.every(r => r.net != null) ? total(r => r.net) : null, slots: total(r => r.slots), skipped: total(r => r.skipped), peer: rows.every(r => r.peer?.income != null) ? total(r => r.peer.income) : null };
+}
+
+/** "19% less came in than for", "3.1 times as much came in as for": from twice as much on, times are easier to read than per cent */
+const than = (more) => { const v = Math.abs(more); return v < 3 ? 'As much came in as for' : more >= 100 ? `<b>${more >= 900 ? Math.round(1 + more / 100) : (1 + more / 100).toFixed(1)} times as much</b> came in as for` : `<b>${v >= 10 ? Math.round(v) : v.toFixed(1)}% ${more > 0 ? 'more' : 'less'}</b> came in than for`; };
+const sizeText = (b) => { const k = (v) => (v >= 1e6 ? `${v / 1e6}M` : `${v / 1000}K`); return !b ? '' : b.to_sol == null ? `over ${k(b.from_sol)} SOL` : b.from_sol ? `${k(b.from_sol)} to ${k(b.to_sol)} SOL` : `under ${k(b.to_sol)} SOL`; };
+const monthName = (t) => `${new Date(t).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} ${new Date(t).getUTCFullYear()}`;
+const link = (l, text) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${text}</a>`, asks = (l) => link(l, `$${fmt(l.usd)}`);
+/** What has been taken off before the sum that is left. */
+const paidOf = (s) => (s.pools > 0.004 ? 'the tickets and the fees of pools' : 'the tickets');
+/** Where the price of the server comes from. Which server it is, is not seen from outside, so a price list is a guess too. */
+function priceHint(server, record) {
+  if (server.from === 'own') return 'Your price. It stays in this browser and is sent nowhere. <button type="button" class="in-forget">Forget it</button>';
+  const whole = SERVER_PRICES.filter(p => p.exact), l = server.list, day = pricesDay();
+  const why = l ? `${esc(l.provider)}, where it stands, asks ${l.exact ? '' : 'from '}${asks(l)} for ${l.what}` : `for a server that fits, price lists ask from ${whole.map(p => `${asks(p)} at ${esc(p.provider)}`).join(' to ')}`;
+  return `A guess: ${why} (${day}). Which server this one is cannot be seen from outside. Put in what you really pay${record.is_sfdp ? ', with the node on testnet' : ''}: the number stays in this browser.`;
+}
+const VIEWS = [['10', '10 epochs'], ['30', '30 epochs'], ['all', 'Since 7 November'], ['months', 'By month']];
+
+/** Fills the card; false while there is nothing to show. */
+export async function renderIncome(el, record, summary) {
+  const d = await fetchIncome(record.vote_account);
+  if (!d || d.rows.length < 3) return false;
+  const near = d.rows.filter(r => r.epoch >= UNBROKEN), price = priceOf(summary), usd = (v) => (price ? usdText(v * price.value) : ''), views = VIEWS.filter(([k]) => (k === 'months' ? d.months.length > 1 : k === 'all' ? near.length > 30 : k === '30' ? near.length > 10 : near.length));
+  let view = views.some(([k]) => k === '30') ? '30' : views[0][0], chart = null;
+  el.innerHTML = `<div class="seg in-seg" role="group" aria-label="Which time">${views.map(([k, name]) => `<button type="button" data-v="${k}" aria-pressed="${k === view}">${name}</button>`).join('')}</div>
+    <div class="in-two"><div class="in-sum"></div><div><div class="in-chart"></div><ul class="in-key"></ul><div class="in-facts"></div></div></div><p class="h-note in-note"></p>`;
+  const list = (parts) => { const told = SOURCES.filter(([k]) => parts[k] > 0.004 || (k === 'commission' && parts[k] != null)), of = shares(told.map(([k]) => parts[k])); return told.map(([k, name, color], i) => `<li><i style="background:${color}"></i><span>${name}</span><b>${sol(parts[k])}</b><small>${of.some(Boolean) ? `${of[i] || (parts[k] > 0 ? '<1' : 0)}%` : ''}</small></li>`).join(''); };
+  // what is paid, and the sum that is left of it all; server: { usd, sol } for as many epochs
+  const cost = (name, v) => (v > 0.004 ? `<li class="is-cost"><i></i><span>${name}</span><b>-${sol(v)}</b><small></small></li>` : '');
+  const costs = (s, ticket, server) => `${cost(ticket ? `Tickets, ${ticket} SOL an epoch` : 'Tickets', s.cost)}${s.by_pool ? s.by_pool.map(([name, v]) => cost(`Fees of ${name}`, v)).join('') : cost('Fees of stake pools', s.pools)}${server ? `${cost(`Server, $${fmt(server.usd)} a month`, server.sol)}<li class="is-net"><i></i><span>Net</span><b>${signed(s.net - server.sol)}</b><small></small></li>` : ''}`;
+  const free = record.commission === 0 && !record.mev_commission, all = record.commission >= 90 ? `<p>Its commission is ${fmt(record.commission)}%. What it pays on to its stakers is not seen from outside.</p>` : '';
+  // the last day comes from the chain (bam_subsidy, analyzer 3.30.0)
+  const end = Date.parse(record.bam_subsidy?.claim_until), till = end ? new Date(end).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
+  const waits = d.bam?.unclaimed?.length ? add(d.bam.unclaimed.map(x => x[1])) : 0;
+  const bam = waits > 0.004 ? `<p class="in-claim"><b>${sol(waits)} SOL</b> of the subsidy waits to be claimed, for ${d.bam.unclaimed.length === 1 ? `epoch ${d.bam.unclaimed[0][0]}` : `${plural(d.bam.unclaimed.length, 'epoch')} from ${d.bam.unclaimed[0][0]} on`}. ${till ? `The oldest part can be claimed until ${till}; after that it goes back to Jito.` : `What is not claimed within ${d.meta.claim_epochs || 20} epochs goes back.`}</p>` : '';
+
+  const dz = d.doublezero, paid = dz?.months || [], dzText = !dz ? '' : `${paid.length ? `<p>DoubleZero pays once a month, in dollars, and stands apart: <b>${usdText(paid.at(-1).usd)}</b> for ${monthName(Date.parse(`${paid.at(-1).month}-01`)).replace(/ \d+$/, '')}${paid.length > 1 ? `, ${usdText(paid.reduce((a, m) => a + m.usd, 0))} since ${monthName(Date.parse(`${paid[0].month}-01`))}` : ''}.</p>` : ''}${dz.waits >= 0.5 && !dz.address ? `<p class="in-claim"><b>${usdText(dz.waits)}</b> of DoubleZero waits: the validator has not said where to pay it.</p>` : ''}`;
+
+  function draw() {
+    chart?.destroy();
+    const monthly = view === 'months', rows = monthly ? d.months : view === 'all' ? near : near.slice(-Number(view)), s = monthly ? null : sumOf(rows), size = near.at(-1)?.peer?.size, ticket = near.at(-1)?.cost, server = serverOf(record), each = !monthly && price && s.net != null ? ((server.usd / MONTH) * (s.days / s.n)) / price.value : null;
+    if (monthly) {
+      const whole = rows.filter(r => !r.open), last = whole.at(-1), best = whole.reduce((a, r) => (r.income > a.income ? r : a), whole[0]);
+      el.querySelector('.in-facts').innerHTML = dzText;
+      el.querySelector('.in-sum').innerHTML = `<div class="rw-big"><b>${sol(last.income)} SOL${price ? `<small>${usd(last.income)}</small>` : ''}</b><span>came in during ${monthName(last.t).replace(/ \d+$/, '')}${last.net != null ? `, ${signed(last.net)} is left after ${paidOf(last)}` : ''}</span></div>
+        <ul class="in-parts">${list(last.parts)}${last.net != null ? costs(last) : ''}</ul>${best && best !== last ? `<p>The most came in ${monthName(best.t)}: <b>${sol(best.income)} SOL</b>.</p>` : ''}`;
+    } else {
+      const more = s.peer && s.income ? (100 * (s.income - s.peer)) / s.peer : null;
+      el.querySelector('.in-sum').innerHTML = `<div class="rw-big ${s.net == null ? '' : s.net >= 0 ? 'is-good' : 'is-bad'}"><b>${s.net == null ? `${sol(s.income)} SOL` : `${signed(s.net)} SOL`}${price && s.income ? `<small>${usd(s.net ?? s.income)}</small>` : ''}</b><span>${s.net == null ? 'came in during' : `left after ${paidOf(s)} in`} ${plural(s.n, 'epoch')}, about ${plural(Math.round(s.days), 'day')}</span></div>
+        ${each == null ? '' : `<div class="in-after ${server.from !== 'own' ? '' : s.net >= each * s.n ? 'is-good' : 'is-bad'}"><b>${signed(s.net - each * s.n)} SOL<small>${usd(s.net - each * s.n)}</small></b><label>net, after a server for $<input class="in-price" type="text" inputmode="numeric" size="5" maxlength="7" autocomplete="off" value="${server.usd}" /> a&nbsp;month</label><p class="in-hint">${priceHint(server, record)}</p></div>`}
+        <ul class="in-parts">${list(s.parts)}${costs(s, ticket, each == null ? null : { usd: server.usd, sol: each * s.n })}</ul>`;
+      el.querySelector('.in-facts').innerHTML = `${more == null ? '' : `<p>${than(more)} the middle one of the validators with ${sizeText(size)}.${free ? ' It takes no commission: its stakers keep all of their rewards.' : ''}</p>`}
+        ${s.slots ? `<p>${plural(s.slots, 'leader slot')}, ${s.skipped ? `${fmt(s.skipped)} of them skipped` : 'none skipped'}.</p>` : ''}${all}${dzText}${bam}`;
+    }
+    const told = SOURCES.filter(([k]) => rows.some(r => r.parts[k] > 0)), from = rows.findIndex(r => r.cost != null);
+    const narrow = el.clientWidth < 520, every = Math.max(1, Math.ceil(rows.length / (narrow ? 4 : 8))), month = (r) => new Date(r.t).getUTCMonth();
+    // by month: every January with its year and the months between at even steps; by epoch: counted back from the last one
+    const ticks = monthly ? rows.map((r, i) => [i, month(r) ? monthText(r.t) : String(new Date(r.t).getUTCFullYear())]).filter(([i]) => month(rows[i]) % (rows.length <= 8 ? 1 : narrow ? 6 : 3) === 0)
+      : rows.map((r, i) => [i, dayText(r.t, r.t)]).filter(([i], k) => (rows.length - 1 - k) % every === 0);
+    const known = monthly && told.some(([k]) => k === 'commission') ? rows.findIndex(r => r.parts.commission != null) : 0;
+    chart = columnChart(el.querySelector('.in-chart'), {
+      cols: rows.map(r => ({ parts: told.map(([k]) => r.parts[k]), mark: r.peer?.income ?? null, faint: monthly && r.open })), series: told.map(([, name, color]) => ({ name, color })), fmt: (v) => String(Number(v.toFixed(2))), title: `What came in, SOL by ${monthly ? 'month' : 'epoch'}`, height: el.clientWidth < 520 ? 240 : 320, xticks: ticks,
+      level: monthly || !ticket ? null : [{ v: ticket, from: Math.max(0, from) }, each == null ? null : { v: ticket + each, from: Math.max(0, from), strong: true }], since: known > 0 ? { i: known, text: narrow ? 'with commission' : 'from here on with the commission on rewards' } : null,
+      when: (i) => (monthly ? `${monthName(rows[i].t)}${rows[i].open ? ', so far' : ''}, ${plural(rows[i].epochs, 'epoch')}` : `${dayText(rows[i].t, 0)}, epoch ${rows[i].epoch}`),
+      rows: (i) => {
+        const r = rows[i];
+        return [{ name: 'Came in', text: `${sol(r.income)} SOL`, strong: true }, ...told.filter(([k]) => r.parts[k] !== 0).map(([k, name, color]) => ({ name: k === 'past' && r.past?.length ? `Past the blocks: ${r.past.map(x => x[0]).join(', ')}` : name, text: r.parts[k] == null ? 'not known' : sol(r.parts[k]), color })),
+          ...(!monthly && r.parts.blocks === 0 && r.slots > r.skipped ? [{ name: 'Its blocks brought no fees', text: '', muted: true }] : []),
+          ...(r.cost != null ? [{ name: monthly ? 'Tickets' : 'The ticket', text: `-${sol(r.cost)}`, muted: true }, ...(r.pools > 0 ? ((monthly ? r.by_pool : byPool([r], r.pools)) || [['stake pools', r.pools]]).map(([name, v]) => ({ name: `Fees of ${name}`, text: `-${sol(v)}`, muted: true })) : []), ...(r.net != null ? [{ name: 'Left', text: `${signed(r.net)} SOL`, strong: true }, ...(each == null ? [] : [{ name: 'After the server', text: `${signed(r.net - each)} SOL` }])] : [])] : []),
+          ...(monthly && paid.some(m => m.month === r.month) ? [{ name: 'DoubleZero, apart', text: usdText(paid.find(m => m.month === r.month).usd) }] : []),
+          ...(r.peer?.income != null ? [{ name: 'Middle one of its size', text: sol(r.peer.income), color: 'var(--text-primary)' }] : []), ...(r.slots != null ? [{ name: 'Leader slots', text: `${fmt(Math.round(r.slots))}${r.skipped ? `, ${fmt(Math.round(r.skipped))} skipped` : ''}`, muted: true }] : [])];
+      },
+    });
+    el.querySelector('.in-key').innerHTML = `${rows.some(r => r.peer?.income != null) ? `<li class="is-mark"><i></i>the middle one of the validators with as much stake</li>` : ''}${monthly || !ticket ? '' : `<li class="is-ticket"><i></i>the ticket, ${ticket} SOL</li>${each == null ? '' : `<li class="is-server"><i></i>the ticket and the server, ${solText(ticket + each)} SOL</li>`}`}${monthly && rows.some(r => r.guess) ? '<li>before 7 November 2026 every fourth epoch is known, and a month is counted from those</li>' : ''}`;
+    el.querySelector('.in-note').innerHTML = `${monthly && d.rows[0].epoch < d.alpenglow ? `Until Alpenglow (epoch ${d.alpenglow}, October 2026) the chain did not write down the commission on staking rewards and the price of the votes, so there the columns lack both. ` : ''}Blocks are counted by Trillium, the subsidy by Jito. ${d.rows.some(r => r.pools != null) ? 'The fees of stake pools are read from their own bills. ' : ''}Not counted: private deals, what the operator gives back to its stakers${d.rows.some(r => r.pools != null) ? '' : ' or pays for stake'}, its work and taxes: <a href="/validator-earnings/#costs">what a validator pays for</a>.${price ? ` Dollars at the price of now, $${price.value.toFixed(2)} by ${esc(price.source)}.` : ''} <a href="/validator-earnings/?id=${encodeURIComponent(record.vote_account)}">What an epoch brings with other stake and commission</a>`;
+  }
+  el.querySelector('.in-seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; el.querySelectorAll('.in-seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); });
+  el.addEventListener('input', (e) => {
+    if (!e.target.matches('.in-price')) return;
+    const v = Number(e.target.value.replace(/[^\d.]/g, '')), at = e.target.selectionStart;
+    if (!/\d/.test(e.target.value) || !(v <= 1e6)) return;
+    keepServer(record.vote_account, Math.round(v)); draw();
+    const field = el.querySelector('.in-price'); field?.focus(); field?.setSelectionRange(Math.min(at, field.value.length), Math.min(at, field.value.length));
+  });
+  // an empty field is the wish to have the first number back
+  el.addEventListener('change', (e) => { if (e.target.matches('.in-price') && !/\d/.test(e.target.value)) { keepServer(record.vote_account, null); draw(); } });
+  el.addEventListener('click', (e) => { if (e.target.closest('.in-forget')) { keepServer(record.vote_account, null); draw(); el.querySelector('.in-price')?.focus(); } });
+  draw();
+  el.shared = { d };
+  return true;
+}
+
+/** The last epochs as a picture for openShare(): what was left, the columns, where it came from. */
+export function incomePicture(el, record) {
+  const { d } = el.shared, rows = d.rows.filter(r => r.epoch >= UNBROKEN).slice(-30), s = sumOf(rows), told = SOURCES.filter(([k]) => s.parts[k] > 0.004), name = nameOf(record), days = plural(Math.round(s.days), 'day'), color = (c) => c.replace(/^var\(--(.*)\)$/, '$1');
+  const left = s.net == null ? `${sol(s.income)} SOL` : `${signed(s.net)} SOL`;
+  return {
+    record, subtitle: `What came in with every epoch, ${rows[0].epoch} to ${rows.at(-1).epoch}, about ${days}`,
+    footer: 'Blocks by Trillium, the BAM subsidy by Jito, the rest from the chain. The server is not counted',
+    text: `${name} earned ${sol(s.income)} SOL in ${plural(s.n, 'epoch')}, about ${days}${s.net == null ? '' : `, and ${left} was left after ${paidOf(s)}`}.`,
+    draw(p, { w, h, pad }) {
+      p.text(left, pad, 252, { size: 46, weight: 700, face: 'display', fill: s.net == null ? 'text-primary' : s.net >= 0 ? 'status-good' : 'status-critical' });
+      p.text(s.net == null ? 'came in' : `left after ${paidOf(s)}`, pad, 284, { size: 20, fill: 'text-secondary' });
+      const x0 = pad + 330, y0 = 210, wide = w - pad - x0, high = 290, top = Math.max(...rows.map(r => Math.max(r.income, r.peer?.income || 0))) * 1.05 || 1, slot = wide / rows.length, bar = Math.max(4, slot - 6), Y = (v) => y0 + high * (1 - v / top);
+      p.line([[x0, Y(0)], [x0 + wide, Y(0)]], 1, 'border');
+      rows.forEach((r, i) => { let low = 0; for (const [k, , c] of told) { const v = r.parts[k] || 0; if (v > 0) { p.box(x0 + slot * i + (slot - bar) / 2, Y(low + v), bar, Math.max(1, Y(low) - Y(low + v) - 1), 2, color(c)); low += v; } } if (r.peer?.income != null) p.line([[x0 + slot * i + 1, Y(r.peer.income)], [x0 + slot * (i + 1) - 1, Y(r.peer.income)]], 3, 'text-primary'); });
+      const price = rows.at(-1).cost;
+      if (price && price < top) { p.ctx.save(); p.ctx.setLineDash([8, 7]); p.line([[x0, Y(price)], [x0 + wide, Y(price)]], 2, 'text-secondary'); p.ctx.restore(); }
+      told.forEach(([k, long, c], i) => { const y = 338 + i * 34; p.box(pad, y - 13, 15, 15, 4, color(c)); p.text(SHORT[k], pad + 26, y, { size: 19, fill: 'text-secondary', max: 190 }); p.text(sol(s.parts[k]), pad + 290, y, { size: 19, face: 'mono', weight: 600, align: 'right' }); });
+      if (rows.some(r => r.peer?.income != null)) { p.line([[x0, y0 + high + 34], [x0 + 26, y0 + high + 34]], 3, 'text-primary'); p.text(`the middle one of the validators with ${sizeText(rows.at(-1).peer?.size)}`, x0 + 38, y0 + high + 40, { size: 18, fill: 'text-secondary' }); }
+      if (price && price < top) { p.ctx.save(); p.ctx.setLineDash([7, 5]); p.line([[x0 + wide - 200, y0 + high + 34], [x0 + wide - 174, y0 + high + 34]], 2, 'text-secondary'); p.ctx.restore(); p.text(`the ticket, ${price} SOL`, x0 + wide, y0 + high + 40, { size: 18, fill: 'text-secondary', align: 'right' }); }
+    },
+  };
+}
