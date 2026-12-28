@@ -3,7 +3,7 @@
 import { NEWS } from '../data/news.js';
 const FEW = 3, MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const latest = NEWS.flatMap(d => d.big.map(([name, what, href, pic]) => ({ day: d.day, name, what, href, pic }))).slice(0, FEW);
-const said = (day: string) => `${+day.slice(8)} ${MONTHS[+day.slice(5, 7) - 1]}`;
+const said = (day: string) => `${+day.slice(8)} ${MONTHS[+day.slice(5, 7) - 1]} ${day.slice(0, 4)}`;
 ---
 <section class="ln" aria-labelledby="ln-title">
   <div class="ln-head"><h3 id="ln-title">What is new</h3><a href="/changelog/">Day by day &rarr;</a></div>

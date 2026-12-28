@@ -15,7 +15,8 @@ const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 export const word = (n) => NUMBERS[n] ?? num(n);
 export const many = (n, a, b = `${a}s`) => `${num(n)} ${n === 1 ? a : b}`;
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const day = (t, year = true) => { const d = new Date(t); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year ? ` ${d.getUTCFullYear()}` : ''}`; };
+/** "12 August 2026"; year false: without it, as long as it is the year of now. */
+export const day = (t, year = true) => { const d = new Date(t), y = d.getUTCFullYear(); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year || y !== new Date().getUTCFullYear() ? ` ${y}` : ''}`; };
 export const monthYear = (d) => `${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
 export const clock = (t) => `${new Date(t).toISOString().slice(11, 16)} UTC`;
 export const slug = (name) => String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
