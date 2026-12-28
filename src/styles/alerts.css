@@ -30,6 +30,10 @@
 .al-last p { margin: 0; overflow-wrap: anywhere; }
 .al-last :is(b, a) { font-weight: 500; color: var(--text-primary); }
 .al-last p small { display: block; margin-top: 0.1rem; font-size: 0.8rem; color: var(--text-secondary); }
+#al-events p > small:not(.is-whole) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.al-rest { padding: 0.1rem 0; border: 0; background: none; font: inherit; font-size: 0.78rem; color: var(--blue-ink); cursor: pointer; }
+.al-rest:hover { text-decoration: underline; }
+.al-last.is-example .pk-who { margin: 0.5rem 0 0.3rem; }
 
 .al-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .al-table th { padding: 0.55rem 0.6rem; font-weight: 400; text-align: left; color: var(--text-primary); border-top: 1px solid var(--border); }

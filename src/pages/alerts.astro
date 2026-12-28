@@ -88,15 +88,17 @@ import { slotsOf } from '../lib/words-html.js';
 const $ = (id) => document.getElementById(id), M = 'mainnet-beta', s = { rows: [], id: new URLSearchParams(location.search).get('id') };
 const item = (when, title, text, href) => `<li><time>${when}</time><p>${href ? `<a href="${esc(href)}"${/^https:\/\/sonda\.network\//.test(href) ? '' : ' target="_blank" rel="noopener"'}>${esc(title)}</a>` : `<b>${esc(title)}</b>`}${text ? `<small>${esc(text)}</small>` : ''}</p></li>`;
 
+/** Until somebody is chosen, the feed of our own validator shows what comes in one. */
+const EXAMPLE = 'HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC';
 async function one() {
-  const x = s.id ? findCard(s.rows, s.id) : null, el = $('al-one');
+  const own = s.id ? null : findCard(s.rows, EXAMPLE), x = own || (s.id ? findCard(s.rows, s.id) : null), el = $('al-one');
   if (!x) { el.innerHTML = s.id ? '<p class="al-none">There is no such validator on mainnet.</p>' : ''; return; }
   const url = feedUrl(x.vote);
-  el.innerHTML = `${whoHtml(x)}
+  el.innerHTML = own ? `<div class="al-last is-example" hidden><h3>For example, our own</h3>${whoHtml(x)}<ol></ol></div>` : `${whoHtml(x)}
     <div class="tl-copy"><span>For a feed reader</span><code>${esc(url)}</code>${copyButtonHtml(url, 'Copy the address of the feed')}</div>
     <div class="tl-copy"><span>For a channel in Slack</span><code>/feed subscribe ${esc(url)}</code>${copyButtonHtml(`/feed subscribe ${url}`, 'Copy the command')}</div><div class="al-last" hidden><h3>What it would have told you</h3><ol></ol></div>`;
-  const doc = await loadIfAny(`/epochs/${M}/timeline/${x.vote}.json`).catch(() => null), news = newsOf(eventsOf(doc)).slice(0, 3);
-  if (s.id && findCard(s.rows, s.id) !== x) return;
+  const doc = await loadIfAny(`/epochs/${M}/timeline/${x.vote}.json`).catch(() => null), news = newsOf(eventsOf(doc)).slice(0, own ? 5 : 3);
+  if (own ? s.id : findCard(s.rows, s.id) !== x) return;
   const last = el.querySelector('.al-last') as HTMLElement;
   last.hidden = !news.length;
   last.querySelector('ol')!.innerHTML = news.map(e => item(dayText(Date.parse(e.date), Date.now()), e.text)).join('');
@@ -112,15 +114,18 @@ async function load() {
     const slots = slotsOf(wordsOf('/alerts/', { summary: sum, events, calendar }));
     document.querySelectorAll('[data-words]').forEach(e => { const html = slots[(e as HTMLElement).dataset.words]; if (html) e.innerHTML = html; });
   }
-  const now = Date.now(), last = (events?.items || []).slice(0, 3), days = comingUp(calendar, now).slice(0, 3);
+  const now = Date.now(), last = (events?.items || []).slice(0, 3), days = comingUp(calendar, now).slice(0, 6);
   $('al-events').hidden = !last.length;
-  $('al-events').querySelector('ol').innerHTML = last.map(e => item(dayText(Date.parse(e.date_published), now), e.title, e.content_text)).join('');
+  $('al-events').querySelector('ol').innerHTML = last.map(e => item(dayText(Date.parse(e.date_published), now), e.title, e.content_text, safeUrl(e.url))).join('');
+  // a long message shows its beginning
+  $('al-events').querySelectorAll('p > small').forEach(t => { if (t.scrollHeight > t.clientHeight + 4) t.insertAdjacentHTML('afterend', '<button type="button" class="al-rest">all of it</button>'); });
   $('al-days').hidden = !days.length;
   $('al-days').querySelector('ol').innerHTML = days.map(e => item(`${dayText(e.t, now)}<small>${inDays(e, now)}</small>`, e.title, '', safeUrl(e.url))).join('');
   s.rows = readCards(cards).filter(x => x.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol);
   show(s.rows);
-  if (s.id) one();
+  one();
 }
+$('al-events').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.al-rest'); if (b) { b.previousElementSibling!.classList.add('is-whole'); b.remove(); } });
 bootstrapCluster();
 load();
 </script>

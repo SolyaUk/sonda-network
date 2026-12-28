@@ -33,6 +33,11 @@
 .sp .wm-cities circle.is-good { fill: var(--status-good); }
 .sp .wm-cities circle.is-low { fill: var(--text-muted); }
 .sp .wm-cities circle.is-bad { fill: var(--status-critical); }
+.sp .gp-body:has(.sp-halves) { grid-template-columns: minmax(0, 1fr); }
+.sp .gp-body:has(.sp-halves) .gp-map { order: -1; }
+.sp .gp-body:has(.sp-halves) .gp-map.wm { aspect-ratio: 2.7; }
+.sp-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.6rem; }
+@media (max-width: 1000px) { .sp-halves { grid-template-columns: minmax(0, 1fr); } .sp-halves > div + div > .sp-row:first-child { border-top: 1px solid var(--border); } .sp .gp-body:has(.sp-halves) .gp-map.wm { aspect-ratio: 2; } }
 .sp-race { display: block; max-width: 100%; }
 .sp-race line { stroke: var(--border); }
 .sp-race text { font-family: var(--font-mono); font-size: 11px; fill: var(--text-muted); }

@@ -125,11 +125,13 @@ function seats() {
 // ---------- the places: a score or a cost for each, or the race by ranks ----------
 const names = (p) => p.rows.slice(0, 6).map(who).join(', ') + (p.n > 6 ? ` and ${fmt(p.n - 6)} more` : '');
 const rowHtml = (p, bar, value, tip) => `<div class="sp-row" data-tip="${esc(tip)}"><span class="gp-name">${flag(p.country_code)}<span class="sp-two"><b>${esc(townName(p.city))}</b>${p.provider ? `<small>${esc(p.provider)}</small>` : ''}</span></span>${bar}<b class="sp-val">${value}</b><span class="sp-n"><b>${fmt(p.places)}</b> of ${fmt(p.n)} ${s.key === 'sol-strategies' ? 'have a share' : 'have a place'}</span></div>`;
+/** A long list in two halves side by side, under a map as wide as the card. */
+const halves = (rows) => { const k = Math.ceil(rows.length / 2); return `<div class="sp-halves"><div>${rows.slice(0, k).join('')}</div><div>${rows.slice(k).join('')}</div></div>`; };
 const MAIN = {
   xshin() {
     const cut = s.d.pool.cut, all = placesOf(s.d.rows).filter(p => p.score != null).sort((a, b) => b.score - a.score || b.n - a.n), low = [...all].filter(p => p.score < cut).sort((a, b) => b.n - a.n).slice(0, 7), few = all.filter(p => (p.score >= cut ? p.n > 1 : low.includes(p))), list = s.mainAll ? all : few;
     more(all.length > few.length, `Show all ${fmt(all.length)} cities`);
-    $('sp-main').innerHTML = list.map(p => rowHtml(p, `<span class="sp-bar"><i class="${p.score >= cut ? 'is-good' : ''}" style="width:${Math.max(1, p.score).toFixed(1)}%"></i><u style="left:${cut}%"></u></span>`, score(p.score), `${where(p)}: a Frontier Score of ${score(p.score)}\n${names(p)}`)).join('');
+    $('sp-main').innerHTML = halves(list.map(p => rowHtml(p, `<span class="sp-bar"><i class="${p.score >= cut ? 'is-good' : ''}" style="width:${Math.max(1, p.score).toFixed(1)}%"></i><u style="left:${cut}%"></u></span>`, score(p.score), `${where(p)}: a Frontier Score of ${score(p.score)}\n${names(p)}`)));
     map(all, (p) => (p.score >= cut ? 'is-good' : 'is-low'), (p) => score(p.score));
   },
   'sol-strategies'() {
