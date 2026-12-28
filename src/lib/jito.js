@@ -56,23 +56,43 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const dayOf = (seconds) => { const t = new Date(seconds * 1000); return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}`; };
 /** The most stake that the program takes back after one scoring, per cent of the part that it spreads itself. */
 export const capPct = (d) => d.rules?.unstake_cap_pct ?? 3.75;
+// SOL of the pool: less than this is a remainder and not the stake of a place, which is worth more than twenty thousand
+const hasStake = (x) => (x.pool_sol || 0) > 1000;
+/**
+ * What becomes of the stake of a validator that loses its place, by the figures of today: 'goes' = its turn comes,
+ * 'back' = a place comes by itself before its turn, 'none' = it has nothing to lose, 'stays' = the program does not
+ * take it (holders of JitoSOL direct it there). '' where there is nothing to say.
+ */
+export function fateOf(x, d) {
+  if (!d.leaving || x.place || !x.has_share) return '';
+  if (!hasStake(x)) return 'none';
+  if (x.leaves?.length) return 'goes';
+  return x.leaves === null ? (x.way && !changeText(x.way, d.rules) ? 'back' : 'stays') : '';
+}
+/** From how many validators each turn takes stake, in the order of `leaving.cycles`: remainders of some SOL do not count. */
+export const turnsOf = (d) => (d.leaving?.cycles || []).map(c => d.rows.filter(x => hasStake(x) && x.leaves?.length && x.leaves[0] <= c.scoring_epoch && c.scoring_epoch <= x.leaves.at(-1)).length || c.validators);
 /**
  * When its stake of the pool goes: the program takes it back in turns, the lowest scores first (`leaves` and `leaving`
  * of analyzer 3.30.0: the first and the last scoring after which it is taken). '' for those that have none or keep it.
  */
 export function leavesText(x, d) {
   if (!x.has_share || (x.place && !x.leaves?.length)) return '';
+  const fate = fateOf(x, d);
+  if (fate === 'none') return 'It has almost no stake of the pool, so there is nothing to take back.';
   if (x.leaves?.length) {
     const [a, b] = [x.leaves[0], x.leaves.at(-1)], gone = d.leaving?.cycles?.find(c => c.scoring_epoch === b)?.gone_at;
     return `${x.place ? 'It keeps the place at this scoring, but by the figures of today loses it at a later one: its' : 'Its'} stake goes after the scoring${a === b ? ` of epoch ${a}` : `s of epochs ${a} to ${b}`}${gone ? ` and stops counting about ${dayOf(gone)}` : ''}.`;
   }
-  return x.leaves === null && d.leaving ? 'Its stake stays: a place comes back before its turn.' : `Its stake does not go at once: after every scoring the program takes back at most ${pct(capPct(d))} of what it spreads, the lowest scores first.`;
+  if (fate) return fate === 'back' ? 'Its stake stays: a place comes back before its turn.' : 'By the figures of today the program does not take its stake back.';
+  return `Its stake does not go at once: after every scoring the program takes back at most ${pct(capPct(d))} of what it spreads, the lowest scores first.`;
 }
 /** The same for a table: "goes about 23 January", '' when it is not known. */
 export function leavesShort(x, d) {
   if (!x.has_share || !d.leaving) return '';
+  const fate = fateOf(x, d);
+  if (fate === 'none') return 'It has almost no stake to lose';
   const gone = x.leaves?.length && d.leaving.cycles?.find(c => c.scoring_epoch === x.leaves.at(-1))?.gone_at;
-  return gone ? `${x.place ? 'It loses the place later, and its' : 'Its'} stake goes about ${dayOf(gone)}` : x.place ? '' : x.leaves === null ? 'Its stake stays: a place comes back before its turn' : '';
+  return gone ? `${x.place ? 'It loses the place later, and its' : 'Its'} stake goes about ${dayOf(gone)}` : fate === 'back' ? 'Its stake stays: a place comes back before its turn' : '';
 }
 
 const REASON = {

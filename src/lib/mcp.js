@@ -21,7 +21,7 @@ import { CALENDARS, comingUp, linksOf } from './calendar.js';
 import { change, minutesText, placeRows, rowsAfter, SAYS } from './decisions.js';
 import { incomeAt, stakeNeeded } from './earnings.js';
 import { eventsOf, feedUrl, newsOf, versionOf } from './events.js';
-import { capPct, leavesText } from './jito.js';
+import { capPct, fateOf, leavesText, turnsOf } from './jito.js';
 import { agaveLines, behindMin, behindText, bestOf, entriesOf, firedancerLines, joinFile, namedState, picksOf } from './join.js';
 import { ecef, PROOFS } from './ecef.js';
 import { endpointRows } from './endpoint-rows.js';
@@ -317,10 +317,11 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { validator: { type: 'string', minLength: 2, maxLength: 100, description: 'Name or vote account, optional.' } } },
     async run({ validator }, ctx) {
       const j = await ctx.read('current/mainnet-beta/jito.json', 120), f = j.forecast, rows = hideNames(j.rows.map(r => Object.fromEntries(j.fields.map((k, i) => [k, r[i]]))));
+      const each = turnsOf({ ...j, rows }), fates = (k) => rows.filter(x => fateOf(x, j) === k).length;
       const base = {
         page: page('/jito-stake-pool/'), as_of: iso(j.checked), epoch: j.epoch, next_scoring: { epoch: j.scoring_epoch, at: iso(j.scoring_at) },
         places: j.places, have_a_share_now: j.shares_now, forecast: { keep: f.keep, lose: f.lose, come: f.come, last_place: f.last_place }, rules: j.rules,
-        how_the_stake_leaves: j.leaving ? { at_most_after_one_scoring_sol: j.leaving.cap_sol, order: 'the lowest scores first', turns: (j.leaving.cycles || []).map(c => ({ after_the_scoring_of_epoch: c.scoring_epoch, validators: c.validators, sol: c.sol, stops_counting_in_epoch: c.gone_epoch, about: day(iso(c.gone_at)) })) } : `In turns: after every scoring the program takes back at most ${capPct(j)}% of what it spreads itself, about 253,000 SOL on 27 December 2026, the lowest scores first.`,
+        how_the_stake_leaves: j.leaving ? { at_most_after_one_scoring_sol: j.leaving.cap_sol, order: 'the lowest scores first', turns: (j.leaving.cycles || []).map((c, i) => ({ after_the_scoring_of_epoch: c.scoring_epoch, validators: each[i], sol: c.sol, stops_counting_in_epoch: c.gone_epoch, about: day(iso(c.gone_at)) })), of_those_that_lose_their_place: { win_it_back_before_their_turn: fates('back'), lose_the_stake: fates('goes'), have_almost_none_to_lose: fates('none'), keep_what_holders_of_jitosol_direct_to_them: fates('stays') || undefined } } : `In turns: after every scoring the program takes back at most ${capPct(j)}% of what it spreads itself, about 253,000 SOL on 27 December 2026, the lowest scores first.`,
         stake_that_one_place_brings_sol: j.place_sol, checked_against_the_chain: `On the last scoring ${j.proof.match_pct}% of ${j.proof.compared} scores came out the same.`,
       };
       if (!validator) return { answer: `The Jito stake pool scores validators again in epoch ${j.scoring_epoch}, about ${day(iso(j.scoring_at))}. ${j.shares_now} have a share now: ${f.keep} keep it and ${f.lose} lose it if nobody changes anything.`, ...base };
