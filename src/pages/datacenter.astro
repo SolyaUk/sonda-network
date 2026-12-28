@@ -224,6 +224,7 @@ import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fetchInfra
 import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, providerPresence, networkOnlyProviders } from '../lib/providers.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
+import { resultPill } from '../lib/result-pill.js';
 import { copyMenuHtml, esc, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON, safeUrl } from '../lib/ui.js';
 import { initFollow } from '../lib/follow.js';
 import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
@@ -474,6 +475,7 @@ function initCities() {
   initLongPress(card, '[data-city]', (t) => toggleFilter('city', t.dataset.city, 'exclude'));
 }
 
+let saysLeft = null;
 function renderChips() {
   const chips = [];
   const push = (k, v, label) => { const not = v.startsWith('!'); const raw = not ? v.slice(1) : v; chips.push({ k, raw, not, label: label(raw) }); };
@@ -482,6 +484,8 @@ function renderChips() {
   filters.asn.forEach(v => push('asn', v, r => r));
   document.getElementById('dc-active-filters').innerHTML = chips.map(c => `<span class="filter-chip${c.not ? ' is-not' : ''}">${c.not ? '<span class="chip-not">not</span>' : ''}${esc(c.label)}<span class="chip-x" data-k="${c.k}" data-v="${esc(c.raw)}">&times;</span></span>`).join('');
   document.getElementById('dc-clear').style.display = chips.length ? 'inline-block' : 'none';
+  saysLeft ||= resultPill(document.querySelector('.dc-vals'));
+  saysLeft(chips.length ? `${fmt(selected().length)} of ${plural(allProviderRecords.length, 'validator')}` : '');
   document.querySelectorAll('#dc-active-filters .chip-x').forEach(x => x.addEventListener('click', () => { filters[x.dataset.k] = filters[x.dataset.k].filter(v => v !== x.dataset.v && v !== `!${x.dataset.v}`); syncUrl(); renderAll(); }));
 }
 

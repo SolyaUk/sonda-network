@@ -248,7 +248,8 @@ import {
 import { NOT_ADMITTED_TIP, notAdmitted } from '../lib/votes.js';
 import { fmt, pct, clientColor, inkOn, versionColor, fmtCompact, fmtShare, nameOf, plural } from '../lib/formatters.js';
 import { clusterInText } from '../lib/clusters.js';
-import { renderDonut, trackHtml } from '../lib/charts.js';
+import { chosenUp, halfOf, linkDonuts, renderDonut, trackHtml } from '../lib/charts.js';
+import { resultPill } from '../lib/result-pill.js';
 import { listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
 import { riskAverage, riskText } from '../lib/network-value.js';
 import { scoringText } from '../lib/jito-outlook.js';
@@ -403,7 +404,7 @@ function dropMissingFilters(switched) {
 
 // Who comes by a link with filters (a number on the homepage, a post) lands on what was chosen and on its list: at the top of the
 // page nothing says that a choice was made. Not after "back", not for a link to a part of the page, not once somebody has scrolled.
-let arrived = false;
+let arrived = false, saysLeft = null;
 function arrive() {
   if (arrived) return;
   arrived = true;
@@ -420,6 +421,8 @@ function renderFilterChips() {
     return `<span class="filter-chip${not ? ' is-not' : ''}">${not ? '<span class="chip-not">not</span>' : ''}${escapeAttr(chipText(c.key, raw))}<span class="chip-x" data-key="${c.key}" data-value="${escapeAttr(raw)}">&times;</span></span>`;
   }).join('');
   document.getElementById('vsel').hidden = !chips.length;
+  saysLeft ||= resultPill(document.getElementById('vsel'));
+  saysLeft(chips.length ? `${fmt(filtered.length)} of ${plural(allRecords.length, 'validator')}` : '');
   document.getElementById('filter-clear-top').style.display = chips.length ? 'inline-block' : 'none';
   wrap.querySelectorAll('.chip-x').forEach(x => {
     x.addEventListener('click', e => removeFilterValue(e.target.dataset.key, e.target.dataset.value));
@@ -802,7 +805,7 @@ const VALIDATOR_CARDS = [
   },
   {
     id: 'countries', group: 'decentralization', tag: 'Countries', title: 'Validators by country', clusters: '*',
-    fkey: 'country', view: 'donut',
+    fkey: 'country', view: 'donut', one: 'country', many: 'countries',
     build(records) {
       const names = new Map();
       records.forEach(r => { const g = r.geolocation; if (g?.country_code && g.country) names.set(g.country_code, g.country); });
@@ -815,7 +818,7 @@ const VALIDATOR_CARDS = [
   },
   {
     id: 'cities', group: 'decentralization', tag: 'Cities', title: 'Validators by city', clusters: '*',
-    fkey: 'city', view: 'donut',
+    fkey: 'city', view: 'donut', one: 'city', many: 'cities',
     build(records) {
       const cc = new Map();
       records.forEach(r => { const g = r.geolocation; if (g?.city && g.city !== 'Unknown' && g.country_code) cc.set(g.city, g.country_code); });
@@ -831,7 +834,7 @@ const VALIDATOR_CARDS = [
     // ASNs (Cherry Servers: 7). The ASN list shows under each provider when the card is
     // expanded; the logo comes from the provider's most common ASN.
     id: 'providers', group: 'decentralization', tag: 'Providers', title: 'Validators by network provider', clusters: '*',
-    fkey: 'provider', view: 'donut',
+    fkey: 'provider', view: 'donut', one: 'host', many: 'hosts',
     build(records, ctx) {
       const asnNames = ctx?.summary?.metrics?.asn_names || {};
       const nameOf = (a) => asnNames[a.asn] || a.name || a.asn;
@@ -881,10 +884,11 @@ function mergeSegments(all, filteredSegs, byCurrent = false) {
   });
   if (byCurrent) {
     // donut cards (countries, cities, providers): the rows that match the other filters
-    // rise to the top, selected ones first, so a chosen country's cities are visible
-    // without "Show all"
+    // rise to the top, so a chosen country's cities are visible without "Show all"; a selected
+    // row comes up too when it stood below the visible ones
     const rank = (seg) => { const st = seg.filterKey ? filterState(seg.filterKey, seg.filterVal) : null; return st === 'include' ? 2 : st === 'exclude' ? 1 : 0; };
-    merged.sort((a, b) => (a.special === b.special ? (rank(b) - rank(a) || b.stake - a.stake || b.count - a.count || b.all_stake - a.all_stake) : (a.special ? 1 : -1)));
+    merged.sort((a, b) => (a.special === b.special ? (b.stake - a.stake || b.count - a.count || b.all_stake - a.all_stake) : (a.special ? 1 : -1)));
+    return chosenUp(merged, rank, AGG_ROWS_VISIBLE);
   } else {
     merged.sort((a, b) => (a.special === b.special ? (b.all_stake - a.all_stake || b.all_count - a.all_count) : (a.special ? 1 : -1)));
   }
@@ -988,6 +992,7 @@ function renderSoftwareCard(card, segs, totals) {
   </div>`;
 }
 
+const OTHER = '~other';   // key of the segment for all that have none of their own
 function renderDonutCard(card, segs, totals) {
   const { total, totalStake } = totals;
   const stakePct = seg => (totalStake > 0 ? (seg.stake / totalStake) * 100 : 0);
@@ -996,16 +1001,17 @@ function renderDonutCard(card, segs, totals) {
   const rest = live.slice(AGG_ROWS_VISIBLE);
   const restStake = rest.reduce((a, x) => a + x.stake, 0);
   const restCount = rest.reduce((a, x) => a + x.count, 0);
-  const items = top.map((seg, i) => ({ label: seg.label, value: seg.stake, color: segmentColor(seg, i), title: `${seg.label}: ${plural(seg.count, 'validator')}, ${fmtShare(stakePct(seg))} of stake` }));
-  if (restStake > 0) items.push({ label: 'Other', value: restStake, color: '#4b4f63', title: `Other (${rest.length}): ${restCount} validators, ${fmtShare((restStake / totalStake) * 100)} of stake` });
-  const donut = items.length > 0 ? renderDonut(items, { size: 150, ringR: 70, innerR: 44 }).svg : '<div class="vagg-empty">no match</div>';
+  const items = top.map((seg, i) => ({ key: seg.key, label: seg.label, value: seg.stake, color: segmentColor(seg, i), mark: markerHtml(seg.marker, seg.label), attrs: fattr(card, seg), title: `${seg.label}: ${plural(seg.count, 'validator')}, ${fmtShare(stakePct(seg))} of stake` }));
+  if (restStake > 0) items.push({ key: OTHER, label: `${rest.length} more`, value: restStake, color: '#4b4f63', title: `Other (${rest.length}): ${restCount} validators, ${fmtShare((restStake / totalStake) * 100)} of stake` });
+  const half = halfOf(live.map(x => x.stake)), falls = top.every((x, i) => !i || x.stake <= top[i - 1].stake) && half.n <= top.length;
+  const donut = items.length > 0 ? renderDonut(items, { size: 150, ringR: 66, innerR: 45, mid: [half.n, `${half.n === 1 ? `${card.one} holds` : `${card.many} hold`} half of the stake`], half: falls ? half.part : 0 }).svg : '<div class="vagg-empty">no match</div>';
   const colorOf = new Map(top.map((seg, i) => [seg.key, segmentColor(seg, i)]));
   const dq = delinqDigits(segs);
   const most = Math.max(...live.map(x => x.stake), 0);
 
   const rowsHtml = segs.map((seg, i) => {
     const name = `<span class="vagg-name"><span${seg.tip ? ` data-tip="${escapeAttr(seg.tip)}"` : ' data-tip-ellipsis'}>${escapeAttr(seg.label)}</span><span class="legend-leader"></span></span>`;
-    return `<div class="vagg-row ${rowClasses(card, seg)}${i >= AGG_ROWS_VISIBLE ? ' is-extra' : ''}"${fattr(card, seg)}>
+    return `<div class="vagg-row ${rowClasses(card, seg)}${i >= AGG_ROWS_VISIBLE ? ' is-extra' : ''}"${fattr(card, seg)}${seg.count > 0 && !seg.special ? ` data-ring="${escapeAttr(colorOf.has(seg.key) ? seg.key : OTHER)}" data-name="${escapeAttr(seg.label)}" data-share="${fmtShare(stakePct(seg))}"` : ''}>
       ${markerHtml(seg.marker, seg.label)}
       ${name}
       ${trackHtml(seg.stake, most)}
@@ -1361,7 +1367,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initPicks('net-strip');
   initFollow((vote) => allRecords.find(r => r.vote_account === vote));
   document.getElementById('follow-these').addEventListener('click', () => followAll(notFollowed()));
-  bootstrapCluster();
+  linkDonuts();
+bootstrapCluster();
   startAutoRefresh(refreshValidators, { intervalMs: 60000 });
 
   // Pre-fill search from URL

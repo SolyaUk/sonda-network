@@ -84,8 +84,13 @@
 .vagg.is-collapsed[data-one] .vagg-grid { display: block; }
 @media (min-width: 900px) {
   .vagg.is-collapsed .is-one .vagg-foot, .vagg.is-collapsed .is-one .vagg-other.vagg-other { display: none; }
-  .vagg.is-collapsed .is-one .vagg-donut { grid-template-columns: 190px minmax(0, 1fr); gap: 2rem; }
-  .vagg.is-collapsed .is-one .vagg-donut .donut-svg { max-width: 190px; }
+  .vagg.is-collapsed .is-one .vagg-donut { grid-template-columns: 236px minmax(0, 1fr); gap: 2.2rem; }
+  /* the list can be long: the ring stays next to it */
+  .vagg.is-collapsed .is-one .vagg-donut .donut-svg { position: sticky; top: 7.5rem; max-width: 236px; }
+  .vagg.is-collapsed .is-one .ring-mid b { font-size: 2.5rem; }
+  .vagg.is-collapsed .is-one .ring-mid.is-one b { font-size: 1.8rem; }
+  .vagg.is-collapsed .is-one .ring-mid span { font-size: 0.82rem; }
+  .vagg.is-collapsed .is-one .ring-mark { width: 10%; }
   .vagg.is-collapsed .is-one .vagg-donut .vagg-rows, .vagg.is-collapsed .is-one .stacked-legend { display: block; columns: 4 230px; column-gap: 2rem; max-height: none; margin: 0.4rem 0 0; padding: 0 0.3rem; }
   .vagg.is-collapsed .is-one .vagg-donut .vagg-row, .vagg.is-collapsed .is-one .stacked-legend-item { display: grid; break-inside: avoid; margin-bottom: 0.2rem; }
   .vagg.is-collapsed .is-one .stacked-legend-item { display: flex; }

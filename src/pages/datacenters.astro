@@ -173,7 +173,8 @@ import { aggregateProviders, sortProviders, filterProviders, networkInfraFromRec
 import { penaltyFactHtml, poolCountChips, POOLS } from '../lib/pools.js';
 import { fmt, fmtShare, pct, plural } from '../lib/formatters.js';
 import { copyMenuHtml, listValueState, nextListValues, initLongPress, NOT_BUTTON } from '../lib/ui.js';
-import { renderDonut, trackHtml } from '../lib/charts.js';
+import { chosenUp, halfOf, linkDonuts, renderDonut, trackHtml } from '../lib/charts.js';
+import { resultPill } from '../lib/result-pill.js';
 import { markSortedHeader, circleFlagSvg, pinFlagSvg, fmtStakeSol, slugOf, logoHtml as vLogoHtml, validatorHref, creditsFollowStake, computePerfBands, perfBandClass } from '../lib/validator-table.js';
 import { initSortMenu, PROVIDER_SORT_GROUPS, knownSort } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
@@ -448,16 +449,17 @@ function renderCards(all, filtered) {
   const uCc = new Map();
   for (const e of all) for (const c of e.countries) { const x = uCc.get(c.cc) || 0; uCc.set(c.cc, x + c.stake_lamports); }
   const stRank = (key, val) => { const st = filterState(key, val); return st === 'include' ? 2 : st === 'exclude' ? 1 : 0; };
-  // donut rows: selected first, then by the current facet counts (a chosen filter brings its matches up)
-  const rows = [...allCc.values()].map(x => Object.assign(x, byCc.get(x.cc) || { count: 0, stake: 0, providers: 0 })).sort((a, b) => stRank('country', b.cc) - stRank('country', a.cc) || b.stake - a.stake || (uCc.get(b.cc) || 0) - (uCc.get(a.cc) || 0));
+  // donut rows by the current facet counts (a chosen filter brings its matches up); a selected one comes up when it stood below the visible ones
+  const rows = chosenUp([...allCc.values()].map(x => Object.assign(x, byCc.get(x.cc) || { count: 0, stake: 0, providers: 0 })).sort((a, b) => b.stake - a.stake || (uCc.get(b.cc) || 0) - (uCc.get(a.cc) || 0)), (x) => stRank('country', x.cc), 6);
   const top = rows.filter(x => x.count > 0).slice(0, 6);
   const rest = rows.filter(x => x.count > 0).slice(6);
-  const items = top.map((x, i) => ({ label: x.country, value: x.stake, color: SEQ[i % SEQ.length], title: `${x.country}: ${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}` }));
+  const ringOf = (list, shown, one, many) => { const h = halfOf(list.map(x => x.stake)), falls = shown.every((x, i) => !i || x.stake <= shown[i - 1].stake) && h.n <= shown.length; return { size: 150, ringR: 66, innerR: 45, mid: [h.n, `${h.n === 1 ? `${one} holds` : `${many} hold`} half of the stake`], half: falls ? h.part : 0 }; };
+  const items = top.map((x, i) => ({ key: x.cc, label: x.country, value: x.stake, color: SEQ[i % SEQ.length], mark: circleFlagSvg(x.cc.toLowerCase()), attrs: ` data-fkey="country" data-fval="${x.cc}"`, title: `${x.country}: ${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}` }));
   const restStake = rest.reduce((s, x) => s + x.stake, 0);
-  if (restStake > 0) items.push({ label: 'Other', value: restStake, color: '#4b4f63', title: `Other (${rest.length})` });
+  if (restStake > 0) items.push({ key: OTHER, label: `${rest.length} more`, value: restStake, color: '#4b4f63', title: `Other (${rest.length})` });
   const colorOf = new Map(top.map((x, i) => [x.cc, SEQ[i % SEQ.length]]));
   const stCls = (key, val, count) => { const st = filterState(key, val); return st === 'include' ? 'is-selected' : st === 'exclude' ? 'is-excluded' : (count === 0 ? 'is-dim' : ''); };
-  const countryRows = rows.map((x, i) => `<div class="vagg-row ${stCls('country', x.cc, x.count)}${i >= 6 ? ' is-extra' : ''}" data-fkey="country" data-fval="${x.cc}">
+  const countryRows = rows.map((x, i) => `<div class="vagg-row ${stCls('country', x.cc, x.count)}${i >= 6 ? ' is-extra' : ''}" data-fkey="country" data-fval="${x.cc}"${ringRow(x, x.cc, x.country, colorOf, totalStake)}>
       ${circleFlagSvg(x.cc.toLowerCase(), { tip: x.country })}<span class="vagg-name"><span data-tip-ellipsis>${esc(x.country)}</span><span class="legend-leader"></span></span>
       ${trackHtml(x.stake, Math.max(...top.map(y => y.stake)))}
       <span class="vagg-count" data-tip="${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}">${NOT_BUTTON}${fmt(x.providers)}<span class="p-more vagg-unit">prov</span></span>
@@ -466,7 +468,7 @@ function renderCards(all, filtered) {
   const countriesCard = `<div class="story vagg-card vagg-view-donut${expandedCards.has('countries') ? ' is-expanded' : ''}" data-card="countries">
     <div class="story-header"><span class="story-tag cluster-tag">Countries</span><span class="vagg-meta">${entriesText(rows.filter(x => x.count > 0).length, rows.length)}</span></div>
     <div class="story-title">Hosted stake by country</div>
-    <div class="vagg-donut"><div class="donut-svg">${items.length ? renderDonut(items, { size: 150, ringR: 70, innerR: 44 }).svg : '<div class="vagg-empty">no match</div>'}</div><div class="vagg-rows">${countryRows}</div></div>
+    <div class="vagg-donut"><div class="donut-svg">${items.length ? renderDonut(items, ringOf(rows, top, 'country', 'countries')).svg : '<div class="vagg-empty">no match</div>'}</div><div class="vagg-rows">${countryRows}</div></div>
     <div class="vagg-foot">${moreHtml(rows.filter(x => x.count > 0).length, rows.length, 6, expandedCards.has('countries'))}</div>
   </div>`;
 
@@ -479,15 +481,15 @@ function renderCards(all, filtered) {
   }
   const uCity = new Map();
   for (const e of all) for (const c of e.cities) { const k = `${c.city}|${c.cc || '??'}`; uCity.set(k, (uCity.get(k) || 0) + c.stake_lamports); }
-  const cityRowsAll = [...uCity.keys()].map(k => byCity.get(k) || { key: k, city: k.split('|')[0], cc: k.split('|')[1], count: 0, stake: 0, providers: 0 }).sort((a, b) => stRank('city', b.key) - stRank('city', a.key) || b.stake - a.stake || (uCity.get(b.key) || 0) - (uCity.get(a.key) || 0));
+  const cityRowsAll = chosenUp([...uCity.keys()].map(k => byCity.get(k) || { key: k, city: k.split('|')[0], cc: k.split('|')[1], count: 0, stake: 0, providers: 0 }).sort((a, b) => b.stake - a.stake || (uCity.get(b.key) || 0) - (uCity.get(a.key) || 0)), (x) => stRank('city', x.key), 6);
   const cityStake = fCity.reduce((s, e) => s + e.stake_lamports, 0);
   const cityTop = cityRowsAll.filter(x => x.count > 0).slice(0, 6);
   const cityRest = cityRowsAll.filter(x => x.count > 0).slice(6);
-  const cityItems = cityTop.map((x, i) => ({ label: x.city, value: x.stake, color: SEQ[i % SEQ.length], title: `${x.city}: ${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}` }));
+  const cityItems = cityTop.map((x, i) => ({ key: x.key, label: x.city, value: x.stake, color: SEQ[i % SEQ.length], mark: x.cc && x.cc !== '??' ? circleFlagSvg(x.cc.toLowerCase()) : '', attrs: ` data-fkey="city" data-fval="${esc(x.key)}"`, title: `${x.city}: ${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}` }));
   const cityRestStake = cityRest.reduce((s, x) => s + x.stake, 0);
-  if (cityRestStake > 0) cityItems.push({ label: 'Other', value: cityRestStake, color: '#4b4f63', title: `Other (${cityRest.length})` });
+  if (cityRestStake > 0) cityItems.push({ key: OTHER, label: `${cityRest.length} more`, value: cityRestStake, color: '#4b4f63', title: `Other (${cityRest.length})` });
   const cityColorOf = new Map(cityTop.map((x, i) => [x.key, SEQ[i % SEQ.length]]));
-  const cityRowsHtml = cityRowsAll.map((x, i) => `<div class="vagg-row ${stCls('city', x.key, x.count)}${i >= 6 ? ' is-extra' : ''}" data-fkey="city" data-fval="${esc(x.key)}">
+  const cityRowsHtml = cityRowsAll.map((x, i) => `<div class="vagg-row ${stCls('city', x.key, x.count)}${i >= 6 ? ' is-extra' : ''}" data-fkey="city" data-fval="${esc(x.key)}"${ringRow(x, x.key, x.city, cityColorOf, cityStake)}>
       ${x.cc && x.cc !== '??' ? pinFlagSvg(x.cc.toLowerCase(), { extraClass: 'is-marker', tip: `${x.city}, ${x.cc}` }) : '<span class="vpin-none">?</span>'}<span class="vagg-name"><span data-tip-ellipsis>${esc(x.city)}</span><span class="legend-leader"></span></span>
       ${trackHtml(x.stake, Math.max(...cityTop.map(y => y.stake)))}
       <span class="vagg-count" data-tip="${plural(x.providers, 'provider')}, ${plural(x.count, 'validator')}">${NOT_BUTTON}${fmt(x.providers)}<span class="p-more vagg-unit">prov</span></span>
@@ -496,7 +498,7 @@ function renderCards(all, filtered) {
   const citiesCard = `<div class="story vagg-card vagg-view-donut${expandedCards.has('cities') ? ' is-expanded' : ''}" data-card="cities">
     <div class="story-header"><span class="story-tag cluster-tag">Cities</span><span class="vagg-meta">${entriesText(cityRowsAll.filter(x => x.count > 0).length, cityRowsAll.length)}</span></div>
     <div class="story-title">Hosted stake by city</div>
-    <div class="vagg-donut"><div class="donut-svg">${cityItems.length ? renderDonut(cityItems, { size: 150, ringR: 70, innerR: 44 }).svg : '<div class="vagg-empty">no match</div>'}</div><div class="vagg-rows">${cityRowsHtml}</div></div>
+    <div class="vagg-donut"><div class="donut-svg">${cityItems.length ? renderDonut(cityItems, ringOf(cityRowsAll, cityTop, 'city', 'cities')).svg : '<div class="vagg-empty">no match</div>'}</div><div class="vagg-rows">${cityRowsHtml}</div></div>
     <div class="vagg-foot">${moreHtml(cityRowsAll.filter(x => x.count > 0).length, cityRowsAll.length, 6, expandedCards.has('cities'))}</div>
   </div>`;
 
@@ -626,6 +628,9 @@ function renderCards(all, filtered) {
   }));
 }
 let tilesBar = null;
+const OTHER = '~other';   // key of the segment for all that have none of their own
+/** What ties a row to its segment, and what the middle of the ring says while it is pointed at. */
+const ringRow = (x, key, name, colorOf, all) => (x.count > 0 ? ` data-ring="${esc(colorOf.has(key) ? key : OTHER)}" data-name="${esc(name)}" data-share="${fmtShare(all && (100 * x.stake) / all)}"` : '');
 const SEQ = ['#a78bfa', '#22d3ee', '#4ade80', '#fbbf24', '#f472b6', '#60a5fa', '#fb923c', '#2dd4bf'];
 const expandedCards = new Set();
 
@@ -646,6 +651,7 @@ function renderSummary(all) {
   document.getElementById('dcs-summary').innerHTML = parts.join('<span class="sep">·</span>');
 }
 
+let saysLeft = null;
 function applyAndRender() {
   const [key, dir] = (document.getElementById('dcs-sort-select').value || 'stake-desc').split('-');
   const filtered = sortProviders(filterProviders(providers, params), key, dir);
@@ -653,6 +659,8 @@ function applyAndRender() {
   document.getElementById('dcs-body').innerHTML = drawsTable() ? filtered.map((e, i) => renderRowP(e, i + 1, most)).join('') : '';
   document.getElementById('dcs-cards-wrap').innerHTML = drawsCards() ? filtered.map((e, i) => renderCardP(e, i + 1, most)).join('') : '';
   document.getElementById('dcs-count').textContent = `${filtered.length} provider${filtered.length === 1 ? '' : 's'}`;
+  saysLeft ||= resultPill(document.getElementById('dcs-active-filters').parentElement);
+  saysLeft(filtered.length < providers.length ? `${fmt(filtered.length)} of ${plural(providers.length, 'provider')}` : '');
   const empty = filtered.length === 0 && providers.length > 0;
   const none = document.getElementById('dcs-no-match');
   document.getElementById('dcs-table-wrap').classList.toggle('is-empty', empty);
@@ -825,7 +833,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const search = document.getElementById('dcs-search');
   search.value = params.get('q') || '';
   search.addEventListener('input', () => { setNote(''); const v = search.value.trim(); if (v) params.set('q', v); else params.delete('q'); setUrlParam('q', v || null); applyAndRender(); });
-  bootstrapCluster();
+  linkDonuts();
+bootstrapCluster();
   loadAndRender();
   window.addEventListener('sonda:cluster-change', () => loadAndRender(true));
   document.getElementById('dcs-no-match').addEventListener('click', e => {

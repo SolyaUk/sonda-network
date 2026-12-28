@@ -142,7 +142,20 @@ a.stacked-legend-item:focus-visible { outline: 2px solid var(--cluster-accent); 
 /* ---- donut ---- */
 /* Stake donut (devnet 4th card, RPC summary) */
 .donut-wrap { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; margin-top: 0.5rem; flex: 1; }
-.donut-svg { width: 130px; height: 130px; flex-shrink: 0; }
+.donut-svg { position: relative; width: 150px; height: 150px; flex-shrink: 0; }
+.donut-svg path, .donut-mini path { fill: none; transition: opacity 0.15s, stroke-width 0.15s; }
+.has-on > svg path[data-ring]:not(.is-on) { opacity: 0.3; }
+.donut-svg path.is-on { stroke-width: calc(var(--w) + 5px); }
+.ring-half { stroke: var(--text-secondary); stroke-width: 1.6; stroke-linecap: round; }
+.has-on > svg .ring-half { opacity: 0.25; }
+.ring-mark { position: absolute; display: flex; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.ring-mark > * { flex: none; width: 100% !important; height: 100% !important; margin: 0 !important; border-radius: 50%; }
+.ring-mid { position: absolute; inset: 20%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 0.3rem; text-align: center; pointer-events: none; }
+.ring-mid b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.05; color: var(--text-primary); }
+.ring-mid span { margin-top: 0.2rem; font-size: 0.68rem; line-height: 1.25; color: var(--text-secondary); }
+.ring-mid.is-one b { font-size: 1.25rem; }
+.donut-legend-item.is-lit .legend-text, .vagg-row.is-lit { color: var(--text-primary); }
+@media (prefers-reduced-motion: reduce) { .donut-svg path, .donut-mini path { transition: none; } }
 .donut-svg svg { width: 100%; height: 100%; display: block; }
 
 /* 2-column legend with shared grid alignment.
@@ -193,7 +206,7 @@ a.stacked-legend-item:focus-visible { outline: 2px solid var(--cluster-accent); 
     margin-left: 0;
   }
 }
-@media (max-width: 480px) { .donut-svg { width: 110px; height: 110px; } }
+@media (max-width: 480px) { .donut-svg { width: 120px; height: 120px; } .ring-mid b { font-size: 1.35rem; } .ring-mid span { font-size: 0.6rem; } }
 
 /* ---- dc-logo ---- */
 /* Round datacenter/provider logo slot: <span class="dc-logo" data-initial="T"><img src=".../AS20326.png" onerror="this.remove()"></span>
