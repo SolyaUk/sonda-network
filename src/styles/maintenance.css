@@ -8,13 +8,13 @@
 .mt-none { margin: 0; font-size: 0.9rem; color: var(--text-secondary); }
 
 /* the days ahead: one track for each notice, all on the same axis */
-.mt-plan { --cols: 8.6rem minmax(0, 15rem) minmax(0, 1fr) 12.6rem 6.4rem; }
+.mt-plan { --cols: 8.6rem minmax(0, 15rem) minmax(0, 1fr) 11.8rem 9.2rem; }
 .mt-axis { display: grid; grid-template-columns: var(--cols); gap: 1.1rem; height: 1.2rem; }
 .mt-axis div { grid-column: 3; position: relative; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
 .mt-axis span { position: absolute; top: 0; white-space: nowrap; }
 /* where the track is short, fewer days have a name */
-@media (min-width: 861px) and (max-width: 1180px) { .mt-axis span:nth-child(even) { display: none; } }
-@media (min-width: 861px) and (max-width: 980px) { .mt-axis span:not(:nth-child(4n + 1)) { display: none; } }
+@media (min-width: 1001px) and (max-width: 1240px) { .mt-axis span:nth-child(even) { display: none; } }
+@media (min-width: 1001px) and (max-width: 1120px) { .mt-axis span:not(:nth-child(4n + 1)) { display: none; } }
 .mt-rows { list-style: none; margin: 0; padding: 0; }
 .mt-row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 0.3rem 1.1rem; border-top: 1px solid var(--border); font-size: 0.88rem; }
 .mt-what { min-width: 0; padding: 0.7rem 0; overflow-wrap: anywhere; color: var(--text-primary); }
@@ -32,10 +32,18 @@
 .mt-many small { display: block; font-size: 0.74rem; color: var(--text-muted); }
 .mt-many.is-hit b { color: var(--status-warning); }
 .mt-many.is-none { color: var(--text-muted); }
+/* the logos of those who stand there, as in the list of datacenters */
+.mt-faces { display: flex; align-items: center; justify-content: flex-end; margin-bottom: 0.35rem; }
+.mt-faces a { display: inline-flex; border-radius: 50%; line-height: 0; }
+.mt-faces a + a { margin-left: -5px; }
+.mt-faces .vlogo-wrap { border: 2px solid var(--bg-card); }
+.mt-faces a:hover { position: relative; z-index: 1; outline: 2px solid var(--cluster-accent); outline-offset: 0; }
+.mt-faces .mt-rest { margin-left: 0.35rem; border-radius: 6px; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.4; color: var(--text-secondary); text-decoration: none; }
 
 .mt .an-row { grid-template-columns: 6.4rem minmax(0, 1fr) auto; }
 .mt .an-what .mt-host { margin-right: 0.5rem; vertical-align: middle; }
-.mt .an-what small { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0; margin-top: 0.3rem; }
+.mt .an-what small { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.8rem; margin-top: 0.3rem; }
+.mt .an-what small .mt-city { margin-right: 0; }
 .mt-note { display: block; margin-top: 0.3rem; font-size: 0.84rem; color: var(--text-secondary); }
 .mt-all { margin-top: 0.8rem; padding: 0; border: 0; background: none; font: inherit; font-size: 0.86rem; color: var(--cluster-accent); cursor: pointer; }
 .mt-all:hover { text-decoration: underline; }
@@ -65,7 +73,7 @@
 @media (max-width: 1100px) {
   .mt-two { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 860px) {
+@media (max-width: 1000px) {
   .mt-plan { --cols: minmax(0, 1fr); }
   .mt-axis div { grid-column: 1; }
   .mt-row { grid-template-columns: minmax(0, 1fr) auto; padding: 0.8rem 0; }

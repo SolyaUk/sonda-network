@@ -64,6 +64,8 @@ import '../styles/maintenance.css';
 <script>
 import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { linksOf } from '../lib/calendar.js';
+import { face } from '../lib/card-picker.js';
+import { cardName, readCards, solShort, townOf } from '../lib/cards.js';
 import { countryName } from '../lib/countries.js';
 import { fmt, plural } from '../lib/formatters.js';
 import { dayText, monthText } from '../lib/history.js';
@@ -76,13 +78,24 @@ import { esc, safeUrl } from '../lib/ui.js';
 import { wordsOf } from '../lib/words/maintenance.js';
 import { slotsOf } from '../lib/words-html.js';
 
-const $ = (id) => document.getElementById(id), FEW = 6, s = { doc: null, summary: null, outages: null, before: null, all: false };
+const $ = (id) => document.getElementById(id), FEW = 6, MAIN = 'mainnet-beta', FACES = 5, s = { doc: null, summary: null, outages: null, before: null, all: false, cards: {} };
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), on = (n, cluster) => Number(n.validators?.[cluster]) || 0;
 const host = (name) => `<a class="mt-host" href="/datacenter/?provider=${encodeURIComponent(slug(name))}">${providerMark(name, s.summary)}<span>${esc(name)}</span></a>`;
 const title = (n) => { const url = safeUrl(n.url), t = plainTitle(n.title), tip = t === n.title ? '' : ` data-tip="${esc(n.title)}"`; return url ? `<a href="${esc(url)}" target="_blank" rel="noopener"${tip}>${esc(t)}</a>` : esc(t); };
 const cities = (n) => (n.cities || []).map(c => `<span class="mt-city">${flagMark(c.country_code)}${esc(c.city)}</span>`).join('');
-/** "41 validators", with those on testnet below: the notice does not ask on which cluster a node runs. */
-const standing = (n) => { const a = on(n, 'mainnet-beta'), b = on(n, 'testnet'); return a || b ? `<span class="mt-many"><b>${fmt(a || b)}</b> ${a === 1 || (!a && b === 1) ? 'validator' : 'validators'}${a ? '' : ' on testnet'}${a && b ? `<small>${fmt(b)} on testnet</small>` : ''}</span>` : `<span class="mt-many is-none">${n.cities?.length ? 'no validators there' : ''}</span>`; };
+/** Who stands where the work is, the largest stake first: at this host, in the cities of the notice, or everywhere when it names none. */
+function there(n, cluster) {
+  const towns = new Set((n.cities || []).map(c => `${c.city}|${c.country_code}`));
+  return (s.cards[cluster] || []).filter(r => r.provider === n.provider && (!towns.size || towns.has(`${townOf(r)}|${r.country_code}`) || towns.has(`${r.city}|${r.country_code}`))).sort((a, b) => b.stake_sol - a.stake_sol);
+}
+function faces(n, cluster, all) {
+  const list = there(n, cluster), way = cluster === MAIN ? '' : `&cluster=${cluster}`, few = list.length > FACES + 1 ? FACES : list.length;
+  if (!list.length) return '';
+  const more = all - few, whole = `/datacenter/?provider=${encodeURIComponent(slug(n.provider))}${way}`;
+  return `<span class="mt-faces">${list.slice(0, few).map(r => `<a href="/validator/?id=${esc(r.vote)}${way}" aria-label="${esc(cardName(r))}" data-tip="${esc(`${cardName(r)}\n${solShort(r.stake_sol)} SOL of stake`)}">${face(r, 22)}</a>`).join('')}${more > 0 ? `<a class="mt-rest" href="${esc(whole)}" data-tip="${esc(`All validators at ${n.provider}`)}">+${fmt(more)}</a>` : ''}</span>`;
+}
+/** The logos of those who stand there and "41 validators", with those on testnet below: the notice does not ask on which cluster a node runs. */
+const standing = (n) => { const a = on(n, MAIN), b = on(n, 'testnet'); return a || b ? `<span class="mt-many">${faces(n, a ? MAIN : 'testnet', a || b)}<span><b>${fmt(a || b)}</b> ${a === 1 || (!a && b === 1) ? 'validator' : 'validators'}${a ? '' : ' on testnet'}</span>${a && b ? `<small>${fmt(b)} on testnet</small>` : ''}</span>` : `<span class="mt-many is-none">${n.cities?.length ? 'no validators there' : ''}</span>`; };
 
 function drawPlan(p, now) {
   if (!p.ahead.length) { $('mt-plan').innerHTML = '<p class="mt-none">Nothing is announced for a whole site.</p>'; return; }
@@ -131,10 +144,13 @@ function draw() {
 $('mt-all').addEventListener('click', () => { s.all = !s.all; draw(); });
 
 async function load() {
-  window.sondaSetClusterBanner?.('mainnet-beta');
-  const [doc, summary, outages, before] = await Promise.all([loadIfAny('/notices.json').catch(() => null), fetchSummary('mainnet-beta').catch(() => null), fetchOutages('mainnet-beta').catch(() => null), fetchPastOutages('mainnet-beta')]);
+  window.sondaSetClusterBanner?.(MAIN);
+  const cards = (c) => loadIfAny(`/current/${c}/cards.json`).then(readCards).catch(() => []);
+  const [doc, summary, outages, before, main] = await Promise.all([loadIfAny('/notices.json').catch(() => null), fetchSummary(MAIN).catch(() => null), fetchOutages(MAIN).catch(() => null), fetchPastOutages(MAIN), cards(MAIN)]);
   if (summary) window.sondaUpdateStrip?.(summary);
-  Object.assign(s, { doc, summary, outages, before });
+  // a notice for a place with nodes of testnet alone
+  const test = doc?.notices?.some(n => !on(n, MAIN) && on(n, 'testnet')) ? await cards('testnet') : [];
+  Object.assign(s, { doc, summary, outages, before, cards: { [MAIN]: main, testnet: test } });
   if (!doc?.notices) { $('mt-lead').textContent = 'The notices of the hosting providers are not available at the moment. Please come later.'; return; }
   draw();
   if (location.hash.length > 1) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
