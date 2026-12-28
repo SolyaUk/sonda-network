@@ -145,5 +145,7 @@
 .us-last em { position: relative; padding-left: 0.85rem; font-style: normal; font-size: 0.78rem; }
 .us-last em::before { content: ''; position: absolute; left: 0; top: 0.42em; width: 7px; height: 7px; border-radius: 50%; background: var(--status-good); }
 .us-last em.is-off::before { background: var(--status-warning); }
+.us-more { font-size: 0.8rem; color: var(--blue-ink); text-decoration: none; }
+.us-more:hover { text-decoration: underline; }
 .us-program { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1rem; margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--border); font-size: 0.86rem; line-height: 1.5; color: var(--status-warning); }
 @media (forced-colors: active) { .us-squares i { forced-color-adjust: none; } }

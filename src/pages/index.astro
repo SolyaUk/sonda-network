@@ -4,6 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
+import LatestNews from '../components/LatestNews.astro';
 import Roadmap from '../components/Roadmap.astro';
 import Footer from '../components/Footer.astro';
 import Words from '../components/Words.astro';
@@ -534,6 +535,7 @@ import '../styles/follow.css';
               <p class="about-built-by">
                 Built by <a href="https://solya.studio" target="_blank" rel="noopener" class="link">Solya</a>, an independent Solana validator since 2021
               </p>
+              <LatestNews />
             </div>
 
             <div class="roadmap-block" id="roadmap">
@@ -546,7 +548,6 @@ import '../styles/follow.css';
               </div>
 
               <Roadmap />
-              <p class="about-new"><a href="/changelog/" class="link">What is new, day by day</a></p>
             </div>
 
           </div>
@@ -1134,7 +1135,6 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 @media (max-width: 900px) { .about-roadmap-grid { grid-template-columns: 1fr; gap: 2rem; } }
 .about-roadmap-title { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin: 0; }
 .about-roadmap-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem; flex-wrap: wrap; gap: 0.5rem; }
-.about-new { margin: 1.1rem 0 0 2rem; font-size: 0.86rem; }
 
 .about-block { display: flex; flex-direction: column; gap: 0.75rem; }
 .about-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.25rem; }

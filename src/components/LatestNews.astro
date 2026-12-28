@@ -1,0 +1,29 @@
+---
+/** The three latest things on the site, next to the roadmap: src/data/news.js has them all, /changelog/ shows them. */
+import { NEWS } from '../data/news.js';
+const FEW = 3, MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const latest = NEWS.flatMap(d => d.big.map(([name, what, href, pic]) => ({ day: d.day, name, what, href, pic }))).slice(0, FEW);
+const said = (day: string) => `${+day.slice(8)} ${MONTHS[+day.slice(5, 7) - 1]}`;
+---
+<section class="ln" aria-labelledby="ln-title">
+  <div class="ln-head"><h3 id="ln-title">What is new</h3><a href="/changelog/">Day by day &rarr;</a></div>
+  <ul>
+    {latest.map(x => <li><a href={x.href}><img src={`/og/small/${x.pic}.webp`} alt="" width="480" height="252" loading="lazy" decoding="async" /><b>{x.name}</b><time datetime={x.day}>{said(x.day)}</time></a></li>)}
+  </ul>
+</section>
+
+<style>
+.ln { margin-top: 0.9rem; padding-top: 1.1rem; border-top: 1px solid var(--border); }
+.ln-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.ln-head h3 { margin: 0; font-family: var(--font-display); font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+.ln-head a { font-size: 0.82rem; color: var(--blue-ink); text-decoration: none; white-space: nowrap; }
+.ln-head a:hover { text-decoration: underline; }
+.ln ul { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.ln li + li { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.ln li a { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 0.85rem; padding: 0.5rem 0; color: var(--text-primary); text-decoration: none; }
+.ln img { width: 92px; height: 48px; object-fit: cover; border: 1px solid var(--border); border-radius: 7px; }
+.ln b { font-size: 0.88rem; font-weight: 500; line-height: 1.4; }
+.ln li a:hover b { text-decoration: underline; }
+.ln time { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+@media (max-width: 360px) { .ln li a { grid-template-columns: 72px minmax(0, 1fr); } .ln img { width: 72px; height: 38px; } .ln time { grid-column: 2; margin-top: -0.6rem; } }
+</style>

@@ -3,6 +3,11 @@
  * the homepage. big: [title, what it is for, address, picture in public/og]; small: what else changed.
  */
 export const NEWS = [
+  { day: '2026-12-30', big: [
+    ['Alerts', 'A Telegram channel for the network, a feed for every validator and calendars: what comes where.', '/alerts/', 'alerts'],
+    ['Four more stake pools, each by its own rules', 'xSHIN, SOL Strategies, JPool and JagPool: who has a place, how close the line is, the answer for your validator.', '/xshin/', 'xshin'],
+    ['Does a validator need a spare server?', 'Not for updates. How long validators with and without one were offline when something failed.', '/spare-server/', 'spare-server'],
+  ], small: ['Pages with sentences load 40% less script'] },
   { day: '2026-12-28', big: [
     ['What has a validator earned?', 'On the page of each one, epoch by epoch: blocks, tips, commission and what Jito adds for BAM, less the tickets, the fees of stake pools and servers at your price.', '/validator/?id=HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC#v-income-card', 'validator-earnings'],
     ['Compare validators side by side', 'Up to four at once: what reaches their stakers, how they vote and what one failure would take down with them.', '/compare/', 'compare'],

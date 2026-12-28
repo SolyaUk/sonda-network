@@ -191,7 +191,7 @@ const rowHtml = (x, q) => `<a href="${esc(x.href)}" tabindex="-1"><span class="s
 function rowsFor(q) {
   if (!q) {
     const mine = followedIn(parts.cluster).map(([vote]) => (index || []).find(x => x.group === 'validators' && x.id === vote)).filter(Boolean).slice(0, 4);
-    return [...mine.map(x => ({ item: x.href, group: 'You follow', html: rowHtml(x, '') })), ...FIXED.slice(0, PAGES.length).map(x => ({ item: link(x.href, parts.cluster), group: 'Pages', html: rowHtml({ ...x, href: link(x.href, parts.cluster) }, '') }))];
+    return [...mine.map(x => ({ item: x.href, group: 'You follow', html: rowHtml(x, '') })), ...FIXED.slice(0, Math.min(10, PAGES.length)).map(x => ({ item: link(x.href, parts.cluster), group: 'Pages', html: rowHtml({ ...x, href: link(x.href, parts.cluster) }, '') }))];
   }
   const groups = lookUp(q), rows = [];
   for (const { g, list } of groups) {

@@ -20,8 +20,11 @@ The main pages say their numbers for mainnet in the HTML itself: a few sentences
 - Endpoints of Jito, BAM and Solana: https://sonda.network/endpoints.md, .json, .csv
 - What a new node needs to join a cluster (shred version, entrypoints, nodes that give a fresh snapshot): https://sonda.network/join.md, .json, .csv
 - The next scoring of the Jito stake pool: https://sonda.network/jito-stake-pool.md, .json, .csv
+- Four more stake pools, every validator with its score and place: https://sonda.network/xshin.md, https://sonda.network/sol-strategies.md, https://sonda.network/jpool.md, https://sonda.network/jagpool.md, each also .json and .csv
 - The rules of the Solana Foundation Delegation Program and when each comes into force: https://sonda.network/sfdp.md, .json, .csv
 - Next upgrades of Solana and the share of stake that is ready for each: https://sonda.network/upgrades.md, .json, .csv
+- What a spare server is for, how long validators with and without one were offline: https://sonda.network/spare-server.md, .json, .csv
+- What SONDA tells by itself, and where: https://sonda.network/alerts.md, .json, .csv
 - Does a bigger validator pay more, four groups by stake: https://sonda.network/compare.md, .json, .csv
 - What stakers really got in the last 30 epochs, validator by validator: https://sonda.network/staking-rewards.md, .json, .csv
 - The faster inflation cut (SIMD-0550): readiness, who has to update, what changes for stakers: https://sonda.network/inflation-cut.md, .json, .csv
@@ -88,6 +91,8 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [How Solana's validators changed in 2026](https://sonda.network/solana-validators-2026/): of those who ran on 1 January how many stayed, moved or stopped, who came, where the stake went, which software it runs, outages and releases of the year; as data: https://sonda.network/solana-validators-2026.json, .csv and .md
 - [Does it matter where a Solana validator runs?](https://sonda.network/moving/): vote rewards before and after more than 4,000 moves since May 2024, what blocks bring by place, the stake 30, 90 and 180 days after a move, another commission or an outage next to peers (mainnet)
 - [What Solana's hosting providers have announced](https://sonda.network/maintenance/): planned work and incidents from the status pages of TeraSwitch, Cherry Servers, OVHcloud, Servers.com, Latitude.sh and Vultr, read once an hour: when, in which city, how many Solana validators stand there, a calendar for each provider, and how often announced work has taken validators offline (all clusters)
+- [Does a Solana validator need a spare server?](https://sonda.network/spare-server/): updates with a restart and over a second server, minutes offline by month, what failures did to validators with and without a spare since 25 May 2026
+- [Solana validator alerts](https://sonda.network/alerts/): a Telegram channel for the whole network, a feed for every mainnet validator (https://data.sonda.network/feeds/<vote account>.xml), calendars of releases, new rules and announced work
 - [When validators leave a hosting provider all at once](https://sonda.network/departures/): the two hours of 2026 in which that happened, at TeraSwitch on 12 August and at Latitude.sh on 7 December after a break-in there: how many validators with how much stake left, minute by minute, where they went, whether Solana felt it (mainnet)
 - [How much stake a Solana validator needs](https://sonda.network/validator-earnings/): what validators really earn in an epoch against the price of its ticket, a calculator, a look-up of any validator, how many small ones are still there a year later, how many rest on the Solana Foundation (mainnet)
 - [Solana validators this week](https://sonda.network/week/): validators that came, left, moved or changed their commission in the last seven days, where the stake went, outages and new rules; every finished week has its page, for example https://sonda.network/week/2026-W51/
@@ -97,7 +102,11 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Registering the location of a validator](https://sonda.network/validator-location/): SIMD-0674, by which validators write their location into the vote account and the network cannot check it: the place of each one proven by ping, the ECEF coordinates to register, who has to sign, when it starts (mainnet)
 - [Is Solana quantum resistant](https://sonda.network/post-quantum/): readiness for post-quantum signatures and votes, the plan, the transactions that carry them already
 - [SFDP rules](https://sonda.network/sfdp/): the rules of the Solana Foundation Delegation Program (SFDP) checked for each of its validators: version by epoch, votes, metrics, commission, network, datacenter and testnet node; who still has to update; how the Foundation judged the last ten epochs; one validator: https://sonda.network/sfdp/?id=<vote account>
-- [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, what to change and by when (mainnet)
+- [Jito pool](https://sonda.network/jito-stake-pool/): who keeps a place in the Jito stake pool at the next scoring, who loses it, when its stake goes, what to change and by when (mainnet)
+- [Shinobi stake pool (xSHIN)](https://sonda.network/xshin/): who holds its places, the score of the last one, in which cities a validator would get one
+- [SOL Strategies stake pool (STKESOL)](https://sonda.network/sol-strategies/): the validators with the best Wiz Scores, and how many points a crowded city or provider costs
+- [JPool](https://sonda.network/jpool/): its rules, who has a place for performance, how close the race for yield is
+- [JagPool](https://sonda.network/jagpool/): its validators in Asia-Pacific and Latin America, how they rank in their groups, what their stake is made of, whose place is proven
 - One validator, its main figures in the HTML: https://sonda.network/validator/?id=<vote account or identity>
 - One provider with the table of its validators: https://sonda.network/datacenter/?provider=<name in lower case with hyphens>
 - [Live charts for your website](https://sonda.network/embed/): charts of SONDA for an article (map, stake by provider, clients, outages, what if a host fails) as an iframe, https://sonda.network/frame/<page>/?card=<id>, and the card of one validator with its place, time online, fees and shared risk, an iframe of 420 x 160: https://sonda.network/embed/validator/?id=<vote account>

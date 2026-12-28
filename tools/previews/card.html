@@ -58,6 +58,9 @@ const PAGES = {
   'who-hears-whom': ['Who does not hear your validator?', 'Pairs of Solana servers that lose each other\'s votes, and what to look at.', 'sonda.network/who-hears-whom'],
   sfdp: ['SFDP: does your validator pass?', 'The rules of the Solana Foundation Delegation Program, checked on live data.', 'sonda.network/sfdp'],
   'jito-stake-pool': ['A place in the stake pool', 'Who keeps it at the next scoring, who loses it, and what to change.', 'sonda.network/jito-stake-pool', '/pools/jito-dark.png'],
+  xshin: ['Places far from the crowd', 'The Shinobi stake pool: who is in, and what score it takes.', 'sonda.network/xshin', '/pools/xshin.png'],
+  'sol-strategies': ['The price of a crowded place', 'Points that it costs in the stake pool of SOL Strategies.', 'sonda.network/sol-strategies', '/pools/solstrategies.png'],
+  jpool: ['How close is the race for yield?', 'Who has a place in JPool, and what it takes to get one.', 'sonda.network/jpool', '/pools/jpool.svg'],
   upgrades: ['What comes next on Solana', 'The queue of upgrades and how much of the stake is ready for each.', 'sonda.network/upgrades'],
   'inflation-cut': ['When does the inflation cut start?', 'How much of the stake is ready for it, and what changes for stakers.', 'sonda.network/inflation-cut'],
   'validator-location': ['Registering the location of a validator', 'The numbers for SIMD-0674, and a ping that proves the place.', 'sonda.network/validator-location'],
@@ -74,6 +77,8 @@ const PAGES = {
   'solana-validators-2026': ['Solana validators in 2026', 'Who stayed where they were, who moved, who stopped and who is new.', 'sonda.network/solana-validators-2026'],
   moving: ['Does it matter where a validator runs?', 'Vote rewards, blocks and stake after every move of Solana validators since May 2024.', 'sonda.network/moving'],
   'what-if': ['What would it take to stop Solana?', 'Switch off hosting providers, cities, countries or software and see whether Solana goes on.', 'sonda.network/what-if'],
+  'spare-server': ['Does a validator need a spare server?', 'How long updates and failures took validators offline, with a second server and without one.', 'sonda.network/spare-server'],
+  alerts: ['Solana validator alerts', 'A Telegram channel, a feed for every validator, calendars: what comes where.', 'sonda.network/alerts'],
   maintenance: ['What do hosts plan?', 'Work announced at the hosting providers of Solana validators: the hour, the city, a calendar for each.', 'sonda.network/maintenance'],
   departures: ['When validators leave a host all at once', 'Twice in 2026: how much stake left, minute by minute, and where it went.', 'sonda.network/departures'],
   'validator-earnings': ['How much stake does a validator need?', 'What an epoch of voting on Solana really brings, and what it costs.', 'sonda.network/validator-earnings'],
@@ -230,6 +235,22 @@ const DRAW = {
     show(`${range(C * 9, i => seat(i, 40, GOOD, (0.4 + 0.3 * noise(i)).toFixed(2))).join('')}<rect x="${X + (at % C) * S - 5}" y="${35 + Math.floor(at / C) * S}" width="41" height="41" rx="11" fill="none" stroke="#fff" stroke-width="3.5"/>${seat(at, 40, GOOD, 1)}
       <path d="M${X} 418H1200" stroke="#c4c1d4" stroke-opacity=".6" stroke-width="2.5" stroke-dasharray="4 9" stroke-linecap="round"/>${range(C * 3 - 5, i => seat(i, 440, '#f97316', (0.55 + 0.35 * noise(i + 300)).toFixed(2))).join('')}`);
   },
+  // the world: a crowd of servers where most of the stake stands, and the places of the pool far from it
+  xshin() {
+    const w = land([-168, 180, -56, 74], [600, 70, 590, 500], true), crowd = [[8.6, 50.1, 46], [4.9, 52.4, 30], [-0.1, 51.5, 24], [-74, 40.7, 22], [2.3, 48.8, 14], [-87.6, 41.9, 12], [19, 50, 14]], far = [[139.7, 35.7], [103.8, 1.35], [-46.6, -23.5], [151.2, -33.9], [28, -26.2], [72.9, 19.1], [-70.6, -33.4], [174.8, -36.8], [126.9, 37.5], [-123.1, 49.2], [55.3, 25.2], [36.8, -1.3]];
+    show(`${w.dots}${crowd.map(([lon, lat, n], k) => { const [x, y] = w.at(lon, lat); return range(n, i => { const a = 6.283 * noise(i + k * 90), r = 30 * Math.sqrt(noise(i + k * 90, 311.7)) * (0.55 + n / 60); return `<circle cx="${(x + r * Math.cos(a)).toFixed(1)}" cy="${(y + r * Math.sin(a)).toFixed(1)}" r="4.6" fill="#8c89a3" fill-opacity=".5"/>`; }).join(''); }).join('')}
+      ${far.map(([lon, lat]) => { const [x, y] = w.at(lon, lat); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="${GOOD}" fill-opacity=".18"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${GOOD}" stroke="#09090f" stroke-width="2.5"/>`; }).join('')}`);
+  },
+  // scores one under another; the orange end is what the place takes away
+  'sol-strategies'() {
+    const rows = [[0.97, 0.02], [0.96, 0.05], [0.95, 0.1], [0.96, 0.17], [0.94, 0.24], [0.96, 0.33], [0.95, 0.42]], W = 460, X = 690;
+    show(rows.map(([v, lost], i) => { const y = 66 + i * 74, a = W * (v - lost), b = W * lost; return `<rect x="${X}" y="${y}" width="${W}" height="30" rx="9" fill="#1b1b27"/><rect x="${X}" y="${y}" width="${a.toFixed(0)}" height="30" rx="9" fill="${GOOD}" fill-opacity="${(0.92 - i * 0.05).toFixed(2)}"/><rect x="${(X + a + 4).toFixed(0)}" y="${y}" width="${Math.max(6, b - 4).toFixed(0)}" height="30" rx="7" fill="#f97316" fill-opacity=".92"/>`; }).join(''));
+  },
+  // one dot for each validator in the order of the ranks: almost level at the top, and who has a place there
+  jpool() {
+    const n = 68, X = 706, W = 470, y = (i) => 150 + 8 * noise(i, 91.7) + (i > 46 ? (i - 46) ** 1.72 * 0.95 : 0);
+    show(`<path d="M${X} 150H1200" stroke="#c4c1d4" stroke-opacity=".5" stroke-width="2.5" stroke-dasharray="4 9" stroke-linecap="round"/>${range(n, i => { const on = i < 21, x = X + 8 + (W * i) / n; return `<circle cx="${x.toFixed(1)}" cy="${y(i).toFixed(1)}" r="${on ? 11 : 7.5}" fill="${on ? GOOD : '#8c89a3'}" fill-opacity="${on ? 0.95 : 0.6}" stroke="#09090f" stroke-width="2"/>`; }).join('')}`);
+  },
   // votes on their way to a leader: four arrive, one never does
   'who-hears-whom'() {
     const ys = [92, 200, 308, 416, 524], lost = 3, X = 706, L = 1096, M = 308, server = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#16161f" stroke="${c}" stroke-width="4"/>${[-1, 0, 1].map(k => `<rect x="${x - r * 0.46}" y="${(y + k * r * 0.36 - r * 0.11).toFixed(1)}" width="${(r * 0.92).toFixed(1)}" height="${(r * 0.22).toFixed(1)}" rx="${(r * 0.09).toFixed(1)}" fill="${c}" fill-opacity="${k ? 0.55 : 0.95}"/>`).join('')}`;
@@ -273,6 +294,17 @@ const DRAW = {
   'what-if'() {
     const sw = (y, off) => `<rect x="690" y="${y}" width="150" height="82" rx="41" fill="${off ? '#ef4444' : '#22c55e'}"/><circle cx="${off ? 731 : 799}" cy="${y + 41}" r="30" fill="#fff"/><rect x="876" y="${y + 18}" width="${off ? 250 : 190}" height="18" rx="9" fill="#fff" fill-opacity="${off ? 0.32 : 0.55}"/><rect x="876" y="${y + 48}" width="120" height="14" rx="7" fill="#fff" fill-opacity=".18"/>`;
     show(`${sw(74, true)}${sw(188, false)}${sw(302, false)}<rect x="690" y="462" width="460" height="42" rx="21" fill="#fff" fill-opacity=".12"/><rect x="690" y="462" width="142" height="42" rx="21" fill="#f97316"/>${[20, 40].map(v => `<path d="M${690 + v * 4.6} 446V520" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`).join('')}`);
+  },
+  // two servers, the voting key on its way from the first to the second
+  'spare-server'() {
+    const box = (x, y, on) => `<g transform="translate(${x} ${y})"><rect width="210" height="250" rx="26" fill="#17171f" stroke="${on ? '#22c55e' : 'rgba(255,255,255,.2)'}" stroke-width="${on ? 4 : 2}"/>${range(3, i => `<rect x="26" y="${32 + i * 68}" width="158" height="48" rx="12" fill="#fff" fill-opacity="${on ? 0.13 : 0.06}"/><circle cx="54" cy="${56 + i * 68}" r="9" fill="${on ? '#22c55e' : '#565664'}"/><rect x="80" y="${51 + i * 68}" width="80" height="10" rx="5" fill="#fff" fill-opacity="${on ? 0.5 : 0.18}"/>`).join('')}</g>`;
+    show(`${box(650, 74, false)}${box(938, 270, true)}<path d="M880 150C990 130 1050 170 1050 236" fill="none" stroke="#f0ede8" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 16"/><path d="M1032 226l18 24 18-24" fill="none" stroke="#f0ede8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <g transform="translate(946 118) rotate(-28)" fill="none" stroke="#fbbf24" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="0" r="22"/><path d="M22 0H92M70 0v22M90 0v17"/></g>`);
+  },
+  // three messages, each by its own way: a channel, a feed, a calendar
+  alerts() {
+    const marks = ['<path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" fill="#fff"/>', '<g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8"/><circle cx="6" cy="18" r="1.5" fill="#fff"/></g>', '<g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g>'];
+    show(marks.map((m, i) => { const x = 640 + i * 24, y = 78 + i * 160; return `<rect x="${x}" y="${y}" width="456" height="132" rx="26" fill="#17171f" stroke="rgba(255,255,255,.16)" stroke-width="2"/><rect x="${x + 26}" y="${y + 28}" width="76" height="76" rx="20" fill="${[LINES[0], LINES[1], LINES[2]][i]}"/><g transform="translate(${x + 40} ${y + 42}) scale(2)">${m}</g><rect x="${x + 128}" y="${y + 40}" width="${[250, 210, 270][i]}" height="18" rx="9" fill="#fff" fill-opacity=".8"/><rect x="${x + 128}" y="${y + 76}" width="${[290, 250, 180][i]}" height="14" rx="7" fill="#fff" fill-opacity=".28"/><circle cx="${x + 446}" cy="${y + 10}" r="13" fill="#ef4444"/>`; }).join(''));
   },
   // days as columns, work ahead as marks, today as a line
   maintenance() {

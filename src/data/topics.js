@@ -13,6 +13,10 @@ export const PAGES = [
   ['Jito pool', 'Who keeps a place at the next scoring', '/jito-stake-pool/', 'jitosol steward stake pool scoring rank place bam commission', 'seats'],
   ['Next upgrades', 'What is coming and who is ready', '/upgrades/', 'upgrade feature gate activation simd release agave firedancer version queue roadmap 5.0', 'upgrades'],
   ['Methodology', 'How the numbers are counted', '/methodology/', 'sources how data checks limits documentation docs', 'book'],
+  ['xSHIN pool', 'Who has a place in the Shinobi pool, and the score of the last one', '/xshin/', 'shinobi frontier pool xshin stake pool score rank place city', 'seats'],
+  ['SOL Strategies pool', 'Who gets stake for STKESOL, and what a crowded place costs', '/sol-strategies/', 'stkesol solana compass stakewiz wiz score stake pool rank place', 'seats'],
+  ['JPool', 'Who has a place for performance, and how close the race is', '/jpool/', 'jsol jpool jpoolsol stake pool yield apy rank place', 'seats'],
+  ['JagPool', 'Its validators in Asia-Pacific and Latin America: rank, stake and proven place', '/jagpool/', 'jagsol jagpool apac latam asia pacific latin america stake pool rank', 'seats'],
 ];
 
 export const TOPICS = [
@@ -34,6 +38,8 @@ export const TOPICS = [
   ['Shared risk of the network', 'Stake in the same place or at the same provider', '/#sr-card', 'decentralization concentration correlated failure'],
   ['Who finalizes blocks', 'Whose votes are in the certificates', '/#votes-section', 'finality certificates alpenglow votes signatures continents'],
   ['Does it matter where a validator runs?', 'Vote rewards, blocks and stake after every move since May 2024', '/moving/', 'decision should i move relocate raise lower commission leave europe asia south america stake lost gained effect consequence latency vote rewards offline outage'],
+  ['A spare server', 'What it is for: updates, restarts and failures', '/spare-server/', 'spare second server backup hot standby failover fail over redundancy reserve restart update upgrade downtime set-identity identity transition tower vote_history switch'],
+  ['Alerts', 'Telegram, a feed for every validator, a calendar', '/alerts/', 'alert alerts notify notification notifications telegram channel bot slack discord rss atom feed subscribe follow monitoring watchtower monitor delinquent down calendar email'],
   ['Announced work at hosting providers', 'What is planned, at what hour, with a calendar', '/maintenance/', 'maintenance planned scheduled window status page notice announced downtime network upgrade router power teraswitch cherry servers ovhcloud servers.com latitude.sh calendar ics alert when will my node be down'],
   ['When many validators leave a host at once', 'TeraSwitch in August, Latitude.sh in December 2026', '/departures/', 'departures left leave exodus escape latitude.sh break-in hack incident security december teraswitch august ovhcloud where did they go passwords ssh keys alert warning'],
   ['How much stake a validator needs', 'What an epoch brings, what its ticket costs', '/validator-earnings/', 'profitability profitable break even breakeven calculator income revenue cost ticket vat admission minimum stake run a validator worth it'],

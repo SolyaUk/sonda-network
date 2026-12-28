@@ -47,8 +47,8 @@ export function providerPreview(rows, wanted, cluster) {
 
 const ask = (env, name, seconds, wait) => fetch(`${env?.DATA_URL || DATA}/${name}.json`, { cf: { cacheTtl: seconds, cacheEverything: true }, signal: AbortSignal.timeout(wait) });
 
-/** Pages with figures of their own, which change every day: here with the day of the data. The one for a pool is not linked anywhere yet. */
-const MAIN = Object.keys(WORDS).filter(p => p !== '/jagpool/');
+/** Pages with figures of their own, which change every day: here with the day of the data. */
+const MAIN = Object.keys(WORDS);
 /** Only the last twelve weeks: older ones look alike to a search engine, and the page of this week leads to them. */
 const weekUrls = (index) => (index?.weeks || []).filter(w => WEEK_ID.test(w.week)).sort((a, b) => order(b.week, a.week)).slice(0, 12).map(w => `<url><loc>${SITE}${weekPath(w.week)}</loc><lastmod>${w.to}</lastmod></url>`);
 /** Addresses of these pages, of the page of every validator and of every provider with three validators or more, mainnet, as a sitemap. */

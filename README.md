@@ -51,7 +51,9 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/endpoints` block engines, BAM nodes, entrypoints and public RPC: what answers now and how it was in 90 days, by service or by region
 - `/join` what a new node needs to join a cluster today: shred version, entrypoints, who gives a snapshot and how old it is, ready options for Agave and Firedancer, what became of the validators that the documentation names
 - `/sfdp` the rules of the Solana Foundation Delegation Program checked for each of its validators: find one and see every rule that can be seen from outside, who has to update before which epoch, how many do not meet a rule now, and how the Foundation itself judged the last ten epochs: metrics, votes, testnet, stake. One that passes gets a picture for a post. A validator of the program whose votes are below 95% of the cluster median or close to it, in the last epoch or in the one that runs now, sees it at the top of its own page; while it is offline, the minutes that are left
-- `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
+- `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, when its stake goes, what the last place costs (mainnet)
+- `/xshin`, `/sol-strategies`, `/jpool` three more stake pools by their own rules: who has a place, the score of the last one, what a place on the map costs, the answer for one validator (mainnet)
+- `/jagpool` the validators of JagPool in Asia-Pacific and Latin America: rank, stake from the pool and what it is made of, proven place (mainnet)
 - `/compare` up to four validators side by side: what reaches their stakers, votes, shared risk, next to the validator in the middle; `?ids=` keeps the choice in the address, and the preview of such a link names them
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
 - `/moving` whether it matters where a validator runs: vote rewards, blocks and stake after every move since May 2024, next to peers, and what followed another commission or an outage
@@ -59,6 +61,8 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/what-if` switch off hosting providers, cities, countries or client software on a map and see how much of the stake is left, whether finality gets slower or stops, and the fewest of each kind that would stop it; how close mainnet has come, day by day since May 2026; an address keeps what is off
 - `/changelog` what is new, day by day, also as a feed (`/changelog.xml`); the list is `src/data/news.js`
 - `/maintenance` what hosting providers have announced on their status pages: the days ahead on one axis with the hour, the city and how many validators stand there, a calendar for each provider, how many common outages were announced work, and what became of the last notices
+- `/spare-server` what a second server is for: how long updates take a validator offline, how many go over a spare, and how long validators with and without one were offline when something failed
+- `/alerts` what SONDA tells by itself: the Telegram channel, a feed for every validator, calendars, and which message comes where
 - `/departures` hours in which many validators left one hosting provider at once: how many and with how much stake, minute by minute, where they went, whether the network felt it
 - `/validator-earnings` how much stake a validator needs: what an epoch brings next to the ticket that it costs, with a calculator and a look-up
 - `/week` what changed on mainnet in the last seven days: who came, left, moved or raised the commission, where the stake went. `/week/2026-W51/` is a finished week: the same page, the function in `functions/week/` gives it its words, title and address
@@ -109,7 +113,7 @@ npm run preview    # preview the built site locally
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer; Words, the places in a page that a function fills
   layouts/      BaseLayout: document shell, theme init, shared UI init; only="mainnet" for a page about mainnet, only="all" for one that is the same for every cluster: it keeps the look of mainnet, and the cluster that a visitor has chosen stays as it was
-  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, join, upgrades,
+  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, xshin, sol-strategies, jpool, join, upgrades,
                 inflation-cut, validator-location, post-quantum, methodology, privacy, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
@@ -140,6 +144,8 @@ src/
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
     sfdp.js             the rules of the Foundation's program and how each is checked (/sfdp)
     jito.js             the same for the whole pool, with what has to change (/jito-stake-pool)
+    pool-pages.js       three more pools, from their small files or from the records: ranks, places, middles; pool-page.js draws
+                        the page, pool-reasons.js has the words of a pool for a place refused
     compare.js          what validators are compared by, the best figure of a row, the validator in the middle (/compare)
     rewards.js          what validators passed on to stakers: groups of them, where the reward of one went (/staking-rewards)
     decentralization.js, clients.js   parts of the world, the middle of the stake, whose code a client goes back to (/decentralization, /clients)
@@ -177,7 +183,9 @@ src/
     shape.js            lists are drawn as a table or as cards, whichever is seen
     formatters.js       number formatting, client palette, rating thresholds
     plain.js            numbers and dates in English without the slow functions of the browser
-    words.js            what a page says: sentences with the answer, questions people ask, a table; only strings and numbers
+    words/<page>.js     what a page says: sentences with the answer, questions people ask, a table; only strings and numbers. A page takes
+                        its own module alone, base.js has what they share
+    words.js            the words of all pages together, for the functions
     words-html.js       the same as HTML, Markdown, CSV and JSON
     words-page.js       the function that writes them into the pages and answers /<page>.md, .json and .csv;
                         data/past-months.json, past-lines.json and past-2021.json (tools/past-months.mjs) are what it knows of the time before our own snapshots
@@ -251,10 +259,10 @@ The theme follows the system until it is switched in the header; the choice is s
 |---|---|---|
 | First scripts | Done, 2023 to March 2026 | Compared datacenters by how validators do there; grew into a pipeline that checks where every node runs |
 | The site | Done, April to May 2026 | Four clusters: how decentralized each of them is and how the services around are doing |
-| Every validator and datacenter | Done, May to December 2026 | Lists with filters, a page for each of them, ranks in five stake pools, missed votes and finality, shared risk, a map, the methodology, a live card for other sites |
+| Every validator and datacenter | Done, May to December 2026 | Lists with filters, a page for each of them, ranks in five stake pools, missed votes and finality, shared risk, a map, the methodology, alerts, a live card for other sites |
 | History | In progress, since December 2026 | Where the stake was since May 2021, week by week on a map too; moves, outages, announced work of hosting providers, places for a node compared, every validator and provider epoch by epoch, how to join a cluster, what happens when a host fails |
 | Open data | In progress, since December 2026 | Every file with examples, tables since May 2021, a calendar, the numbers of every page as Markdown, JSON and CSV, a server for AI assistants, a public API, cards and charts for other sites. Next: credits for tools built on SONDA |
-| Validator Score and Datacenter Score | Vision | One score for a validator and one for a datacenter, with public weights; ratings and a stake pool that delegates by the score; alerts, more languages |
+| Validator Score and Datacenter Score | Vision | One score for a validator and one for a datacenter, with public weights; ratings and a stake pool that delegates by the score; more languages |
 
 ## Links
 

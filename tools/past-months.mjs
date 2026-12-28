@@ -1,5 +1,5 @@
 /**
- * The history before our own snapshots, for the words of pages (src/lib/words.js). A function of
+ * The history before our own snapshots, for the words of pages (src/lib/words/). A function of
  * Cloudflare has no time to read past.json, and that file never changes, so parts of it are kept
  * with the site:
  *   src/data/past-months.json  one epoch of every month, places by share of stake (/history)
