@@ -11,7 +11,7 @@ import { COMPARED, comparedText, foundationText } from '../data/compared.js';
 const TOC = [
   ['snapshots', 'Snapshots'], ['locations', 'Locations'], ['decentralization', 'Decentralization'], ['votes', 'Votes and finality'],
   ['performance', 'Performance'], ['rewards', 'Staking rewards'], ['earnings', 'What a validator earns', 'earnings'], ['decisions', 'What followed a decision', 'what_followed'], ['network', 'For the network'], ['history', 'History and moves'], ['pools', 'Stake pools'], ['infrastructure', 'Infrastructure and software'],
-  ['upgrades', 'Readiness for upgrades'], ['post-quantum', 'Post-quantum signatures'], ['data', 'Open data'],
+  ['upgrades', 'Readiness for upgrades'], ['post-quantum', 'Post-quantum signatures'], ['checked', 'Checked against others'], ['data', 'Open data'],
 ];
 const REPO = 'https://github.com/SolyaUk/sonda';
 ---
@@ -287,6 +287,15 @@ const REPO = 'https://github.com/SolyaUk/sonda';
         <section id="post-quantum">
           <h2><a href="#post-quantum">Post-quantum signatures</a></h2>
           <p>The community cluster accepts transactions signed with ML-DSA-44 next to the usual Ed25519 (SIMD-0759). We read three final blocks a minute, count both kinds and measure their size. It is a sample, not every block. We also count the wallets behind it: when a handful of them sends everything, the share shows a load test and not how many people use the new signatures. How much of the mainnet stake is ready for them is on <a href="/post-quantum/">a page of its own</a>.</p>
+        </section>
+
+        <section id="checked">
+          <h2><a href="#checked">Has anybody else checked these figures?</a></h2>
+          <p>Where somebody else counts the same thing, we put the two next to each other.</p>
+          <p><b>Votes.</b> The Solana Foundation counts them in its own way, from the rewards of an epoch. For epoch 1124 we compared the 330 members of its program that both had counted: the typical difference is 0.01 points of 100, and for 329 of them it is less than half a point.</p>
+          <p><b>Places.</b> <a href={COMPARED.url} target="_blank" rel="noopener">{COMPARED.name}</a> measures the round trip to validators on its own. {comparedText()}</p>
+          <p><b>The Jito stake pool.</b> SONDA repeats the scoring of the pool's own program. In epoch 1120 all 627 scores came out the same as on the chain, to the last bit.</p>
+          <p>Every comparison, with its source and its date, is in the <a href={`${REPO}#what-it-was-checked-against`} target="_blank" rel="noopener">readme of the collector</a>.</p>
         </section>
 
         <section id="data">

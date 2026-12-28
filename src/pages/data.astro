@@ -37,16 +37,16 @@ const PARTS = { '@context': 'https://schema.org', '@graph': tables.datasets.map(
 const CHART = `import pandas as pd
 
 url = "https://data.sonda.network/datasets/network.csv"
-network = pd.read_csv(url, storage_options={"User-Agent": "pandas"}, parse_dates=["date"])
+network = pd.read_csv(url, parse_dates=["date"])
 network.plot(x="date", y="validators")`;
 for (const name of ['date', 'validators']) if (!tables.datasets.find(d => d.name === 'network')?.columns.some(c => c.name === name)) throw new Error(`the example of /data/ needs the column ${name} in network.csv`);
 const CODE = [
   ['sheet', 'Google Sheets', '=IMPORTDATA("https://data.sonda.network/datasets/network.csv")', 'Paste it into a cell: the whole network epoch by epoch since May 2021. The sheet asks for new figures by itself. For the largest tables, such as providers.csv, take a program.'],
   ['python', 'Python', `import pandas as pd
 
-url = "https://sonda.network/validators.csv"
-validators = pd.read_csv(url, storage_options={"User-Agent": "pandas"})
-print(validators.groupby("city").stake_sol.sum().nlargest(5))`, 'The five cities with the most stake. Requests that call themselves Python-urllib are turned away by Cloudflare, hence the User-Agent.'],
+url = "https://data.sonda.network/datasets/validators.csv"
+validators = pd.read_csv(url)
+print(validators.groupby("city").stake_sol.sum().nlargest(5))`, 'The five cities with the most stake.'],
   ['js', 'JavaScript', `const page = await fetch("https://sonda.network/datacenters.json").then(r => r.json());
 console.log(page.as_of, page.rows[0]);`, 'It works on any website: files of the pages may be read from everywhere.'],
   ['shell', 'Shell', `curl -s --compressed https://data.sonda.network/current/mainnet-beta/network_summary.json |

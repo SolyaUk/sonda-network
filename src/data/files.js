@@ -14,6 +14,7 @@ export const TABLES = [
   ['map', 'Cities where validators stand, with their share of stake now, a year ago and in May 2024'],
   ['what-if', 'What a failure of every large provider, city or country would do to the network'],
   ['clients', 'Clients by stake; in CSV every epoch since May 2024'],
+  ['compare', 'What stakers got from large and small validators with the same commission'],
   ['staking-rewards', 'What every validator passed on to its stakers'],
   ['missed-votes', 'Share of its votes that every validator missed in the last full epoch'],
   ['who-hears-whom', 'Pairs of validators that did not hear each other in the last full epoch'],
@@ -72,6 +73,7 @@ export const FILES = [
   ]],
   ['One validator, one provider', 'Epoch by epoch, on mainnet since May 2024; the dates are in axis.json next to them', [
     ['epochs/mainnet-beta/series/<vote account>', 'Stake, performance and commissions of a validator, epoch by epoch'],
+    ['epochs/mainnet-beta/income/<vote account>', 'What a validator earned and paid, epoch by epoch, and what DoubleZero paid it month by month'],
     ['epochs/mainnet-beta/timeline/<vote account>', 'What has happened to a validator, one line for each event; the same as a feed at feeds/<vote account>.xml'],
     ['epochs/~/providers/<name>', 'Stake and validators of a provider, who came and who left, time offline'],
   ]],

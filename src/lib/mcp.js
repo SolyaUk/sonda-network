@@ -110,6 +110,7 @@ const LIMIT = (value) => ({ type: 'integer', minimum: 1, maximum: 50, default: v
 const shortValidator = (r, cluster) => ({
   name: r.name, vote_account: r.vote, city: r.metro || r.city, country: country(r.country_code), hosting_provider: r.provider,
   stake_sol: r.stake_sol, stake_rank: r.stake_rank, voting: !r.delinquent,
+  runs: r.version ? [r.client !== 'Unknown' && r.client, r.version].filter(Boolean).join(' ') : undefined,
   commission_pct: r.commission_pct, mev_commission_pct: r.mev_commission_pct,
   online_90d_pct: r.online_90d_pct, missed_votes_pct: r.missed_votes_pct,
   stake_sharing_its_provider_or_country_pct: r.shared_fate_pct,
@@ -150,7 +151,7 @@ const TOOLS = [
   {
     name: 'find_validators',
     title: 'Find Solana validators',
-    description: 'Search and filter the live list of Solana validators by name, country, city, hosting provider, commission and quality checks, for example "validators in Japan that take no commission" or "validators at OVHcloud". The five checks: votes missed under 1%, online 99.9% of 90 days, passes its leader slots on in time, commission of 10% or less, has a public name.',
+    description: 'Search and filter the live list of Solana validators by name, country, city, hosting provider, software, commission and quality checks, for example "validators in Japan that take no commission" or "validators at OVHcloud". The five checks: votes missed under 1%, online 99.9% of 90 days, passes its leader slots on in time, commission of 10% or less, has a public name.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -158,6 +159,7 @@ const TOOLS = [
         country: { type: 'string', maxLength: 60, description: 'Country name or two-letter code.' },
         city: { type: 'string', maxLength: 60 },
         hosting_provider: { type: 'string', maxLength: 60, description: 'For example TeraSwitch, OVHcloud, Cherry Servers.' },
+        software: { type: 'string', maxLength: 40, description: 'Part of the name of its client or of the version, for example Firedancer, JitoBAM, Agave or 4.5.2. JitoBAM and Jito are built on Agave, FireBAM on Firedancer.' },
         max_commission_pct: { type: 'number', minimum: 0, maximum: 100, description: 'Commission on staking rewards.' },
         passes_all_checks: { type: 'boolean', description: 'Only validators that pass all five checks.' },
         sort_by: { type: 'string', enum: ['stake', 'least_shared_risk', 'fewest_missed_votes', 'pays_stakers_most'], default: 'stake', description: 'least_shared_risk puts first those whose provider and country hold little stake: they make the network harder to stop. pays_stakers_most goes by the part of inflation rewards that reached stakers in the last 30 epochs.' },
@@ -170,6 +172,7 @@ const TOOLS = [
         && (!a.country || isCountry(r.country_code, a.country))
         && (!a.city || has(r.city, a.city) || has(r.metro, a.city))
         && (!a.hosting_provider || has(r.provider, a.hosting_provider))
+        && (!a.software || has(`${r.client || ''} ${r.version || ''}`, a.software))
         && (a.max_commission_pct == null || (r.commission_pct != null && r.commission_pct <= a.max_commission_pct))
         && (!a.passes_all_checks || (r.checks_passed > 0 && !r.checks_failed && !r.delinquent)));
       const last = (v) => v ?? Infinity;
@@ -214,7 +217,7 @@ const TOOLS = [
       const fees = series ? stepsOf(series.commission_pct, series.from_epoch) : null, past = timeline ? eventsOf(timeline) : [], version = r.version ?? versionOf(past);
       return {
         answer: `${r.name || r.vote} is a Solana validator in ${inPlace(own.city, r.country_code)}, hosted by ${r.provider || 'an unknown provider'}. It holds ${many(r.stake_sol, 'SOL', 'SOL')} of stake (number ${r.stake_rank} of ${rows.length}), takes ${pct(r.commission_pct)} of rewards${r.mev_commission_pct == null ? '' : ` and ${pct(r.mev_commission_pct)} of MEV`}, and was online ${pct(r.online_90d_pct, 2)} of the last 90 days.${r.delinquent ? ' It is offline right now.' : ''}${r.apy_pct == null ? '' : ` In the last 30 epochs ${pct(r.kept_pct)} of the inflation rewards its stake could earn reached the stakers, which is ${pct(r.apy_pct, 2)} a year.`}`,
-        ...own, as_of, epoch, identity: r.identity, runs: version ? [r.client || 'version', version].join(' ') : undefined,
+        ...own, as_of, epoch, identity: r.identity, runs: version ? [r.client && r.client !== 'Unknown' ? r.client : 'version', version].join(' ') : undefined,
         for_its_operator_today: todo?.validators ? (todo.validators[r.vote] || []).map(x => x.text) : undefined,
         votes_lost_on_the_way: lostOf(unheard, r.vote, rows),
         next_upgrades_it_is_not_ready_for: r.upgrades_missed ?? null,
@@ -344,6 +347,7 @@ const TOOLS = [
         page: page('/sfdp/'), as_of: j.meta?.updated || p.updated, epoch: need.epoch, validators_in_the_program: p.validators, their_share_of_all_stake_pct: p.stake_pct,
         oldest_versions_allowed: p.versions.map(v => ({ from_epoch: v.epoch, epoch_begins: v.begins || 'now', agave: v.agave, firedancer: v.firedancer, validators_that_run_something_older: v.not_ready })),
         ...(p.stake ? { stake_of_the_program_now: { read_at: p.stake.at, sol: p.stake.sol, validators: p.stake.validators, taken_back_in_this_epoch: p.stake.leaves || undefined, given_from_the_next_epoch: p.stake.comes || undefined, this_epoch_ends: p.stake.until } } : {}),
+        too_few_epochs_of_testnet_ahead: p.testnet?.too_few_after?.length ? p.testnet.too_few_after.map(x => ({ after_epoch_of_testnet: x.epoch, validators: x.validators, of_them_with_stake_of_the_foundation: x.with_stake, sol: x.sol })) : undefined,
         rules: { commission_up_to_pct: p.rules.commission_pct, mev_commission_up_to_pct: p.rules.mev_commission_pct, votes_of_the_cluster_median_from_pct: p.rules.votes_pct, votes_are_asked_from: p.rules.votes_from, votes_are_asked_from_stake_sol: p.rules.votes_from_sol, votes_and_metrics_were_announced: 'by the Foundation in the Solana Tech Discord on 23 December 2026', skipped_blocks: 'for the part of the stake that matches stake from others: over five epochs at most 5 points above the average of the cluster', frankendancer: 'not allowed', all_rules: p.url },
         rules_of_6_november_2026: { months_in_the_program: LIMITS.months, stake_from_others_up_to_sol: LIMITS.others_new_sol, validators_at_a_time: LIMITS.places, who_is_outside_them: 'retires in weekly groups and may apply to stay', members_with_more_stake_from_others: j.fields.includes('others_sol') ? rows.filter(r => r.others_sol > LIMITS.others_new_sol).length : undefined, the_foundation_still_used: old ? { stake_from_others_up_to_sol: old.sol, epoch: old.epoch } : undefined },
         limits_of_places_pct: p.rules.provider_pct == null ? undefined : { hosting_provider_less_than: p.rules.provider_pct, datacenter_up_to: p.rules.site_pct, providers_above: p.places?.providers?.filter(x => x.over).map(x => ({ name: x.provider, stake_pct: x.stake_pct })) },
@@ -352,8 +356,8 @@ const TOOLS = [
       };
       const listed = (r) => { const x = metricsOf({ identity_pubkey: r.identity }); return `its key ${x.listed ? 'was' : 'was not'} on the list of ${day(x.as_of)}`; };
       const one = (r) => ({ name: r.name, vote_account: r.vote, stake_sol: r.stake_sol, runs: [r.client, r.version].filter(Boolean).join(' '), does_not_meet_now: r.fails.map(k => RULE[k] || k), needs_version: r.version_needed, from_epoch: r.version_from_epoch, votes_pct_of_the_cluster_median: counts ? r.votes_pct : undefined, epochs_below_the_limit_of_votes: counts && r.votes_of ? `${r.votes_below} of ${r.votes_of}` : undefined, ...(r.state ? { judged_by_the_foundation: { epoch: o?.epoch, got: GAVE[r.state] || r.state, why_less: (r.issues || []).map(k => SAY.get(k) || k), epochs_in_a_row_without_stake: r.without || undefined, hours_without_metrics: r.metrics_missed, epochs_in_a_row_with_too_few_metrics: r.metrics_epochs || undefined, testnet_epochs_passed_of_last_10: r.testnet_passed, testnet_hours_without_metrics: r.testnet_metrics_missed }, would_not_meet_in_january: (r.will_fail || []).map(k => RULE[k] || k) } : { foundations_list_of_missing_metrics: listed(r) }),
-        testnet_node: r.testnet_version === undefined ? undefined : r.testnet_version ? { runs: [r.testnet_client, r.testnet_version].filter(Boolean).join(' '), votes: !r.testnet_delinquent, needs_version: r.testnet_version_needed, from_epoch_of_testnet: r.testnet_version_from_epoch } : 'not seen on testnet now',
-        stake_from_others_sol: r.others_sol, its_provider_holds_pct_of_all_stake: r.provider_pct, its_datacenter_holds_pct_of_all_stake: r.site_pct, place_above_the_limit: r.place_over ?? undefined, page: page(`/sfdp/?id=${r.vote}`) });
+        testnet_node: r.testnet_version === undefined ? undefined : r.testnet_version ? { runs: [r.testnet_client, r.testnet_version].filter(Boolean).join(' '), votes: !r.testnet_delinquent, needs_version: r.testnet_version_needed, from_epoch_of_testnet: r.testnet_version_from_epoch, too_few_after_epoch: r.testnet_too_few_after ?? undefined, enough_again_after_epoch_at_the_earliest: r.testnet_enough_after ?? undefined } : 'not seen on testnet now',
+        stake_of_the_foundation: { stays: 'it has it', leaves: 'taken back in this epoch', comes: 'given again from the next epoch', none: 'none' }[r.stake], stake_from_others_sol: r.others_sol, its_provider_holds_pct_of_all_stake: r.provider_pct, its_datacenter_holds_pct_of_all_stake: r.site_pct, place_above_the_limit: r.place_over ?? undefined, page: page(`/sfdp/?id=${r.vote}`) });
       if (!validator) return { answer: `${many(p.validators, 'validator')} are in the delegation program of the Solana Foundation. ${next ? `From ${when(next)}, it takes no Agave older than ${next.agave} and no Firedancer older than ${next.firedancer}: ${next.not_ready} of them still run something older.` : `It takes no Agave older than ${need.agave} and no Firedancer older than ${need.firedancer}: ${need.not_ready} of them run something older.`} From ${day(p.rules.votes_from)} it also asks for ${asks}.`, ...base, have_to_update: late.slice(0, limit).map(one), have_to_update_in_all: late.length };
       const r = findOne(rows, validator);
       if (!r) throw new BadInput(`"${validator}" is not among the ${p.validators} validators of the program.`);

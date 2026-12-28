@@ -17,7 +17,7 @@ import { QUESTIONS } from '../lib/api.js';
 import { ldText } from '../lib/structured.js';
 
 const HINT = {
-  cluster: 'mainnet-beta when left out', top: 'rows', limit: 'rows', name: 'part of a name or an address', country: 'name or code', city: 'name', hosting_provider: 'name', max_commission_pct: 'percent', validator: 'name or address', min_validators: 'at least this many there', simd: 'its number', hosting_providers: 'names with commas', cities: 'names with commas', countries: 'names or codes with commas', names: 'with commas', from: 'YYYY-MM', week: 'YYYY-Www', stake_sol: 'SOL', commission_pct: 'percent', region: 'for example frankfurt',
+  cluster: 'mainnet-beta when left out', top: 'rows', limit: 'rows', name: 'part of a name or an address', country: 'name or code', city: 'name', hosting_provider: 'name', software: 'client or version', max_commission_pct: 'percent', validator: 'name or address', min_validators: 'at least this many there', simd: 'its number', hosting_providers: 'names with commas', cities: 'names with commas', countries: 'names or codes with commas', names: 'with commas', from: 'YYYY-MM', week: 'YYYY-Www', stake_sol: 'SOL', commission_pct: 'percent', region: 'for example frankfurt',
 };
 const of = (name) => QUESTIONS.find(q => q.name === name);
 const missing = QUESTIONS.filter(q => !GROUPS.some(([, list]) => list.some(([n]) => n === q.name)));
@@ -82,6 +82,7 @@ const CODES = [['curl', 'curl'], ['js', 'JavaScript'], ['py', 'Python']];
         <div><dt>What if I ask wrong?</dt><dd>The status is 400 and <code>error</code> says in words what to change. 404 means that there is no such question, 503 that the data is away for a moment: ask again in a minute.</dd></div>
         <div><dt>How fresh are the answers?</dt><dd>Mainnet is read every one to two minutes. An answer can be up to five minutes old and always says how old it is.</dd></div>
         <div><dt>Is there a limit?</dt><dd>Be gentle: a few requests a minute are fine. If you need everything at once, take the files from the <a href="/data/">open data page</a>: the whole list of validators, every epoch, tables since May 2021.</dd></div>
+        <div><dt>My program gets 403. Why?</dt><dd>Cloudflare, which serves this site, turns away programs that do not say who they are, for example <code>urllib</code> of Python. Set a <code>User-Agent</code> of your own, or use <code>requests</code>. The files on <code>data.sonda.network</code> are open to any program.</dd></div>
         <div><dt>Can my assistant use it?</dt><dd>Yes. There is <a href="/mcp/">a server for Claude, ChatGPT and other assistants</a> that answers the same questions. Any site may call the API from the browser, and programs that read descriptions find one in <a href="/openapi.json">openapi.json</a>.</dd></div>
         <div><dt>How do I cite it?</dt><dd>Name SONDA as the source next to the figures, with a link to the page where they come from.</dd></div>
       </dl>
