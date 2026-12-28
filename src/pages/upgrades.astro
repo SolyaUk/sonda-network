@@ -60,6 +60,12 @@ import '../styles/upgrades.css';
           <div id="up-curves"></div>
         </div>
       </section>
+      <!-- a date that is not a release: from it on only the registry of Jito knows the nodes of BAM (metrics.bam.registry) -->
+      <section class="jp-card" id="bam" hidden>
+        <h2 class="jp-title" id="up-bam-title">BAM changes its addresses</h2>
+        <p class="jp-say" data-words="bam"></p>
+        <div id="up-bam"></div>
+      </section>
       <section class="jp-top" id="up-lists">
         <div class="jp-card" id="live"><h2 class="jp-title">Went live lately</h2><p class="up-cap">The ten newest, with the day when each was switched on</p><ul class="up-list" id="up-opened"></ul></div>
         <div class="jp-card" id="later"><h2 class="jp-title">Further ahead</h2><p class="up-cap">Already in the software, not in the queue yet, with the stake that knows it</p><ul class="up-list" id="up-later"></ul><button type="button" class="h-more" id="up-later-more" hidden></button></div>
@@ -84,7 +90,7 @@ import { initFollow } from '../lib/follow.js';
 import { esc, safeUrl } from '../lib/ui.js';
 import { CALENDARS, comingUp, EPOCHS_ICS, inDays, linksOf } from '../lib/calendar.js';
 import { dateText, dayText } from '../lib/history.js';
-import { epochEnd, wordsOf } from '../lib/words.js';
+import { bamDateText, epochEnd, wordsOf } from '../lib/words.js';
 import { slotsOf } from '../lib/words-html.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { FAMILY, INFLATION, plainOf, readinessOf, simdLink, simdText, USUAL } from '../lib/upgrades.js';
@@ -161,6 +167,17 @@ function release() {
   s.chart = releaseCurves($('up-curves'), s.releases);
   $('releases').hidden = !next && !s.chart;
 }
+/** Validators on BAM: whose software finds its nodes after the old addresses are gone. */
+function bam() {
+  const b = s.sum.metrics.bam?.registry, on = !!bamDateText(s.sum).length;
+  $('bam').hidden = !on;
+  if (!on) return;
+  const rest = Math.max(0, b.validators - b.ready - b.not_ready), parts = [['is-ready', b.ready, 'have software that reads the registry'], ['is-late', b.not_ready, 'have to update'], ['is-rest', rest, 'do not say what they run']].filter(([, n]) => n);
+  $('up-bam-title').textContent = `BAM changes its addresses on ${dateText(Date.parse(b.until))}`;
+  $('up-bam').innerHTML = `<div class="up-bar">${parts.map(([c, n, what]) => `<i class="${c}" style="flex:${n}" data-tip="${esc(`${fmt(n)} of ${fmt(b.validators)} validators on BAM\n${what}`)}"></i>`).join('')}</div>
+    <ul class="up-key">${parts.map(([c, n, what]) => `<li><i class="${c}"></i><b>${fmt(n)}</b><span>${what}</span></li>`).join('')}</ul>
+    <p class="up-cap">Settings are not seen from outside, so the bar shows whose software can do it.</p>`;
+}
 function lists() {
   const dates = new Map((s.releases?.opened || []).map(f => [f.id, f.date])), when = (f) => (dates.get(f.id) ? dayText(Date.parse(dates.get(f.id))) : `epoch ${f.epoch}`);
   $('up-opened').innerHTML = (s.u.opened || []).map(f => `<li><div><b>${esc(plainOf(f, s.u)[0])}</b><small>${f.simds?.length ? proposal(f) : esc(f.title.replace(/^./, c => c.toUpperCase()))}</small></div><span data-tip="Epoch ${f.epoch}">${esc(when(f))}</span></li>`).join('');
@@ -212,7 +229,7 @@ async function load() {
   Object.assign(s, { sum, releases, calendar: dates, u: sum.metrics.upgrades });
   $('up-body').hidden = false;
   $('queue').hidden = !s.u.queue.length;
-  words(); soon(); queue(); calendar(); release(); lists(); finder.draw();
+  words(); soon(); queue(); calendar(); release(); bam(); lists(); finder.draw();
   $('token').hidden = !priceBars($('up-price'), releases, s.u);
   $('up-usual').hidden = !usualBars($('up-usual'), releases, s.u);
 }

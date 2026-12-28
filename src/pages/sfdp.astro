@@ -129,7 +129,7 @@ function hoursText({ missed, hours, epoch, epochs }) {
 /** Its testnet node: how it stands now, how many of the last epochs it has passed, whether its metrics came. */
 function testnetText(t) {
   const now = { gone: 'there is no such node on testnet now', silent: 'its testnet node does not vote now', old: `its testnet node runs ${esc(t.version)} and needs ${esc(t.needed || 'another client')}${s.testEpoch && t.from > s.testEpoch ? ` from epoch ${t.from} of testnet` : ''}` }[t.why];
-  const past = t.passed == null ? '' : `passed ${t.passed} of the last ${LIMIT.testnet_of} epochs${t.passed < LIMIT.testnet_passes + 2 ? `, and ${LIMIT.testnet_passes} are needed` : ''}`, quiet = t.missed > LIMIT.metrics_hours ? `its testnet node missed ${plural(t.missed, 'hour')} of metrics` : '';
+  const past = t.passed == null ? '' : `passed ${t.passed} of the last ${LIMIT.testnet_of} epochs${t.passed < LIMIT.testnet_passes + 2 ? `, and ${LIMIT.testnet_passes} are needed` : ''}${t.enoughAfter ? `: it has ${LIMIT.testnet_passes} again after epoch ${t.enoughAfter} of testnet at the earliest` : t.tooFewAfter ? `: with this release that is too few after epoch ${t.tooFewAfter} of testnet` : ''}`, quiet = t.missed > LIMIT.metrics_hours ? `its testnet node missed ${plural(t.missed, 'hour')} of metrics` : '';
   return [now || (past || quiet ? '' : `its testnet node votes and runs ${esc(t.version)}`), quiet, past].filter(Boolean).join('; ');
 }
 /** How one validator stands by a rule. */
@@ -141,7 +141,7 @@ function valueText(c, r) {
     case 'metrics': return !c.value ? 'not seen from outside' : c.value.missed != null ? hoursText(c.value) : c.value.listed ? `its key was on the Foundation's list of ${longDate(Date.parse(c.value.as_of)).replace(/ \d{4}$/, '')}, not reporting. If you have fixed it since, all is well` : `its key was not on the Foundation's list of ${longDate(Date.parse(c.value.as_of)).replace(/ \d{4}$/, '')}`;
     case 'commission': case 'mev': return known(c.value, v => `takes ${+v.toFixed(2)}%`);
     case 'provider': return known(c.value, v => `${esc(r.geolocation?.provider || 'its provider')} holds ${pct(v)}`);
-    case 'site': return known(c.value, v => `${esc(r.geolocation.provider)} in ${esc(r.geolocation.metro || r.geolocation.city)} holds ${pct(v)}`);
+    case 'site': return known(r.geolocation ? c.value : null, v => `${esc(r.geolocation.provider)} in ${esc(r.geolocation.metro || r.geolocation.city)} holds ${pct(v)}`);
     case 'others': return known(c.value, v => `${fmtCompact(v)} SOL`);
     case 'testnet': return !c.value ? 'not seen from outside' : testnetText(c.value);
     default: return 'only the operator and the Foundation can see this';

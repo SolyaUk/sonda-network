@@ -151,6 +151,7 @@
 .up-stack { display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
 .up-stack > .jp-card:last-child { align-self: stretch; }
 .up-cap { margin: -0.55rem 0 0.9rem; font-size: 0.78rem; color: var(--text-muted); }
+.up-key + .up-cap { margin: 0.9rem 0 0; }
 /* what a token account locks */
 .up-price { list-style: none; display: grid; gap: 0.5rem; margin: 0; padding: 0; }
 .up-price li { display: grid; grid-template-columns: 8.6rem minmax(0, 1fr); align-items: center; font-size: 0.8rem; color: var(--text-muted); }

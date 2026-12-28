@@ -2,13 +2,13 @@
  * What the operator of a validator should know today: current/<cluster>/todo.json of the collector,
  *   { meta, kinds: { offline: 54, ... }, validators: { "<vote>": [{ kind, text }] } }
  * the most urgent first. Who is not in the file has nothing to do. Kinds: offline, tips, ticket, subsidy,
- * upgrade, provider, program, votes, pool, maintenance. Where the file does not exist yet, nothing is said.
+ * upgrade, provider, program, votes, doublezero, pool, maintenance. Where the file does not exist yet, nothing is said.
  */
 import { esc } from './ui.js';
 import { loadIfAny } from './load.js';
 
 /** Bad now, bad soon, good to know. */
-const TONE = { offline: 'bad', tips: 'bad', ticket: 'bad', provider: 'bad', subsidy: 'todo', upgrade: 'todo', program: 'todo', votes: 'todo', pool: 'todo', maintenance: '' };
+const TONE = { offline: 'bad', tips: 'bad', ticket: 'bad', provider: 'bad', subsidy: 'todo', upgrade: 'todo', program: 'todo', votes: 'todo', doublezero: 'todo', pool: 'todo', maintenance: '' };
 export const toneOf = (kind) => TONE[kind] ?? '';
 export const fetchTodo = (cluster) => loadIfAny(`/current/${cluster}/todo.json`).then(d => (d?.validators ? d : null)).catch(() => null);
 /** Its lines, [] for nothing to do, null while the file is not known. */
