@@ -52,6 +52,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/join` what a new node needs to join a cluster today: shred version, entrypoints, who gives a snapshot and how old it is, ready options for Agave and Firedancer, what became of the validators that the documentation names
 - `/sfdp` the rules of the Solana Foundation Delegation Program checked for each of its validators: find one and see every rule that can be seen from outside, who has to update before which epoch, how many do not meet a rule now, and how the Foundation itself judged the last ten epochs: metrics, votes, testnet, stake. One that passes gets a picture for a post. A validator of the program whose votes are below 95% of the cluster median or close to it, in the last epoch or in the one that runs now, sees it at the top of its own page; while it is offline, the minutes that are left
 - `/jito-stake-pool` the next scoring of the Jito stake pool: find a validator and see whether it keeps its place, what to change and by when, what the last place costs (mainnet)
+- `/compare` up to four validators side by side: what reaches their stakers, votes, shared risk, next to the validator in the middle; `?ids=` keeps the choice in the address, and the preview of such a link names them
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
 - `/moving` whether it matters where a validator runs: vote rewards, blocks and stake after every move since May 2024, next to peers, and what followed another commission or an outage
 - `/map` the map of validators week by week since May 2024: cities by share of stake or by number of validators, a line of time over the shares of continents that plays by itself, the largest changes of a city, a list of cities; an address keeps the week and the part of the world
@@ -139,6 +140,7 @@ src/
     jito-outlook.js     who would keep a place at the next scoring of the Jito pool, and why
     sfdp.js             the rules of the Foundation's program and how each is checked (/sfdp)
     jito.js             the same for the whole pool, with what has to change (/jito-stake-pool)
+    compare.js          what validators are compared by, the best figure of a row, the validator in the middle (/compare)
     rewards.js          what validators passed on to stakers: groups of them, where the reward of one went (/staking-rewards)
     decentralization.js, clients.js   parts of the world, the middle of the stake, whose code a client goes back to (/decentralization, /clients)
     middle-map.js       the way of the middle of the stake on the map

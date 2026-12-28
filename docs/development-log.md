@@ -51,7 +51,7 @@ Day by day, with pictures: [sonda.network/changelog](https://sonda.network/chang
 | Upgrades | [What comes next](https://sonda.network/upgrades/): how much of the stake is ready for each feature, dates for the program of a calendar, when the inflation cut can start, how far post-quantum signatures are, the place every validator would register on chain |
 | Endpoints | [Block engines, BAM nodes, entrypoints and public RPC](https://sonda.network/endpoints): what answers now and how it was day by day, by service or by region |
 | Epoch by epoch | Stake, missed vote rewards and fees of every mainnet validator since May 2024, next to the validator in the middle |
-| Stakers | [What really reaches them](https://sonda.network/staking-rewards/) from every validator, and raises of the commission before they count |
+| Stakers | [What really reaches them](https://sonda.network/staking-rewards/) from every validator, raises of the commission before they count, and [up to four validators side by side](https://sonda.network/compare/) |
 | Pools | Outlook for the Jito pool: who would keep a place at the next scoring and why; JagPool as the fifth pool, with what its stake is made of |
 | Map and ranges | The stake on a map of the world, with a closer view of every continent, and [week by week since May 2024](https://sonda.network/map/); continents, cities and ranges of stake, shared risk, commissions, age and missed votes as filters of the list |
 | Following | A star on every validator; the homepage then says what has changed with yours since the last visit: outages, fees, places in pools, location, stake. The list stays in the browser, a link takes it to another device |

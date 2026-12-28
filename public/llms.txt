@@ -22,6 +22,7 @@ The main pages say their numbers for mainnet in the HTML itself: a few sentences
 - The next scoring of the Jito stake pool: https://sonda.network/jito-stake-pool.md, .json, .csv
 - The rules of the Solana Foundation Delegation Program and when each comes into force: https://sonda.network/sfdp.md, .json, .csv
 - Next upgrades of Solana and the share of stake that is ready for each: https://sonda.network/upgrades.md, .json, .csv
+- Does a bigger validator pay more, four groups by stake: https://sonda.network/compare.md, .json, .csv
 - What stakers really got in the last 30 epochs, validator by validator: https://sonda.network/staking-rewards.md, .json, .csv
 - The faster inflation cut (SIMD-0550): readiness, who has to update, what changes for stakers: https://sonda.network/inflation-cut.md, .json, .csv
 - Location of validators for the registration on chain (SIMD-0674): how each place is proven: https://sonda.network/validator-location.md, .json, .csv
@@ -82,6 +83,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [Endpoints](https://sonda.network/endpoints/): which block engines, BAM nodes, entrypoints and public RPC of Solana answer now, and how they did in 90 days, by region
 - [Where to get a Solana snapshot, and how to join a cluster](https://sonda.network/join/): who gives a fresh snapshot of mainnet, testnet, devnet and the community cluster right now, the shred version, entrypoints that answer, which known validators of the Agave docs still work, ready options for Agave and Firedancer, what "Unable to find any RPC peers" means
 - [Next upgrades](https://sonda.network/upgrades/): the queue of features for mainnet in plain words, how much of the stake is ready for each, which versions they need, the next release, and every date that is known for testnet, devnet and mainnet; as a calendar to subscribe to: https://data.sonda.network/calendar.ics
+- [Compare validators](https://sonda.network/compare/): up to four side by side, next to the validator in the middle: https://sonda.network/compare/?ids=<vote account>,<vote account>
 - [What stakers really got](https://sonda.network/staking-rewards/): how much of the possible reward each validator passed on in the last 30 epochs, measured on chain, with a calculator
 - [How Solana's validators changed in 2026](https://sonda.network/solana-validators-2026/): of those who ran on 1 January how many stayed, moved or stopped, who came, where the stake went, which software it runs, outages and releases of the year; as data: https://sonda.network/solana-validators-2026.json, .csv and .md
 - [Does it matter where a Solana validator runs?](https://sonda.network/moving/): vote rewards before and after more than 4,000 moves since May 2024, what blocks bring by place, the stake 30, 90 and 180 days after a move, another commission or an outage next to peers (mainnet)
