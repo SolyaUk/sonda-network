@@ -82,6 +82,8 @@ export function firstLook(x) {
   return [...theirs.values()].every(n => n > 0) ? sideText(x?.out?.partners || x?.back?.partners, [...theirs.values()]) : '';
 }
 /** What to look at, as items of a list. */
+/** What else to check, folded on the page of a validator: the first two steps find most of it. */
+const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'], MORE = CHECKS.length + 1;
 export const checksHtml = (list = [...CHECKS, RESTART]) => list.map(([q, a, more]) => `<li><b>${esc(q)}</b> ${esc(a)}${more ? ` <a href="${esc(more[1])}" target="_blank" rel="noopener">${esc(more[0])}</a>` : ''}</li>`).join('');
 
 /** Cities of the pairs of one validator and the lines between them: [places, lines]; no lines when all of them stand next to each other. */
@@ -123,9 +125,9 @@ export function renderUnheard(el, r, records, cluster) {
   const first = firstLook(x), agave = codeOf(r.client_type) !== 'firedancer', look = !agave ? `<li><b>Look into the logs</b> ${FIREDANCER} An operator who runs Agave or a client built on it finds more in the log there.</li>`
     : `<li><b>Its log says why</b> ${x.out ? 'This validator tries to reach every leader once a second, and writes a line when that fails.' : 'Each of them tries to reach this validator once a second, and writes a line in its own log when that fails.'} ${logHtml()}</li>`;
   const now = x.now && `In epoch ${x.now.epoch} so far: ${x.now.leaders || x.now.validators ? [x.now.leaders && `${plural(x.now.leaders, 'leader')} ${x.now.leaders === 1 ? 'does' : 'do'} not hear it`, x.now.validators && `it does not hear ${plural(x.now.validators, 'validator')}`].filter(Boolean).join(', ') : `every leader hears it${x.now.turns ? ', and it hears everybody' : ''}`}.`;
-  el.innerHTML = `${lines.length ? `<div class="vh-map uh-map">${pairMap(places, lines, el.clientWidth && el.clientWidth < 620 ? { w: 400, h: 230, count: 6 } : { w: 1080, h: 250 })}</div>` : ''}
+  el.innerHTML = `${lines.length ? `<div class="vh-map uh-map">${pairMap(places, lines, el.clientWidth && el.clientWidth < 620 ? { w: 400, h: 230, count: 6 } : { w: 1080, h: window.innerHeight < 800 ? 190 : 250 })}</div>` : ''}
     <div class="nv uh">${blocks.map(b => `<div class="nv-block"><div class="nv-label">${b.label}</div><div class="nv-big is-bad">${b.big}<small>${b.unit}</small></div><p>${b.say}</p>${rowsHtml(b.list, b.more, cluster, b.what, agave)}</div>`).join('')}
-    <div class="nv-block uh-help"><div class="nv-label">How to find the reason</div><ol>${first ? `<li><b>Where to look first</b> ${esc(first)}</li>` : checksHtml([WHOSE])}${look}${checksHtml()}</ol><p>${BOTH} <a href="${DOCS}" target="_blank" rel="noopener">The ports of a validator</a></p></div></div>${now ? `<p class="uh-now">${now} <a href="/who-hears-whom/?cluster=${encodeURIComponent(cluster)}">All pairs of the network</a></p>` : ''}`;
+    <div class="nv-block uh-help"><div class="nv-label">How to find the reason</div><ol>${first ? `<li><b>Where to look first</b> ${esc(first)}</li>` : checksHtml([WHOSE])}${look}</ol><details class="uh-more"><summary>${WORDS[MORE]} more to check</summary><ol style="counter-reset: uh 2">${checksHtml()}</ol></details><p>${BOTH} <a href="${DOCS}" target="_blank" rel="noopener">The ports of a validator</a></p></div></div>${now ? `<p class="uh-now">${now} <a href="/who-hears-whom/?cluster=${encodeURIComponent(cluster)}">All pairs of the network</a></p>` : ''}`;
   el.shared = { x, blocks, places, lines };
   return true;
 }
