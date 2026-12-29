@@ -203,7 +203,7 @@ export function poolInfo(r, pool, summary) {
     } else if (!e.eligible) reasons.push(...jitoFailedText(e.failed));
     if (typeof e.in_set === 'boolean' && meta.places != null) poolFacts.push(`${fmt(meta.places)} validators have a place now${meta.steward?.next_places && meta.steward.next_places !== meta.places ? `, ${fmt(meta.steward.next_places)} from epoch ${meta.steward.next_cycle_epoch}` : ''}`);
     else if (meta.eligible != null) poolFacts.push(`${fmt(meta.eligible)} validators eligible${meta.places != null ? `, ${fmt(meta.places)} places` : ''}`);
-    if (meta.source_epoch != null) poolFacts.push(`Scored in epoch ${meta.source_epoch}`);
+    if (meta.source_epoch != null) poolFacts.push(`Scored in epoch ${meta.source_epoch}${meta.steward?.epoch_credits_range ? ` by the ${meta.steward.epoch_credits_range} epochs before it` : ''}`);
   } else if (pool.key === 'shinobi') {
     const st = shinobiStatus(e);
     if (st) status = st.text;
@@ -221,16 +221,18 @@ export function poolInfo(r, pool, summary) {
     }
     if (e.status === 'joining' && e.target_sol > 0) facts.push({ label: 'Planned stake', value: solText(e.target_sol) });
     if (meta.places != null) poolFacts.push(`${fmt(meta.places)} places`);
-    if (meta.ranked_by && Object.keys(meta.ranked_by).join() === 'frontier') poolFacts.push('Ranked only by distance from the rest of the stake');
+    if (meta.ranked_by && Object.keys(meta.ranked_by).join() === 'frontier') poolFacts.push('Ranked only by distance from the rest of the stake, as it is now');
   } else if (pool.key === 'solstrategies') {
-    if (typeof e.score === 'number') facts.push({ label: 'StakeWiz score', value: e.score.toFixed(2) });
+    if (typeof e.score === 'number') facts.push({ label: 'StakeWiz score now', value: e.score.toFixed(2) });
+    poolFacts.push('The pool takes the average of 30 days');   // its own rules, read on 29 December 2026
     if (meta.places != null) poolFacts.push(`${fmt(meta.places)} validators with pool stake`);
   } else if (pool.key === 'jpool_perf') {
     if (typeof e.perf_stake_sol === 'number' && e.perf_stake_sol > 0) facts.push({ label: 'For performance', value: solText(e.perf_stake_sol) });
+    if (e.rank != null) poolFacts.push('Ranked by expected yield, anew every epoch');
     if (meta.places != null) poolFacts.push(`${fmt(meta.places)} validators receive performance stake`);
   } else if (pool.key === 'jagpool') {
     if (isLeaving(e, pool.key)) status = 'leaving, stake is being withdrawn';
-    if (typeof e.score === 'number') facts.push({ label: 'Performance score', value: e.score.toFixed(2) });
+    if (typeof e.score === 'number') { facts.push({ label: 'Performance score', value: e.score.toFixed(2) }); poolFacts.push('The score counts the last 15 epochs'); }
     if (e.target_sol > 0) facts.push({ label: 'Planned stake', value: solText(e.target_sol), parts: Object.entries(e.parts || {}).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => [JAG_PARTS[k]?.[1] || k.replace(/_/g, ' '), solText(v)]) });
     const regions = Object.entries(meta.regions || {}).filter(([, n]) => n > 0).map(([k, n]) => `${JAG_GROUPS[k] || k} (${fmt(n)})`);
     if (regions.length) poolFacts.push(`Ranked in ${regions.length > 1 ? 'two groups' : 'one group'}: ${regions.join(' and ')}`);
