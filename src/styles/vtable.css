@@ -161,7 +161,7 @@ svg.vpin-unsure .vpin-ring { stroke: var(--accent-amber); stroke-width: 1.5; str
 
 /* sort menu (src/lib/sort-menu.js) */
 .sort-menu { position: relative; }
-.sort-trigger { display: inline-flex; align-items: center; gap: 0.45rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 0.42rem 0.75rem; color: var(--text-primary); font-size: 0.82rem; font-family: inherit; cursor: pointer; }
+.sort-trigger { display: inline-flex; align-items: center; gap: 0.45rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 0.42rem 0.75rem; color: var(--text-primary); font-size: 0.82rem; font-family: inherit; text-align: left; cursor: pointer; }
 .sort-trigger:hover, .sort-menu.is-open .sort-trigger { border-color: var(--border-accent); }
 .sort-trigger-k { color: var(--text-muted); }
 .sort-caret { color: var(--text-muted); font-size: 0.7rem; }

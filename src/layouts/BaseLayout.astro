@@ -39,6 +39,8 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- the bars of a phone's browser; the script at the end keeps it in the colour of the page -->
+  <meta name="theme-color" content="#09090f" />
 
   <script is:inline>
     // the default Pages domain shows the same site: one address for people and for search engines
@@ -102,6 +104,8 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="SONDA" />
+  <link rel="manifest" href="/site.webmanifest" />
 
   {[inter, grotesk, mono].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
 
@@ -139,6 +143,12 @@ const way = crumbsOf(Astro.url.pathname.replace(/\/?$/, '/')), open = words && d
     keepCluster();
     if (window.sondaMe) showToast(window.sondaMe);
     if (document.documentElement.hasAttribute('data-frame')) import('../lib/frame.js').then(m => m.initFrame());
+
+    // the bars of a phone's browser wear the colour of the page, which changes with the theme and with the cluster
+    const root = document.documentElement, bars = document.querySelector('meta[name="theme-color"]');
+    const dye = () => bars?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg-primary').trim());
+    dye();
+    new MutationObserver(dye).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-cluster'] });
 
     // Back-to-top button: long lists (the full mainnet table) are a long way back up.
     const toTop = document.createElement('button');

@@ -1,0 +1,13 @@
+{
+  "name": "SONDA, the Solana validator network",
+  "short_name": "SONDA",
+  "description": "Where Solana validators run, how they vote and how much stake one failure can take down.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#09090f",
+  "theme_color": "#09090f",
+  "icons": [
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

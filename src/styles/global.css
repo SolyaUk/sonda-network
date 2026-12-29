@@ -331,6 +331,9 @@ html { scroll-padding-bottom: 4.5rem; }   /* what the keyboard comes to stops ab
 .to-result:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 @keyframes to-result { from { opacity: 0; transform: translate(-50%, 10px); } }
 @media (prefers-reduced-motion: reduce) { .to-result { animation: none; } }
+/* an iPhone zooms the whole page in when a field with smaller letters gets the focus, and leaves it so */
+@media (pointer: coarse) { input:not([type='range'], [type='checkbox'], [readonly]) { font-size: 16px !important; } }
+input:placeholder-shown { text-overflow: ellipsis; }
 
 /* what can be copied of one row, under its copy button (src/lib/ui.js) */
 .copy-menu { position: absolute; z-index: 940; min-width: 15rem; max-width: calc(100vw - 1rem); padding: 0.3rem; background: var(--bg-secondary); border: 1px solid var(--border-accent); border-radius: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
