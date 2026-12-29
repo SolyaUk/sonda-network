@@ -1,5 +1,7 @@
 /** Words of /validator-earnings. */
 import { PRICES_READ, SERVER_PRICES } from '../../data/server-prices.js';
+import { blocksSince, KEEPS, together, WHOLE_FEE } from '../all-earnings.js';
+import { readCards } from '../cards.js';
 import { priceOf, usdText } from '../earnings.js';
 import { lastYear, LINE_SOL, yearsLater } from '../survival.js';
 import { day, link, monthYear, NOW, num, one, PAST, speaker } from './base.js';
@@ -25,7 +27,28 @@ function costText(s, m, usd) {
     'A member of the delegation program of the Solana Foundation also pays for a node on testnet, and stake from The Vault or Marinade has a price of its own.',
   ];
 }
-function validatorEarnings({ summary: s, survival }) {
+/** Everything that all of them earn, and what is left of it for those who are open to stakers. */
+function allText(income, cards, usd) {
+  const t = together(income, readCards(cards)), about = (v) => num(v >= 1000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10);
+  if (!t) return [];
+  return [[
+    `About [[${about(t.sol)} SOL]] in an epoch${usd ? `, or [[$${((t.sol * usd) / 1e6).toFixed(1)}M]] at the price of now` : ''}, on average over the last ${t.epochs}.`,
+    ...(t.keep.validators ? [`[[${about(t.keep.commission)}]] of it is the commission of [[${num(t.keep.validators)}]] validators that charge ${KEEPS}% or more.`] : []),
+    `For the other [[${num(t.open.validators)}]] the blocks bring ${t.open.blocks > t.open.commission ? 'more than' : 'less than'} the commission: [[${about(t.open.blocks)}]] and [[${about(t.open.commission)}]] SOL.`,
+  ]];
+}
+/** What the blocks brought when, all validators together. */
+function blocksText(income, axis) {
+  const b = blocksSince(income, axis), about = (v) => num(Math.round(v / 100) * 100);
+  if (!b || !b.before.length) return [];
+  return [[
+    `The fees in the blocks now bring all validators together [[${about(b.now)} SOL]] a day.`,
+    `It was ${b.before.map(x => `[[${about(x.sol)}]] in ${monthYear(x.month)}`).join(' and ')}, ${b.before.at(-1).month < '2025-02' ? `although until ${day(WHOLE_FEE.at)} validators got only ${link('half of the priority fees', WHOLE_FEE.href)}` : 'on average'}.`,
+    ...(b.top.sol > 2 * b.now ? [`The most that we have counted was [[${about(b.top.sol)}]] a day, on ${day(b.top.at)}.`] : []),
+    'An epoch took two days until August 2026 and takes one now, so this is counted by the day.',
+  ]];
+}
+function validatorEarnings({ summary: s, survival, income, axis, cards }) {
   const m = s?.metrics?.earnings, per = m?.per_100k_sol, needs = Object.fromEntries((m?.needed || []).map(x => [x.commission_pct, x.stake_sol])), half = m?.at_other_prices?.find(p => p.ticket_sol === m.ticket_sol / 2), given = m?.foundation, year = lastYear(survival);
   if (!per || !m.by_stake?.length || needs[0] == null || needs[5] == null) return null;
   const usd = priceOf(s)?.value;
@@ -37,6 +60,8 @@ function validatorEarnings({ summary: s, survival }) {
     lead: [`With that much a validator earns the ${m.ticket_sol} SOL that Solana charges it for every epoch.`, `Over the last ${m.epochs} epochs, about ${days} days, [[${num(m.covered)}]] of [[${num(m.validators)}]] validators earned more.`, 'The server comes on top, and only the operator knows what it costs.'],
     asks: [
       ['What does it cost to run a Solana validator?', costText(s, m, usd), 'costs'],
+      ...allText(income, cards, usd).map(t => ['What do all validators earn together?', t, 'all']),
+      ...blocksText(income, axis).map(t => ['How much have blocks brought since May 2024?', t, 'blocks']),
       [`Why do others say ${num(PRESS.sol)} SOL?`, [`${link(PRESS.name, PRESS.href)} counted the stake whose 5% commission alone pays for the ticket, and ${agrees ? 'our figures give the same' : `by our figures that is now about ${num(round(alone))} SOL`}.`, `But validators also earn from the blocks they make. For [[${num(m.covered - m.covered_by_commission_alone)}]] of the ${num(m.covered)} the commission alone would not be enough.`], 'others'],
       ...(year ? [['Is it enough to stay?', [`${lasts(year.small.pct)} Of the validators that had less than ${num(LINE_SOL)} SOL in ${monthYear(year.from)}, [[${year.small.pct}]] in 100 were still voting a year later.`, `Of those with more, [[${year.large.pct}]] in 100.`, ...(before ? [`Of all validators together ${year.all.pct} in 100 stayed, ${year.all.pct > before.pct ? `up from ${before.pct} the year before` : `the year before it was ${before.pct}`}.`] : [])], 'stay']] : []),
       ['What is the ticket?', [`Since Alpenglow a vote account pays [[${m.ticket_sol} SOL]] for every epoch in which its validator votes, however much stake it has.`, ...(usd ? [`At the price of SOL now that is about [[${usdText(m.ticket_sol * usd)}]] an epoch and [[${usdText((m.ticket_sol * usd * 30.44) / (s.metrics.rewards?.epoch_days || 1.08))}]] a month.`] : []), 'It took the place of the fees for votes. An account without that sum when an epoch begins is left out of voting.'], 'ticket'],
@@ -50,6 +75,6 @@ function validatorEarnings({ summary: s, survival }) {
 }
 
 export const PAGES = {
-  '/validator-earnings/': { file: 'validator-earnings', read: { summary: `${NOW}network_summary`, survival: `?${PAST}survival` }, say: validatorEarnings },
+  '/validator-earnings/': { file: 'validator-earnings', read: { summary: `${NOW}network_summary`, survival: `?${PAST}survival`, income: `?${PAST}income`, axis: `?${PAST}series/axis`, cards: `?${NOW}cards` }, say: validatorEarnings },
 };
 export const wordsOf = speaker(PAGES);

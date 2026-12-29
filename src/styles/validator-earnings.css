@@ -33,6 +33,17 @@
 .ve-bar u + u span { top: 100%; bottom: auto; padding: 1px 0 0; }
 .ve-bar:has(u + u) { margin-bottom: 1.8rem; }
 
+.ve-two { list-style: none; margin: 0 0 0.9rem; padding: 0; }
+.ve-two li { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) 6rem; align-items: center; gap: 0.35rem 1.2rem; padding: 0.55rem 0; border-top: 1px solid var(--border); }
+.ve-two li:first-child { border-top: 0; }
+.ve-two b { display: block; font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
+.ve-two small { font-size: 0.78rem; color: var(--text-muted); }
+.ve-two div { display: flex; gap: 2px; height: 20px; }
+.ve-two i { height: 100%; border-radius: 4px; }
+.ve-two strong { font-family: var(--font-mono); font-size: 0.86rem; font-weight: 600; text-align: right; color: var(--text-primary); white-space: nowrap; }
+.ve-h3.is-far { margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid var(--border); }
+.ve-h3.is-far + .jp-say { margin-top: 0; }
+@media (max-width: 700px) { .ve-two li { grid-template-columns: minmax(0, 1fr) auto; } .ve-two div { grid-column: 1 / -1; grid-row: 2; } }
 .ve-h3 { margin: 1.5rem 0 0.4rem; font-family: var(--font-display); font-size: 0.92rem; font-weight: 600; color: var(--text-primary); }
 .ve-bands { list-style: none; margin: 0; padding: 0; }
 .ve-bands.is-need div { cursor: default; }

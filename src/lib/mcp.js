@@ -19,6 +19,7 @@ import { CLUSTERS } from './clusters.js';
 import { countryName as country, inSentence, placePath } from './countries.js';
 import { CALENDARS, comingUp, linksOf } from './calendar.js';
 import { change, minutesText, placeRows, rowsAfter, SAYS } from './decisions.js';
+import { blocksByMonth, KEEPS, together } from './all-earnings.js';
 import { incomeAt, stakeNeeded } from './earnings.js';
 import { eventsOf, feedUrl, newsOf, versionOf } from './events.js';
 import { capPct, fateOf, leavesText, turnsOf } from './jito.js';
@@ -483,10 +484,10 @@ const TOOLS = [
   {
     name: 'validator_economics',
     title: 'What a Solana validator earns, where it matters and what its decisions bring',
-    description: 'What a Solana validator earns and what followed its decisions, measured on mainnet. Returns the stake that covers the ticket, the price of one epoch of voting; what 100,000 SOL of stake bring through blocks, tips and commission; how many small and large validators are still there a year later; what each continent changes in vote rewards, blocks and stake; and the stake 90 days after a move, a change of commission or an outage, next to peers of the same size. Give stake_sol, and commission_pct if it is not 5, to count one validator. The cost of a server is not included.',
+    description: 'What a Solana validator earns and what followed its decisions, measured on mainnet. Returns the stake that covers the ticket, the price of one epoch of voting; what 100,000 SOL of stake bring through blocks, tips and commission; what all validators earn together and what their blocks brought in every month since May 2024; how many small and large validators are still there a year later; what each continent changes in vote rewards, blocks and stake; and the stake 90 days after a move, a change of commission or an outage, next to peers of the same size. Give stake_sol, and commission_pct if it is not 5, to count one validator. The cost of a server is not included.',
     inputSchema: { type: 'object', properties: { stake_sol: { type: 'number', minimum: 1, maximum: 100000000, description: 'Stake of the validator to count, SOL.' }, commission_pct: { type: 'number', minimum: 0, maximum: 100, default: 5, description: 'Its commission on staking rewards.' } } },
     async run({ stake_sol: stake, commission_pct: fee }, ctx) {
-      const maybe = (name) => ctx.read(`epochs/mainnet-beta/${name}.json`, 3600).catch(() => null), [s, stakes, moves, blocks, survival] = await Promise.all([ctx.read('current/mainnet-beta/network_summary.json'), ...['what_followed', 'after_move', 'block_income', 'survival'].map(maybe)]), m = s.metrics.earnings, year = lastYear(survival), last = byPlace(survival);
+      const maybe = (name) => ctx.read(`epochs/mainnet-beta/${name}.json`, 3600).catch(() => null), [s, cards, stakes, moves, blocks, survival, earned, axis] = await Promise.all([ctx.read('current/mainnet-beta/network_summary.json'), ctx.read('current/mainnet-beta/cards.json').catch(() => null), ...['what_followed', 'after_move', 'block_income', 'survival', 'income', 'series/axis'].map(maybe)]), m = s.metrics.earnings, all = together(earned, readCards(cards)), whole = Math.round, year = lastYear(survival), last = byPlace(survival);
       if (!m?.per_100k_sol) throw new NoData('earnings');
       const need = Math.round(stakeNeeded(m.per_100k_sol, m.ticket_sol, fee) / 100) * 100, income = stake ? incomeAt(m.per_100k_sol, stake, fee) : null, days = s.metrics.rewards?.epoch_days, left = moves?.left_europe;
       return {
@@ -496,6 +497,11 @@ const TOOLS = [
         an_epoch_brings_sol: stake ? round(income, 3) : undefined, per_100000_sol_of_stake: { fees_of_blocks_sol: m.per_100k_sol.blocks_sol, payments_past_blocks_sol: m.per_100k_sol.others_sol, all_inflation_rewards_sol: m.per_100k_sol.inflation_sol },
         validators_that_cover_the_ticket: { all: m.validators, cover_it: m.covered, would_by_commission_alone: m.covered_by_commission_alone },
         of_those_with_stake_of_the_solana_foundation: m.foundation?.covered_without != null ? { all: m.foundation.validators, cover_it: m.foundation.covered, would_without_that_stake: m.foundation.covered_without } : undefined,
+        all_validators_together: all ? {
+          an_epoch_brings_sol: whole(all.sol), commission_sol: whole(all.commission), fees_of_blocks_sol: whole(all.blocks), tips_and_payments_past_blocks_sol: whole(all.other), subsidy_of_jito_for_bam_sol: whole(all.subsidy), tickets_cost_sol: whole(all.tickets), average_of_epochs: all.epochs,
+          ...Object.fromEntries([[`with_a_commission_of_${KEEPS}_pct_or_more`, all.keep], ['with_less', all.open]].map(([key, x]) => [key, { validators: x.validators, stake_pct: round(x.stake_pct, 1), commission_sol: whole(x.commission), fees_of_blocks_sol: whole(x.blocks) }])),
+          fees_of_blocks_a_day_by_month_sol: Object.fromEntries(Object.entries(blocksByMonth(earned, axis)).map(([month, v]) => [month, whole(v)])),
+        } : null,
         still_voting_a_year_later_of_100: year ? { from: year.from, to: year.to, all: year.all.pct, [`with_less_than_${LINE_SOL}_sol`]: year.small.pct, [`with_${LINE_SOL}_sol_or_more`]: year.large.pct } : null,
         what_a_place_changes: moves || survival ? placeRows({ move: moves, stake: stakes, blocks, survival }).filter(r => r.kind === 'continent').map(r => ({
           continent: r.name, moves_there: r.moves || null, vote_rewards_middle_change_points_of_100: r.votes, blocks_bring: r.blocks ? (r.blocks.clear ? `${r.blocks.pct > 0 ? '+' : ''}${r.blocks.pct}% against elsewhere on the same software` : 'no clear difference') : null,

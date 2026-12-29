@@ -10,6 +10,7 @@ import '../styles/page.css';
 import '../styles/suggest.css';
 import '../styles/jito-stake-pool.css';
 import '../styles/staking-rewards.css';
+import '../styles/chart.css';
 import '../styles/validator-earnings.css';
 import { PRICES_READ, SERVER_PRICES } from '../data/server-prices.js';
 
@@ -65,6 +66,18 @@ const COSTS = [
         <p class="ve-taken">Nothing to pay here: Jito keeps its 6% of the tips before they arrive, and DoubleZero took 5% of the fees in the blocks only until March 2026.</p>
       </section>
 
+      <section class="jp-card" id="all" hidden>
+        <h2 class="jp-title">What do all validators earn together?</h2>
+        <p class="jp-say" data-words="all"></p>
+        <ul class="ve-two" id="ve-all"></ul>
+        <ul class="rw-key" aria-hidden="true"><li><i class="is-fee"></i>commission on the rewards of stakers</li><li><i class="is-kept"></i>fees in the blocks</li></ul>
+        <p class="ve-taken" id="ve-besides"></p>
+        <h3 class="ve-h3 is-far">How much have blocks brought since May 2024?</h3>
+        <p class="jp-say" data-words="blocks"></p>
+        <div class="ve-since" id="ve-since"></div>
+        <p class="ve-taken">All validators together, SOL a day, counted by Trillium. Until November 2026 every fourth epoch is shown.</p>
+      </section>
+
       <section class="ve-cols">
         <div>
           <div class="jp-card" id="stake">
@@ -109,12 +122,15 @@ const COSTS = [
 
 <script>
 import { bootstrapCluster, fetchSummary, fetchValidators, isValidatorRecord } from '../lib/data.js';
-import { cardName, solShort } from '../lib/cards.js';
+import { blocksSince, KEEPS, together, WHOLE_FEE } from '../lib/all-earnings.js';
+import { cardName, readCards, solShort } from '../lib/cards.js';
 import { earningsOf, incomeAt, priceOf, solText, stakeNeeded, usdText } from '../lib/earnings.js';
 import { fmt, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { followedIn, initFollow } from '../lib/follow.js';
+import { dayText } from '../lib/history.js';
+import { lineChart } from '../lib/line-chart.js';
 import { loadIfAny } from '../lib/load.js';
 import { lastYear, LINE_SOL } from '../lib/survival.js';
 import { logoHtml } from '../lib/validator-table.js';
@@ -128,16 +144,16 @@ const $ = (id) => document.getElementById(id), at = new URLSearchParams(location
 // the stake goes by the same share with every step: 1,000 SOL at the left end, 10 million at the right
 const stakeAt = (step) => { const v = 1000 * 10 ** (step / 30), unit = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / unit) * unit; }, stepOf = (sol) => Math.max(0, Math.min(120, Math.round(30 * Math.log10(sol / 1000))));
 const number = (key, low, high, usual) => { const v = Number(at.get(key)); return at.has(key) && v >= low && v <= high ? v : usual; };
-const s = { sum: null, survival: null, rows: [], id: at.get('id'), stake: number('stake', 1000, 1e7, 100000), fee: number('fee', 0, 10, 5), server: number('server', 0, 10000, 0), usd: number('usd', 0, 1e6, 0) };
+const s = { sum: null, survival: null, income: null, axis: null, cards: null, since: null, rows: [], id: at.get('id'), stake: number('stake', 1000, 1e7, 100000), fee: number('fee', 0, 10, 5), server: number('server', 0, 10000, 0), usd: number('usd', 0, 1e6, 0) };
 const face = (r, size) => logoHtml(r, size), nameOf = (r) => cardName({ name: r.name, vote: r.vote_account, identity: r.identity_pubkey }), solOf = (r) => (r.activated_stake_lamports || 0) / 1e9;
-const short = (v) => solShort(v).replace('.0', ''), pct = (v) => `${Number(v.toFixed(2))}%`, signed = (v) => `${v < 0 ? '-' : '+'}${solText(Math.abs(v))}`;
+const short = (v) => solShort(v).replace('.0', ''), pct = (v) => `${Number(v.toFixed(2))}%`, pct1 = (v) => `${Math.round(v)}%`, signed = (v) => `${v < 0 ? '-' : '+'}${solText(Math.abs(v))}`;
 const price = () => priceOf(s.sum)?.value, inUsd = (sol) => (price() ? usdText(sol * price()) : ''), plus = (text) => (text.startsWith('-') ? text : `+${text}`);
 /** What the server costs in a month, in SOL: people pay for it in dollars, so with a price it is asked for in dollars. */
 const serverSol = () => (s.usd && price() ? s.usd / price() : s.server);
 const metrics = () => s.sum?.metrics?.earnings, days = () => s.sum?.metrics?.rewards?.epoch_days || 1.08, chosen = () => (s.id ? s.rows.find(r => r.vote_account === s.id || r.identity_pubkey === s.id) : null);
 
 function words() {
-  const slots = slotsOf(wordsOf('/validator-earnings/', { summary: s.sum, survival: s.survival }));
+  const slots = slotsOf(wordsOf('/validator-earnings/', { summary: s.sum, survival: s.survival, income: s.income, axis: s.axis, cards: s.cards }));
   document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
 }
 
@@ -214,6 +230,23 @@ function bands() {
   $('ve-prices').innerHTML = prices.map(p => { const now = p.ticket_sol === m.ticket_sol; return `<div${now ? ' class="is-now"' : ''}><b>${fmt(p.not_covered)}</b><i style="height:${Math.max(2, (100 * p.not_covered) / high).toFixed(1)}px"></i><span>${p.ticket_sol} SOL</span><small>${now ? 'now' : `${pct(p.not_covered_stake_pct)} of stake`}</small></div>`; }).join('');
 }
 
+/** All of them together: who keeps the rewards for himself and who lives on blocks, and what blocks brought when. */
+function everybody() {
+  const t = together(s.income, readCards(s.cards)), b = blocksSince(s.income, s.axis);
+  $('all').hidden = !t || !b;
+  if (!t || !b) return;
+  const top = Math.max(t.keep.commission + t.keep.blocks, t.open.commission + t.open.blocks), about = (v) => fmt(v >= 1000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10);
+  const row = (name, x) => `<li><span><b>${name}</b><small>${pct1(x.stake_pct)} of all stake</small></span><div role="img" aria-label="${esc(`${about(x.commission)} SOL of commission, ${about(x.blocks)} SOL from blocks`)}"><i class="is-fee" style="width:${((100 * x.commission) / top).toFixed(1)}%" data-tip="${esc(`Commission: ${about(x.commission)} SOL in an epoch`)}"></i><i class="is-kept" style="width:${((100 * x.blocks) / top).toFixed(1)}%" data-tip="${esc(`Fees in the blocks: ${about(x.blocks)} SOL in an epoch`)}"></i></div><strong>${about(x.commission + x.blocks)} SOL</strong></li>`;
+  $('ve-all').innerHTML = `${t.keep.validators ? row(`${fmt(t.keep.validators)} charge ${KEEPS}% or more`, t.keep) : ''}${row(`${fmt(t.open.validators)} charge less`, t.open)}`;
+  $('ve-besides').textContent = `Tips and payments past the blocks add ${about(t.other)} SOL${t.subsidy ? `, the subsidy of Jito for BAM ${about(t.subsidy)}` : ''}; the tickets take ${about(t.tickets)}.`;
+  const sig = `${b.times.length}|${b.times.at(-1)}`;
+  if (s.since === sig) return;
+  s.since = sig; s.chart?.destroy();
+  const cap = 30000, line = (v) => fmt(Math.round(v)), small = matchMedia('(max-width: 700px)').matches;
+  s.chart = lineChart($('ve-since'), { times: b.times, height: small ? 220 : 260, area: true, cap, title: 'Fees in the blocks of all validators, SOL a day', fmt: (v) => (v >= 1000 ? `${Math.round(v / 1000)}K` : String(Math.round(v))), series: [{ key: 'fees', name: 'All validators', color: 'var(--line-3)', values: b.values }],
+    marks: [{ t: WHOLE_FEE.at, text: 'the whole priority fee' }, ...(b.top.sol > cap ? [{ t: b.top.at, text: small ? line(b.top.sol) : `${line(b.top.sol)} on ${dayText(b.top.at)}`, left: true }] : [])], rows: (i) => [{ name: 'All validators', text: `${line(b.values[i])} SOL a day`, color: 'var(--line-3)' }] });
+}
+
 function address() {
   const u = new URL(location.href), put = (key, v, usual) => { if (v && v !== usual) u.searchParams.set(key, String(v)); else if (v === 0 && usual) u.searchParams.set(key, '0'); else u.searchParams.delete(key); };
   put('id', s.id, null); put('stake', s.stake, 100000); put('fee', s.fee, 5); put('server', s.server, 0); put('usd', s.usd, 0);
@@ -242,15 +275,16 @@ $('ve-fee').addEventListener('input', (e) => { s.fee = Number(e.target.value); a
 $('ve-server').addEventListener('input', (e) => { const v = Number(e.target.value); if (price()) { s.usd = v > 0 && v <= 1e6 ? v : 0; s.server = 0; } else s.server = v > 0 && v <= 10000 ? v : 0; address(); calculator(); });
 
 async function load() {
-  const [sum, data, survival] = await Promise.all([fetchSummary('mainnet-beta'), fetchValidators('mainnet-beta').catch(() => null), s.survival || loadIfAny('/epochs/mainnet-beta/survival.json')]);
+  const [sum, data, survival, income, axis, cards] = await Promise.all([fetchSummary('mainnet-beta'), fetchValidators('mainnet-beta').catch(() => null), s.survival || loadIfAny('/epochs/mainnet-beta/survival.json'), s.income || loadIfAny('/epochs/mainnet-beta/income.json'), s.axis || loadIfAny('/epochs/mainnet-beta/series/axis.json'), loadIfAny('/current/mainnet-beta/cards.json')]);
   if (!sum?.metrics?.earnings?.per_100k_sol) { if (/^Loading/.test($('ve-lead').textContent)) $('ve-lead').textContent = 'What validators earn is not known right now, please come back later.'; return; }
   if (window.sondaUpdateStrip) window.sondaUpdateStrip(sum);
-  s.sum = sum; s.survival = survival;
+  s.sum = sum; s.survival = survival; s.income = income; s.axis = axis; s.cards = cards || s.cards;
   if (data) s.rows = data.records.filter(r => isValidatorRecord(r) && r.vote_account).sort((a, b) => solOf(b) - solOf(a));
   if ($('ve-body').hidden && !at.has('stake') && !at.has('fee')) startFrom(chosen());
   words(); calculator(); answer(); bands(); stay(); foundation(); picks();
   if (document.activeElement === $('ve-q')) box.draw(true);
   $('ve-body').hidden = false;
+  everybody();   // the chart needs its width
 }
 document.addEventListener('DOMContentLoaded', () => {
   bootstrapCluster(); initFollow(() => null);
