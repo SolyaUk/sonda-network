@@ -115,7 +115,7 @@ const STEPS = [
       <p class="jp-say">On <b>data.sonda.network</b>. The links open the files of <span id="od-cluster">mainnet</span>; for another cluster choose it at the top.</p>
       {FILES.map(([name, when, list]) => <div class="od-group"><h3>{name}</h3><small>{when}</small>
         <ul class="od-list">{list.map(([path, what]) => <li><span><a href={link(path)} data-path={path} target="_blank" rel="noopener">{path.split('/').slice(path.includes('<') ? -2 : -1).join('/')}.json</a><i>{what}</i></span><time data-age={path.includes('<') ? null : path}></time></li>)}</ul></div>)}
-      <p class="od-more">What the fields mean: <a href="https://github.com/SolyaUk/sonda/blob/main/docs/DATA.md" target="_blank" rel="noopener">every file, field by field</a>. How the numbers are counted: <a href="/methodology/">methodology</a>.</p>
+      <p class="od-more">What the fields mean: <a href="https://github.com/SolyaUk/sonda/blob/main/docs/FIELDS.md" target="_blank" rel="noopener">validators and the summary, field by field</a>, and <a href="https://github.com/SolyaUk/sonda/blob/main/docs/DATA.md" target="_blank" rel="noopener">all other files</a>. How the numbers are counted: <a href="/methodology/">methodology</a>.</p>
     </section>
 
     <section class="od-two">

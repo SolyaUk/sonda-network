@@ -117,7 +117,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 - [What is new](https://sonda.network/changelog/): new pages and data day by day, also as an Atom feed at https://sonda.network/changelog.xml
 - [Methodology](https://sonda.network/methodology/): how the numbers are counted: sources, checks and limits
 - [Privacy](https://sonda.network/privacy/): no accounts, no cookies, no ads; what is counted and what is not kept
-- [Collector](https://github.com/SolyaUk/sonda): code of the pipeline (MIT); [every file and field](https://github.com/SolyaUk/sonda/blob/main/docs/DATA.md), [what changed](https://github.com/SolyaUk/sonda/blob/main/CHANGELOG.md)
+- [Collector](https://github.com/SolyaUk/sonda): code of the pipeline (MIT); [every file](https://github.com/SolyaUk/sonda/blob/main/docs/DATA.md), [every field of a validator and of the summary](https://github.com/SolyaUk/sonda/blob/main/docs/FIELDS.md), [what changed](https://github.com/SolyaUk/sonda/blob/main/CHANGELOG.md)
 - [Site](https://github.com/SolyaUk/sonda-network): code of the pages (MIT)
 
 ## For assistants

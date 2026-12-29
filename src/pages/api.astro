@@ -78,7 +78,7 @@ const CODES = [['curl', 'curl'], ['js', 'JavaScript'], ['py', 'Python']];
     <section class="jp-card ap-know" id="rules">
       <h2 class="jp-title">Good to know</h2>
       <dl>
-        <div><dt>What is in an answer?</dt><dd><code>answer</code> says it in a sentence, the figures follow, <code>page</code> is the page of SONDA to link to and <code>as_of</code> the time of the data. <code>null</code> means that a figure is not known, never zero.</dd></div>
+        <div><dt>What is in an answer?</dt><dd><code>answer</code> says it in a sentence, the figures follow, <code>page</code> is the page of SONDA to link to and <code>as_of</code> the time of the data. <code>null</code> means that a figure is not known, never zero. The fields of the files behind it are explained <a href="https://github.com/SolyaUk/sonda/blob/main/docs/FIELDS.md" target="_blank" rel="noopener">one by one</a>.</dd></div>
         <div><dt>What if I ask wrong?</dt><dd>The status is 400 and <code>error</code> says in words what to change. 404 means that there is no such question, 503 that the data is away for a moment: ask again in a minute.</dd></div>
         <div><dt>How fresh are the answers?</dt><dd>Mainnet is read every one to two minutes. An answer can be up to five minutes old and always says how old it is.</dd></div>
         <div><dt>Is there a limit?</dt><dd>Be gentle: a few requests a minute are fine. If you need everything at once, take the files from the <a href="/data/">open data page</a>: the whole list of validators, every epoch, tables since May 2021.</dd></div>

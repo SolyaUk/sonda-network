@@ -26,7 +26,7 @@ const OPEN = dataset({
 const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noopener' });
 ---
 
-<BaseLayout only="all" ogImage="/og/outages.jpg" first={['current/~/network_summary']} title="Is Solana down? Status now and every outage since 2020 | SONDA" description="When Solana stopped, for how long and why: every halt of mainnet since 2020, the size of each outage and the state of all clusters right now, live." alternate={[['application/json', '/outages.json']]}>
+<BaseLayout only="all" ogImage="/og/outages.jpg" first={['current/~/network_summary']} title="Is Solana down? Status now and every outage since 2020 | SONDA" description="When Solana stopped, for how long and why: every halt of mainnet since 2020, the size of each outage and the state of all clusters right now, live." alternate={[['text/markdown', '/outages.md'], ['application/json', '/outages.json'], ['text/csv', '/outages.csv']]}>
   <Header activePage="history" part="outages" />
   <StatusStrip />
   <ClusterBanner />

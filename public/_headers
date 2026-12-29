@@ -10,16 +10,20 @@
 # Open data of the site itself: other sites may read it too.
 /outages.json
   Access-Control-Allow-Origin: *
+  Link: <https://sonda.network/outages/>; rel="canonical"
 /outages.csv
   Access-Control-Allow-Origin: *
   Content-Type: text/csv; charset=utf-8
+  Link: <https://sonda.network/outages/>; rel="canonical"
 /outages.md
   Access-Control-Allow-Origin: *
   Content-Type: text/markdown; charset=utf-8
+  Link: <https://sonda.network/outages/>; rel="canonical"
 /openapi.json
   Access-Control-Allow-Origin: *
 /solana-validators-2026.*
   Access-Control-Allow-Origin: *
+  Link: <https://sonda.network/solana-validators-2026/>; rel="canonical"
 /llms.txt
   Access-Control-Allow-Origin: *
 
