@@ -57,6 +57,25 @@ export function renderDonut(items, opts = {}) {
   return { svg: `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${half}${segs.join('')}</svg>${marks.join('')}${mid}`, legend: legend.join('') };
 }
 
+/**
+ * Rings around one middle on one scale, from the outside in: the largest sum makes the whole turn, so what one ring lacks is
+ * seen as a gap. rings: lists of { key, label, value, color, text, title }; text is what the middle says while the segment or
+ * its row is under the pointer; mid = [figure, words]. The box is .donut-svg.
+ */
+export function renderRings(rings, { size = 200, w = 17, gap = 4, mid = null } = {}) {
+  const c = size / 2, sum = (list) => list.reduce((s, it) => s + Math.max(0, it.value || 0), 0), whole = Math.max(...rings.map(sum)) || 1;
+  const drawn = rings.map((list, k) => {
+    const r = c - 5 - w / 2 - k * (w + gap), cut = 2 / (TURN * r), shown = list.filter(it => it.value / whole > 0.001);
+    let at = 0;
+    return `<circle class="ring-track" cx="${c}" cy="${c}" r="${r}" stroke-width="${w}"/>${shown.map(it => {
+      const part = it.value / whole, one = shown.length === 1 && part > 0.999, a = at + (one ? 0 : cut / 2), b = Math.max(a + 0.002, at + part - (one ? 0 : cut / 2));
+      at += part;
+      return `<path d="${arc(c, r, a, b)}" stroke="${it.color}" stroke-width="${w}" style="--w:${w}px" data-ring="${esc(it.key)}" data-name="${esc(it.label)}" data-share="${esc(it.text)}"${it.title ? ` data-tip="${esc(it.title)}"` : ''}></path>`;
+    }).join('')}`;
+  }).join('');
+  return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${drawn}</svg>${mid ? `<div class="ring-mid" data-n="${esc(mid[0])}" data-t="${esc(mid[1])}"><b>${esc(mid[0])}</b><span>${esc(mid[1])}</span></div>` : ''}`;
+}
+
 /** A segment and its row light up together, and the middle of the ring says which one it is. Once on a page. */
 export function linkDonuts() {
   let on = null;
@@ -70,6 +89,8 @@ export function linkDonuts() {
     const t = e.target instanceof Element ? e.target.closest('[data-ring]') : null;
     if (t && on?.from === t && t.isConnected) return;
     clear();
+    // somebody types into a row: the middle keeps the sum that changes with it
+    if (document.activeElement?.matches('input') && t?.contains(document.activeElement)) return;
     const box = t?.closest('.vagg-donut, .donut-wrap, .donut-block'), ring = box?.querySelector('.donut-svg, .donut-mini');
     if (!ring) return;
     const key = t.dataset.ring, seg = [...ring.querySelectorAll('path[data-ring]')].find(x => x.dataset.ring === key), row = t.matches('path') ? [...box.querySelectorAll('[data-ring]:not(path)')].find(x => x.dataset.ring === key) : t;
@@ -79,6 +100,7 @@ export function linkDonuts() {
     if (mid) { mid.classList.add('is-one'); mid.firstElementChild.textContent = t.dataset.share || seg.dataset.share; mid.lastElementChild.textContent = t.dataset.name || seg.dataset.name; }
     on = { from: t, ring, mid, lit: [seg, row].filter(Boolean) };
   });
+  document.addEventListener('focusin', (e) => { if (e.target.matches?.('input') && e.target.closest('[data-ring]')) clear(); });
 }
 
 /** Thin bar of a list row, as long as its value next to the largest one of the list. */

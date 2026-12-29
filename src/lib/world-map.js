@@ -242,15 +242,17 @@ export function worldMap(el, options) {
  * the world where people live. pin = { lat, lon }: one place that stands out from the rest, own =
  * cities of the one that the card is about.
  */
-export function mapStrip(cities, ring, { w = 280, h = 58, pin = null, own = [] } = {}) {
+export function mapStrip(cities, ring, { w = 280, h = 58, pin = null, own = [], second = null } = {}) {
   const px = ring ? 1.3 : WORLD[2] / w, [cx, cy] = ring ? project(ring.lon, ring.lat) : [WORLD[0] + WORLD[2] / 2, project(0, 27)[1]];
   const b = [cx - (w * px) / 2, cy - (h * px) / 2, w * px, h * px], every = everyFor(px, 2), top = Math.max(20, cities[0]?.pct || 0);
   const land = Object.values(landIn(b, every)).flat().map(([x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join('');
   const spot = (least) => (c) => { const [x, y] = project(c.lon, c.lat); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${((least + 6.4 * Math.sqrt(c.pct / top)) * px).toFixed(2)}"/>`; };
   const spots = cities.filter(c => c.pct >= 0.05 || !ring).slice(0, 60).map(spot(1.1)).join('');
   const around = ring ? `<path class="wm-around" d="M${ringAround(ring, ring.km).map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}Z"/>` : '';
-  return `<svg viewBox="${b.map(v => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * every * 0.55).toFixed(2)}"/>${around}<g class="wm-spots">${spots}</g>${own.length ? `<g class="wm-own">${own.map(spot(3)).join('')}</g>` : ''}${pin ? pinOf(project(pin.lon, pin.lat), px) : ''}</svg>`;
+  return `<svg viewBox="${b.map(v => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="wm-ground" d="${land}" stroke-width="${(GRID.step * every * 0.55).toFixed(2)}"/>${around}<g class="wm-spots">${spots}</g>${own.length ? `<g class="wm-own">${own.map(spot(3)).join('')}</g>` : ''}${pin && second ? secondOn(project(pin.lon, pin.lat), project(second.lon, second.lat), px) : ''}${pin ? pinOf(project(pin.lon, pin.lat), px) : ''}</svg>`;
 }
+/** The other server of the same validator: an empty circle and a broken line to it; two in one city are one point. */
+const secondOn = (p, q, px) => (Math.hypot(p[0] - q[0], p[1] - q[1]) < 8 * px ? '' : `<path class="wm-second-way" d="${arcOf(p, q).d}" stroke-width="${(1.4 * px).toFixed(2)}" stroke-dasharray="${(4 * px).toFixed(1)} ${(4 * px).toFixed(1)}"/><circle class="wm-second" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(4.6 * px).toFixed(2)}" stroke-width="${(1.8 * px).toFixed(2)}"/>`);
 const pinOf = ([x, y], px, color = '') => `<g class="wm-pin"${color ? ` style="--c:${color}"` : ''}>${[17, 10, 4.6].map(r => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * px).toFixed(2)}"/>`).join('')}</g>`;
 
 /**

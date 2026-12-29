@@ -179,7 +179,7 @@ function dialog() {
 }
 
 /** How often a Share button is pressed and on which page, for Plausible; not by whom (/privacy/). Counting must never break a button. */
-export const count = (name) => { try { window.plausible?.(name, { props: { page: location.pathname } }); } catch { /* blocked or not loaded */ } };
+export const count = (name, props = {}) => { try { window.plausible?.(name, { props: { page: location.pathname, ...props } }); } catch { /* blocked or not loaded */ } };
 /**
  * Opens the dialog. what: { record, or name and face, or title; subtitle, footer, under, draw,
  * text, url, file, embed }.

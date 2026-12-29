@@ -146,6 +146,7 @@ a.stacked-legend-item:focus-visible { outline: 2px solid var(--cluster-accent); 
 .donut-svg path, .donut-mini path { fill: none; transition: opacity 0.15s, stroke-width 0.15s; }
 .has-on > svg path[data-ring]:not(.is-on) { opacity: 0.3; }
 .donut-svg path.is-on { stroke-width: calc(var(--w) + 5px); }
+.ring-track { fill: none; stroke: color-mix(in srgb, var(--text-muted) 16%, transparent); }
 .ring-half { stroke: var(--text-secondary); stroke-width: 1.6; stroke-linecap: round; }
 .has-on > svg .ring-half { opacity: 0.25; }
 .ring-mark { position: absolute; display: flex; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }

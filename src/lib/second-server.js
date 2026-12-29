@@ -18,6 +18,13 @@ const APART = {
   elsewhere: () => 'The two share neither the host nor the country.',
 };
 export const secondOf = (r) => (['spare', 'by_turns'].includes(r?.second_server?.kind) && r.second_server.main && r.second_server.second ? r.second_server : null);
+/** The server that the validator is not on right now: { label, place: { provider, country_code, city }, spare }; null where none is known. */
+export function otherServer(r) {
+  const x = secondOf(r);
+  if (!x) return null;
+  const there = x.runs_on === 'second', spare = x.kind === 'spare';
+  return { label: !spare ? 'other server' : there ? 'main server' : 'spare server', place: there ? x.main : x.second, spare, tip: spare ? `Since May 2026 it went there ${plural(x.times, 'time')}, so this is probably its spare server` : 'It takes turns between two servers, and stays on each for weeks' };
+}
 /** Sentences about it, plain text; [] where there is nothing to say. now in ms. */
 export function secondWords(r, now = Date.now()) {
   const x = secondOf(r);
@@ -26,7 +33,7 @@ export function secondWords(r, now = Date.now()) {
   return [
     spare ? `It has a spare server, at ${at(x.second)}.` : one ? `It takes turns between two servers at ${at(x.main)}, and stays on each for weeks.` : `It takes turns between two servers, at ${at(x.main)} and at ${at(x.second)}, and stays on each for weeks.`,
     spare && there ? `It runs there now${since ? `, since ${since}` : ''}.` : '',
-    spare ? `Since May it went there ${plural(x.times, 'time')}${x.last && !there ? `, the last time on ${day(x.last)}` : ''}.` : '',
+    spare ? `Since May 2026 it went there ${plural(x.times, 'time')}${x.last && !there ? `, the last time on ${day(x.last)}` : ''}.` : '',
     APART[x.apart]?.(x) || '',
     !x.waits || there ? '' : x.waits.in_gossip ? `A node waits there right now${x.waits.version ? `, with ${x.waits.version}` : ''}.` : 'No node is seen there right now.',
   ].filter(Boolean);

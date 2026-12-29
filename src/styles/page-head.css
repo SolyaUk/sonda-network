@@ -41,6 +41,9 @@ a.vpill:hover { filter: brightness(1.15); }
 .v-line:empty { display: none; }
 .v-line > * { display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; color: inherit; text-decoration: none; }
 .v-line a:hover { color: var(--cluster-accent); }
+.v-line-second > a { display: inline-flex; align-items: center; gap: 0.45rem; margin-left: 0.5rem; color: inherit; text-decoration: none; }
+.v-line-second small { margin-right: 0.15rem; font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+.v-line .note-tag { margin-left: -0.5rem; }
 #v-line-mark { display: inline-flex; flex-shrink: 0; }
 .v-line .v-line-client { font-family: var(--font-mono); font-size: 0.8rem; }
 .v-keys-block { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; }

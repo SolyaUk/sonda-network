@@ -40,6 +40,8 @@
 .wm-spots circle { fill: color-mix(in srgb, var(--cluster-accent) 50%, transparent); }
 .wm-around { fill: color-mix(in srgb, var(--cluster-accent) 16%, transparent); stroke: var(--cluster-accent); stroke-width: 1.4; stroke-dasharray: 4 3; }
 /* one place that stands out: a pin of three circles */
+.wm-second-way { fill: none; stroke: var(--cluster-accent); stroke-linecap: round; opacity: 0.75; }
+.wm-second { fill: var(--bg-card); stroke: var(--cluster-accent); }
 .wm-pin circle:nth-child(1) { fill: color-mix(in srgb, var(--c, var(--cluster-accent)) 16%, transparent); }
 .wm-pin circle:nth-child(2) { fill: color-mix(in srgb, var(--c, var(--cluster-accent)) 32%, transparent); }
 .wm-pin circle:nth-child(3) { fill: var(--c, var(--cluster-accent)); stroke: var(--bg-card); stroke-width: 1.6; }

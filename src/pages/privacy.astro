@@ -1,7 +1,7 @@
 ---
 // What is stored about a visitor. Every sentence is checked against the code: the keys in the browser
 // (sonda-cluster, sonda-theme, sonda-follow and the cards that are folded), what is counted (visits, and
-// the presses of Share: count() in lib/share.js), what is loaded from others
+// the presses of Share and of "not mine" at a server: count() in lib/share.js), what is loaded from others
 // (plausible.io, flagcdn.com, icon_url of a validator), what the functions keep (only the public files).
 import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -16,8 +16,8 @@ import '../styles/privacy.css';
 const icon = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const POLICY = 'https://plausible.io/data-policy';
 const CARDS = [
-  ['What does the site count?', '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', [`Visits, with <a href="${POLICY}" target="_blank" rel="noopener">Plausible</a>, a service that counts without cookies: the page, the site you came from, the country and the city, the browser, the system and the kind of device.`, 'It keeps no IP address and cannot follow you to other sites or from one day to the next.', 'It also counts how often a Share button is pressed and on which page, but not by whom.', 'To be left out, open <a class="pv-whole" href="/?me">sonda.network/?me</a> once in this browser. Charts and cards of SONDA on other sites count nobody.']],
-  ['What does my browser keep?', '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>', ['Your choices on SONDA: the cluster, the theme, which cards are folded and which validators you follow.', 'They never leave your browser. Clear the data of the site, and they are gone.']],
+  ['What does the site count?', '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', [`Visits, with <a href="${POLICY}" target="_blank" rel="noopener">Plausible</a>, a service that counts without cookies: the page, the site you came from, the country and the city, the browser, the system and the kind of device.`, 'It keeps no IP address and cannot follow you to other sites or from one day to the next.', 'It also counts how often a Share button is pressed and on which page, but not by whom.', 'And when somebody says that a server shown for a validator is not theirs: which of its servers, the host and the city. The prices stay in the browser.', 'To be left out, open <a class="pv-whole" href="/?me">sonda.network/?me</a> once in this browser. Charts and cards of SONDA on other sites count nobody.']],
+  ['What does my browser keep?', '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>', ['Your choices on SONDA: the cluster, the theme, which cards are folded, which validators you follow and the prices of servers that you put in.', 'They never leave your browser. Clear the data of the site, and they are gone.']],
   ['What do assistants and programs leave behind?', '<path d="M12 3v3M8 3h8"/><rect x="4" y="6" width="16" height="13" rx="3"/><path d="M9 12h.01M15 12h.01M9.5 15.5h5"/>', ['Only a question, for example the name of a validator. It is answered and not kept.', '<a href="/mcp/">The server for assistants</a> and <a href="/data/">the files</a> need no key and no account, so SONDA does not know who asks.']],
   ['Who else is involved?', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', ['Cloudflare delivers the site and the files and, like any network, sees the IP address that it answers.', 'So do flagcdn.com, where the flags come from, and the servers of a few validators, for their icons.', 'Buttons that open X or Telegram send nothing until you press them.']],
   ['What does SONDA know about validators?', '<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/>', ['Only what is public on the network: addresses, places, stake, votes and the names they gave themselves.', '<a href="/methodology/">How every figure is made</a>.']],
@@ -38,7 +38,7 @@ const CARDS = [
     <div class="pv-grid">
       {CARDS.map(([title, d, text]) => <section class="jp-card pv-card"><span class="pv-icon" set:html={icon(d)} /><h2 class="jp-title">{title}</h2>{text.map(t => <p set:html={t} />)}</section>)}
     </div>
-    <p class="page-footnote">Last changed on 27 December 2026. The code of the site is <a href="https://github.com/SolyaUk/sonda-network" target="_blank" rel="noopener">open</a>, so all of this can be checked.</p>
+    <p class="page-footnote">Last changed on 29 December 2026. The code of the site is <a href="https://github.com/SolyaUk/sonda-network" target="_blank" rel="noopener">open</a>, so all of this can be checked.</p>
   </main>
   <Footer />
 </BaseLayout>
