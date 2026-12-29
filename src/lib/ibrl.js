@@ -3,6 +3,8 @@
  * 1064) it is counted once per epoch from the time a leader needs for its window of four
  * slots, and lowered by skipped slots. The per-block score before that ended with epoch
  * 1063, so a score that does not name its epoch is an old one and is not shown.
+ * When the explorer of BAM, which publishes the scores, falls two epochs behind, the collector counts
+ * the same formula from the slot times of Trillium (source 'trillium'): no windows and no flags then.
  */
 import { fmt } from './formatters.js';
 
@@ -24,14 +26,22 @@ export function fmtIbrl(v) {
 
 export const IBRL_TIP = `IBRL score by Jito, once per epoch: 100 when the average slot stays within ${LINE_MS} ms, half of that for every 20 ms more; skipped slots lower it`;
 
+/** Said next to a score that the collector has counted itself. */
+const COUNTED = 'Counted by SONDA from the slot times of Trillium with the same formula, while the explorer of BAM publishes no new epochs';
+export const ibrlAbout = (i) => (i?.source === 'trillium' ? `${IBRL_TIP}\n${COUNTED}` : IBRL_TIP);
+/** Who measured the average slot. */
+export const measuredBy = (i) => (i?.source === 'trillium' ? 'Measured by Trillium' : 'Measured by the RPC nodes of ibrl.wtf');
+/** Leader windows of four slots in the epoch; where nobody counted them, from the slots. */
+const windowsOf = (i) => i.windows ?? Math.round(((i.blocks || 0) + (i.skipped_slots || 0)) / 4);
+
 /** Tooltip of a validator's score: the figures behind it. */
 export function ibrlTip(r) {
   const i = r?.ibrl;
   if (!i) return IBRL_TIP;
-  if (i.ibrl_score == null) return `${IBRL_TIP}\nEpoch ${i.epoch}: fewer than 3 leader windows measured, no score`;
+  if (i.ibrl_score == null) return `${ibrlAbout(i)}\nEpoch ${i.epoch}: fewer than 3 leader windows measured, no score`;
   return [
-    IBRL_TIP,
+    ibrlAbout(i),
     `Epoch ${i.epoch}: ${i.avg_slot_time_ms != null ? `average slot ${i.avg_slot_time_ms.toFixed(1)} ms` : 'no slot time'}${i.skipped_slots ? `, ${fmt(i.skipped_slots)} of ${fmt(i.blocks + i.skipped_slots)} slots skipped` : ''}`,
-    i.low_sample ? `Only ${fmt(i.windows)} leader windows measured, so take it with care` : '',
+    i.low_sample ? `Only ${fmt(windowsOf(i))} leader windows, so take it with care` : '',
   ].filter(Boolean).join('\n');
 }

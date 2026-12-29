@@ -124,7 +124,7 @@ const REPO = 'https://github.com/SolyaUk/sonda';
           <div class="md-table"><table>
             <thead><tr><th>Figure</th><th>What it is</th><th>Source</th></tr></thead>
             <tbody>
-              <tr><td>IBRL</td><td>How long a validator holds its leader slots, once per epoch. 100 when the average slot stays within 203.5 ms, half of that for every 20 ms more; skipped slots lower it. The older score per block ended with epoch 1063 and is not shown.</td><td><a href="https://ibrl.wtf/methodology" target="_blank" rel="noopener">Jito</a></td></tr>
+              <tr><td>IBRL</td><td>How long a validator holds its leader slots, once per epoch. 100 when the average slot stays within 203.5 ms, half of that for every 20 ms more; skipped slots lower it. When its source publishes nothing for two epochs, SONDA counts the same formula from the slot times of Trillium. The older score per block ended with epoch 1063 and is not shown.</td><td><a href="https://ibrl.wtf/methodology" target="_blank" rel="noopener">Jito</a></td></tr>
               <tr><td>Missed votes</td><td>See <a href="#votes">above</a>.</td><td>SONDA</td></tr>
               <tr><td>Skip rate</td><td>Leader slots of the current epoch without a block. Most validators have none.</td><td>RPC</td></tr>
               <tr><td>Slot time</td><td>Median duration of the slots that a validator leads.</td><td>Trillium</td></tr>

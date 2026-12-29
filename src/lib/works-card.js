@@ -12,7 +12,7 @@ import { fmt, plural } from './formatters.js';
 import { CLUSTER_SHORT } from './clusters.js';
 import { computePerfBands, perfBandClass } from './validator-table.js';
 import { breakSeconds, clock, fmtMissed, lasted, missedPct, NOT_ADMITTED_TIP, notMeasured } from './votes.js';
-import { fmtIbrl, IBRL_POOR, IBRL_TIP, LINE_MS, SCHEDULE_MS } from './ibrl.js';
+import { fmtIbrl, IBRL_POOR, ibrlAbout, LINE_MS, measuredBy, SCHEDULE_MS } from './ibrl.js';
 import { checkLimits } from './network-value.js';
 import { countryName, flagMark } from './places.js';
 import { nameOf } from './share.js';
@@ -32,7 +32,7 @@ function blocksOf(r, records, epoch) {
   if (i) {
     const score = i.ibrl_score;
     return {
-      label: `Blocks, epoch ${i.epoch}`, big: score == null ? '\u2014' : fmtIbrl(score), unit: score == null ? '' : 'IBRL score', tone: score == null ? '' : score >= checkLimits().ibrl_score ? 'is-good' : score < IBRL_POOR ? 'is-poor' : '', tip: IBRL_TIP,
+      label: `Blocks, epoch ${i.epoch}`, big: score == null ? '\u2014' : fmtIbrl(score), unit: score == null ? '' : 'IBRL score', tone: score == null ? '' : score >= checkLimits().ibrl_score ? 'is-good' : score < IBRL_POOR ? 'is-poor' : '', tip: ibrlAbout(i), by: measuredBy(i),
       say: `${plural(i.blocks, 'block')} made, ${i.skipped_slots ? `${plural(i.skipped_slots, 'slot')} skipped` : 'no slot skipped'}${score == null ? '. Too few leader windows for a score' : i.low_sample ? '. Few leader windows, so the score is rough' : ''}`,
       slot: i.avg_slot_time_ms ?? null, middle: pick(x => x.ibrl?.avg_slot_time_ms),
       rows: i.windows ? [['Slow leader windows', `${fmt(i.slow_windows)} of ${fmt(i.windows)}`, 'Leader windows of four slots that took more than 790 ms, 10 ms per slot above the schedule']] : [],
@@ -113,7 +113,7 @@ function slotHtml(b) {
   return `<div class="wk-scale" role="img" aria-label="Average slot ${b.slot.toFixed(1)} ms, the median validator ${b.middle?.toFixed(1)} ms">
       <s style="width:${at(LINE_MS).toFixed(1)}%"></s>${b.middle != null ? `<u style="left:${at(b.middle).toFixed(1)}%"></u>` : ''}<i class="${good ? 'is-good' : 'is-warn'}${over ? ' is-over' : ''}" style="left:clamp(7px, ${at(b.slot).toFixed(1)}%, calc(100% - 7px))"></i></div>
     <div class="nv-ends"><span>${SCHEDULE_MS} ms</span><span>${SCHEDULE_MS + SPAN_MS} ms</span></div>
-    <ul class="nv-rows">${row(['Average slot', `${b.slot.toFixed(1)} ms`, `How long the validator holds a leader slot on average, from the first shred of its window to the last block. Up to ${LINE_MS} ms the score is 100. Measured by the RPC nodes of ibrl.wtf`])}${b.middle != null ? row(['<u class="nv-tick"></u>Median validator', `${b.middle.toFixed(1)} ms`], 'is-dim') : ''}${b.rows.map(x => row(x)).join('')}</ul>`;
+    <ul class="nv-rows">${row(['Average slot', `${b.slot.toFixed(1)} ms`, `How long the validator holds a leader slot on average, from the first shred of its window to the last block. Up to ${LINE_MS} ms the score is 100. ${b.by}`])}${b.middle != null ? row(['<u class="nv-tick"></u>Median validator', `${b.middle.toFixed(1)} ms`], 'is-dim') : ''}${b.rows.map(x => row(x)).join('')}</ul>`;
 }
 /** The time we watch, cut in equal pieces: red where the validator was silent. */
 export function breakCells({ since, until, list }) {
