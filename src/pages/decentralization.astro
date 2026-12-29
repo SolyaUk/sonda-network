@@ -67,6 +67,7 @@ const KINDS = [['validator', 'validators'], ['provider', 'hosting providers'], [
         <p class="jp-say" data-words="distance"></p>
         <ul class="dn-dist" id="dn-dist"></ul>
         <p class="dn-more" id="dn-dist-note"></p>
+        <div id="dn-dist-line" hidden><h3 class="dn-h3">Epoch by epoch, % of its time</h3><div id="dn-dist-chart"></div></div>
       </section>
     </div>
     <Words />
@@ -87,7 +88,7 @@ import { failureOf, KINDS, regionsOf, SLOWER, STOPS } from '../lib/decentralizat
 import { pastLines } from '../lib/past-lines.js';
 import early from '../data/past-2021.json';
 import { flagMark, placeMark } from '../lib/places.js';
-import { paceOf } from '../lib/pace.js';
+import { paceLine, paceOf } from '../lib/pace.js';
 import { logoHtml } from '../lib/validator-table.js';
 import { lineChart, paintLine, sparkline } from '../lib/line-chart.js';
 import { paintStack, stackChart } from '../lib/stack-chart.js';
@@ -185,6 +186,13 @@ function distance() {
   $('dn-dist-note').innerHTML = `A turn lasts ${Math.round(p.turn)} ms on average. Epochs ${p.from} to ${p.to}, the same software compared; the thin line is the range of 95% certainty, and the cost lies between ${p.cost.low.toFixed(1)}% and ${p.cost.high.toFixed(1)}% of the time. Cities with ten leaders or more. <a href="/methodology/#pace">How it is timed</a>`;
 }
 
+/** The same cost epoch by epoch: a small line, here since the days on which there are enough of them. */
+function distanceLine() {
+  const l = paceLine(s.pace);
+  $('dn-dist-line').hidden = !l;
+  if (l) s.charts.push(lineChart($('dn-dist-chart'), { times: timesOf(l.dates), height: 170, area: true, title: 'What distance costs Solana, % of its time, by epoch', fmt: (v) => `${Number(v.toFixed(1))}%`, series: [{ key: 'cost', name: 'Cost', color: 'var(--cluster-accent)', values: l.values }], rows: (i) => [{ name: `Epoch ${l.epochs[i]}`, text: `${l.values[i].toFixed(1)}%, give or take ${l.off[i].toFixed(1)}`, color: 'var(--cluster-accent)' }] }));
+}
+
 function draw() {
   const key = `${s.sum.epoch}/${!!s.whole}/${(s.whole || s.trends).epochs.length}`;
   $('dn-body').hidden = false;
@@ -192,7 +200,7 @@ function draw() {
   if (s.drawn === key) return;   // the charts change once an epoch
   s.charts.splice(0).forEach(c => c.destroy());
   s.drawn = key;
-  moved(); count(); fewer(); middle();
+  moved(); count(); fewer(); middle(); distanceLine();
 }
 
 $('dn-share-moved').innerHTML = $('dn-share-fewer').innerHTML = $('dn-share-middle').innerHTML = `${SHARE_ICON}<span>Share</span>`;
