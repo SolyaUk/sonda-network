@@ -6,7 +6,7 @@ import { paceOf } from '../pace.js';
 import { C, code, day, inPlaceOf, link, NOW, num, one, PAST, speaker } from './base.js';
 import { goes } from './features.js';
 
-const SOLYA = 'HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC';   // the example: our own node
+const SOLYA = 'HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC';   // the example on the page: Solya
 
 /** The two gates of the proposal: { may, must }, each { feature, state: queue, later, on or null }. */
 export function locationGates(u) {

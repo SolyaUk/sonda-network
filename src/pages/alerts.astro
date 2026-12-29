@@ -88,13 +88,13 @@ import { slotsOf } from '../lib/words-html.js';
 const $ = (id) => document.getElementById(id), M = 'mainnet-beta', s = { rows: [], id: new URLSearchParams(location.search).get('id') };
 const item = (when, title, text, href) => `<li><time>${when}</time><p>${href ? `<a href="${esc(href)}"${/^https:\/\/sonda\.network\//.test(href) ? '' : ' target="_blank" rel="noopener"'}>${esc(title)}</a>` : `<b>${esc(title)}</b>`}${text ? `<small>${esc(text)}</small>` : ''}</p></li>`;
 
-/** Until somebody is chosen, the feed of our own validator shows what comes in one. */
+/** Until somebody is chosen, the feed of Solya shows what comes in one. */
 const EXAMPLE = 'HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC';
 async function one() {
   const own = s.id ? null : findCard(s.rows, EXAMPLE), x = own || (s.id ? findCard(s.rows, s.id) : null), el = $('al-one');
   if (!x) { el.innerHTML = s.id ? '<p class="al-none">There is no such validator on mainnet.</p>' : ''; return; }
   const url = feedUrl(x.vote);
-  el.innerHTML = own ? `<div class="al-last is-example" hidden><h3>For example, our own</h3>${whoHtml(x)}<ol></ol></div>` : `${whoHtml(x)}
+  el.innerHTML = own ? `<div class="al-last is-example" hidden><h3>For example</h3>${whoHtml(x)}<ol></ol></div>` : `${whoHtml(x)}
     <div class="tl-copy"><span>For a feed reader</span><code>${esc(url)}</code>${copyButtonHtml(url, 'Copy the address of the feed')}</div>
     <div class="tl-copy"><span>For a channel in Slack</span><code>/feed subscribe ${esc(url)}</code>${copyButtonHtml(`/feed subscribe ${url}`, 'Copy the command')}</div><div class="al-last" hidden><h3>What it would have told you</h3><ol></ol></div>`;
   const doc = await loadIfAny(`/epochs/${M}/timeline/${x.vote}.json`).catch(() => null), news = newsOf(eventsOf(doc)).slice(0, own ? 5 : 3);
