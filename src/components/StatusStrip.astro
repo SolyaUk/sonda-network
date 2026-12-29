@@ -30,9 +30,10 @@
 .status-strip {
   position: sticky; top: 60px; z-index: 90;
   background: var(--bg-secondary); border-bottom: 1px solid var(--border);
-  height: 44px; transition: height 0.25s ease;
+  height: 44px; margin-bottom: 0; transition: height 0.25s ease, margin-bottom 0.25s ease;
 }
-.status-strip.shrunk { height: 26px; }
+/* the margin keeps the room that the strip gives up: else the page would jump by it, Safari does not hold the place */
+.status-strip.shrunk { height: 26px; margin-bottom: 18px; }
 
 .strip-inner {
   max-width: 1280px; margin: 0 auto; height: 100%; padding: 0 1.5rem;

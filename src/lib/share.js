@@ -155,6 +155,7 @@ export const SHARE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill=
 let pressed = null;
 document.addEventListener('click', (e) => { const b = e.target.closest?.('.share-btn'); if (b) pressed = b; }, true);
 
+const APPLE = /^Apple/.test(navigator.vendor || '');
 let box = null;
 function dialog() {
   if (box) return box;
@@ -214,8 +215,11 @@ export async function openShare(what) {
   act('save').onclick = () => { const a = document.createElement('a'); a.href = src; a.download = file.name; a.click(); };
   act('post').onclick = async () => {
     count('Shared');
-    const copied = canCopy && !canSend ? await copy() : false, post = `https://x.com/intent/post?${new URLSearchParams({ text: what.text, url: what.url })}`;
-    window.open(post, '_blank', 'noopener');
+    const post = `https://x.com/intent/post?${new URLSearchParams({ text: what.text, url: what.url })}`, copying = canCopy && !canSend ? copy() : false, open = () => window.open(post, '_blank', 'noopener');
+    // Safari opens a window only straight from the click, and copies on behind it; elsewhere a tab that lost the focus may not copy any more
+    if (APPLE) open();
+    const copied = await copying;
+    if (!APPLE) open();
     note.innerHTML = `${copied ? 'The picture is copied: paste it into the post.' : 'Add the saved picture to the post.'} <a href="${esc(post)}" target="_blank" rel="noopener">Open the post again</a>`;
   };
   d.querySelectorAll('.share-act').forEach(b => { b.disabled = false; });
