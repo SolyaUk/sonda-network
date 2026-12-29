@@ -30,8 +30,8 @@ export const cityName = (key) => { const at = key.lastIndexOf(', '); return town
 export const shares = (o) => Object.entries(o || {}).filter(([k, v]) => v > 0 && known(k)).sort((a, b) => b[1] - a[1]);
 export const providerLink = (name) => `/datacenter/?provider=${slug(name)}`;
 
-/** A word of a sentence that opens a page: words-html.js makes a link of it, in plain text the word alone stays. */
-export const link = (text, href) => (href ? `\u0001${text}\u0002${href}\u0003` : text);
+/** A word of a sentence that opens a page: words-html.js makes a link of it, in plain text the word alone stays. Some addresses come with the data: only pages of the site and of the web become links. */
+export const link = (text, href) => (/^((https?|webcal):\/\/|\/(?!\/)|#)/.test(href || '') ? `\u0001${text}\u0002${href}\u0003` : text);
 
 /** An option of a program or a key: in letters of equal width. */
 export const code = (text) => `\u0004${text}\u0005`;
