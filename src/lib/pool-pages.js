@@ -42,7 +42,8 @@ function whole(key, rows, pool, at, epoch) {
 export function poolFromFile(d, key) {
   if (!d?.fields || !d.rows?.length) return null;
   const rows = d.rows.map(r => Object.fromEntries(d.fields.map((f, i) => [f, r[i]])));
-  for (const r of rows) if (r.status === 'leaving') r.place = false;   // its stake is being withdrawn: the rest of the site calls that no place
+  // chosen, with its stake on the way: a place; its stake is being withdrawn: no place. The rest of the site says so too
+  for (const r of rows) if (r.status === 'joining' || r.status === 'leaving') r.place = r.status === 'joining';
   return whole(key, rows, { ...d.pool, places: rows.filter(r => r.place).length }, d.meta?.timestamp || d.meta?.updated, d.meta?.epoch ?? null);
 }
 

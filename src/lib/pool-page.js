@@ -39,13 +39,14 @@ const KIND = {
     facts: (p) => [['The last place has', `${score(p.cut)} of 100`, `the lowest Frontier Score among the ${fmt(p.places)}`], p.share_sol && ['A place brings', sol(p.share_sol), 'of stake'], p.eligible && ['Meet the conditions', plural(p.eligible, 'validator'), `for ${fmt(p.places)} places`]],
     say(x, p) {
       const own = `Its Frontier Score is <b>${score(x.score)}</b>, the last place has <b>${score(p.cut)}</b>.`, n = inCity(x).length;
+      if (x.status === 'joining') return `${own} The pool has chosen it, and its stake is on the way.`;
       if (x.place) return `${own}${x.score - p.cut < 3 ? ' That is close: a neighbour who comes can be enough to lose it.' : ''}`;
       if (x.status === 'not_eligible') return `The reason that the pool gives: ${esc(x.why.join(', ') || 'none')}.${x.score > 0 ? ` ${own}` : ''}`;
       if (x.score >= p.cut) { const f = fullOf(x); return `${own} The score would be enough, but ${f === 'none' ? 'the pool takes nobody at TeraSwitch' : f === 'provider' ? `six validators at ${esc(x.provider)} have a place already, and the pool takes no more of one provider` : 'the pool has conditions besides the score, and takes no more than six of one provider and six of one place'}.`; }
       const same = inCity(x).filter(r => Math.abs(r.score - x.score) < 3).length;
       return `${own} The score belongs to the place${n > 1 && same > 0.8 * n ? `: ${same === n ? 'the' : `${fmt(same)} of the`} ${fmt(n)} validators in ${esc(townName(x.city))} have about the same` : ''}, so only another place changes it, or neighbours who leave.`;
     },
-    head: ['Frontier Score'], cells: (x) => [['Frontier Score', score(x.score)]], note: (x) => (x.place ? 'has a place' : x.status === 'not_eligible' ? x.why.join(', ') || 'not taken' : x.score >= s.d.pool.cut ? { none: 'not at TeraSwitch', provider: 'its provider has six already', '': 'enough, but no place' }[fullOf(x)] : 'too close to others'),
+    head: ['Frontier Score'], cells: (x) => [['Frontier Score', score(x.score)]], note: (x) => (x.status === 'joining' ? 'stake on the way' : x.place ? 'has a place' : x.status === 'not_eligible' ? x.why.join(', ') || 'not taken' : x.score >= s.d.pool.cut ? { none: 'not at TeraSwitch', provider: 'its provider has six already', '': 'enough, but no place' }[fullOf(x)] : 'too close to others'),
   },
   'sol-strategies': {
     has: 'Has a share', none: () => 'Has no share', how: 'From the best rank to the last one with a share, then the next in line. Choose a validator to see what its place costs.',
