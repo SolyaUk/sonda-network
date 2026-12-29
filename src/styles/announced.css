@@ -12,4 +12,16 @@
 .an-many b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
 .an-more { margin-top: 0.6rem; font-size: 0.84rem; }
 .an-more summary { width: fit-content; cursor: pointer; color: var(--text-secondary); }
-@media (max-width: 620px) { .an-row { grid-template-columns: 5.2rem minmax(0, 1fr); } .an-many { grid-column: 2; text-align: left; } .an-many:empty { display: none; } }
+/* the logos of those who stand there (src/lib/standing.js) */
+.mt-faces { display: flex; align-items: center; justify-content: flex-end; margin-bottom: 0.35rem; }
+.mt-faces a { display: inline-flex; border-radius: 50%; line-height: 0; }
+.mt-faces a + a { margin-left: -5px; }
+.mt-faces .vlogo-wrap { border: 2px solid var(--bg-card); }
+.mt-faces a:hover { position: relative; z-index: 1; outline: 2px solid var(--cluster-accent); outline-offset: 0; }
+.mt-faces .mt-rest { margin-left: 0.35rem; border-radius: 6px; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.4; color: var(--text-secondary); text-decoration: none; }
+.mt-faces button.mt-rest { padding: 0.1rem 0.4rem; border: 1px solid var(--border); background: none; cursor: pointer; }
+.mt-faces button.mt-rest:hover { border-color: var(--accent-ink); color: var(--accent-ink); }
+.mt-faces a[hidden] { display: none; }
+.an-many .mt-faces { flex-wrap: wrap; max-width: 300px; margin-left: auto; row-gap: 3px; }
+.an-many .mt-faces.is-all { max-width: 330px; }
+@media (max-width: 620px) { .an-many .mt-faces { justify-content: flex-start; margin: 0.35rem 0 0.3rem; } .an-row { grid-template-columns: 5.2rem minmax(0, 1fr); } .an-many { grid-column: 2; text-align: left; } .an-many:empty { display: none; } }

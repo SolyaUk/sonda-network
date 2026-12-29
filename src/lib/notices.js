@@ -44,17 +44,24 @@ export function announcedBy(notices, provider, now = Date.now()) {
   const own = (notices || []).filter(n => n.provider === provider && n.state !== 'over' && !n.note && n.title && Number.isFinite(Date.parse(n.from)) && !(n.to && Date.parse(n.to) < now)).sort((a, b) => Date.parse(a.from) - Date.parse(b.from));
   return { sites: own.filter(n => n.part === 'site'), parts: own.filter(n => n.part !== 'site') };
 }
+/** Work on a whole site that a host has announced for the city of a server, the nearest first; place: { provider, city }. The same rule as in the lines for the operator. */
+export const worksAt = (notices, place, now = Date.now()) => (place?.provider && place.city ? announcedBy(notices, place.provider, now).sites.filter(n => n.kind === 'maintenance' && (n.cities || []).some(c => c.city === place.city)) : []);
 const daysTo = (n, now) => Math.round((Date.parse(n.from.slice(0, 10)) - Date.parse(new Date(now).toISOString().slice(0, 10))) / 86400000);
 /** "now", "today", "in 4 days" */
 export const soonText = (n, now = Date.now()) => { if (n.state === 'now' || Date.parse(n.from) <= now) return 'now'; const d = daysTo(n, now); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };
 /** Whose words they are when the servers of a host stand in the network of another one that announces the work: "Announced by Vultr". */
 export const byText = (n) => (n.by ? `Announced by ${n.by}` : '');
-/** The same as rows of a card; empty when nothing is announced. */
-export function announcedHtml(notices, provider, cluster, now = Date.now()) {
+/** The nearest work next to the name of a server: "work in 14 days", with what and when under the pointer. */
+export function workTag(works, now = Date.now()) {
+  const n = works[0], when = n && soonText(n, now);
+  return n ? `<a class="note-tag" href="/maintenance/" data-tip="${esc(`${plainTitle(n.title)}\n${hoursOf(n, now)}${works.length > 1 ? `\nand ${plural(works.length - 1, 'more notice', 'more notices')}` : ''}`)}">work ${when}</a>` : '';
+}
+/** The same as rows of a card; empty when nothing is announced. who(n): { count, html } of the validators that stand there, for a page that has them. */
+export function announcedHtml(notices, provider, cluster, now = Date.now(), who = () => null) {
   const { sites, parts } = announcedBy(notices, provider, now), all = [...sites, ...parts];
   if (!all.length) return '';
-  const row = (n) => { const here = Number(n.validators?.[cluster]) || 0, when = soonText(n, now), url = safeUrl(n.url); return `<li class="an-row${n.kind === 'incident' ? ' is-incident' : ''}"><span class="an-when${when === 'now' ? ' is-now' : ''}">${when}</span><span class="an-what">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(plainTitle(n.title))}</a>` : esc(plainTitle(n.title))}<small>${esc([hoursOf(n, now), (n.cities || []).map(c => (c.city === countryName(c.country_code) ? c.city : `${c.city}, ${countryName(c.country_code)}`)).join('; '), byText(n)].filter(Boolean).join('; '))}</small></span><span class="an-many">${here ? `<b>${here}</b> ${here === 1 ? 'validator stands' : 'validators stand'} there` : ''}</span></li>`; };
+  const row = (n) => { const them = who(n), here = them?.count || Number(n.validators?.[cluster]) || 0, when = soonText(n, now), url = safeUrl(n.url); return `<li class="an-row${n.kind === 'incident' ? ' is-incident' : ''}"><span class="an-when${when === 'now' ? ' is-now' : ''}">${when}</span><span class="an-what">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(plainTitle(n.title))}</a>` : esc(plainTitle(n.title))}<small>${esc([hoursOf(n, now), (n.cities || []).map(c => (c.city === countryName(c.country_code) ? c.city : `${c.city}, ${countryName(c.country_code)}`)).join('; '), byText(n)].filter(Boolean).join('; '))}</small></span><span class="an-many">${them?.html || ''}${here ? `<b>${here}</b> ${here === 1 ? 'validator stands' : 'validators stand'} there` : ''}</span></li>`; };
   const take = linksOf(`calendar/providers/${slug(provider)}.ics`), ahead = all.some(n => n.kind === 'maintenance' && n.state === 'ahead');
-  return `${sites.length ? `<ul class="an-rows">${sites.map(row).join('')}</ul>` : ''}${parts.length ? `<details class="an-more"><summary>${plural(parts.length, 'notice')} about single racks and lines</summary><ul class="an-rows">${parts.map(row).join('')}</ul></details>` : ''}
+  return `${sites.length ? `<ul class="an-rows">${sites.map(row).join('')}</ul>` : ''}${parts.length ? `<details class="an-more"${sites.length || parts.length > 3 ? '' : ' open'}><summary>${plural(parts.length, 'notice')} about single racks and lines</summary><ul class="an-rows">${parts.map(row).join('')}</ul></details>` : ''}
     <p class="gp-hint">${ahead ? `Work ahead as a calendar: <a href="${take.google}" target="_blank" rel="noopener">Google</a>, <a href="${take.apps}">Apple and Outlook</a>. ` : ''}${all.some(n => n.by) ? `These are the words of ${esc(all.find(n => n.by).by)}, in whose network the servers stand, read from its status page once an hour.` : 'These are the words of the provider, read from its status page once an hour.'} <a href="/maintenance/">Work announced by all hosts</a></p>`;
 }

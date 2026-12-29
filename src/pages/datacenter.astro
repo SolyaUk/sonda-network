@@ -227,7 +227,7 @@ import { fmt, pct, plural } from '../lib/formatters.js';
 import { resultPill } from '../lib/result-pill.js';
 import { copyMenuHtml, esc, splitFilterValues, listValueState, nextListValues, initLongPress, NOT_BUTTON, EXT_ICON, safeUrl } from '../lib/ui.js';
 import { initFollow } from '../lib/follow.js';
-import { renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
+import { logoHtml, renderRow, renderCard, tableHeadHtml, markSortedHeader, initHeaderSort, computeStakeTiers, tableAvailability, applyAvailability, circleFlagSvg, fmtStakeSol, providerHref as sharedProviderHref, computePerfBands, defaultSortFor } from '../lib/validator-table.js';
 import { renderProviderPools } from '../lib/provider-pools.js';
 import { initSortMenu } from '../lib/sort-menu.js';
 import { startAutoRefresh, preserveScroll } from '../lib/refresh.js';
@@ -244,6 +244,7 @@ import { departureLine } from '../lib/departures-view.js';
 import { providerPicture } from '../lib/places-table.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { providerTitle } from '../lib/cards.js';
+import { facesHtml, openFaces, restButton, thereOf } from '../lib/standing.js';
 
 const params = new URLSearchParams(window.location.search);
 const providerParam = params.get('provider') || params.get('asn');
@@ -379,7 +380,7 @@ function renderHeader(e) {
     headMapFor = key;
     document.getElementById('dc-head-map').innerHTML = allProviderRecords.length ? mapStrip(citiesOf(dcRecords), null, { w: 560, h: 236, own: citiesOf(allProviderRecords, dcClusterStake) }) : '';
     renderPresence(e, getCluster());
-    fetchNotices().then(list => { if (headMapFor !== key) return; const box = document.getElementById('dc-notice'), html = noteLine(noteOf(list, e.provider)); box.innerHTML = html; box.hidden = !html; const said = announcedHtml(list, e.provider, getCluster()); const top = document.querySelector('#dc-announced-card .is-who'), who = list.some(n => n.provider === e.provider && n.by) ? 'What is announced for #' : 'What # has announced'; top.dataset.who = who; top.innerHTML = titled(who); document.getElementById('dc-announced').innerHTML = said; document.getElementById('dc-announced-card').hidden = !said; });
+    fetchNotices().then(list => { if (headMapFor !== key) return; const box = document.getElementById('dc-notice'), html = noteLine(noteOf(list, e.provider)); box.innerHTML = html; box.hidden = !html; const said = announcedHtml(list, e.provider, getCluster(), Date.now(), standing); const top = document.querySelector('#dc-announced-card .is-who'), who = list.some(n => n.provider === e.provider && n.by) ? 'What is announced for #' : 'What # has announced'; top.dataset.who = who; top.innerHTML = titled(who); document.getElementById('dc-announced').innerHTML = said; document.getElementById('dc-announced-card').hidden = !said; });
     const share = e.stake_pct || 0;
     document.getElementById('dc-what-if').innerHTML = share < 1 ? '' : `If all of ${esc(e.provider)} went offline, ${share.toFixed(1)}% of the stake would be silent: <a href="/what-if/?off=${encodeURIComponent(`provider:${e.provider}`)}&cluster=${encodeURIComponent(getCluster())}">see what that does to the network</a>.`;
     hostFeed(e.slug).then(html => { if (headMapFor !== key) return; document.getElementById('dc-feed').innerHTML = html; document.getElementById('dc-feed-card').hidden = !html; });
@@ -387,6 +388,11 @@ function renderHeader(e) {
   }
 }
 
+/** Those of its validators that stand where work is announced, with their logos. */
+function standing(n) {
+  const cluster = getCluster(), rows = allProviderRecords.map(r => ({ vote: r.vote_account || r.identity_pubkey, identity: r.identity_pubkey, name: r.name, provider: n.provider, city: r.geolocation.city_exact || r.geolocation.city, metro: r.geolocation.city, country_code: r.geolocation.country_code, stake_sol: (r.activated_stake_lamports || 0) / 1e9, record: r })), list = thereOf(n, rows);
+  return { count: list.length, html: facesHtml(list, { few: 11, unfold: true, way: cluster === 'mainnet-beta' ? '' : `&cluster=${cluster}`, draw: (x) => logoHtml(x.record, 24), rest: (shown) => restButton(list, shown) }) };
+}
 /** Its feed, '' where there is none: only hosts of mainnet have one. */
 async function hostFeed(slug) {
   if (getCluster() !== 'mainnet-beta' || !slug) return '';
@@ -675,6 +681,7 @@ async function refreshDatacenter() {
 document.addEventListener('DOMContentLoaded', () => {
   initFollow((vote) => allProviderRecords.find(r => r.vote_account === vote));
   initCities();
+  openFaces(document.getElementById('dc-announced'));
   bootstrapCluster();
   loadAndRender();
   // Cluster switch keeps the provider (its slug is cluster-independent); filters are
