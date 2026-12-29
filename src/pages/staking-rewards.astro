@@ -14,7 +14,7 @@ import '../styles/jito-stake-pool.css';
 import '../styles/staking-rewards.css';
 ---
 
-<BaseLayout only="mainnet" words="staking-rewards" ogImage="/og/staking-rewards.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/cards']} title="Solana staking rewards: what validators really paid | SONDA" description="How much of the possible Solana staking reward each validator passed on to its stakers in the last 30 epochs, measured on chain. Look up yours.">
+<BaseLayout only="mainnet" words="staking-rewards" ogImage="/og/staking-rewards.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/cards']} title="Solana staking calculator: what stakers really got | SONDA" description="Enter your stake and pick a validator: see what its stakers really got in the last 30 epochs, after commission and with MEV. Measured on chain.">
   <Header activePage="validators" part="staking-rewards" />
   <StatusStrip />
   <ClusterBanner />
@@ -27,7 +27,7 @@ import '../styles/staking-rewards.css';
     <div class="jp-body" id="rw-body" hidden>
       <section class="jp-top">
         <div class="jp-card jp-find" id="count">
-          <div class="jp-head"><h2 class="jp-title">Count it for yourself</h2><button type="button" class="share-btn" id="rw-share"></button></div>
+          <div class="jp-head"><h2 class="jp-title">Solana staking calculator</h2><button type="button" class="share-btn" id="rw-share"></button></div>
           <div class="rw-ask">
             <label for="rw-sol">Stake, SOL</label><div class="sg"><input type="text" inputmode="decimal" id="rw-sol" class="filter-search" autocomplete="off" maxlength="14" /></div>
             <label for="rw-q">Validator</label><div class="sg"><input type="search" id="rw-q" class="filter-search" placeholder="Name or vote account" /></div>
@@ -49,6 +49,10 @@ import '../styles/staking-rewards.css';
           <ol class="rw-steps" id="rw-steps" aria-labelledby="rw-steps-name"></ol>
         </div>
         <div><h3 class="rw-h3">On the way now</h3><div id="rw-ahead" aria-live="polite"></div></div>
+      </section>
+      <section class="rw-three is-two">
+        <div class="jp-card"><h2 class="jp-title">How much does 100 SOL earn in a year?</h2><p class="jp-say" data-words="hundred"></p></div>
+        <div class="jp-card"><h2 class="jp-title">How often are staking rewards paid?</h2><p class="jp-say" data-words="often"></p></div>
       </section>
       <section class="rw-three">
         <div class="jp-card"><h2 class="jp-title">How much does MEV add?</h2><p class="jp-say" data-words="mev"></p></div>
