@@ -16,7 +16,7 @@ import { movesHtml } from './moves-list.js';
 import { slugOf } from './validator-table.js';
 
 const DAYS = 90;
-const LATEST = 5;
+const LATEST = 4;
 let chart = null;
 
 const share = (v) => (!v ? '0%' : v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`);

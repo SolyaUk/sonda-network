@@ -18,6 +18,7 @@ import { MONTH, SERVER_PRICES, denyServer, keepServer, serversOf } from './costs
 import { renderRings } from './charts.js';
 import { providerMark } from './places.js';
 import { count } from './share.js';
+import { onTaller, roomFor } from './one-screen.js';
 
 /** [key, name, color, columns of the file]: where the SOL comes from, in the order of the columns. */
 export const SOURCES = [
@@ -181,13 +182,6 @@ export async function renderIncome(el, record, summary) {
       <ul class="in-parts is-paid">${costs.map(c => `<li data-ring="${c.key}"${c.no ? ' class="is-no"' : ''}><i style="background:${shade(c.of)}"></i><span class="in-mark"${c.tip ? ` data-tip="${esc(c.tip)}"` : ''}>${c.mark}</span><span>${c.tip ? `<span data-tip="${esc(c.tip)}">${c.name}</span>` : c.name}${c.price ? ` ${notMine(c)}<em>${stands(c)}</em>` : `<em>${c.note}</em>`}</span>${c.price ? field(c) : ''}<b>${c.v > 0.004 ? `-${sol(c.v)}` : '0'}</b></li>`).join('')}</ul>${counted ? `<p class="in-hint">${priceHint(servers)}</p>` : ''}`;
     return counted ? servers : null;
   }
-  /** As high as the rest of the card leaves room for on this screen, so that all of it is seen at once; lower than that it would say nothing. */
-  function roomFor(plot) {
-    if (el.clientWidth < 700) return 220;
-    const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-offset')) || 70;
-    return Math.round(Math.max(130, Math.min(300, window.innerHeight - head - 12 - (card.offsetHeight - plot.offsetHeight))));
-  }
-
   function draw() {
     chart?.destroy();
     part('.in-chart').replaceChildren();
@@ -211,7 +205,7 @@ export async function renderIncome(el, record, summary) {
     part('.in-key').innerHTML = `${rows.some(r => r.peer?.income != null) ? `<li class="is-mark"><i></i>the middle one of its equals${alike > 0 ? `, before ${monthName(rows[alike].t)} of all with as much stake` : ''}</li>` : ''}${monthly || !ticket ? '' : `<li class="is-ticket"><i></i>the ticket, ${ticket} SOL</li>${each == null ? '' : `<li class="is-server"><i></i>the ticket and the servers, ${solText(ticket + each)} SOL</li>`}`}`;
     part('.in-note').innerHTML = `${last?.size ? `Its equals are ${last.of ? `${fmt(last.of)} ` : ''}validators with ${equals(last)}: with other stake or another commission a validator earns in another way. ` : ''}${monthly && d.rows[0].epoch < d.alpenglow ? `Until Alpenglow (epoch ${d.alpenglow}, October 2026) the chain did not write down the commission on staking rewards and the price of the votes, so there the columns lack both. ` : ''}${monthly && rows.some(r => r.guess) ? 'Before 7 November 2026 every fourth epoch is known, and a month is counted from those. ' : ''}Blocks are counted by Trillium, the subsidy by Jito. ${d.rows.some(r => r.pools != null) ? 'The fees of stake pools are read from their own bills. ' : ''}A server for mainnet is ${SERVER_PRICES.map(l => link(l, `$${fmt(l.usd)} at ${esc(l.provider)}`)).join(' and ')}, by their price lists. Not counted: private deals, what the operator gives back to its stakers${d.rows.some(r => r.pools != null) ? '' : ' or pays for stake'}, its work and taxes: <a href="/validator-earnings/#costs">what a validator pays for</a>.${price ? ` Dollars at the price of now, $${price.value.toFixed(2)} by ${esc(price.source)}.` : ''} <a href="/validator-earnings/?id=${encodeURIComponent(record.vote_account)}">What an epoch brings with other stake and commission</a>`;
     chart = columnChart(part('.in-chart'), {
-      cols: rows.map(r => ({ parts: told.map(([k]) => r.parts[k]), mark: r.peer?.income ?? null, faint: monthly && r.open })), series: told.map(([, name, color]) => ({ name, color })), fmt: (v) => String(Number(v.toFixed(2))), title: `What came in, SOL by ${monthly ? 'month' : 'epoch'}`, height: roomFor(part('.in-chart')), xticks: ticks,
+      cols: rows.map(r => ({ parts: told.map(([k]) => r.parts[k]), mark: r.peer?.income ?? null, faint: monthly && r.open })), series: told.map(([, name, color]) => ({ name, color })), fmt: (v) => String(Number(v.toFixed(2))), title: `What came in, SOL by ${monthly ? 'month' : 'epoch'}`, height: el.clientWidth < 700 ? 220 : roomFor(card, [part('.in-chart')], { min: 130, max: 300 }), xticks: ticks,
       level: monthly || !ticket ? null : [{ v: ticket, from: Math.max(0, from) }, each == null ? null : { v: ticket + each, from: Math.max(0, from), strong: true }], since: known > 0 ? { i: known, text: narrow ? 'with commission' : 'from here on with the commission on rewards' } : null,
       when: (i) => (monthly ? `${monthName(rows[i].t)}${rows[i].open ? ', so far' : ''}, ${plural(rows[i].epochs, 'epoch')}` : `${dayText(rows[i].t, 0)}, epoch ${rows[i].epoch}`),
       rows: (i) => {
@@ -244,8 +238,7 @@ export async function renderIncome(el, record, summary) {
     denyServer(record.vote_account, k, !back); draw();
     el.querySelector(`.in-not[data-k="${k}"]`)?.focus({ preventScroll: true });
   });
-  let tall = window.innerHeight;
-  window.addEventListener('resize', () => { if (Math.abs(window.innerHeight - tall) > 60 && el.clientWidth >= 700) { tall = window.innerHeight; draw(); } });
+  onTaller(draw);
   draw();
   el.shared = { d };
   return true;

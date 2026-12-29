@@ -95,7 +95,7 @@ export function outlookHtml(r, summary) {
     }
     if (!then.place) advice = `The pool sorts by commission, then by commission on MEV, then by age. A lower commission on MEV counts from the next epoch on, a lower commission only after ${k.window_epochs} epochs.`;
   }
-  const proof = m.compared ? `SONDA repeats the rules of the pool on the same accounts: for the last scoring ${m.match_pct >= 100 ? `all ${fmt(m.compared)} scores` : `${m.match_pct}% of ${fmt(m.compared)} scores`} came out the same.` : '';
+  const proof = m.compared ? `SONDA applies the rules of the pool itself: at the last scoring ${m.match_pct >= 100 ? `all ${fmt(m.compared)} scores` : `${m.match_pct}% of ${fmt(m.compared)} scores`} came out the same.` : '';
   return `<div class="jo is-${v}">
     <div class="jo-main">
       <div class="jo-when">Next scoring of the Jito pool: ${esc(scoringText(summary))}</div>
@@ -103,9 +103,9 @@ export function outlookHtml(r, summary) {
       <p>${text}</p>
       ${reasons.length ? `<ul>${reasons.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       ${then.place ? '' : '<p class="jo-way" hidden></p>'}<p class="jo-leaves" hidden></p>${advice ? `<p class="jo-advice">${advice}</p>` : ''}
+      <p class="jo-note">${proof} Commissions, votes and BAM can still change. <a href="/jito-stake-pool/?id=${encodeURIComponent(r.vote_account)}">All places of the pool</a></p>
     </div>
     ${table}
-    <p class="jo-note">${proof} Commissions, votes and BAM can still change before the scoring. <a href="/jito-stake-pool/?id=${encodeURIComponent(r.vote_account)}">All places of the pool</a></p>
   </div>`;
 }
 

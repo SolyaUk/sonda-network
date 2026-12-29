@@ -134,7 +134,7 @@ export async function renderProviderOutages(el, { provider, cluster, summary, pe
       <div class="ot-cols${events.length && rows ? '' : ' is-one'}">${events.length ? `<div><div class="ot-list is-one">${eventsHtml(events, { summary, cluster, provider, people, limit: all ? 0 : SHOWN })}</div>
       ${events.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${events.length}`}</button>` : ''}</div>` : ''}
       ${rows ? `<div class="ot-places"><div class="ot-places-h" data-tip="Time offline of the median validator in the last 90 days\nCounted over all that were here for a month or longer in that time, also those that have left since">Median time offline, last 90 days</div>${rows}</div>` : ''}</div>
-      <p class="h-note">${EVENTS_NOTE}${past ? PAST_NOTE : ''} <a href="/where/">Compare places for a node</a></p>`;
+      <details class="in-how"><summary>How it is counted</summary><p class="h-note in-note">${EVENTS_NOTE}${past ? PAST_NOTE : ''}</p></details><p class="h-note"><a href="/where/">Compare places for a node</a></p>`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
   };
   draw(false);

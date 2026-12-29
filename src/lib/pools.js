@@ -192,7 +192,7 @@ export function poolInfo(r, pool, summary) {
   const stakeSol = typeof e.stake_sol === 'number' ? e.stake_sol : 0;
   const reasons = [];
   const facts = [];
-  const poolFacts = [];
+  const poolFacts = [], wide = [];   // wide: only for the tooltip, the tile has no room for it
   let status = member ? pool.member : pool.out;
   let why = '';
   if (pool.key === 'jito') {
@@ -224,25 +224,25 @@ export function poolInfo(r, pool, summary) {
     if (meta.ranked_by && Object.keys(meta.ranked_by).join() === 'frontier') poolFacts.push('Ranked only by distance from the rest of the stake, as it is now');
   } else if (pool.key === 'solstrategies') {
     if (typeof e.score === 'number') facts.push({ label: 'StakeWiz score now', value: e.score.toFixed(2) });
-    poolFacts.push('The pool takes the average of 30 days');   // its own rules, read on 29 December 2026
-    if (meta.places != null) poolFacts.push(`${fmt(meta.places)} validators with pool stake`);
+    // the average of 30 days: its own rules, read on 29 December 2026
+    poolFacts.push(meta.places != null ? `${fmt(meta.places)} have pool stake, by the average of 30 days` : 'The pool takes the average of 30 days');
   } else if (pool.key === 'jpool_perf') {
     if (typeof e.perf_stake_sol === 'number' && e.perf_stake_sol > 0) facts.push({ label: 'For performance', value: solText(e.perf_stake_sol) });
     if (e.rank != null) poolFacts.push('Ranked by expected yield, anew every epoch');
     if (meta.places != null) poolFacts.push(`${fmt(meta.places)} validators receive performance stake`);
   } else if (pool.key === 'jagpool') {
     if (isLeaving(e, pool.key)) status = 'leaving, stake is being withdrawn';
-    if (typeof e.score === 'number') { facts.push({ label: 'Performance score', value: e.score.toFixed(2) }); poolFacts.push('The score counts the last 15 epochs'); }
+    if (typeof e.score === 'number') { facts.push({ label: 'Performance score', value: e.score.toFixed(2) }); poolFacts.push('Counts the last 15 epochs'); }
     if (e.target_sol > 0) facts.push({ label: 'Planned stake', value: solText(e.target_sol), parts: Object.entries(e.parts || {}).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => [JAG_PARTS[k]?.[1] || k.replace(/_/g, ' '), solText(v)]) });
     const regions = Object.entries(meta.regions || {}).filter(([, n]) => n > 0).map(([k, n]) => `${JAG_GROUPS[k] || k} (${fmt(n)})`);
-    if (regions.length) poolFacts.push(`Ranked in ${regions.length > 1 ? 'two groups' : 'one group'}: ${regions.join(' and ')}`);
+    if (regions.length) wide.push(`Ranked in ${regions.length > 1 ? 'two groups' : 'one group'}: ${regions.join(' and ')}`);
   }
   // where the rank stands among the places that get stake; xSHIN gives them to the eligible only
   const at = pool.key === 'shinobi' ? (e.rank_eligible ?? null) : rank, of = pool.key === 'shinobi' ? meta.total_eligible : total, places = pool.key === 'jagpool' ? of : meta.places;
   const scale = at != null && of > 1 && places > 0 && at <= of ? { at, of, places: Math.min(places, of) } : null;
   // the StakeWiz location penalty travels on the SOL Strategies entry
   const penalty = pool.key === 'solstrategies' && typeof e.location_penalty === 'number' ? e.location_penalty : null;
-  return { pool, entry: e, rank, total, region, area, scale, member, leaving: isLeaving(e, pool.key), losing: pool.key === 'jito' && jitoVerdict(r) === 'loses', outlook: pool.key === 'jito' ? outlookLine(r, summary) : '', stakeSol, status, reasons, why, facts, poolFacts, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
+  return { pool, entry: e, rank, total, region, area, scale, member, leaving: isLeaving(e, pool.key), losing: pool.key === 'jito' && jitoVerdict(r) === 'loses', outlook: pool.key === 'jito' ? outlookLine(r, summary) : '', stakeSol, status, reasons, why, facts, poolFacts, wide, penalty, penaltyParts: penalty != null ? penaltyParts(e) : [], stale: poolStaleReason(pool.key, summary, e) };
 }
 
 const capFirst = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
@@ -329,7 +329,7 @@ export function poolTip(info) {
     lines.push(`Location penalty: ${fmtPenalty(info.penalty)}`);
     for (const [label, v] of info.penaltyParts) lines.push(`{sub}${label}: ${fmtPenalty(v)}`);
   }
-  for (const t of info.poolFacts) lines.push(`{dim}${t}`);
+  for (const t of [...info.poolFacts, ...info.wide]) lines.push(`{dim}${t}`);
   if (info.stale) lines.push(`{warn}${info.stale}`);
   return lines.join('\n');
 }

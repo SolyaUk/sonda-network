@@ -40,4 +40,11 @@
 .embed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.8rem 0; }
 .embed-code { display: block; width: 100%; padding: 0.7rem 0.8rem; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-primary); color: var(--text-secondary); font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.5; resize: vertical; }
 .embed-code:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
+/* where there is room, the head of a card is one row: what it is about, and on the right its kind and the button */
+@media (min-width: 900px) {
+  .v-card > .v-card-head:has(+ .v-card-title.is-who, + .in-titled) { float: right; align-items: center; margin: 0 0 0.3rem 1.2rem; }
+  .v-card > .v-card-head:has(+ .v-card-title.is-who, + .in-titled) .v-card-tag, .gp-head .v-card-tag { margin: 0; }
+  .v-card > .v-card-tag:has(+ .v-card-title.is-who) { float: right; margin: 0.35rem 0 0.3rem 1.2rem; }
+  .gp-head > :first-child:has(> .v-card-tag) { display: flex; flex-direction: row-reverse; align-items: center; gap: 1rem; }
+}
 @media (max-width: 520px) { .share-act { flex: 1 1 40%; } .v-card-title.is-who { font-size: 1.05rem; } .v-card-from > span { display: none; } }

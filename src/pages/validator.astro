@@ -81,13 +81,18 @@ import Footer from '../components/Footer.astro';
           <div id="v-network"></div>
         </div>
         <!-- Where it is and where it has been: our record of every epoch, before April 2026 the addresses on the chain and the archives of Jito and SFDP -->
-        <div class="v-card span-4" id="v-history-card">
-          <div class="v-card-head"><span class="v-card-tag">PLACE</span><div class="v-card-from" id="v-history-from" hidden><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
-          <h2 class="v-card-title is-who" id="v-history-title">Where it has been</h2>
-          <div id="v-history"></div>
+        <div class="v-card span-4" id="v-now-card">
+          <div class="v-card-head"><span class="v-card-tag">PLACE</span></div>
+          <h2 class="v-card-title is-who" id="v-now-title">Where it stands</h2>
+          <div id="v-now-map" hidden></div>
           <div class="v-second" id="v-second" hidden></div>
           <div class="v-place" id="v-place"></div>
           <div class="v-loc-alts" id="v-loc-alts" style="display:none"></div>
+        </div>
+        <div class="v-card span-4" id="v-history-card" style="display:none">
+          <div class="v-card-head"><span class="v-card-tag">MOVES</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
+          <h2 class="v-card-title is-who" id="v-history-title">Where it has been</h2>
+          <div id="v-history"></div>
         </div>
         <!-- How it makes blocks and votes now -->
         <div class="v-card span-4" id="v-works-card" style="display:none">
@@ -110,7 +115,7 @@ import Footer from '../components/Footer.astro';
         <!-- Stake, missed rewards and fees of up to 512 epochs, from the chain (mainnet) -->
         <div class="v-card span-4" id="v-epochs-card" style="display:none">
           <div class="v-card-head"><span class="v-card-tag">EPOCHS</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-epochs"></button></div></div>
-          <h2 class="v-card-title is-who" id="v-epochs-title">Epoch by epoch</h2>
+          <div class="in-titled"><h2 class="v-card-title is-who" id="v-epochs-title">Epoch by epoch</h2><div class="seg in-seg ve-seg" role="group" aria-label="Period"></div></div>
           <div id="v-epochs"></div>
         </div>
         <div class="v-card span-4" id="v-timeline-card" style="display:none">
@@ -203,7 +208,7 @@ import Footer from '../components/Footer.astro';
     .v-pools-grid:has(> :nth-child(5)) .v-pool-head { flex-wrap: wrap; row-gap: 0.1rem; }
     .v-pools-grid:has(> :nth-child(5)) .v-pool-kind { flex-basis: 100%; margin-left: 0; text-align: left; }
   }
-  .v-pool { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 0.9rem 0.85rem; display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+  .v-pool { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.9rem 0.75rem; display: flex; flex-direction: column; gap: 0.36rem; min-width: 0; }
   .v-pool-head { display: flex; align-items: center; gap: 0.5rem; min-height: 22px; }
   /* the head stays one line at every tile width: the name never wraps, the kind gives way with an ellipsis (full text in its tooltip) */
   .v-pool-name { display: inline-flex; align-items: center; min-height: 26px; gap: 0.45rem; font-weight: 600; font-size: 0.9rem; color: var(--text-primary); text-decoration: none; white-space: nowrap; flex-shrink: 0; }
@@ -325,7 +330,7 @@ let unheardFor = null;
 function renderUnheardCard(r, cluster) {
   const card = document.getElementById('v-unheard-card'), shown = renderUnheard(document.getElementById('v-unheard'), r, allRecordsForRank, cluster);
   card.style.display = shown ? 'block' : 'none';
-  if (shown && unheardFor !== `${cluster}/${r.vote_account}`) { unheardFor = `${cluster}/${r.vote_account}`; nameCard('unheard', r, cluster, (name) => (r.votes?.previous?.unheard || r.votes?.unheard ? `Who does not hear ${name}` : `Whom ${name} does not hear`), (el, x) => unheardPicture(el, x, cluster)); }
+  if (shown && unheardFor !== `${cluster}/${r.vote_account}`) { unheardFor = `${cluster}/${r.vote_account}`; nameCard('unheard', r, cluster, (name) => (document.getElementById('v-unheard').shared?.x.out ? `Who does not hear ${name}` : `Whom ${name} does not hear`), (el, x) => unheardPicture(el, x, cluster)); }
 }
 
 // Where it has been: drawn once per page, the files behind it change once per epoch. It waits for
@@ -337,13 +342,16 @@ async function renderHistoryCard(r, cluster) {
   const key = `${cluster}/${r.vote_account || r.identity_pubkey}`;
   if (historyFor === key) return;
   historyFor = key;
-  const title = document.getElementById('v-history-title'), name = nameOf(r), el = document.getElementById('v-history');
-  title.innerHTML = `${logoHtml(r, 30)}<span>${esc(`Where ${name} ${isInGossip(r) ? 'is' : 'was'}`)}</span>`;
+  const card = document.getElementById('v-history-card'), el = document.getElementById('v-history'), map = document.getElementById('v-now-map');
+  document.getElementById('v-now-title').innerHTML = `${logoHtml(r, 30)}<span>${esc(`Where ${nameOf(r)} ${isInGossip(r) ? 'stands' : 'was'}`)}</span>`;
   await summaryReady;
+  card.style.display = 'block';   // the map needs a width to be drawn
   const shown = await renderValidatorHistory(el, r, cluster, latestSummary, allRecordsForRank).catch((e) => console.warn('[SONDA] places:', e));
-  document.getElementById('v-history-from').hidden = !shown;
+  card.style.display = shown ? 'block' : 'none';
+  // with one place only, that place is the whole map
+  map.hidden = !!shown;
+  map.innerHTML = shown ? '' : placeMapHtml(r, allRecordsForRank);
   if (shown) nameCard('history', r, cluster, (who) => `Where ${who} has been`, historyPicture);
-  else el.innerHTML = placeMapHtml(r, allRecordsForRank);
 }
 // Epoch by epoch: one file per validator, written once per epoch, only on mainnet.
 let epochsFor = null;
@@ -373,8 +381,10 @@ let timelineFor = null;
 async function renderTimelineCard(r, cluster) {
   if (timelineFor === `${cluster}/${r.vote_account}`) return;
   timelineFor = `${cluster}/${r.vote_account}`;
+  const card = document.getElementById('v-timeline-card');
+  card.style.display = 'block';   // how many events fit is measured
   const shown = cluster === 'mainnet-beta' && r.vote_account && await renderTimeline(document.getElementById('v-timeline'), r).catch((e) => console.warn('[SONDA] events:', e));
-  document.getElementById('v-timeline-card').style.display = shown ? 'block' : 'none';
+  card.style.display = shown ? 'block' : 'none';
   if (shown) document.getElementById('v-timeline-title').innerHTML = `${logoHtml(r, 30)}<span>${esc(`What has happened to ${nameOf(r)}`)}</span>`;
 }
 /** A commission that has been changed and is not paid yet. */

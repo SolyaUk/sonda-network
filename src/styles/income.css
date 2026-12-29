@@ -58,12 +58,8 @@
 .in-key .is-mark i { flex: none; width: 16px; height: 2px; background: var(--text-primary); }
 .in-key .is-ticket i, .in-key .is-server i { flex: none; width: 17px; border-top: 2px dashed var(--text-secondary); }
 .in-key .is-server i { border-top: 2px solid var(--status-warning); }
-.in-how { font-size: 0.8rem; }
-.in-how > summary { color: var(--accent-ink); cursor: pointer; }
-.in-how[open] { flex-basis: 100%; }
-.in-note { margin-top: 0.6rem; }
 .cchart .lc-limit.is-strong { stroke: var(--status-warning); stroke-opacity: 1; stroke-dasharray: none; }
-@media (max-width: 940px) {
+@media (max-width: 1080px) {
   .in-three { grid-template-columns: minmax(0, 1fr) 212px; gap: 1rem 1.7rem; }
   .in-paid { grid-column: 1 / -1; }
 }

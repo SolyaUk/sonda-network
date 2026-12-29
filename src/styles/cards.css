@@ -247,3 +247,9 @@ a.stacked-legend-item:focus-visible { outline: 2px solid var(--cluster-accent); 
 
 /* +16 -10: who came to a place and who left it in 90 days, on /where and on the page of a provider */
 .wh-moved { display: block; width: fit-content; font-family: var(--font-mono); font-size: 0.7rem; line-height: 1.4; color: var(--text-muted); white-space: nowrap; cursor: help; }
+
+/* how the figures of a card are counted, folded under it */
+.in-how { font-size: 0.8rem; }
+.in-how > summary { color: var(--accent-ink); cursor: pointer; }
+.in-how[open] { flex-basis: 100%; }
+.in-note { margin-top: 0.6rem; }

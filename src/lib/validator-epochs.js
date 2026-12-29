@@ -11,6 +11,7 @@ import { loadIfAny } from './load.js';
 import { fmt, fmtCompact, plural } from './formatters.js';
 import { lineChart, paintLine } from './line-chart.js';
 import { dateText, startsOf } from './history.js';
+import { onTaller, roomFor } from './one-screen.js';
 
 const DAY = 86400000, RECENT = 30, CAP = 5;
 const monthYear = (t) => new Date(t).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -88,13 +89,14 @@ export async function renderEpochs(el, record) {
   const d = await fetchEpochs(record.vote_account);
   if (!d || known(d.stake).length < 10) return false;
   const lead = epochsLead(d), all = d.times.length, days = (d.times[all - 1] - d.times[0]) / DAY;
+  const card = el.closest('.v-card') || el, seg = card.querySelector('.ve-seg');
   let period = 0, charts = [];
+  seg.innerHTML = days > 120 ? PERIODS.filter(([n]) => n < days).map(([n, name]) => `<button type="button" data-days="${n}" aria-pressed="${n === period}">${name}</button>`).join('') : '';
   el.innerHTML = `<p class="h-lead">${lead.stake}. ${lead.work ? `${lead.work}.` : ''}</p>
-    ${days > 120 ? `<div class="seg ve-seg" role="group" aria-label="Period">${PERIODS.filter(([n]) => n < days).map(([n, name]) => `<button type="button" data-days="${n}" aria-pressed="${n === period}">${name}</button>`).join('')}</div>` : ''}
     <div class="ve-name">Stake, SOL</div><div class="ve-stake"></div>
     <div class="ve-name">Vote rewards missed <span class="ve-key"><i class="is-own"></i>this validator<i></i>median validator</span></div><div class="ve-missed"></div>
     ${feesHtml(d)}
-    <p class="h-note">From the chain, one point per epoch. Until Alpenglow (epoch ${d.alpenglow}) missed rewards are vote credits against the best validator of the epoch, since then rewards against what its stake and leader slots could bring. Above ${CAP}% the line goes over the top. A triangle on the base line is a change of fees.</p>`;
+    <details class="in-how"><summary>How it is counted</summary><p class="h-note in-note">From the chain, one point per epoch. Until Alpenglow (epoch ${d.alpenglow}) missed rewards are vote credits against the best validator of the epoch, since then rewards against what its stake and leader slots could bring. Above ${CAP}% the line goes over the top. A triangle on the base line is a change of fees.</p></details>`;
   function draw() {
     for (const c of charts) c.destroy();
     const from = period ? Math.max(0, d.times.findIndex(t => t >= d.times[all - 1] - period * DAY)) : 0, cut = (xs) => xs.slice(from), times = cut(d.times), t = d.times[d.epochs.indexOf(d.alpenglow)];
@@ -112,17 +114,20 @@ export async function renderEpochs(el, record) {
       ];
     };
     const base = { times, rows, when: (i) => `${dateText(times[i])}, epoch ${d.epochs[i + from]}`, onpoint: null };
-    const stake = lineChart(el.querySelector('.ve-stake'), { ...base, height: 210, area: true, title: 'Stake by epoch', fmt: (v) => (v ? fmtCompact(v).replace(/\.0+(?=\D)|(\.\d*[1-9])0+(?=\D)/, '$1') : '0'), series: [{ key: 'stake', name: 'Stake', color: 'var(--cluster-accent)', values: cut(d.stake) }], marks: t ? [{ t, text: 'Alpenglow' }] : [], ticks: [...new Set([...fee, ...mev].map(c => c.i - from))].filter(i => i >= 0), onpoint: (i) => missed.point(i) });
-    const missed = lineChart(el.querySelector('.ve-missed'), { ...base, height: 150, cap: CAP, title: 'Vote rewards missed by epoch', fmt: (v) => `${Number(v.toFixed(2))}%`, series: [{ key: 'own', name: 'This validator', color: 'var(--line-2)', values: cut(d.missed), strong: true }, { key: 'mid', name: 'Median validator', color: 'var(--text-muted)', values: cut(d.middle) }], marks: t ? [{ t, text: '' }] : [], onpoint: (i) => stake.point(i) });
+    // the stake takes three fifths of what the screen leaves for the two of them
+    const plots = ['.ve-stake', '.ve-missed'].map(s => el.querySelector(s)), room = el.clientWidth < 700 ? 360 : roomFor(card, plots, { min: 250, max: 420 });
+    const stake = lineChart(plots[0], { ...base, height: Math.round(room * 0.59), area: true, title: 'Stake by epoch', fmt: (v) => (v ? fmtCompact(v).replace(/\.0+(?=\D)|(\.\d*[1-9])0+(?=\D)/, '$1') : '0'), series: [{ key: 'stake', name: 'Stake', color: 'var(--cluster-accent)', values: cut(d.stake) }], marks: t ? [{ t, text: 'Alpenglow' }] : [], ticks: [...new Set([...fee, ...mev].map(c => c.i - from))].filter(i => i >= 0), onpoint: (i) => missed.point(i) });
+    const missed = lineChart(plots[1], { ...base, height: Math.round(room * 0.41), cap: CAP, title: 'Vote rewards missed by epoch', fmt: (v) => `${Number(v.toFixed(2))}%`, series: [{ key: 'own', name: 'This validator', color: 'var(--line-2)', values: cut(d.missed), strong: true }, { key: 'mid', name: 'Median validator', color: 'var(--text-muted)', values: cut(d.middle) }], marks: t ? [{ t, text: '' }] : [], onpoint: (i) => stake.point(i) });
     charts = [stake, missed];
   }
-  el.querySelector('.ve-seg')?.addEventListener('click', (e) => {
+  seg.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     period = Number(b.dataset.days);
-    el.querySelectorAll('.ve-seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     draw();
   });
+  onTaller(draw);
   draw();
   el.shared = { d, lead };
   return true;

@@ -1,6 +1,6 @@
 /* What has happened to a validator (src/lib/timeline.js), and a commission that is on its way */
 .tl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); gap: 1.2rem 2.4rem; align-items: start; }
-.tl-kinds { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
+.tl-kinds { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: -0.6rem; }
 .tl-kinds button { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 34px; padding: 0.2rem 0.75rem 0.2rem 0.3rem; font: inherit; font-size: 0.8rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
 .tl-kinds button:hover { border-color: var(--border-accent); }
 .tl-kinds button:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
@@ -16,6 +16,7 @@
 .is-around .tl-mark { --c: var(--line-5); }
 .is-steady .tl-mark { --c: var(--status-good); }
 .tl-list { min-height: 12rem; }
+.tl-list > .tl-year:first-child { margin-top: 0; }
 .tl-list ol { list-style: none; margin: 0; padding: 0; }
 .tl-year { margin: 1rem 0 0.2rem; font-family: var(--font-mono); font-size: 0.76rem; font-weight: 500; color: var(--text-muted); }
 .tl-row { position: relative; display: grid; grid-template-columns: 26px 3.6rem minmax(0, 1fr); gap: 0 0.8rem; align-items: start; padding: 0.42rem 0; }
