@@ -1,13 +1,13 @@
 /** Words of /decentralization. */
 import { change } from '../decisions.js';
 import { continentOf, countryName, inSentence, townName } from '../countries.js';
-import { epochAt, failureOf, halfYears, kmBetween, placeOfMiddle, STOPS } from '../decentralization.js';
+import { epochOn, failureOf, halfYears, kmBetween, notHalf, placeOfMiddle, STOPS } from '../decentralization.js';
 import { paceOf } from '../pace.js';
 import { joinLines, pastLines } from '../past-lines.js';
 import { C, cityLink, cityName, coefficient, day, hostName, inPlaceOf, known, link, list, monthYear, NOW, num, one, PAST, shares, speaker, up, word } from './base.js';
 
-/** The first of January of every year after the first epoch: numbers of the epochs. */
-const januaries = (dates) => { const out = []; for (let y = +dates[0].slice(0, 4) + 1; y <= +dates[dates.length - 1].slice(0, 4); y++) out.push(epochAt(dates, `${y}-01-01`)); return out.filter(i => i > 0); };
+/** [year, number of the epoch that ran when it began], every year after the first epoch. */
+const januaries = (dates) => { const out = []; for (let y = +dates[0].slice(0, 4) + 1; y <= +dates[dates.length - 1].slice(0, 4); y++) out.push([y, epochOn(dates, `${y}-01-01`)]); return out; };
 const flat = (n) => Math.round(n / 10) * 10;
 
 /** past: src/data/past-lines.json or the same made of past.json, every epoch before our own snapshots; early: src/data/past-2021.json, the years before those. */
@@ -45,7 +45,7 @@ function decentralization({ summary: s, trends: t, past, early, pace }) {
   if (lost && lost.was - lost.now >= 2) moved.push(`The share of ${inPlaceOf(inSentence(lost.cc), lost.cc)} fell from [[${one(lost.was)}]] to [[${one(lost.now)}]].`);
 
   const jan = januaries(dates), counts = v.country_distribution || {}, change = Object.keys({ ...first.country, ...counts }).filter(known).map(cc => ({ cc, was: first.country[cc]?.[0] || 0, now: counts[cc] || 0 })).sort((p, q) => (p.now - p.was) - (q.now - q.was)), less = change[0], more = change[change.length - 1];
-  const many_ = [`[[${num(v.total)}]] are online on ${day(s.timestamp)}.`, `There were ${list([`[[${num(L.validators[0])}]] in ${start}`, ...jan.map(i => `[[${num(L.validators[i])}]] in January ${dates[i].slice(0, 4)}`)])}.`];
+  const many_ = [`[[${num(v.total)}]] are online on ${day(s.timestamp)}.`, `There were ${list([`[[${num(L.validators[0])}]] in ${start}`, ...jan.map(([y, i]) => `[[${num(L.validators[i])}]] in January ${y}`)])}.`];
   if (less.now < less.was) many_.push(`${up(inSentence(less.cc))} lost the most, from [[${num(less.was)}]] to [[${num(less.now)}]].`);
   if (more.now > more.was && first.country[more.cc]) many_.push(`${up(inSentence(more.cc))} grew from [[${num(more.was)}]] to [[${num(more.now)}]].`);
 
@@ -58,6 +58,9 @@ function decentralization({ summary: s, trends: t, past, early, pace }) {
     if (w1 && w2) fewer.push(`[[${num(w1.validators)}]] of them went ${w1.from.slice(0, 7) === w1.to.slice(0, 7) ? `between ${+w1.from.slice(8)} and ${+w1.to.slice(8)} ${monthYear(w1.to)}` : `in ${w1.when}`} and about [[${num(w2.validators)}]] more in ${w2.when}.`, `Nearly all took a commission of 99 or 100% and lived on the same kind of stake, about 8,700 SOL each, and ${link('when it was withdrawn', 'https://solana.com/news/validator-health-report-october-2023')}, they were gone.`);
     if (rest > 0) fewer.push(`The other [[${num(rest)}]] left over ${years % 1 > 0.7 ? `almost ${word(Math.ceil(years))}` : `more than ${word(Math.floor(years))}`} years: see ${link('how much stake it takes to stay', '/validator-earnings/')}.`);
   }
+
+  // 2026 by itself, for those who come from an article that says "half"
+  const [in25, in26] = ['2025', '2026'].map(y => L.validators[epochOn(dates, `${y}-01-01`)]), over = dates[end] >= '2027', left = over ? L.validators[epochOn(dates, '2026-12-31')] : v.total, half2026 = in25 && in26 > left ? notHalf({ before: in25, begun: in26, end: left, over }, link) : [];
 
   const mid = L.centre[end], mid0 = L.centre[0], half = L.half_km[end], half0 = L.half_km[0], middle = [];
   if (mid) middle.push(`If every staked SOL were a weight on the globe, it would balance ${placeOfMiddle(mid)}.`);
@@ -80,7 +83,7 @@ function decentralization({ summary: s, trends: t, past, early, pace }) {
     ...Object.fromEntries(['provider', 'city', 'country'].flatMap(k => { const x = M.top[k][i]; return [[`largest_${k}`, x ? (k === 'country' ? countryName(M.names[k][x[0]]) : k === 'city' ? cityName(M.names[k][x[0]]) : M.names[k][x[0]]) : null], [`largest_${k}_pct`, x ? x[1] : null]]; })), centre_lat: M.centre[i]?.[0] ?? null, centre_lon: M.centre[i]?.[1] ?? null, half_km: M.half_km[i], stake_sol: M.stake_sol[i] });
   return {
     title: 'How decentralized is Solana?', about: line, lead,
-    asks: [['Where did the stake move?', moved, 'moved'], ['How many validators does Solana have?', many_, 'count'], ['Why did Solana lose most of its validators?', fewer, 'fewer'], ['Did Alpenglow change who holds the stake?', sinceAlpenglow(s, t, n.validator)], ['How was it before?', before], ['Where is the middle of Solana?', middle, 'middle'], ['What does distance cost Solana?', distanceText(pace, s), 'distance'], ['What happens if one of them fails?', fails, 'fails'], ['Has a hosting provider ever cut Solana off?', happened, 'happened']].filter(([, x]) => x.length),
+    asks: [['Where did the stake move?', moved, 'moved'], ['How many validators does Solana have?', many_, 'count'], ['Why did Solana lose most of its validators?', fewer, 'fewer'], ['Did Solana lose half of its validators in 2026?', half2026, 'half-2026'], ['Did Alpenglow change who holds the stake?', sinceAlpenglow(s, t, n.validator)], ['How was it before?', before], ['Where is the middle of Solana?', middle, 'middle'], ['What does distance cost Solana?', distanceText(pace, s), 'distance'], ['What happens if one of them fails?', fails, 'fails'], ['Has a hosting provider ever cut Solana off?', happened, 'happened']].filter(([, x]) => x.length),
     table: {
       name: 'How many hold a third of the stake', columns: [['date', 'Date', (d) => day(d)], C.validators, ['third_validator', 'Validators with a third', num], ['third_provider', 'Providers', num], ['third_city', 'Cities', num], ['third_country', 'Countries', num], ['largest_provider_pct', 'Largest provider', one], ['largest_city_pct', 'Largest city', one]],
       rows: at.map(i => row(L, i)),

@@ -6,6 +6,7 @@
  * Only numbers and strings here, no page: the words of the page use it too.
  */
 import { continentOf } from './countries.js';
+import { grouped } from './plain.js';
 
 export const KINDS = [['validator', 'validators'], ['provider', 'hosting providers'], ['city', 'cities'], ['country', 'countries']];
 export const SLOWER = 20, STOPS = 40;   // percent of the stake that has to go silent
@@ -58,5 +59,14 @@ export function halfYears(dates) {
   if (out[out.length - 1] !== dates.length - 1) out.push(dates.length - 1);
   return out;
 }
-/** Number of the first epoch on or after a day, -1 when there is none. */
-export const epochAt = (dates, day) => dates.findIndex(d => d >= day);
+/** Number of the epoch that ran when a day began, -1 for a day before all of them. */
+export const epochOn = (dates, day) => dates.filter(d => d <= day).length - 1;
+
+/**
+ * Articles of December 2026 set the count of that day against one of April 2025 and call that a year. In sentences, the figures in [[...]];
+ * before, begun: how many ran on 1 January 2025 and 2026; end: how many run now, or ran when the year ended (over). link(word, address)
+ */
+export const notHalf = ({ before, begun, end, over }, link) => {
+  const n = (v) => `[[${grouped(v)}]]`;
+  return [`No. It began the year with ${n(begun)} and ${over ? `ended it with ${n(end)}` : `has ${n(end)} now`}, ${n(begun - end)} fewer.`, `The 1,295 that some articles give for "a year ago" is ${link('the count of the Solana Foundation', 'https://solana.com/news/network-health-report-june-2025')} of 16 April 2025.`, `The big drop was in 2025, from ${n(before)} to ${n(begun)}.`];
+};

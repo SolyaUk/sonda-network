@@ -23,7 +23,7 @@ const calendar = folder ? JSON.parse(readFileSync(`${folder}/calendar.json`, 'ut
 const epochs = [...past.epochs, ...trends.epochs], dates = [...past.dates, ...trends.dates], n = past.epochs.length;
 const i0 = dates.findIndex(d => d >= `${YEAR}-01-01`), after = dates.findIndex(d => d >= `${YEAR + 1}-01-01`), i1 = after < 0 ? dates.length - 1 : after - 1, E0 = epochs[i0], E1 = epochs[i1];
 const range = Array.from({ length: i1 - i0 + 1 }, (_, i) => i0 + i), round = (v, d = 2) => (v == null ? null : Number(v.toFixed(d)));
-const line = (key) => range.map(i => round((i < n ? past.lines[key]?.[i] : trends.lines[key]?.[i - n]) ?? null));
+const line = (key, digits) => range.map(i => round((i < n ? past.lines[key]?.[i] : trends.lines[key]?.[i - n]) ?? null, digits));
 const share = (dim, key, i) => (i < n ? past.by[dim][key]?.stake_pct[i] : trends.by[dim][key]?.stake_pct[i - n]) || 0;
 
 // ---------- places of every validator: the record before our own snapshots ends where these begin ----------
@@ -71,6 +71,8 @@ const moved = stay.filter(v => !same(where(v, E0), where(v, E1)));
 const began = (i0 < n ? past : trends).lines.validators[i0 < n ? i0 : i0 - n], runs = trends.lines.validators.at(-1 - (dates.length - 1 - i1));
 if (start.size + unnamed(i0) !== began) throw new Error(`${start.size} on the list of the first day and ${unnamed(i0)} without a name, ${began} by the chain`);
 if (end.size !== runs) console.warn(`${end.size} on the list of the last day, ${runs} by the chain`);
+// and how many ran when the year before began: the page says which of the two years took more of them
+const j0 = dates.filter(d => d <= `${YEAR - 1}-01-01`).length - 1, before = (j0 < n ? past : trends).lines.validators[j0 < n ? j0 : j0 - n] ?? null;
 const flow = byMonth.reduce((s, m) => s + m.came - m.left, began);
 if (flow !== end.size) throw new Error(`the months end with ${flow} validators and not with ${end.size}`);
 const tally = (list) => Object.entries(list.reduce((o, k) => { o[k] = (o[k] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]);
@@ -106,8 +108,9 @@ const thin = (halts.skipped || []).filter(h => inYear(h.start) && h.why).sort((a
 const nextOf = (id) => calendar.events.find(e => e.cluster === 'mainnet-beta' && !e.done && id.test(e.id) && e.start > dates[i1]), next = nextOf(/^mainnet-[\d.]+(-recommended)?$/), opens = nextOf(/^mainnet-[\d.]+-activations$/);
 const out = {
   year: YEAR, complete, from: { epoch: E0, date: dates[i0] }, to: { epoch: E1, date: dates[i1] }, epochs: range.map(i => epochs[i]), dates: range.map(i => dates[i]),
-  validators: { line: line('validators'), start: began, no_place: began - [...start].filter(v => ways.get(v)?.some(x => x.from <= E0 && x.to >= E0)).length, end: end.size, still: stay.length, elsewhere: moved.length, abroad: moved.filter(v => where(v, E0).country_code !== where(v, E1).country_code).length, came: [...end].filter(v => !start.has(v)).length, both: [...ever].filter(v => !start.has(v) && !end.has(v)).length, by_month: byMonth },
-  shared_risk: line('shared_fate'), third: { validator: line('nakamoto_validator'), provider: line('nakamoto_provider'), city: line('nakamoto_city'), country: line('nakamoto_country') }, half_km: line('half_km'),
+  validators: { line: line('validators'), before, start: began, no_place: began - [...start].filter(v => ways.get(v)?.some(x => x.from <= E0 && x.to >= E0)).length, end: end.size, still: stay.length, elsewhere: moved.length, abroad: moved.filter(v => where(v, E0).country_code !== where(v, E1).country_code).length, came: [...end].filter(v => !start.has(v)).length, both: [...ever].filter(v => !start.has(v) && !end.has(v)).length, by_month: byMonth },
+  shared_risk: line('shared_fate', 3),   // one more digit than the page shows, two would round it twice
+  third: { validator: line('nakamoto_validator'), provider: line('nakamoto_provider'), city: line('nakamoto_city'), country: line('nakamoto_country') }, half_km: line('half_km'),
   moves: { changes: changes.length, validators: new Set(changes.map(c => c.vote)).size, abroad: changes.filter(c => c.a.country_code !== c.b.country_code).length, to: tally(changes.filter(c => c.a.city !== c.b.city).map(c => `${c.b.city}, ${c.b.country_code}`)).slice(0, 5), from: tally(changes.filter(c => c.a.city !== c.b.city).map(c => `${c.a.city}, ${c.a.country_code}`)).slice(0, 5) },
   provider: change('provider', 6), country: change('country', 6), city: change('city', 6), top_city: null,
   clients, jito_or_jitobam: blur, jito_and_jitobam: jitos, on_agave_code: [onAgave(i0), onAgave(i1)], code: { firedancer: [code('firedancer', 0), code('firedancer', range.length - 1)], both: [code('both', 0), code('both', range.length - 1)] }, firedancer_code: range.map((_, i) => code('firedancer', i)),

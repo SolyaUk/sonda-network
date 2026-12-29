@@ -4,6 +4,7 @@
  * strings here, no page.
  */
 import { continentOf, countryName } from './countries.js';
+import { notHalf } from './decentralization.js';
 import { grouped } from './plain.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -22,9 +23,11 @@ export const inYear = (y, d) => (Date.parse(`${String(d).slice(0, 10)}T00:00:00Z
 const iso = (t) => new Date(t * 1000).toISOString();
 /** Why so many left a provider at once, where the provider has said it itself. */
 const LEFT_WHY = { 'Latitude.sh': 'most of it left after [the break-in there](/departures/)' };
+/** [words](address), of this site or of another one */
+const LINK = /\[([^\]]+)\]\((\/[^)]*|https:\/\/[^)\s]*)\)/g;
 /** A sentence with [[figures]] and [links](/address/) for a page, for plain text and for Markdown. */
-export const htmlOf = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\[\[(.+?)\]\]/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((\/[^)]*)\)/g, '<a href="$2">$1</a>');
-export const plainOf = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1').replace(/\[([^\]]+)\]\((\/[^)]*)\)/g, '$1');
+export const htmlOf = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\[\[(.+?)\]\]/g, '<b>$1</b>').replace(LINK, (all, text, href) => `<a href="${href}"${href[0] === '/' ? '' : ' target="_blank" rel="noopener"'}>${text}</a>`);
+export const plainOf = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1').replace(LINK, '$1');
 /** An answer without a link that stands alone at its end: for JSON, where nothing can be pressed. */
 export const answerOf = (a) => plainOf(a.filter(t => !/^\[[^\]]+\]\(\/[^)]*\)$/.test(t)).join(' '));
 export const mdOf = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1').replace(/\[([^\]]+)\]\((\/[^)]*)\)/g, '[$1](https://sonda.network$2)');
@@ -56,6 +59,7 @@ export function yearWords(y) {
     asks: [
       ['Is Solana more decentralized than a year ago?', [`By software a little more: the share of stake that depends on Agave code went from [[${one(y.on_agave_code[0])}]] to [[${one(y.on_agave_code[1])}]].`, `By place no: ${city} grew from [[${one(y.top_city.line[0])}]] to [[${one(last(y.top_city.line))}]] of the stake, and a failure of one provider or one country now takes [[${one(last(y.shared_risk))}]] with it on average, up from ${one(y.shared_risk[0])}.`, `A third of the stake is held by [[${num(last(third.validator))}]] validators, ${third.validator[0] === last(third.validator) ? 'as many as in January' : `${num(third.validator[0])} in January`}.`]],
       ['Why are there fewer validators?', [`[[${num(gone)}]] of the ${num(v.start)} that ran on 1 January have stopped, and [[${num(v.came)}]] of those who run ${now} are new.`, `Mostly the small ones went: of the validators with less than ${num(y.lasted.line_sol)} SOL a year ago [[${y.lasted.small_pct}]] in 100 still vote, of the bigger ones [[${y.lasted.large_pct}]].`, `${y.lasted.year_before_pct < y.lasted.all_pct ? 'The year before was harder' : 'The year before was easier'}: [[${y.lasted.year_before_pct}]] in 100 were left after it, this time [[${y.lasted.all_pct}]].`, 'SONDA sees who stops and not why.', '[How much stake a validator needs](/validator-earnings/)']],
+      ...(v.before ? [[`Did Solana lose half of its validators in ${y.year}?`, notHalf({ before: v.before, begun: v.start, end: v.end, over: y.complete }, (text, href) => `[${text}](${href})`)]] : []),
       [`Where did the stake go in ${y.year}?`, [`${last(y.top_city.line) > y.top_city.line[0] ? 'To' : 'Not to'} ${city}: it had [[${one(y.top_city.line[0])}]] of the stake in January and has [[${one(last(y.top_city.line))}]] ${now}.`, `${listOf(y.city.lost.slice(0, 4).map(([k]) => town(k)))} lost the most.`, `By number of validators ${y.more_validators.slice(0, 2).every(([cc]) => continentOf(cc) === 'AS') ? 'it was Asia that grew' : 'two countries grew the most'}: ${listOf(y.more_validators.slice(0, 2).map(([cc, a, b]) => `${countryName(cc)} from ${a} to [[${b}]]`))}.`, '[The map week by week](/history/)']],
       ['Which hosting providers grew?', [`${y.provider.gained.slice(0, 2).map(([k, a, b], i) => `${k}, from ${one(a)}${i ? '' : ' of the stake'} to [[${one(b)}]]`).join(', and ')}.`, `${y.top_provider.name} is still the largest with [[${one(y.top_provider.now)}]].`, ...y.left.filter(e => e.now_pct < e.before_pct * 0.6).map(e => `${e.provider} had ${one(e.before_pct)} on ${dayOf(iso(e.t))} and has [[${one(e.now_pct)}]] ${now}: ${LEFT_WHY[e.provider] || 'most of it left at once'}.`)]],
       ['What do validators run now?', [`In January [[${one(y.jito_and_jitobam[0])}]] of the stake ran on the client of Jito, with BAM or without, ${now} it is [[${one(last(y.jito_and_jitobam))}]].`, `Harmonic ${y.harmonic[1] > y.harmonic[0] ? 'grew' : 'fell'} from ${one(y.harmonic[0])} to [[${one(y.harmonic[1])}]].`, `Frankendancer, half Firedancer and half Agave, had ${one(y.code.both[0])} and is ${y.code.both[1] ? `down to ${one(y.code.both[1])}` : 'gone'}.`, `Firedancer, with the clients built on it, went from ${one(fire[0])} to [[${one(last(fire))}]].`, '[Which software runs Solana](/clients/)']],
