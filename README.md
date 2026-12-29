@@ -153,13 +153,15 @@ src/
     income.js           what every epoch brought one validator and what it paid; costs.js has its servers and their prices
                         (data/server-prices.js), column-chart.js draws the epochs
     all-earnings.js     what all validators earn together, and what their blocks brought since May 2024 (/validator-earnings)
+    one-screen.js       how much height a card leaves for its charts, so that all of it is seen at one look
     second-server.js    the two servers of a validator: where both stand, which one it runs on, what they have in common
     updates.js, last-updates.js   how validators take new releases, over a spare server or in place (/spare-server)
     what-if.js          what goes silent when a host, a city, a country or a client fails (/what-if)
     closest.js, closest-view.js   how close mainnet has come to a stop, day by day
     pairs.js, unheard.js   pairs of validators that do not hear each other, and who does not hear one of them (/who-hears-whom)
     todo.js             what the operator of a validator should know today, the first thing on its page
-    notices.js, maintenance.js   what hosting providers say on their status pages, and the work they have announced (/maintenance)
+    notices.js, maintenance.js   what hosting providers say on their status pages, and the work they have announced (/maintenance);
+                        standing.js the logos of those who stand there
     departures.js, departures-view.js   hours in which a hosting provider was left by many at once (/departures)
     map-weeks.js        the map of validators week by week (/map)
     pace.js             what it costs that validators do not stand in one place, timed on the chain
