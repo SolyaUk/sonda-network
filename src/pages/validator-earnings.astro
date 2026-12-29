@@ -75,7 +75,7 @@ const COSTS = [
         <h3 class="ve-h3 is-far">How much have blocks brought since May 2024?</h3>
         <p class="jp-say" data-words="blocks"></p>
         <div class="ve-since" id="ve-since"></div>
-        <p class="ve-taken">All validators together, SOL a day, counted by Trillium. Until November 2026 every fourth epoch is shown.</p>
+        <p class="ve-taken">All validators together, SOL a day, counted by Trillium.<span id="ve-gaps"> Until November 2026 every fourth epoch is shown.</span></p>
       </section>
 
       <section class="ve-cols">
@@ -239,6 +239,7 @@ function everybody() {
   const row = (name, x) => `<li><span><b>${name}</b><small>${pct1(x.stake_pct)} of all stake</small></span><div role="img" aria-label="${esc(`${about(x.commission)} SOL of commission, ${about(x.blocks)} SOL from blocks`)}"><i class="is-fee" style="width:${((100 * x.commission) / top).toFixed(1)}%" data-tip="${esc(`Commission: ${about(x.commission)} SOL in an epoch`)}"></i><i class="is-kept" style="width:${((100 * x.blocks) / top).toFixed(1)}%" data-tip="${esc(`Fees in the blocks: ${about(x.blocks)} SOL in an epoch`)}"></i></div><strong>${about(x.commission + x.blocks)} SOL</strong></li>`;
   $('ve-all').innerHTML = `${t.keep.validators ? row(`${fmt(t.keep.validators)} charge ${KEEPS}% or more`, t.keep) : ''}${row(`${fmt(t.open.validators)} charge less`, t.open)}`;
   $('ve-besides').textContent = `Tips and payments past the blocks add ${about(t.other)} SOL${t.subsidy ? `, the subsidy of Jito for BAM ${about(t.subsidy)}` : ''}; the tickets take ${about(t.tickets)}.`;
+  $('ve-gaps').hidden = !!s.income.blocks;
   const sig = `${b.times.length}|${b.times.at(-1)}`;
   if (s.since === sig) return;
   s.since = sig; s.chart?.destroy();
