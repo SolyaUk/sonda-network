@@ -272,7 +272,7 @@ import { renderSecond } from '../lib/second-server.js';
 import { aheadOf } from '../lib/commission-ahead.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
-import { validatorTitle } from '../lib/cards.js';
+import { readCards, validatorTitle } from '../lib/cards.js';
 import { dayText } from '../lib/history.js';
 import { fillWay, outlookHtml } from '../lib/jito-outlook.js';
 import { ecef } from '../lib/ecef.js';
@@ -723,27 +723,21 @@ function headLine(r, cluster) {
   document.getElementById('v-line').innerHTML = place + host + client;
 }
 
+/**
+ * The same node on the other clusters. A record of mainnet names its identity on testnet, so the short
+ * lists (cards.json) are enough; only from testnet to mainnet the way leads through the long one.
+ */
 async function populateCrossCluster(r, currentCluster) {
-  const otherClusters = CLUSTERS.filter(c => c !== currentCluster);
-  const matches = [];
-  // Candidate keys to try when matching across snapshots
-  const candidates = [r.identity_pubkey, r.vote_account, r.testnet_pubkey, r.mainnet_pubkey].filter(Boolean);
-  await Promise.all(otherClusters.map(async oc => {
-    try {
-      const od = await fetchValidators(oc);
-      const orecs = (od?.records || []).filter(isValidatorRecord);
-      const found = orecs.find(x => candidates.includes(x.identity_pubkey) || candidates.includes(x.vote_account) || candidates.includes(x.testnet_pubkey) || candidates.includes(x.mainnet_pubkey));
-      if (found) matches.push({ cluster: oc, record: found });
-    } catch {}
-  }));
+  const ids = [r.identity_pubkey, r.vote_account, r.testnet_pubkey, r.mainnet_pubkey].filter(Boolean), some = (...keys) => keys.some(k => ids.includes(k));
+  const matches = (await Promise.all(CLUSTERS.filter(c => c !== currentCluster).map(async (oc) => {
+    const rows = currentCluster === 'testnet' && oc === 'mainnet-beta' ? [] : readCards(await loadIfAny(`/current/${oc}/cards.json`)), hit = rows.find(x => some(x.identity, x.vote));
+    if (rows.length) return hit && { cluster: oc, id: hit.vote || hit.identity };
+    const found = ((await fetchValidators(oc).catch(() => null))?.records || []).filter(isValidatorRecord).find(x => some(x.identity_pubkey, x.vote_account, x.testnet_pubkey, x.mainnet_pubkey));
+    return found && { cluster: oc, id: found.vote_account || found.identity_pubkey };
+  }))).filter(Boolean);
   const box = document.getElementById('v-also');
   box.hidden = !matches.length;
-  // in the order of the switch, whichever file came first
-  matches.sort((a, b) => CLUSTERS.indexOf(a.cluster) - CLUSTERS.indexOf(b.cluster));
-  box.innerHTML = `<span>Also on</span>${matches.map(({ cluster: oc, record }) => {
-    const id = record.vote_account || record.identity_pubkey;
-    return `<a class="${clusterClass(oc)}" data-twin="${oc}" href="/validator/?id=${encodeURIComponent(id)}&cluster=${oc}" data-tip="${esc(`Open the node on ${clusterInText(oc)}\n${shortenIdentity(id, 6, 6)}`)}">${CLUSTER_SHORT[oc]}</a>`;
-  }).join('')}`;
+  box.innerHTML = `<span>Also on</span>${matches.map(({ cluster: oc, id }) => `<a class="${clusterClass(oc)}" data-twin="${oc}" href="/validator/?id=${encodeURIComponent(id)}&cluster=${oc}" data-tip="${esc(`Open the node on ${clusterInText(oc)}\n${shortenIdentity(id, 6, 6)}`)}">${CLUSTER_SHORT[oc]}</a>`).join('')}`;
 }
 
 // In-place refresh (F-6): re-render the profile when the snapshot changed; cross-cluster

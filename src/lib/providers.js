@@ -8,24 +8,27 @@
 import { isValidatorRecord, isInGossip, providerOf, providerMeta, providerLogoUrl, providerTagsText, fetchValidators } from './data.js';
 import { applyListFilter } from './ui.js';
 import { CLUSTERS } from './clusters.js';
+import { loadIfAny } from './load.js';
 import { locationPenaltyOf, medianPenalty, POOLS, poolIdsOf } from './pools.js';
 import { jitoVerdict } from './jito-outlook.js';
 
 /**
  * Where else this provider (by slug) has validators: [{cluster, count, stake_pct, slug}] in the
- * canonical cluster order. Fetches the other clusters' validators.json (cached in data.js).
+ * canonical cluster order. Counted from the short list of a cluster (cards.json); an old link by
+ * the number of a network, and a cluster without that file, need the long one.
  */
-export async function providerPresence(slug, exceptCluster = null) {
-  const out = [];
-  await Promise.all(CLUSTERS.filter(c => c !== exceptCluster).map(async (c) => {
-    try {
-      const d = await fetchValidators(c);
-      const list = aggregateProviders((d?.records || []).filter(isValidatorRecord), null);
-      const hit = findProvider(list, slug);
-      if (hit) out.push({ cluster: c, count: hit.count, stake_pct: hit.stake_pct, slug: hit.slug });
-    } catch (e) { /* cluster unavailable */ }
-  }));
-  return out.sort((a, b) => CLUSTERS.indexOf(a.cluster) - CLUSTERS.indexOf(b.cluster));
+export async function providerPresence(key, exceptCluster = null) {
+  const slug = providerSlug(key), byNumber = /^AS\d+$/.test(String(key));
+  const one = async (c) => {
+    const d = byNumber ? null : await loadIfAny(`/current/${c}/cards.json`), at = d?.fields?.indexOf('provider') ?? -1, share = d?.fields?.indexOf('stake_pct') ?? -1;
+    if (at < 0) {
+      const all = await fetchValidators(c).catch(() => null), hit = findProvider(aggregateProviders((all?.records || []).filter(isValidatorRecord), null), key);
+      return hit && { cluster: c, count: hit.count, stake_pct: hit.stake_pct, slug: hit.slug };
+    }
+    const mine = d.rows.filter(r => r[at] && providerSlug(r[at]) === slug);
+    return mine.length ? { cluster: c, count: mine.length, stake_pct: mine.reduce((s, r) => s + (r[share] || 0), 0), slug } : null;
+  };
+  return (await Promise.all(CLUSTERS.filter(c => c !== exceptCluster).map(one))).filter(Boolean);
 }
 
 /** URL slug for a provider name: "Cherry Servers" -> "cherry-servers". */

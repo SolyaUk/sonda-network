@@ -221,7 +221,7 @@ import '../styles/timeline.css';
 
 <script>
 import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, fetchInfrastructure, sortValidators, isValidatorRecord, providerOf, tagName, tagTip } from '../lib/data.js';
-import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, providerPresence, networkOnlyProviders } from '../lib/providers.js';
+import { aggregateProviders, findProvider, networkInfraFromRecords, netTotal, providerPresence, providerSlug, networkOnlyProviders } from '../lib/providers.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { fmt, pct, plural } from '../lib/formatters.js';
 import { resultPill } from '../lib/result-pill.js';
@@ -396,7 +396,7 @@ async function hostFeed(slug) {
 
 // The same provider on the other clusters, each a link in the colour of its cluster
 async function renderPresence(e, cluster) {
-  const host = document.getElementById('dc-presence'), others = await providerPresence(e.slug, cluster);
+  const host = document.getElementById('dc-presence'), others = await askElsewhere(e.slug, cluster);
   if (getCluster() !== cluster || entry?.provider !== e.provider) return;
   const list = CLUSTERS.map(c => others.find(o => o.cluster === c)).filter(Boolean);
   host.hidden = !list.length;
@@ -565,8 +565,15 @@ async function offerPicture(cluster, summary, records) {
   button.onclick = () => openShare(providerPicture({ entry: e, records, data, summary, cluster }));
 }
 
+/** The small files that the head needs besides the large one, asked for together with it, so that the head is drawn once and nothing below it jumps. */
+const elsewhere = new Map();
+function askElsewhere(key, cluster) {
+  const id = `${cluster}|${key}`;
+  if (!elsewhere.has(id)) elsewhere.set(id, providerPresence(key, cluster));
+  return elsewhere.get(id);
+}
 async function loadAndRender() {
-  const cluster = getCluster();
+  const cluster = getCluster(), aside = providerParam && !entry ? Promise.all([fetchNotices(), /^AS\d+$/.test(providerParam) ? null : askElsewhere(providerSlug(providerParam), cluster)]) : null;
   document.getElementById('back-link').href = `/datacenters/?cluster=${cluster}`;
   if (window.sondaSetClusterBanner) window.sondaSetClusterBanner(cluster);
   if (!providerParam) {
@@ -633,6 +640,7 @@ async function loadAndRender() {
     if (entry.net_only) cityNet = entry.net_cities || new Map();
     else if (entry.net_total > 0) await loadCityNet(cluster, entry.provider, entry.asns.map(a => a.asn));
     document.querySelector('.dc-vals').style.display = entry.net_only ? 'none' : '';
+    if (aside) await Promise.race([aside, new Promise(done => setTimeout(done, 500))]);
     renderHeader(entry);
     offerPicture(cluster, summary, records);
     initDcTableHead();
