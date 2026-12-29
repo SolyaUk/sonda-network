@@ -39,6 +39,8 @@ export function plainTitle(title) {
   const t = String(title ?? '').trim(), s = t.replace(/^(?:\[[^\]]*\]\s*)+-?\s*/, '').replace(/\s+(?:maintenance|incident) notification$/i, '').trim();
   return s.length > 2 ? s : t;
 }
+/** The same inside a line for the operator: "... has announced work in Frankfurt am Main for 12 January, 09:00 to 17:00 UTC: <title>. Its other server stands there" */
+export const plainWork = (text) => String(text).replace(/( UTC: )(.*?)(\. (?:Its other server stands|Both of its servers stand) there)?$/, (_, at, title, where = '') => `${at}${plainTitle(title)}${where}`);
 /** What one provider has announced and what is not over yet, the nearest first: { sites, parts }, whole sites apart from single racks and lines. */
 export function announcedBy(notices, provider, now = Date.now()) {
   const own = (notices || []).filter(n => n.provider === provider && n.state !== 'over' && !n.note && n.title && Number.isFinite(Date.parse(n.from)) && !(n.to && Date.parse(n.to) < now)).sort((a, b) => Date.parse(a.from) - Date.parse(b.from));

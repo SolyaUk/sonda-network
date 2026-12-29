@@ -1487,8 +1487,11 @@ function renderVitals(d: any, records: any[], cluster: string) {
   const halted = status === 'halted';
   const lag = chain?.finality_lag_slots;
   const lagOk = lag != null && lag >= 0 && lag <= FINALITY_LAG_SANE;
+  // 3.41 has the average of an hour: so long after it is seen a block is final. One moment says 0 or 1 slot, and which of the two is chance
+  const finalMs = lagOk && lag <= 2 && chain.finality_ms_avg >= 20 ? chain.finality_ms_avg : null;
   const finalityTxt = halted
     ? `halted${chain.halted_since ? ` since ${new Date(chain.halted_since).toISOString().slice(11, 16)} UTC` : ''}`
+    : finalMs ? `final ${fmtMs(finalMs)} after it is seen`
     : lagOk
       ? (lag === 0 ? 'finality within one slot' : `finality ${lag} slot${lag === 1 ? '' : 's'}${chain.finality_ms != null ? ` · ${fmtMs(chain.finality_ms)}` : ''}`)
       : (chain ? 'finality: no data this cycle' : consensusShortNote(d));

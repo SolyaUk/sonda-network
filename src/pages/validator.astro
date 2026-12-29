@@ -445,7 +445,7 @@ let todo = null;
 async function renderTodo(r, cluster) {
   todo = todoFor(await fetchTodo(cluster), r.vote_account);
   if (getCluster() !== cluster) return;
-  const el = document.getElementById('v-todo'), html = todoHtml(todo && [...todo, ...secondWorks(r)]);
+  const el = document.getElementById('v-todo'), html = todoHtml(todo && [...todo, ...(todo.some(x => OTHER_TOO.test(x.text)) ? [] : secondWorks(r))]);
   if (el.lastHtml !== html) { el.innerHTML = el.lastHtml = html; el.hidden = !html; if (latestSummary) renderUpgrades(r); }
 }
 
@@ -742,6 +742,8 @@ function headLine(r, cluster) {
 /** What the hosts have announced, read once: where work is planned at a server of this validator, the head and the lines for the operator say so. */
 let notices = null;
 fetchNotices().then(list => { notices = list; if (currentRecord) { headLine(currentRecord, getCluster()); renderTodo(currentRecord, getCluster()); } }).catch(() => {});
+/** The collector says it by itself since 3.41: "... Its other server stands there", "... Both of its servers stand there". */
+const OTHER_TOO = /(?:Its other server stands|Both of its servers stand) there/;
 function secondWorks(r) {
   const other = otherServer(r), n = worksAt(notices, other?.place)[0], g = r.geolocation || {}, p = other?.place;
   if (!n) return [];
