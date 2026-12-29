@@ -1490,7 +1490,7 @@ function renderVitals(d: any, records: any[], cluster: string) {
   const finalityTxt = halted
     ? `halted${chain.halted_since ? ` since ${new Date(chain.halted_since).toISOString().slice(11, 16)} UTC` : ''}`
     : lagOk
-      ? `finality ${lag} slot${lag === 1 ? '' : 's'}${chain.finality_ms != null ? ` · ${fmtMs(chain.finality_ms)}` : ''}`
+      ? (lag === 0 ? 'finality within one slot' : `finality ${lag} slot${lag === 1 ? '' : 's'}${chain.finality_ms != null ? ` · ${fmtMs(chain.finality_ms)}` : ''}`)
       : (chain ? 'finality: no data this cycle' : consensusShortNote(d));
   const finalityStatus = halted ? 'bad' : !lagOk ? 'neutral' : (consensus === 'Alpenglow' ? (lag <= 2 ? 'ok' : 'warn') : (lag <= 32 ? 'ok' : 'warn'));
 
@@ -2343,23 +2343,15 @@ function renderInfra(d: any) {
     if (delinqStake != null) { if (delinqStake >= 15) st = 'bad'; else if (delinqStake >= 5) st = 'warn'; }
     return { name: 'Active validators', main: fmt(votingCount), sub: `${fmt(delinqCount)} delinquent · ${fmt(totalAll)} total`, status: st, cls: st === 'bad' ? 'down' : (st === 'warn' ? 'degraded' : 'healthy') };
   };
+  // what waits for its turn, and what is already set to go live at the start of the next epoch
   const cardFeatures = () => {
-    const features = d?.features;
-    if (!(features && features.total_count != null)) return null;
-    const pending = features.pending_count ?? features.inactive_count ?? 0;
-    const pendingList: any[] = (features.pending && features.pending.length > 0) ? features.pending : (Array.isArray(features.inactive) ? features.inactive : []);
-    let topSimdLabel = '';
-    if (pendingList.length > 0) {
-      const d0 = (pendingList[0]?.description || '').toString();
-      const simd = d0.match(/SIMD-\d+/);
-      topSimdLabel = simd ? `${simd[0]} next` : 'in queue';
-    }
-    // tooltip lists every pending gate, one per line: SIMD + description, or the pubkey when unnamed
-    const lines = pendingList.map((f: any) => {
-      const desc = (f?.description || '').toString();
-      return desc ? desc : `${(f?.id || '').toString().slice(0, 8)}... (no description yet)`;
-    });
-    return { name: 'Pending features', main: fmt(pending), sub: pending === 0 ? 'protocol fully activated' : (topSimdLabel || `${fmt(pending)} in queue`), status: pending === 0 ? 'ok' : 'neutral', cls: 'healthy', tip: lines.length ? `Pending feature gates:\n${lines.join('\n')}` : '' };
+    const line = d?.metrics?.upgrades?.queue, gates = d?.features;
+    if (!Array.isArray(line) || gates?.total_count == null) return null;
+    const set: any[] = [gates.pending, gates.inactive].find(x => Array.isArray(x) && x.length > 0) || [], n = gates.pending_count ?? gates.inactive_count ?? set.length;
+    const named = (f: any) => (f?.description || '').toString() || `${(f?.id || '').toString().slice(0, 8)}... (no description yet)`;
+    const simd = n === 1 ? named(set[0]).match(/SIMD-\d+/)?.[0] : null;
+    return { name: 'Upgrades in line', main: fmt(line.length), sub: n === 0 ? 'none goes live next epoch' : `${simd || fmt(n)} ${n === 1 ? 'goes' : 'go'} live next epoch`, status: n === 0 ? 'ok' : 'neutral', cls: 'healthy',
+      to: '/upgrades/', tip: set.length ? `Live from the start of the next epoch:\n${set.map(named).join('\n')}` : '' };
   };
   const cardDominant = () => {
     const sbv = d?.metrics?.cluster_health?.stake_by_version || {};
@@ -2419,12 +2411,12 @@ function renderInfra(d: any) {
   grid.classList.toggle('is-5', cards.length === 5);
   grid.classList.toggle('is-3', cards.length === 3);
 
-  // cards about endpoints open their days on /endpoints
+  // cards about endpoints open their days on /endpoints, the one about upgrades its page
   const DAYS: Record<string, string> = { 'Jito BAM': 'jito-bam', 'Jito block engines': 'jito-block-engine', 'Solana RPC': rc['solana-rpc'] ? 'solana-rpc-official' : 'solana-entrypoint', 'Harmonic': 'harmonic-auction' };
   grid.innerHTML = cards.map(c => {
-    const to = DAYS[c.name], tag = to ? 'a' : 'div';
+    const to = c.to || (DAYS[c.name] ? `/endpoints/?cluster=${encodeURIComponent(cluster)}#${DAYS[c.name]}` : ''), tag = to ? 'a' : 'div';
     return `
-    <${tag} class="infra-card ${c.cls}"${to ? ` href="/endpoints/?cluster=${encodeURIComponent(cluster)}#${to}"` : ''}${c.tip ? ` data-tip="${escapeHtml(c.tip)}"` : ''}>
+    <${tag} class="infra-card ${c.cls}"${to ? ` href="${to}"` : ''}${c.tip ? ` data-tip="${escapeHtml(c.tip)}"` : ''}>
       <div class="infra-card-head"><span class="infra-card-name">${escapeHtml(c.name)}</span><span class="infra-card-status-dot ${c.status}"></span></div>
       <div class="infra-card-main">${escapeHtml(c.main)}</div>
       <div class="infra-card-sub">${escapeHtml(c.sub)}</div>
