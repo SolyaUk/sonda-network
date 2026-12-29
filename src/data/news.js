@@ -3,6 +3,7 @@
  * the homepage. big: [title, what it is for, address, picture in public/og]; small: what else changed.
  */
 export const NEWS = [
+  { day: '2026-12-30', big: [], small: ['Did Solana lose half of its validators in 2026? The count of every year, on the page of the year', 'SOL Strategies chooses by the average of 30 days: where the last share goes, and how far every validator is from it', 'What blocks brought all validators, SOL a day, now for every epoch since May 2024', 'Work announced where the spare server of a validator stands is among the lines for its operator'] },
   { day: '2026-12-29', big: [
     ['Alerts', 'A Telegram channel for the network, a feed for every validator and calendars: what comes where.', '/alerts/', 'alerts'],
     ['Four more stake pools, each by its own rules', 'xSHIN, SOL Strategies, JPool and JagPool: who has a place, how close the line is, the answer for your validator.', '/xshin/', 'xshin'],
