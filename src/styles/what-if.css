@@ -1,6 +1,6 @@
 /* What if a hosting provider fails: a map, a gauge and switches (src/pages/what-if.astro) */
 .wi { --off: var(--status-good); }
-.wi-try { display: grid; grid-template-columns: minmax(19rem, 0.8fr) minmax(0, 1.5fr); gap: 1.2rem 2.4rem; align-items: center; scroll-margin-top: 120px; }
+.wi-try { display: grid; grid-template-columns: minmax(19rem, 0.8fr) minmax(0, 1.5fr); gap: 1.2rem 2.4rem; align-items: center; scroll-margin-top: 1rem; }
 .wi [data-state="slow"] { --off: var(--status-warning); }
 .wi [data-state="stop"] { --off: var(--status-critical); }
 .wi-pct { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; margin: 0; font-size: 0.95rem; color: var(--text-secondary); }

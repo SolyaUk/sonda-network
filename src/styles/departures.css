@@ -1,7 +1,7 @@
 /* Hours in which a hosting provider was left by many at once (src/pages/departures.astro) */
 .dp #dp-new { display: flex; flex-direction: column; gap: 0.9rem; }
 .dp #dp-new[hidden], .dp-day[hidden] { display: none; }
-.dp-day { scroll-margin-top: 130px; }
+.dp-day { scroll-margin-top: 1.2rem; }
 .dp-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin: 1.1rem 0 1.3rem; }
 .dp-facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.15rem; padding: 0.75rem 0.9rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card-hover); }
 .dp-facts dt { font-size: 0.78rem; line-height: 1.4; color: var(--text-secondary); }

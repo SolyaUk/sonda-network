@@ -730,7 +730,7 @@ function headLine(r, cluster) {
 async function populateCrossCluster(r, currentCluster) {
   const ids = [r.identity_pubkey, r.vote_account, r.testnet_pubkey, r.mainnet_pubkey].filter(Boolean), some = (...keys) => keys.some(k => ids.includes(k));
   const matches = (await Promise.all(CLUSTERS.filter(c => c !== currentCluster).map(async (oc) => {
-    const rows = currentCluster === 'testnet' && oc === 'mainnet-beta' ? [] : readCards(await loadIfAny(`/current/${oc}/cards.json`)), hit = rows.find(x => some(x.identity, x.vote));
+    const rows = currentCluster === 'testnet' && oc === 'mainnet-beta' && !('mainnet_pubkey' in r) ? [] : readCards(await loadIfAny(`/current/${oc}/cards.json`)), hit = rows.find(x => some(x.identity, x.vote));
     if (rows.length) return hit && { cluster: oc, id: hit.vote || hit.identity };
     const found = ((await fetchValidators(oc).catch(() => null))?.records || []).filter(isValidatorRecord).find(x => some(x.identity_pubkey, x.vote_account, x.testnet_pubkey, x.mainnet_pubkey));
     return found && { cluster: oc, id: found.vote_account || found.identity_pubkey };

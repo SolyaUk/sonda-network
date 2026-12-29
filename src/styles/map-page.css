@@ -1,5 +1,5 @@
 /* The map of validators week by week (src/pages/map.astro) */
-.mp-card { scroll-margin-top: calc(var(--sticky-offset, 7rem) + 0.6rem); }
+.mp-card { scroll-margin-top: 0.6rem; }
 .mp-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 1.5rem; margin-bottom: 0.6rem; }
 .mp-day { margin: 0; min-width: 14.2rem; font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; line-height: 1.2; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .mp-facts { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 0.3rem 1.6rem; margin: 0; white-space: nowrap; }
