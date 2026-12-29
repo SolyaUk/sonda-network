@@ -89,11 +89,12 @@ export function poolsOf(r) {
   return known.length ? Object.fromEntries(known.map(p => [p.id, inPool(r, p.key)])) : null;
 }
 
+/** The rank by which a pool chooses: SOL Strategies goes by the average of 30 days (rank_30d since analyzer 3.41), the others by the figure of now. */
+const rankOf = (e) => (typeof e?.rank_30d === 'number' ? e.rank_30d : typeof e?.rank === 'number' ? e.rank : null);
 /** Rank in a pool by pool id, or null: the sort accessor. */
 export function poolRankById(r, id) {
   const p = BY_ID.get(id);
-  const rank = p ? poolEntry(r, p.key)?.rank : null;
-  return typeof rank === 'number' ? rank : null;
+  return p ? rankOf(poolEntry(r, p.key)) : null;
 }
 
 /**
@@ -183,7 +184,7 @@ export function poolInfo(r, pool, summary) {
   if (!e) return null;
   const meta = poolMeta(summary, pool.key) || {};
   const member = inPool(r, pool.key);
-  const rank = typeof e.rank === 'number' ? e.rank : null;
+  const rank = rankOf(e);
   // A pool's own list can hold validators that are no longer in the cluster (StakeWiz ranks
   // about 1,200 with under 700 of them here): "rank 5 of 1,215" then reads as a wrong count
   // of validators. The total is given only while it stays close to the number matched here.
@@ -223,6 +224,8 @@ export function poolInfo(r, pool, summary) {
     if (meta.places != null) poolFacts.push(`${fmt(meta.places)} places`);
     if (meta.ranked_by && Object.keys(meta.ranked_by).join() === 'frontier') poolFacts.push('Ranked only by distance from the rest of the stake, as it is now');
   } else if (pool.key === 'solstrategies') {
+    const last = typeof meta.cutoff_score === 'number' ? meta.cutoff_score : null;   // the average of the last one with a share
+    if (typeof e.score_30d === 'number') facts.push({ label: 'Average of 30 days', value: e.score_30d.toFixed(2), note: last == null ? '' : `the last share goes at ${last.toFixed(2)}`, tone: last == null ? '' : e.score_30d >= last ? 'good' : 'bad' });
     if (typeof e.score === 'number') facts.push({ label: 'StakeWiz score now', value: e.score.toFixed(2) });
     // the average of 30 days: its own rules, read on 29 December 2026
     poolFacts.push(meta.places != null ? `${fmt(meta.places)} have pool stake, by the average of 30 days` : 'The pool takes the average of 30 days');

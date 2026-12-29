@@ -51,12 +51,17 @@ const KIND = {
   'sol-strategies': {
     has: 'Has a share', none: () => 'Has no share', how: 'From the best rank to the last one with a share, then the next in line. Choose a validator to see what its place costs.',
     line: (d) => d.rows.filter(r => r.rank != null),
-    facts: (p) => [['The lowest score with a share', `${score(p.lowest)} of 100`, 'the Wiz Score of stakewiz.com'], p.share_sol && ['A share is', sol(p.share_sol), 'of stake, the same for everybody'], ['The place costs', `${score(median(s.d.rows.map(r => r.cost?.all)))} points`, 'the validator in the middle']],
+    facts: (p) => [p.month && p.cut != null ? ['The last share goes at', `${score(p.cut)} of 100`, `the average Wiz Score of ${p.month} days`] : ['The lowest score with a share', `${score(p.lowest)} of 100`, 'the Wiz Score of stakewiz.com'], p.share_sol && ['A share is', sol(p.share_sol), 'of stake, the same for everybody'], ['The place costs', `${score(median(s.d.rows.map(r => r.cost?.all)))} points`, 'the validator in the middle']],
     say(x, p) {
       const cost = x.cost && x.cost.all >= 0.05 ? ` Its place costs it <b>${score(x.cost.all)}</b> ${x.cost.all.toFixed(1) === '1.0' ? 'point' : 'points'}: ${costText(x.cost)}.` : x.cost ? ' Its place costs it nothing.' : '';
+      if (p.month) {
+        if (x.rank == null) return `Its average of ${p.month} days is not known yet; its Wiz Score now is <b>${score(x.score_now)}</b>.${cost}`;
+        const now = x.score_now == null || Math.abs(x.score_now - x.score) < 0.05 ? '' : `, today it has <b>${score(x.score_now)}</b>`, short = !x.place && p.cut != null && x.score < p.cut;
+        return `Rank <b>${fmt(x.rank)}</b> by the average of ${p.month} days, a Wiz Score of <b>${score(x.score)}</b>${now}.${x.place || p.cut == null ? '' : short ? ` The last share goes at <b>${score(p.cut)}</b>.` : ' That is high enough, and the pool has not given it a share so far.'}${short && x.score_now >= p.cut ? ' With the score of today it would have one: the average gets there if the score stays.' : ''}${cost}${short && x.cost && !(x.score_now >= p.cut) && x.score + x.cost.all >= p.cut ? ` In a quiet place it would have about <b>${score(x.score + x.cost.all)}</b>, and that would be enough.` : ''}`;
+      }
       return `Rank <b>${fmt(x.rank)}</b> with a Wiz Score of <b>${score(x.score)}</b>${x.place ? '.' : x.score >= p.lowest ? ', high enough for a share. The pool takes the average of 30 days, so a score has to stay there for a while.' : `; the lowest with a share is <b>${score(p.lowest)}</b>.`}${cost}${!x.place && x.score > 0 && x.score < p.lowest && x.cost && x.score + x.cost.all >= p.lowest ? ` In a quiet place it would have <b>${score(x.score + x.cost.all)}</b>, and that would be enough.` : ''}`;
     },
-    head: ['Wiz Score', 'Lost for the place'], cells: (x) => [['Wiz Score', score(x.score)], ['Lost for the place', x.cost ? score(x.cost.all) : '\u2013']], note: (x) => (x.place ? 'has a share' : 'no share'),
+    head: (p) => [...(p.month ? [`${p.month}-day average`, 'Now'] : ['Wiz Score']), 'Lost for the place'], cells: (x) => [...(s.d.pool.month ? [[`${s.d.pool.month}-day average`, score(x.score)], ['Now', score(x.score_now)]] : [['Wiz Score', score(x.score)]]), ['Lost for the place', x.cost ? score(x.cost.all) : '\u2013']], note: (x) => (x.place ? 'has a share' : 'no share'),
   },
   jpool: {
     has: 'Has a place for performance', none: () => 'Has no place for performance', how: 'From the best rank to the last, then the next in line. Choose a validator to see how far it is.',
@@ -184,7 +189,7 @@ function table() {
   const list = listOf(s.tab), shown = s.all ? list : list.slice(0, STEP), share = s.key === 'sol-strategies' ? 'share' : 'place';
   $('sp-tabs').innerHTML = [['line', 'Near the line'], ['place', `With a ${share}`], ['all', 'All']].map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${s.tab === k}">${t}${k === 'line' ? '' : ` ${fmt(listOf(k).length)}`}</button>`).join('');
   $('sp-list-title').textContent = { line: `Around the last ${share}`, place: `Validators with a ${share}`, all: 'All validators that the pool ranks' }[s.tab];
-  $('sp-head').innerHTML = `<tr><th>#</th><th>Validator</th><th>Where</th>${kind().head.map(t => `<th>${t}</th>`).join('')}<th>${up(share)}</th></tr>`;
+  $('sp-head').innerHTML = `<tr><th>#</th><th>Validator</th><th>Where</th>${(typeof kind().head === 'function' ? kind().head(s.d.pool) : kind().head).map(t => `<th>${t}</th>`).join('')}<th>${up(share)}</th></tr>`;
   $('sp-rows').innerHTML = shown.map(x => `<tr data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta#v-pools">${face(x, 26)}<span>${esc(who(x))}</span></a></td>
     <td class="sp-where" data-label="Where"><span class="jg-city">${flag(x.country_code)}<b>${esc(x.city || 'Not known')}</b> <span>${esc(x.provider || '')}</span></span></td>${kind().cells(x).map(([label, v]) => `<td data-label="${label}">${v}</td>`).join('')}<td class="jp-way"><b class="is-${x.place ? 'keeps' : 'out'}">${esc(up(kind().note(x)))}</b></td></tr>`).join('');
   const b = $('sp-more');
@@ -195,7 +200,7 @@ function table() {
 // ---------- the picture for a post ----------
 function picture() {
   const p = s.d.pool, own = s.d.rows.filter(r => r.place), P = POOL_PAGES[s.key], cities = citiesOf(own.filter(x => x.lat != null).map(x => ({ activated_stake_lamports: 1, geolocation: { city: x.city, country_code: x.country_code, provider: x.provider, latitude: x.lat, longitude: x.lon } })));
-  const sub = { xshin: `${plural(own.length, 'validator')}, the last place has a Frontier Score of ${score(p.cut)}`, 'sol-strategies': `${plural(own.length, 'validator')}, the lowest Wiz Score is ${score(p.lowest)}`, jpool: `${plural(own.length, 'place')} for performance, the last at rank ${fmt(p.last)} of ${fmt(p.ranked)}` }[s.key];
+  const sub = { xshin: `${plural(own.length, 'validator')}, the last place has a Frontier Score of ${score(p.cut)}`, 'sol-strategies': `${plural(own.length, 'validator')}, ${p.month && p.cut != null ? `the last share goes at an average Wiz Score of ${score(p.cut)}` : `the lowest Wiz Score is ${score(p.lowest)}`}`, jpool: `${plural(own.length, 'place')} for performance, the last at rank ${fmt(p.last)} of ${fmt(p.ranked)}` }[s.key];
   return {
     title: { xshin: 'Who gets a place in the Shinobi pool', 'sol-strategies': 'Who gets stake from SOL Strategies', jpool: 'Who gets a place in JPool' }[s.key], face: P.logo, subtitle: sub, file: `sonda-${s.key}`, footer: 'The larger the circle, the more validators with a place',
     text: { xshin: 'Who holds a place in the Shinobi stake pool, and where one can still be had:', 'sol-strategies': 'Who gets stake from SOL Strategies, and what a crowded place costs:', jpool: 'Who holds a place for performance in JPool, and how close the race is:' }[s.key], url: `https://sonda.network${P.path}`,

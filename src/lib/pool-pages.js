@@ -26,7 +26,19 @@ function costOf(e) {
   return { all: off(e.location_penalty), network: off(c.asn_concentration_score), city: off(c.city_concentration_score), both: off(c.asncity_concentration_score) };
 }
 
-function whole(key, rows, pool, at, epoch) {
+/**
+ * SOL Strategies goes by the average of 30 days (rank_30d, score_30d; analyzer 3.41). Once every validator has it, rank and score of the
+ * rows are those, score_now is the one of this moment and the pool says month. Until then both are of this moment, as before.
+ */
+const MONTH = 30;
+function byMonth(key, rows, pool) {
+  if (key !== 'sol-strategies' || !rows.some(r => r.rank_30d != null)) return pool;
+  for (const r of rows) Object.assign(r, { score_now: r.score, rank: r.rank_30d, score: r.score_30d });
+  return { ...pool, month: MONTH };
+}
+
+function whole(key, rows, given, at, epoch) {
+  const pool = byMonth(key, rows, given);
   const inside = rows.filter(r => r.place), risky = inside.filter(r => r.shared_fate_pct != null);
   return {
     key, at, epoch, rows: rows.sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9)),
@@ -37,6 +49,9 @@ function whole(key, rows, pool, at, epoch) {
     },
   };
 }
+
+/** The score of the last place: xSHIN has it from 0 to 1, SOL Strategies the average of 30 days from 0 to 100. */
+const cutOf = (m, data) => (m.cutoff_score == null ? null : round(m.cutoff_score * (data === 'shinobi' ? 100 : 1)));
 
 /** The file of one pool; null for something else. */
 export function poolFromFile(d, key) {
@@ -56,20 +71,20 @@ export function poolFromRecords(records, s, key) {
       vote: r.vote_account, identity: r.identity_pubkey, name: r.name, logo: r.logo, rank: e.rank ?? null, score: e.score == null ? null : round(data === 'shinobi' ? 100 * e.score : e.score), place: inside,
       seat: e.rank_eligible ?? null, status: e.status || null, member: e.has_stake === true, why: inside ? [] : shinobiReasons(e.noneligibility), cost: costOf(e), waits: inside && data === 'jpool_perf' && e.perf_stake_sol < 2,
       country_code: g.country_code || null, city: g.metro || g.city || null, provider: g.provider || null, lat: g.latitude ?? null, lon: g.longitude ?? null,
-      shared_fate_pct: r.shared_fate?.pct ?? null, stake_sol: (r.activated_stake_lamports || 0) / 1e9, delinquent: !!r.delinquent, commission_pct: r.commission ?? null, mev_commission_pct: r.mev_commission == null ? null : r.mev_commission / 100, kept_pct: r.rewards?.kept_pct ?? null,
+      rank_30d: e.rank_30d ?? null, score_30d: e.score_30d == null ? null : round(e.score_30d), shared_fate_pct: r.shared_fate?.pct ?? null, stake_sol: (r.activated_stake_lamports || 0) / 1e9, delinquent: !!r.delinquent, commission_pct: r.commission ?? null, mev_commission_pct: r.mev_commission == null ? null : r.mev_commission / 100, kept_pct: r.rewards?.kept_pct ?? null,
     };
   });
   if (!rows.length) return null;
   // what a place brings: the middle of those that have one; a pool leaves about 1 SOL where it takes its stake away
   const share = median(records.map(r => r.pool_ranks?.[data]).filter(e => e && place(e, data)).map(e => (data === 'jpool_perf' ? e.perf_stake_sol : e.stake_sol)).filter(v => v >= 1000));
-  return whole(key, rows, { share_sol: share, stake_sol: m.pool_stake_sol, members: m.validators_with_stake, eligible: m.total_eligible, cut: m.cutoff_score == null ? null : round(100 * m.cutoff_score), updated: m.updated, network_risk_pct: s?.metrics?.validators?.decentralization?.shared_fate?.pct }, s?.timestamp, s?.epoch ?? null);
+  return whole(key, rows, { share_sol: share, stake_sol: m.pool_stake_sol, members: m.validators_with_stake, eligible: m.total_eligible, cut: cutOf(m, data), updated: m.updated, network_risk_pct: s?.metrics?.validators?.decentralization?.shared_fate?.pct }, s?.timestamp, s?.epoch ?? null);
 }
 
 /** The pool in a few figures from the summary alone, for the server while there is no file of the pool. */
 export function poolInShort(s, key) {
   const m = s?.metrics?.pools?.pools?.[POOL_PAGES[key].data];
   if (!m?.pool_stake_sol) return null;
-  return { key, at: s.timestamp, epoch: s.epoch ?? null, rows: null, pool: { stake_sol: m.pool_stake_sol, members: m.validators_with_stake, ranked: m.matched ?? m.total_ranked, places: m.places, eligible: m.total_eligible ?? null, cut: m.cutoff_score == null ? null : round(100 * m.cutoff_score), updated: m.updated } };
+  return { key, at: s.timestamp, epoch: s.epoch ?? null, rows: null, pool: { stake_sol: m.pool_stake_sol, members: m.validators_with_stake, ranked: m.matched ?? m.total_ranked, places: m.places, eligible: m.total_eligible ?? null, cut: cutOf(m, POOL_PAGES[key].data), updated: m.updated } };
 }
 
 /** Validators by where they stand: [{ city, country_code, provider, n, places, score, cost }]; provider only where the pool looks at it too. */
