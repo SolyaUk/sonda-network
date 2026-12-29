@@ -63,7 +63,7 @@ export const fetchHalts = (cluster) => loadIfAny(`/epochs/${cluster}/halts.json`
  */
 const BY_MINUTE = Date.UTC(2026, 4, 25), SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 export function skippedView(file, all = false, few = 4) {
-  const list = file?.skipped || [];
+  const list = (file?.skipped || []).filter(x => x.max_pct != null && x.minutes != null);
   if (!list.length) return null;
   const from = BY_MINUTE, now = Date.now(), top = Math.max(...list.map(x => x.max_pct)), worst = list.find(x => x.max_pct === top);
   const first = list.filter(x => x.epoch_minute != null && x.epoch_minute < 15 && x.start * 1000 >= Date.UTC(2026, 9, 21) && x.start * 1000 < Date.UTC(2026, 10, 5)).length;

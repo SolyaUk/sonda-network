@@ -21,7 +21,7 @@ export const SAYS = { more: 'better than its peers', less: 'worse than its peers
 export function rowsAfter(doc, days) {
   return (doc?.rows || []).map(r => {
     const x = r.after?.[`${days}d`], group = GROUPS.findIndex(([k]) => r.key.startsWith(k));
-    return x && group >= 0 ? { key: r.key, group, title: r.title, cases: x.cases, own: x.own_pct, peers: x.peers_pct, better: x.better_than_pct, low: x.low, high: x.high, says: verdict(x) } : null;
+    return x?.better_than_pct != null && group >= 0 ? { key: r.key, group, title: r.title, cases: x.cases, own: x.own_pct, peers: x.peers_pct, better: x.better_than_pct, low: x.low, high: x.high, says: verdict(x) } : null;
   }).filter(Boolean);
 }
 /** "+20%", "-3%", "0%" */
