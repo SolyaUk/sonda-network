@@ -95,9 +95,14 @@ function words() {
 /** The share it missed; a few votes are never shown as nothing. */
 const shareOf = (e) => e.missed_own_pct ?? (e.possible ? (100 * (e.missed_own || 0)) / e.possible : null), said = (e) => (e.missed_own ? fmtMissed(shareOf(e)) : '0');
 const countOf = (e) => (!e ? '' : e.admitted === false ? 'It was not in the voting set.' : !e.possible ? 'It could not be measured.' : e.missed_own ? `${fmt(e.missed_own)} of ${fmt(e.possible)} votes, ${said(e)}.` : `Not one of ${fmt(e.possible)} votes.`);
+/** Nobody is chosen: how many missed nothing, and the largest of those that missed more than 1%, a click away. */
+function everybody() {
+  const m = s.sum.metrics.votes, whole = !!m.previous?.measured, e = whole ? m.previous : m.now, of = whole ? last : now, most = s.rows.filter(r => of(r) && of(r).admitted !== false && of(r).possible && shareOf(of(r)) > 1);
+  return `<div class="rw-big is-good"><b>${fmt(e.missed_nothing)} of ${fmt(e.measured)}</b><span>missed nothing in epoch ${e.epoch}${whole ? '' : ' so far'}</span></div>${most.length ? `<h3 class="mo-h3">${plural(most.length, 'validator')} missed more than 1%${most.length > 6 ? ', the largest of them' : ''}</h3><div class="jp-picks">${most.slice(0, 6).map(r => `<button type="button" data-vote="${esc(r.vote_account)}">${logoHtml(r, 18)}${esc(nameOf(r))}<small>${said(of(r))}</small></button>`).join('')}</div>` : ''}<p class="jp-hint">Type a name, or click a validator in the list.</p>`;
+}
 function answer() {
   const r = chosen(), el = $('mo-answer');
-  if (!r) { el.innerHTML = s.id ? '<p class="jp-hint">This account is not among the validators of mainnet.</p>' : '<p class="jp-hint">Type a name, or click a validator in the list.</p>'; return; }
+  if (!r) { el.innerHTML = `${s.id ? '<p class="jp-hint">This account is not among the validators of mainnet.</p>' : ''}${everybody()}`; return; }
   const a = now(r), b = last(r), e = a || b, open = a?.epoch, breaks = breaksOf(r, s.sum), heard = heardLine(r);
   const who = `<div class="jp-who">${logoHtml(r, 44)}<div><a href="${href(r)}">${esc(nameOf(r))}</a><small>${fmtStakeSol(r.activated_stake_lamports || 0)} SOL of stake${r.delinquent ? ', <b class="is-bad">offline now</b>' : ''}</small></div></div>`;
   const big = !e ? '<p>Its votes have not been counted yet.</p>' : e.admitted === false ? `<div class="rw-big"><b class="is-word">Does not vote</b><span>${NOT_ADMITTED_TIP.replace('Not in the voting set of this epoch: when', 'When').replace('the set was formed', 'the voting set of this epoch was formed')}</span></div>`
@@ -175,7 +180,7 @@ async function load() {
 
 $('mo-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
 $('mo-share').addEventListener('click', () => { if (s.sum) openShare(picture()); });
-$('mo-picks').addEventListener('click', (e) => { const b = e.target.closest('[data-vote]'); if (b) choose(b.dataset.vote); });
+for (const id of ['mo-picks', 'mo-answer']) $(id).addEventListener('click', (e) => { const b = e.target.closest('button[data-vote]'); if (b) choose(b.dataset.vote); });
 $('mo-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; s.few = !!b.dataset.few; s.shown = STEP; table(); $('mo-tabs').querySelector('[aria-pressed="true"]')?.focus(); });
 $('mo-more').addEventListener('click', () => { s.shown = Math.min(s.rows.length, s.shown + 100); table(); });
 $('mo-rows').addEventListener('click', (e) => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) { choose(r.dataset.vote); $('find').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
