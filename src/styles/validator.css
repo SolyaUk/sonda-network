@@ -138,7 +138,7 @@
 .wk-earn i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--line-3); }
 .wk-earn i.is-less { background: var(--status-warning); }
 .wk-earn u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-primary); }
-@media (forced-colors: active) { .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-stay, .tk i, .v-pool-scale, .v-pool-scale * { forced-color-adjust: none; } }
+@media (forced-colors: active) { .ss-box em::before, .us-last em::before, .wk-earn, .wk-earn *, .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-stay, .tk i, .v-pool-scale, .v-pool-scale * { forced-color-adjust: none; } }
 
 /* ---- the next upgrades: one line (upgrade-strip.js) ---- */
 .v-card.us { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.3rem; padding: 0.85rem 1.35rem; margin-bottom: 0.9rem; }

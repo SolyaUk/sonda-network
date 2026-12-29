@@ -79,3 +79,4 @@
   .cv-table[style*="--n:4"] td > b { font-size: 0.76rem; }
   .cv-table[style*="--n:4"] small { font-size: 0.62rem; }
 }
+@media (forced-colors: active) { .cv-bar, .cv-ball i, .cv-size u, .cv-size u i, .cv-map i { forced-color-adjust: none; } }

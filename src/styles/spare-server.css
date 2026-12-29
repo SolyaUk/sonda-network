@@ -56,3 +56,4 @@
   .sp-table u { grid-column: 1 / -1; margin-top: 0.3rem; }
   .sp-months { gap: 0.35rem; }
 }
+@media (forced-colors: active) { .sp-table u, .sp-table u i, .sp-lane i, .sp-parts i, .sp-parts li::before, .sp-months i { forced-color-adjust: none; } }

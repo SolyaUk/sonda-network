@@ -65,4 +65,4 @@
   .sp-table td.sp-where::before { display: none; }
   .sp-table td:nth-child(4) { grid-column: 2; }
 }
-@media (forced-colors: active) { .sp-bar i, .sp-race circle { forced-color-adjust: none; } }
+@media (forced-colors: active) { .sp-c0, .sp-c1, .sp-c2, .sp-bar, .sp-bar u, .sp-bar i, .sp-race circle { forced-color-adjust: none; } }

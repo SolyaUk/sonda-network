@@ -1,6 +1,6 @@
 /** The days of closest.js as bars under the share that stops the network: for a page and for openShare(). */
 import { esc } from './ui.js';
-import { CHANGED, dayMonth, fullDay, pct1, stopAt, THIRD } from './closest.js';
+import { CHANGED, dayNow, fullDay, pct1, stopAt, THIRD } from './closest.js';
 
 const DAY = 86400000, TOP = 46;
 const tone = (d) => (d.v >= stopAt(d.t) ? 'critical' : d.v >= 20 ? 'warning' : 'calm');
@@ -13,7 +13,7 @@ export function drawClosest(el, c) {
     el.dataset.w = w;
     const step = W / ((end - c.from) / DAY), bar = Math.max(1, step - (step > 4 ? 1.5 : step > 2.4 ? 0.8 : 0.35)), x1 = Math.max(pad.l, Math.min(w - pad.r, x(CHANGED))), months = [];
     for (let d = new Date(c.from), m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); m < end; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 1, 1)) months.push(m);
-    const few = months.filter((_, i) => !small || i % 2 === 0), say = (d, dy = -7) => `<text class="cs-said" x="${(x(d.t) + bar / 2).toFixed(1)}" y="${(y(d.v) + dy).toFixed(1)}" text-anchor="middle">${esc(dayMonth(d.t))}, ${pct1(d.v)}</text>`;
+    const few = months.filter((_, i) => !small || i % 2 === 0), say = (d, dy = -7) => `<text class="cs-said" x="${(x(d.t) + bar / 2).toFixed(1)}" y="${(y(d.v) + dy).toFixed(1)}" text-anchor="middle">${esc(dayNow(d.t))}, ${pct1(d.v)}</text>`;
     const line = (x0, x9, v, cls, words, right) => (x9 - x0 < 8 ? '' : `<line class="cs-limit ${cls}" x1="${x0.toFixed(1)}" x2="${x9.toFixed(1)}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="cs-limit-text ${cls}" x="${(right ? x9 - 4 : x0 + 6).toFixed(1)}" y="${(y(v) - 6).toFixed(1)}"${right ? ' text-anchor="end"' : ''}>${words}</text>`);
     el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(`The largest share of the stake that was offline at one time, day by day since ${fullDay(c.from)}. An ordinary day: ${pct1(c.ordinary)}. The most: ${pct1(c.worst.v)} on ${fullDay(c.worst.t)}`)}">
       ${[0, 10, 20, 30, 40].map(v => `<line class="${v ? 'cs-grid' : 'cs-base'}" x1="${pad.l}" x2="${w - pad.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="cs-axis" x="${pad.l - 7}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${v}%</text>`).join('')}
@@ -40,7 +40,7 @@ export function closestPicture(c, url = 'https://sonda.network/outages/#closest'
       const rule = (a, b, v, color, words, right) => { ctx.save(); ctx.strokeStyle = p.color(color); ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.beginPath(); ctx.moveTo(a, y(v)); ctx.lineTo(b, y(v)); ctx.stroke(); ctx.restore(); p.text(words, right ? b - 4 : a + 8, y(v) - 10, { size: 19, weight: 600, fill: color, ...(right ? { align: 'right' } : {}) }); };
       rule(x0, turn, THIRD, 'status-critical', 'a third would have stopped it'); if (turn < x9 - 10) { rule(turn, x9, 40, 'status-critical', '40% stops it', true); rule(turn, x9, 20, 'status-warning', 'slower', true); }
       for (const d of c.days) p.box(x(d.t), Math.min(y(d.v), y9 - 2), bar, Math.max(2, y9 - y(d.v)), 0, { critical: 'status-critical', warning: 'status-warning', calm: 'cluster-accent' }[tone(d)], tone(d) === 'calm' ? 0.85 : 1);
-      p.text(`${dayMonth(c.worst.t)}, ${pct1(c.worst.v)}`, x(c.worst.t) + bar / 2, y(c.worst.v) - 14, { size: 20, weight: 600, fill: 'text-primary', align: 'center' });
+      p.text(`${dayNow(c.worst.t)}, ${pct1(c.worst.v)}`, x(c.worst.t) + bar / 2, y(c.worst.v) - 14, { size: 20, weight: 600, fill: 'text-primary', align: 'center' });
     },
   };
 }

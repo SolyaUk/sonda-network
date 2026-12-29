@@ -44,4 +44,4 @@
 .in-key .is-server i { border-top: 2px solid var(--status-warning); }
 .cchart .lc-limit.is-strong { stroke: var(--status-warning); stroke-opacity: 1; stroke-dasharray: none; }
 @media (max-width: 860px) { .in-two { grid-template-columns: minmax(0, 1fr); } .in-key { margin-left: 0; } .in-parts label span:last-child { display: none; } }
-@media (forced-colors: active) { .cchart rect, .in-bar i, .in-parts i { forced-color-adjust: none; } }
+@media (forced-colors: active) { .in-key .is-mark i, .cchart rect, .in-bar i, .in-parts i { forced-color-adjust: none; } }

@@ -34,7 +34,7 @@ const GRID = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke
 const tile = (t, one) => `<button type="button" class="ft${t.chosen?.length ? ' is-on' : ''}" data-tile="${t.id}" aria-expanded="${t.id === one}">
   <span class="ft-name">${esc(t.name)}${t.count ? `<small>${esc(String(t.count))}</small>` : ''}</span>
   ${t.bar ? `<span class="ft-bar" aria-hidden="true">${t.bar.map(([w, c]) => (w > 0 ? `<i style="width:${w.toFixed(2)}%;background:${c}"></i>` : '')).join('')}</span>` : '<span class="ft-knobs" aria-hidden="true"><i></i><i></i></span>'}
-  <span class="ft-text">${t.chosen?.length ? esc(t.chosen.join(', ')) : t.text}</span></button>`;
+  <span class="ft-text">${t.chosen?.length ? `<span class="sr-only">chosen: </span>${esc(t.chosen.join(', '))}` : t.text}</span></button>`;
 
 /** The data are here, or will not come: the empty tiles (components/FilterWait.astro) and the empty room of the table go. */
 export function waitOver() {

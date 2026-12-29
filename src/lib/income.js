@@ -119,7 +119,7 @@ function serverNote(row, servers, record) {
   if (row.key === 'main') return own || (servers.list ? `${asks(servers.list)} at ${esc(servers.list.provider)}, where it stands` : `price lists: ${SERVER_PRICES.map(asks).join(' to ')}`);
   if (row.key === 'testnet') return `the program of the Foundation asks for one${testnet ? `: at ${testnet}` : ''}`;
   if (!second) return own || 'if there is one';
-  return second.kind === 'by_turns' ? `at ${standsAt(second.second)}: it works on both by turns` : `at ${standsAt(second.second)}, it went there ${plural(second.times, 'time')} since May`;
+  return second.kind === 'by_turns' ? `at ${standsAt(second.second)}: it works on both by turns` : `at ${standsAt(second.second)}, it went there ${plural(second.times, 'time')} since May 2026`;
 }
 const priceHint = (servers) => (servers.own ? `Your price${servers.own > 1 ? 's stay' : ' stays'} in this browser and ${servers.own > 1 ? 'are' : 'is'} sent nowhere. <button type="button" class="in-forget">Forget ${servers.own > 1 ? 'them' : 'it'}</button>`
   : 'The prices of the servers are a guess. Put in what you really pay: it stays in this browser.');

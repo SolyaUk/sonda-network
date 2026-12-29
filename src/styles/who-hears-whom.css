@@ -127,3 +127,4 @@ html[data-frame] #uh-hint { display: none; }
 .uh-ends b { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); }
 .uh-ends .is-nothing_seen { --c: var(--text-muted); } .uh-ends .is-moved { --c: var(--line-1); } .uh-ends .is-offline { --c: var(--line-2); } .uh-ends .is-restarted { --c: var(--line-3); }
 @media (max-width: 600px) { .uh-ends ul { flex-direction: column; gap: 0.45rem; } .uh-ends b { min-width: 1.6rem; } }
+@media (forced-colors: active) { .uh-hosts u, .uh-hosts u b, .uh-ends i, .uh-ends li::before { forced-color-adjust: none; } }

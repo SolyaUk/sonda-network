@@ -14,6 +14,8 @@ const at = (d) => Date.parse(`${d}T00:00Z`), MONTHS = ['January', 'February', 'M
 /** "12 August", "25 May 2026" */
 export const dayMonth = (t) => `${new Date(t).getUTCDate()} ${MONTHS[new Date(t).getUTCMonth()]}`;
 export const fullDay = (t) => `${dayMonth(t)} ${new Date(t).getUTCFullYear()}`;
+/** The day, with its year once that is not the year of now. */
+export const dayNow = (t) => (new Date(t).getUTCFullYear() === new Date().getUTCFullYear() ? dayMonth(t) : fullDay(t));
 export const pct1 = (v) => `${v > 0 && v < 0.05 ? '<0.1' : v.toFixed(1)}%`;
 
 /** { from, ordinary, days: [{ t, v, when }], worst }, null without the field or with less than a month of it. */
@@ -24,6 +26,6 @@ export function closest(file) {
 }
 /** What it says, sentence by sentence; [[ ]] around the figures. */
 export function closestSays(c) {
-  const early = c.worst.t < CHANGED, now = new Date().getUTCFullYear(), when = new Date(c.worst.t).getUTCFullYear() === now ? dayMonth(c.worst.t) : fullDay(c.worst.t);
+  const early = c.worst.t < CHANGED, when = dayNow(c.worst.t);
   return [`On an ordinary day [[${pct1(c.ordinary)}]] of the stake is offline at the worst moment.`, `The worst day since ${fullDay(c.from)} was ${when}, when [[${pct1(c.worst.v)}]] was offline at once.`, early ? 'A third would have stopped the network by the rules of that time, now it takes 40%.' : 'It takes 40% to stop the network.'];
 }

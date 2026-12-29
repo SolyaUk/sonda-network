@@ -72,6 +72,8 @@ export function dayText(t, now = Date.now()) {
   const d = new Date(t), y = d.getUTCFullYear();
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${y !== new Date(now).getUTCFullYear() ? ` ${y}` : ''}`;
 }
+/** A day close to today needs no year, whichever year it is: "28 Dec" on 5 January. */
+export const nearDay = (t, now = Date.now()) => (Math.abs(t - now) < 150 * DAY ? `${new Date(t).getUTCDate()} ${monthText(t)}` : dayText(t, now));
 export const monthText = (t) => MONTHS[new Date(t).getUTCMonth()];
 /** "6 Feb 2024", "6 February 2024" */
 export const dateText = (t) => `${new Date(t).getUTCDate()} ${monthText(t)} ${new Date(t).getUTCFullYear()}`;

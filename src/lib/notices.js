@@ -6,7 +6,7 @@
 import { linksOf } from './calendar.js';
 import { countryName } from './countries.js';
 import { plural } from './formatters.js';
-import { dayText, longDate, monthText } from './history.js';
+import { longDate, nearDay } from './history.js';
 import { loadIfAny } from './load.js';
 import { esc, safeUrl } from './ui.js';
 
@@ -27,15 +27,13 @@ export const noteTag = (n) => (n ? `<${n.url ? `a href="${esc(n.url)}" target="_
 export const noteLine = (n) => (n ? `<p>${esc(n.text)} ${esc(said(n))}${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">status page of ${esc(n.provider)}</a>` : `status page of ${esc(n.provider)}`}.</p>` : '');
 
 const hm = (t) => new Date(t).toISOString().slice(11, 16), slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-/** A day close to today needs no year: "5 Jan". */
-const near = (t, now) => (Math.abs(t - now) < 150 * 86400000 ? `${new Date(t).getUTCDate()} ${monthText(t)}` : dayText(t, now));
 /** "30 Dec, 02:00 to 04:00 UTC", "5 Jan, 21:30 to 6 Jan, 05:30 UTC", "since 25 Dec, 22:10 UTC" */
 export function hoursOf(n, now = Date.now()) {
-  const a = Date.parse(n.from), b = n.to ? Date.parse(n.to) : null, d = (t) => near(t, now);
+  const a = Date.parse(n.from), b = n.to ? Date.parse(n.to) : null, d = (t) => nearDay(t, now);
   return b == null ? `${n.state === 'now' ? 'since ' : ''}${d(a)}, ${hm(a)} UTC` : `${d(a)}, ${hm(a)} to ${d(a) === d(b) ? '' : `${d(b)}, `}${hm(b)} UTC`;
 }
 /** When something that goes on now ends, or at which hour it began while nobody knows. */
-export const untilText = (n, now = Date.now()) => (n.to ? `until ${near(Date.parse(n.to), now)}, ${hm(Date.parse(n.to))} UTC` : `from ${hm(Date.parse(n.from))} UTC`);
+export const untilText = (n, now = Date.now()) => (n.to ? `until ${nearDay(Date.parse(n.to), now)}, ${hm(Date.parse(n.to))} UTC` : `from ${hm(Date.parse(n.from))} UTC`);
 /** A title without what the row says already: codes of sites in brackets at its beginning, "maintenance notification" at its end. */
 export function plainTitle(title) {
   const t = String(title ?? '').trim(), s = t.replace(/^(?:\[[^\]]*\]\s*)+-?\s*/, '').replace(/\s+(?:maintenance|incident) notification$/i, '').trim();
