@@ -113,8 +113,10 @@ npm run preview    # preview the built site locally
 src/
   components/   Header, StatusStrip, ClusterBanner, Footer; Words, the places in a page that a function fills
   layouts/      BaseLayout: document shell, theme init, shared UI init; only="mainnet" for a page about mainnet, only="all" for one that is the same for every cluster: it keeps the look of mainnet, and the cluster that a visitor has chosen stays as it was
-  pages/        index, validators, validator, datacenters, datacenter, where, history, outages, endpoints, jito-stake-pool, xshin, sol-strategies, jpool, join, upgrades,
-                inflation-cut, validator-location, post-quantum, methodology, privacy, 404;
+  pages/        index, validators, validator, compare, datacenters, datacenter, where, in/<country>, map, join, history, week, solana-validators-2026, departures, moving,
+                outages, maintenance, what-if, endpoints, clients, decentralization, upgrades, inflation-cut, post-quantum, validator-location, sfdp, jito-stake-pool, xshin,
+                sol-strategies, jpool, jagpool, staking-rewards, validator-earnings, missed-votes, who-hears-whom, spare-server, alerts, methodology, data, api, mcp, changelog,
+                privacy, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
                 topics.js: pages, their parts and ready lists by the words people look for them with
@@ -148,6 +150,24 @@ src/
                         the page, pool-reasons.js has the words of a pool for a place refused
     compare.js          what validators are compared by, the best figure of a row, the validator in the middle (/compare)
     rewards.js          what validators passed on to stakers: groups of them, where the reward of one went (/staking-rewards)
+    income.js           what every epoch brought one validator and what it paid; costs.js has its servers and their prices
+                        (data/server-prices.js), column-chart.js draws the epochs
+    all-earnings.js     what all validators earn together, and what their blocks brought since May 2024 (/validator-earnings)
+    second-server.js    the two servers of a validator: where both stand, which one it runs on, what they have in common
+    updates.js, last-updates.js   how validators take new releases, over a spare server or in place (/spare-server)
+    what-if.js          what goes silent when a host, a city, a country or a client fails (/what-if)
+    closest.js, closest-view.js   how close mainnet has come to a stop, day by day
+    pairs.js, unheard.js   pairs of validators that do not hear each other, and who does not hear one of them (/who-hears-whom)
+    todo.js             what the operator of a validator should know today, the first thing on its page
+    notices.js, maintenance.js   what hosting providers say on their status pages, and the work they have announced (/maintenance)
+    departures.js, departures-view.js   hours in which a hosting provider was left by many at once (/departures)
+    map-weeks.js        the map of validators week by week (/map)
+    pace.js             what it costs that validators do not stand in one place, timed on the chain
+    jagpool.js          JagPool: its validators and groups (/jagpool)
+    ecef.js             the place of a validator as SIMD-0674 writes it into a vote account (/validator-location)
+    ibrl.js             the block production score of Jito, before and after Alpenglow
+    signatures.js       what transactions are signed with, and the marks for it
+    outage-files.js     every outage of mainnet as CSV and as text
     decentralization.js, clients.js   parts of the world, the middle of the stake, whose code a client goes back to (/decentralization, /clients)
     middle-map.js       the way of the middle of the stake on the map
     stack-chart.js      shares of a whole over time as bands that lie on one another
@@ -155,6 +175,7 @@ src/
     upgrades.js         the next features in plain words, who is ready, versions, the rate of inflation; upgrades-view.js draws them,
                         upgrade-strip.js is the line on the page of a validator
     suggest.js          suggestions of a search field: arrows, Enter, roles for screen readers
+    card-picker.js      a search field over the validators of mainnet, by the small list cards.json
     search.js           search over the whole site, opened from the header, by / or Ctrl+K
     share.js            draws a card as a picture and opens a post with it
     embed.js            "Embed" in the Share dialog: the live card of a validator and its code
@@ -175,11 +196,15 @@ src/
     status.js           LIVE, DELAYED, DEGRADED or HALTED, and why
     filters.js          filters without data on the selected cluster, empty results
     ranges.js           ranges of the validators list: sliders with bars, the address, the words
-    world-map.js        map of the world with a circle per city; world-dots.js is the land (Natural Earth, public domain)
+    result-pill.js      what a filter has left, said where it was pressed
+    world-map.js        map of the world with a circle per city; world-dots.js and world-dots-fine.js are the land (Natural Earth, public domain)
+    icons.js, continent-mark.js   line icons, and the shapes of the continents
     ui.js               copy buttons, toasts, sticky offset, filter helpers, HTML escaping
     charts.js           donut chart, identicons
     tooltip.js          tooltip engine
     refresh.js          in-place auto refresh
+    anchors.js          links to a place inside a page that scripts fill
+    since.js            parts of a page that wait for figures the data does not carry yet
     shape.js            lists are drawn as a table or as cards, whichever is seen
     formatters.js       number formatting, client palette, rating thresholds
     plain.js            numbers and dates in English without the slow functions of the browser
