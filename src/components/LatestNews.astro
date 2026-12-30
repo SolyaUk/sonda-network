@@ -8,12 +8,11 @@ const said = (day: string) => `${+day.slice(8)} ${MONTHS[+day.slice(5, 7) - 1]} 
 <section class="ln" aria-labelledby="ln-title">
   <div class="ln-head"><h3 id="ln-title">What is new</h3><a href="/changelog/">Day by day &rarr;</a></div>
   <ul>
-    {latest.map(x => <li><a href={x.href}><img src={`/og/small/${x.pic}.webp`} alt="" width="480" height="252" loading="lazy" decoding="async" /><b>{x.name}</b><time datetime={x.day}>{said(x.day)}</time></a></li>)}
+    {latest.map(x => <li><a href={x.href}><img src={`/og/small/${x.pic}.webp`} alt="" width="480" height="252" loading="lazy" decoding="async" /><b>{x.name}</b><span>{x.what}</span><time datetime={x.day}>{said(x.day)}</time></a></li>)}
   </ul>
 </section>
 
 <style>
-.ln { margin-top: 0.9rem; padding-top: 1.1rem; border-top: 1px solid var(--border); }
 .ln-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
 .ln-head h3 { margin: 0; font-family: var(--font-display); font-size: 1rem; font-weight: 600; color: var(--text-primary); }
 .ln-head a { font-size: 0.82rem; color: var(--blue-ink); text-decoration: none; white-space: nowrap; }
@@ -24,6 +23,14 @@ const said = (day: string) => `${+day.slice(8)} ${MONTHS[+day.slice(5, 7) - 1]} 
 .ln img { width: 92px; height: 48px; object-fit: cover; border: 1px solid var(--border); border-radius: 7px; }
 .ln b { font-size: 0.88rem; font-weight: 500; line-height: 1.4; }
 .ln li a:hover b { text-decoration: underline; }
+.ln li a > span { display: none; }
+@media (min-width: 1000px) {
+  .ln ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; margin-top: 0.8rem; }
+  .ln li + li { border-top: 0; }
+  .ln li a { grid-template-columns: 132px minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; gap: 0.15rem 0.9rem; padding: 0; }
+  .ln img { grid-row: 1 / 4; width: 132px; height: 69px; }
+  .ln li a > span { display: block; font-size: 0.8rem; line-height: 1.45; color: var(--text-secondary); }
+}
 .ln time { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
 @media (max-width: 360px) { .ln li a { grid-template-columns: 72px minmax(0, 1fr); } .ln img { width: 72px; height: 38px; } .ln time { grid-column: 2; margin-top: -0.6rem; } }
 </style>

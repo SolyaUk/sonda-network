@@ -100,6 +100,7 @@ const _cache = new Map();
 
 export async function fetchSummary(cluster = getCluster()) {
   const summary = await loadJson(`/current/${cluster}/network_summary.json`);
+  if (summary && !summary.metrics) summary.metrics = {};   // half a file: each part of a page says that its figures are not there
   setPoolPlaces(summary);   // who has a place in a pool depends on how many places it pays for
   setOutlook(summary);
   setNetworkLimits(summary);

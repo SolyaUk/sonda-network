@@ -25,7 +25,7 @@ export function drawClosest(el, c) {
   };
   draw();
   el.watch?.disconnect();
-  el.watch = new ResizeObserver(() => { if (Number(el.dataset.w) !== el.clientWidth) draw(); });
+  el.watch = new ResizeObserver(() => requestAnimationFrame(() => { if (el.isConnected && Number(el.dataset.w) !== el.clientWidth) draw(); }));
   el.watch.observe(el);
 }
 

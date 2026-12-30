@@ -10,6 +10,9 @@ import Footer from '../components/Footer.astro';
 import Words from '../components/Words.astro';
 import YearStrip from '../components/YearStrip.astro';
 import '../styles/home-votes.css';
+import '../styles/ring-card.css';
+import '../styles/spread.css';
+import '../styles/stories.css';
 import '../styles/chart.css';
 import '../styles/world-map.css';
 import '../styles/share.css';
@@ -54,7 +57,7 @@ import '../styles/follow.css';
       <section class="fw" id="following" aria-label="Validators you follow" hidden></section>
 
       <!-- LIVE INFRASTRUCTURE -->
-      <section class="section" data-collapsible="live-infra">
+      <section class="section" id="live" data-collapsible="live-infra" data-nav="Right now">
         <div class="section-header">
           <div>
             <h2 class="section-title">Live infrastructure status</h2>
@@ -69,38 +72,11 @@ import '../styles/follow.css';
           <div class="infra-card sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
         </div>
 
-        <!-- RPC + DZ (mainnet) / Endpoints distribution (testnet/devnet) summary cards. -->
-        <div class="infra-summary-grid">
-          <div class="infra-summary-line" id="rpc-summary-card">
-            <div class="rpc-summary-text">
-              <div class="infra-summary-head">
-                <span class="infra-summary-label" style="color: var(--accent-blue);">Public RPC nodes</span>
-                <span class="infra-summary-stats" id="rpc-summary-stats">loading...</span>
-              </div>
-              <div class="rpc-stats-row" id="rpc-stats-row"></div>
-            </div>
-            <div class="rpc-donuts-row" id="rpc-donuts-row"></div>
-          </div>
-
-          <div class="infra-summary-line" id="dz-summary-card">
-            <div class="infra-summary-head">
-              <span class="infra-summary-label" id="dz-summary-label" style="color: var(--accent-violet);">DoubleZero network</span>
-              <span class="infra-summary-stats" id="dz-summary-stats">loading...</span>
-            </div>
-            <!-- 2nd line of header stats — mirrors RPC card's rpc-stats-row.
-                 mainnet: "X devices · Y multicast groups · Z contributors"
-                 testnet/devnet: "X countries · Y cities · Z providers", on testnet DoubleZero too -->
-            <div class="rpc-stats-row dz-stats-row" id="dz-stats-row"></div>
-            <!-- DZ inner area is fully rendered by JS:
-                 - mainnet: 2-col row (donut left, issues right)
-                 - testnet/devnet: donuts row -->
-            <div class="dz-inner" id="dz-inner"></div>
-          </div>
-        </div>
+        <div class="rc-row" id="nodes"></div>
       </section>
 
       <!-- INSIGHTS -->
-      <section class="section" id="insights" data-collapsible="insights">
+      <section class="section" id="insights" data-collapsible="insights" data-nav="Software">
         <div class="section-header">
           <div>
             <h2 class="section-title">Software and connections</h2>
@@ -109,15 +85,12 @@ import '../styles/follow.css';
           <div class="watermark mono" id="watermark-insights" aria-hidden="true"></div>
         </div>
         <div class="stories-grid" id="stories-grid">
-          <div class="story sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
-          <div class="story sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
-          <div class="story sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
-          <div class="story sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div>
+          <div class="rc-row"><div class="rc sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div><div class="rc sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div><div class="rc sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div><div class="rc sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:40%"></div></div></div>
         </div>
       </section>
 
       <!-- VOTES AND FINALITY: src/lib/home-votes.js; hidden until a snapshot carries the data -->
-      <section class="section" id="votes-section" data-collapsible="votes" hidden>
+      <section class="section" id="votes-section" data-collapsible="votes" data-nav="Votes" hidden>
         <div class="section-header">
           <div>
             <h2 class="section-title">Votes and finality</h2>
@@ -154,31 +127,16 @@ import '../styles/follow.css';
               <div class="votes-scope" id="fin-scope"></div>
             </div>
           </div>
-          <div class="story" id="missed-card" hidden>
-            <div class="story-header">
-              <span class="story-tag neutral-tag">Voting</span>
-              <span class="tooltip-wrap">
-                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Counted from vote rewards on the chain: a vote without a reward is a missed one. Votes that many validators lost at the same moment are left out, because the cause is the leader.</span>
-              </span>
-            </div>
-            <div class="story-title">Missed votes</div>
-            <div class="story-big mono" data-part="big"></div>
-            <div class="story-sub">validators lost no votes</div>
-            <div class="bar-rows-wrap with-divider" data-part="rows"></div>
-            <div class="missed-lost" data-part="lost"></div>
-            <a class="story-link" data-part="link" href="/validators/?sort=missed-desc">See who misses the most &rarr;</a>
-            <div class="votes-scope" data-part="scope"></div>
-          </div>
+          <div class="rc-row is-one" id="missed-card" hidden></div>
         </div>
       </section>
 
       <!-- DECENTRALIZATION METRICS — 5 cards now -->
-      <section class="section" id="metrics" data-collapsible="metrics">
+      <section class="section" id="metrics" data-collapsible="metrics" data-nav="Decentralization">
         <div class="section-header">
           <div>
             <h2 class="section-title">Decentralization metrics</h2>
-            <p class="section-desc">How evenly the stake is spread</p>
+            <p class="section-desc">How few it takes to slow Solana down, and how evenly the stake is spread</p>
           </div>
           <span class="section-links"><a href="/what-if/" class="section-link">What if one of them fails →</a><a href="/decentralization/" class="section-link">Mainnet since May 2024 →</a></span>
         </div>
@@ -190,226 +148,11 @@ import '../styles/follow.css';
           <div id="sr-body"></div>
         </div>
 
-        <div class="academic-grid" id="academic-grid">
-
-          <!-- HHI -->
-          <div class="academic-card">
-            <div class="academic-label">
-              HHI
-              <span class="tooltip-wrap">
-                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Herfindahl-Hirschman Index: how concentrated the stake is, from 0 to 10,000. Below 1,500 is low (green), up to 2,500 moderate (orange), above that high (red).</span>
-              </span>
-            </div>
-            <div class="academic-tile-grid">
-              <div class="academic-tile" data-scale-tip="hhi-country">
-                <div class="academic-tile-label">country</div>
-                <div class="academic-tile-num mono" id="hhi-country">--</div>
-                <div class="academic-scale">
-                  <div class="academic-scale-track">
-                    <div class="academic-scale-seg good" style="width:15%"></div>
-                    <div class="academic-scale-seg warn" style="width:10%"></div>
-                    <div class="academic-scale-seg crit" style="width:75%"></div>
-                  </div>
-                  <div class="academic-scale-pin" id="hhi-country-pin"></div>
-                </div>
-              </div>
-              <div class="academic-tile dim-asn" data-scale-tip="hhi-asn">
-                <div class="academic-tile-label">ASN</div>
-                <div class="academic-tile-num mono" id="hhi-asn">--</div>
-                <div class="academic-scale">
-                  <div class="academic-scale-track">
-                    <div class="academic-scale-seg good" style="width:15%"></div>
-                    <div class="academic-scale-seg warn" style="width:10%"></div>
-                    <div class="academic-scale-seg crit" style="width:75%"></div>
-                  </div>
-                  <div class="academic-scale-pin" id="hhi-asn-pin"></div>
-                </div>
-              </div>
-              <div class="academic-tile dim-provider" data-scale-tip="hhi-provider" hidden>
-                <div class="academic-tile-label">provider</div>
-                <div class="academic-tile-num mono" id="hhi-provider">--</div>
-                <div class="academic-scale">
-                  <div class="academic-scale-track">
-                    <div class="academic-scale-seg good" style="width:15%"></div>
-                    <div class="academic-scale-seg warn" style="width:10%"></div>
-                    <div class="academic-scale-seg crit" style="width:75%"></div>
-                  </div>
-                  <div class="academic-scale-pin" id="hhi-provider-pin"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- GINI -->
-          <div class="academic-card">
-            <div class="academic-label">
-              Gini
-              <span class="tooltip-wrap">
-                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Gini coefficient: how unequal the stakes of validators are. 0 means that all are equal, 1 that one validator holds everything.</span>
-              </span>
-            </div>
-            <div class="academic-tile-grid academic-tile-grid-1">
-              <div class="academic-tile" data-scale-tip="gini">
-                <div class="academic-tile-label">across validators</div>
-                <div class="academic-tile-num mono" id="gini-val">--</div>
-                <div class="academic-scale">
-                  <div class="academic-scale-track">
-                    <div class="academic-scale-seg good" style="width:40%"></div>
-                    <div class="academic-scale-seg warn" style="width:20%"></div>
-                    <div class="academic-scale-seg crit" style="width:40%"></div>
-                  </div>
-                  <div class="academic-scale-pin" id="gini-pin"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- SHANNON (NEW) -->
-          <div class="academic-card">
-            <div class="academic-label">
-              Shannon
-              <span class="tooltip-wrap">
-                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Shannon entropy: how evenly the stake is spread, from 0 to 1. Above 0.8 is high (green), from 0.5 to 0.8 moderate, below 0.5 low (red).</span>
-              </span>
-            </div>
-            <div class="academic-tile-grid academic-tile-grid-1" style="gap: 0.4rem;">
-              <div class="academic-tile" data-scale-tip="shannon-country">
-                <div class="academic-tile-row">
-                  <span class="academic-tile-label">country</span>
-                  <span class="academic-tile-num mono small" id="shannon-country">--</span>
-                </div>
-                <div class="academic-scale academic-scale-thin">
-                  <div class="academic-scale-track">
-                    <div class="academic-scale-seg crit" style="width:50%"></div>
-                    <div class="academic-scale-seg warn" style="width:30%"></div>
-                    <div class="academic-scale-seg good" style="width:20%"></div>
-                  </div>
-                  <div class="academic-scale-pin" id="shannon-country-pin"></div>
-                </div>
-              </div>
-              <div class="academic-tile dim-asn" data-scale-tip="shannon-asn">
-                <div class="academic-tile-row">
-                  <span class="academic-tile-label">ASN</span>
-                  <span class="academic-tile-num mono small" id="shannon-asn">--</span>
-                </div>
-                <div class="academic-scale academic-scale-thin">
-                  <div class="academic-scale-track">
-                    <div class="academic-scale-seg crit" style="width:50%"></div>
-                    <div class="academic-scale-seg warn" style="width:30%"></div>
-                    <div class="academic-scale-seg good" style="width:20%"></div>
-                  </div>
-                  <div class="academic-scale-pin" id="shannon-asn-pin"></div>
-                </div>
-              </div>
-              <div class="academic-tile dim-provider" data-scale-tip="shannon-provider" hidden>
-                <div class="academic-tile-row">
-                  <span class="academic-tile-label">provider</span>
-                  <span class="academic-tile-num mono small" id="shannon-provider">--</span>
-                </div>
-                <div class="academic-scale academic-scale-thin">
-                  <div class="academic-scale-track">
-                    <div class="academic-scale-seg crit" style="width:50%"></div>
-                    <div class="academic-scale-seg warn" style="width:30%"></div>
-                    <div class="academic-scale-seg good" style="width:20%"></div>
-                  </div>
-                  <div class="academic-scale-pin" id="shannon-provider-pin"></div>
-                </div>
-              </div>
-              <div class="academic-tile" data-scale-tip="shannon-validator">
-                <div class="academic-tile-row">
-                  <span class="academic-tile-label">validator</span>
-                  <span class="academic-tile-num mono small" id="shannon-validator">--</span>
-                </div>
-                <div class="academic-scale academic-scale-thin">
-                  <div class="academic-scale-track">
-                    <div class="academic-scale-seg crit" style="width:50%"></div>
-                    <div class="academic-scale-seg warn" style="width:30%"></div>
-                    <div class="academic-scale-seg good" style="width:20%"></div>
-                  </div>
-                  <div class="academic-scale-pin" id="shannon-validator-pin"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- NAKAMOTO -->
-          <div class="academic-card">
-            <div class="academic-label">
-              Nakamoto
-              <span class="tooltip-wrap">
-                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box">Minimum number of independent entities that together hold 33% of stake. That was the halting threshold of Tower BFT; the figure stays so it can be compared over time, and the thresholds of Alpenglow are in the next card. Each ring shows the value as equal segments, more rings appear above 10. Higher is more decentralized.</span>
-              </span>
-            </div>
-            <div class="nak-grid">
-              <div class="nak-tile dim-asn" data-dim="asn">
-                <div class="nak-tile-text">
-                  <div class="academic-tile-label">ASN</div>
-                  <div class="academic-tile-num mono" id="nak-asn">--</div>
-                </div>
-                <div class="nak-donut" id="nak-asn-donut"></div>
-              </div>
-              <div class="nak-tile dim-provider" data-dim="provider" hidden>
-                <div class="nak-tile-text">
-                  <div class="academic-tile-label">provider</div>
-                  <div class="academic-tile-num mono" id="nak-provider">--</div>
-                </div>
-                <div class="nak-donut" id="nak-provider-donut"></div>
-              </div>
-              <div class="nak-tile" data-dim="country">
-                <div class="nak-tile-text">
-                  <div class="academic-tile-label">country</div>
-                  <div class="academic-tile-num mono" id="nak-country">--</div>
-                </div>
-                <div class="nak-donut" id="nak-country-donut"></div>
-              </div>
-              <div class="nak-tile" data-dim="city">
-                <div class="nak-tile-text">
-                  <div class="academic-tile-label">city</div>
-                  <div class="academic-tile-num mono" id="nak-city">--</div>
-                </div>
-                <div class="nak-donut" id="nak-city-donut"></div>
-              </div>
-              <div class="nak-tile" data-dim="validator">
-                <div class="nak-tile-text">
-                  <div class="academic-tile-label">validator</div>
-                  <div class="academic-tile-num mono" id="nak-validator">--</div>
-                </div>
-                <div class="nak-donut" id="nak-validator-donut"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- FINALITY THRESHOLDS (Alpenglow: 20% and 40% of stake; Tower BFT: 33% and 50%).
-               Titles, tooltip and numbers are set by renderThresholds(). -->
-          <div class="academic-card">
-            <div class="academic-label">
-              <span id="sm-title">Finality thresholds</span>
-              <span class="tooltip-wrap">
-                <span class="tooltip-icon" role="img" aria-label="More about this"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-                <span class="tooltip-box" id="sm-tip">How few validators, countries or providers together hold enough stake to slow finality down or to stop it by going offline. Higher is more decentralized.</span>
-              </span>
-            </div>
-            <div class="sm-stack">
-              <div class="sm-block">
-                <div class="academic-tile-label" id="sm-a-label">--</div>
-                <div class="sm-block-vals" id="sm-a-vals"></div>
-              </div>
-              <div class="sm-block">
-                <div class="academic-tile-label" id="sm-b-label">--</div>
-                <div class="sm-block-vals" id="sm-b-vals"></div>
-              </div>
-            </div>
-          </div>
-
-        </div>
+        <div id="spread"></div>
       </section>
 
       <!-- PATH -->
-      <section class="section" data-collapsible="path">
+      <section class="section" id="targets" data-collapsible="path" data-nav="Targets">
         <div class="section-header">
           <div>
             <h2 class="section-title">Path to better decentralization</h2>
@@ -426,7 +169,7 @@ import '../styles/follow.css';
       </section>
 
       <!-- GEOGRAPHIC -->
-      <section class="section" id="geography" data-collapsible="geo">
+      <section class="section" id="geography" data-collapsible="geo" data-nav="Map">
         <div class="section-header">
           <div>
             <h2 class="section-title">Geographic distribution</h2>
@@ -469,10 +212,8 @@ import '../styles/follow.css';
       <!-- ABOUT + ROADMAP -->
       <Words />
 
-      <section class="section" id="about">
-        <div class="about-roadmap-card">
-          <div class="about-roadmap-grid">
-
+      <section class="section" id="about" data-nav="About">
+        <div class="about-card about-two">
             <div class="about-block">
               <div class="about-header">
                 <img src="/logo-96.png" alt="" class="about-logo" width="96" height="96" />
@@ -488,6 +229,8 @@ import '../styles/follow.css';
                 Mainnet and the community cluster are updated every minute or two, testnet and devnet every five minutes. The code and the data are free to use, just name SONDA as the source. <a href="/methodology/" class="link">How the numbers are counted</a>
               </p>
 
+            </div>
+            <div class="about-block">
               <p class="about-text about-cited">
                 SONDA is cited in <a href="https://www.fcatalyst.com/trends-and-signals/the-state-of-solana-network-health-and-resilience" target="_blank" rel="noopener" class="link">The State of Solana: Network Health and Resilience</a> by the Fidelity Center for Applied Technology, October 2026.
               </p>
@@ -535,10 +278,9 @@ import '../styles/follow.css';
               <p class="about-built-by">
                 Built by <a href="https://solya.studio" target="_blank" rel="noopener" class="link">Solya</a>, an independent Solana validator since 2021
               </p>
-              <LatestNews />
             </div>
-
-            <div class="roadmap-block" id="roadmap">
+        </div>
+        <div class="about-card" id="roadmap">
               <div class="about-roadmap-title-row">
                 <h2 class="about-roadmap-title">Roadmap</h2>
                 <a href="https://t.me/sonda_network_events" target="_blank" rel="noopener" class="tg-cta">
@@ -548,10 +290,8 @@ import '../styles/follow.css';
               </div>
 
               <Roadmap />
-            </div>
-
-          </div>
         </div>
+        <div class="about-card"><LatestNews /></div>
       </section>
 
     </div>
@@ -663,150 +403,6 @@ import '../styles/follow.css';
 .watermark { font-size: 0.62rem; color: var(--text-muted); text-align: right; font-weight: 400; align-self: flex-end; padding-bottom: 0.2rem; letter-spacing: 0.04em; max-width: 100%; word-wrap: break-word; }
 @media (max-width: 600px) { .watermark { font-size: 0.58rem; text-align: left; align-self: flex-start; } }
 
-/* STORIES */
-.stories-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(220px, auto); gap: 1rem; }
-@media (max-width: 768px) { .stories-grid { grid-template-columns: 1fr; } }
-
-/* Mainnet and Alpenglow layout: 4-column grid with span-1 (25%) and span-2 (50%) cards.
-   Mainnet: Multicast + BAM (1+1) / Coverage Matrix (2) / Software + SFDP (2+2).
-   Alpenglow: What is Alpenglow (2) / Features + BLS (1+1) / Software + Stake (2+2).
-   On mobile the grid collapses to 1 column. */
-.stories-grid.mainnet-layout,
-.stories-grid.alpenglow-layout { grid-template-columns: repeat(4, 1fr); }
-.stories-grid.mainnet-layout .story.span-2,
-.stories-grid.alpenglow-layout .story.span-2 { grid-column: span 2; }
-@media (max-width: 768px) {
-  .stories-grid.mainnet-layout,
-  .stories-grid.alpenglow-layout { grid-template-columns: 1fr; }
-  .stories-grid.mainnet-layout .story.span-2,
-  .stories-grid.alpenglow-layout .story.span-2 { grid-column: span 1; }
-}
-/* tablets: quarters are too narrow for a label and its bar, so halves; the matrix and the
-   first card of the community cluster keep a row of their own */
-@media (min-width: 769px) and (max-width: 1100px) {
-  .stories-grid.mainnet-layout,
-  .stories-grid.alpenglow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stories-grid.mainnet-layout .story.span-2:not(.is-wide),
-  .stories-grid.alpenglow-layout .story.span-2:not(:first-child) { grid-column: span 1; }
-}
-
-/* Consensus badge — shown on Software card on every cluster (currently only alpenglow,
-   can be added to mainnet/testnet/devnet Software cards later). Special highlight when
-   the cluster has already activated Alpenglow consensus (SIMD-0326). */
-.consensus-badge {
-  font-size: 0.66rem;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 0.18rem 0.45rem;
-  background: var(--bg-card-hover);
-  white-space: nowrap;
-  margin-left: auto;
-}
-.consensus-badge.is-alpenglow {
-  color: var(--accent-ink);
-  border-color: color-mix(in srgb, var(--cluster-accent) 35%, transparent);
-  background: color-mix(in srgb, var(--cluster-accent) 8%, var(--bg-card));
-}
-
-/* story-big-denom: smaller "/ N" tail next to big numerator on cards like Feature readiness */
-.story-big-denom {
-  font-size: 0.55em;
-  color: var(--text-muted);
-  font-weight: 500;
-  vertical-align: baseline;
-}
-
-/* Inactive-feature hint under the Feature readiness bar rows */
-.feat-inactive-hint {
-  margin-top: 0.55rem;
-  padding-top: 0.55rem;
-  border-top: 1px dashed var(--border);
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  line-height: 1.4;
-}
-
-/* story card-kit CSS moved to src/styles/cards.css (2026-09-10) */
-.bam-stake { font-weight: 600; }
-.bam-stake.good { color: var(--status-good); }
-.bam-stake.warn { color: var(--accent-amber); }
-.bam-stake.crit { color: var(--status-critical); }
-
-/* bar-row card-kit CSS moved to src/styles/cards.css (2026-09-10) */
-
-/* Matrix */
-.matrix-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0; flex: 1; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 0.5rem 0; }
-.matrix-cell { padding: 0.85rem 0.7rem; background: var(--bg-secondary); border: 1px solid var(--border); margin: -1px 0 0 -1px; display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; }
-.matrix-cell[data-cell="both"] { background: linear-gradient(135deg, rgba(167,139,250,0.1), rgba(34,211,238,0.1)); }
-.matrix-cell[data-cell="bam"] { background: rgba(34,211,238,0.06); }
-.matrix-cell[data-cell="dz"] { background: rgba(167,139,250,0.06); }
-.matrix-num { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
-.matrix-cell[data-cell="bam"] .matrix-num { color: var(--accent-cyan); }
-.matrix-cell[data-cell="dz"] .matrix-num { color: var(--accent-violet); }
-a.matrix-cell { color: inherit; text-decoration: none; }
-a.matrix-cell:hover, a.matrix-cell:focus-visible { box-shadow: inset 0 0 0 1px var(--cluster-accent); outline: 0; }
-.matrix-cell-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-
-/* stacked card-kit CSS moved to src/styles/cards.css (2026-09-10) */
-
-/* SFDP card content */
-.sfdp-grid { display: flex; flex-direction: column; gap: 0.6rem; }
-.sfdp-item { display: flex; align-items: baseline; gap: 0.6rem; }
-a.sfdp-item, a.sfdp-overlap-row { color: inherit; text-decoration: none; border-radius: 6px; }
-a.sfdp-overlap-row { padding: 0.12rem 0.35rem; margin: -0.12rem -0.35rem; }
-a.sfdp-overlap-row:hover { background: var(--bg-card-hover); }
-a.sfdp-item:hover .sfdp-sub { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
-a.sfdp-item:focus-visible, a.sfdp-overlap-row:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 1px; }
-@media (hover: none) { a.sfdp-overlap-row { padding-block: 0.28rem; } }
-.sfdp-other a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }
-.sfdp-other a:hover { color: var(--text-primary); }
-.sfdp-num { font-size: 2rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
-.sfdp-sub { font-size: 0.82rem; color: var(--text-secondary); }
-.sfdp-geo { font-size: 0.85rem; color: var(--text-secondary); padding: 0.5rem 0.7rem; background: rgba(59,130,246,0.08); border-left: 2px solid var(--accent-blue); border-radius: 4px; }
-.sfdp-geo-num { color: var(--accent-blue); font-family: var(--font-mono); font-weight: 600; }
-.sfdp-overlap { display: flex; flex-direction: column; gap: 0.3rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
-.sfdp-overlap-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.82rem; }
-.sfdp-overlap-label { color: var(--text-secondary); }
-.sfdp-overlap-val { font-family: var(--font-mono); font-weight: 600; }
-.sfdp-overlap-val.violet { color: var(--accent-violet); }
-.sfdp-overlap-val.cyan { color: var(--accent-cyan); }
-.sfdp-other { font-size: 0.72rem; color: var(--text-muted); padding-top: 0.4rem; border-top: 1px solid var(--border); }
-
-/* Performance card */
-.perf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 0.5rem; }
-@media (max-width: 640px) { .perf-grid { grid-template-columns: 1fr 1fr; } .perf-tile.is-wide { grid-column: 1 / -1; } }
-.perf-tile { background: var(--bg-secondary); border-radius: 6px; padding: 0.55rem 0.65rem; display: flex; flex-direction: column; gap: 0.15rem; }
-.perf-tile-num { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 700; line-height: 1; }
-.perf-tile-num.good { color: var(--status-good); }
-.perf-tile-num.neutral { color: var(--text-secondary); }
-.perf-tile-num.crit { color: var(--status-critical); }
-.perf-tile-num.muted { color: var(--text-muted); }
-.perf-tile-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-.perf-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--bg-secondary); margin-top: 0.6rem; }
-.perf-bar-seg { height: 100%; transition: width 0.4s; }
-.perf-bar-seg.good { background: var(--status-good); }
-.perf-bar-seg.neutral { background: var(--text-muted); opacity: 0.6; }
-.perf-bar-seg.crit { background: var(--status-critical); }
-.perf-bar-legend { display: flex; gap: 1rem; font-size: 0.7rem; color: var(--text-muted); margin-top: 0.4rem; flex-wrap: wrap; }
-.perf-bar-legend-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; vertical-align: middle; margin-right: 0.3rem; }
-
-/* WhatIs card */
-.whatis-text { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; margin: 0.25rem 0; flex: 1; }
-.whatis-stat-row { display: flex; gap: 1.25rem; flex-wrap: wrap; padding-top: 0.5rem; margin-top: auto; border-top: 1px solid var(--border); }
-.whatis-stat { display: flex; flex-direction: column; gap: 0.1rem; }
-.whatis-stat-num { font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; color: var(--cluster-accent); line-height: 1; }
-.whatis-stat-label { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-
-/* donut card-kit CSS moved to src/styles/cards.css (2026-09-10) */
-
-/* SFDP linked card content (testnet 4th slot) */
-.sfdp-linked-content { display: flex; flex-direction: column; gap: 0.55rem; flex: 1; }
-.sfdp-linked-num { font-size: 2rem; font-weight: 700; color: var(--accent-blue); line-height: 1; }
-.sfdp-linked-states { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
 
 /* Infra status grid */
 .infra-status-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 0.75rem; }
@@ -841,163 +437,6 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 .infra-card-status-dot.neutral { background: var(--text-muted); }
 .infra-card-main { font-family: var(--font-mono); font-size: 1.4rem; font-weight: 600; color: var(--text-primary); line-height: 1; }
 .infra-card-sub { font-size: 0.75rem; color: var(--text-muted); }
-
-/* Infra summary lines (DZ + RPC) — side-by-side on desktop */
-.infra-summary-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;
-  align-items: stretch;
-}
-@media (max-width: 900px) { .infra-summary-grid { grid-template-columns: 1fr; } }
-
-.infra-summary-line { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 0.95rem 1.1rem; }
-.infra-summary-line.absent { opacity: 0.55; }
-.infra-summary-head { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
-.infra-summary-label { font-size: 0.85rem; font-weight: 600; }
-.infra-summary-stats {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  /* Allow the stats line to wrap on narrow widths instead of overflowing
-     when long compositions (e.g. "X public RPCs (Y on validators) ·
-     Z/W official reachable · K on DoubleZero") exceed available space. */
-  display: inline;
-  word-spacing: 0.02em;
-}
-
-/* DZ link issues — compact aggregated row (v2.6) + chips with rounded loss values */
-.dz-issues-summary {
-  margin-top: 0.55rem;
-  display: flex; flex-wrap: wrap; gap: 0.4rem 1rem;
-  font-size: 0.78rem; color: var(--text-secondary);
-}
-.dz-issues-col .dz-issues-summary { margin-top: 0; }
-.dz-issues-summary .dz-summ-tag { font-family: var(--font-mono); font-weight: 600; }
-.dz-issues-summary .dz-summ-tag.warn { color: var(--status-warning); }
-.dz-issues-summary .dz-summ-tag.bad  { color: var(--status-critical); }
-.dz-issues-summary .dz-summ-tag.muted { color: var(--text-muted); }
-.dz-issues-summary .dz-summ-tag.ok   { color: var(--status-good); }
-.dz-issues { margin-top: 0.45rem; display: flex; flex-wrap: wrap; gap: 0.35rem 0.45rem; font-size: 0.7rem; font-family: var(--font-mono); }
-.dz-issue { color: var(--status-warning); padding: 0.18rem 0.45rem; background: rgba(249,115,22,0.1); border-radius: 4px; }
-.dz-issue.bad { color: var(--critical-ink); background: rgba(239,68,68,0.1); }
-.dz-issue.muted { color: var(--text-muted); background: rgba(140,137,163,0.1); }
-.dz-issue.more { color: var(--text-muted); background: transparent; padding: 0.18rem 0.2rem; }
-
-/* Generic mini-donut + universal legend grid pattern (v2.6).
-   Used by every donut on the homepage:
-   - RPC ASN + RPC countries (mainnet) on RPC summary card
-   - DZ device-ASN (mainnet) on DZ summary card
-   - Solana / Jito endpoints (testnet/devnet) on Endpoints distribution card
-   - Devnet validators-by-stake story
-   Dots, names and numbers of a .donut-legend stand in three columns of one grid. */
-.rpc-summary-text { display: flex; flex-direction: column; }
-.rpc-stats-row { display: flex; gap: 0.4rem 1.4rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.5rem; }
-.rpc-stat-item { display: flex; align-items: baseline; gap: 0.35rem; }
-.rpc-stat-val { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
-/* testnet: DoubleZero count after the endpoint geography, a link to those validators */
-.dz-stat { color: var(--accent-violet); text-decoration: none; }
-.dz-stat:hover { text-decoration: underline; }
-.dz-stat .rpc-stat-val { color: inherit; }
-
-/* Two-donut row inside RPC card; one donut inside DZ; donuts row for Endpoints distribution */
-.rpc-donuts-row,
-.dz-donuts-row {
-  display: grid; gap: 1.1rem 2rem;
-  margin-top: auto; padding-top: 0.85rem;
-  border-top: 1px solid var(--border);
-}
-.rpc-donuts-row { grid-template-columns: 1fr 1fr; }
-.dz-donuts-row  { grid-template-columns: 1fr; }
-.dz-donuts-row.cols-2 { grid-template-columns: 1fr 1fr; }
-.dz-donuts-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
-@media (max-width: 760px) {
-  .rpc-donuts-row,
-  .dz-donuts-row.cols-2,
-  .dz-donuts-row.cols-3 { grid-template-columns: 1fr; gap: 1rem; }
-}
-
-/* DZ card content row (mainnet only): donut column on the left, issues column on the right.
-   Two equal columns keep DZ card height close to RPC card height (which has two donuts side-by-side).
-   Spacing (margin-top: 0 + padding-top: 0.85rem + border-top) matches .rpc-donuts-row exactly,
-   so the separator line sits at the same vertical distance from the stats row in both cards. */
-.dz-content-row {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem;
-  margin-top: 0; padding-top: 0.85rem;
-  border-top: 1px solid var(--border);
-  align-items: start;
-}
-@media (max-width: 760px) {
-  .dz-content-row { grid-template-columns: 1fr; gap: 0.75rem; }
-}
-.dz-issues-col { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
-.dz-issues-col .dz-issues-summary { margin: 0; }
-.dz-issues-col .dz-issues { margin: 0; }
-
-.donut-block {
-  container-type: inline-size;
-  display: flex; flex-direction: column; gap: 0.5rem; min-width: 0;
-  padding: 0.7rem 0.85rem 0.8rem;
-  background: var(--bg-card-hover);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-/* Title gets a soft underline so the heading reads as the cap of the mini-card,
-   not as a separate label floating above. min-height keeps the title strip
-   the same vertical size for one- vs two-line titles, which keeps adjacent
-   donut bodies horizontally aligned. */
-.donut-block-title {
-  font-size: 0.7rem; color: var(--text-muted);
-  text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;
-  min-height: 2.1em;
-  display: flex; align-items: flex-end;
-  padding-bottom: 0.45rem;
-  border-bottom: 1px solid var(--border);
-}
-.donut-block-body { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
-.donut-block-body .donut-mini { flex-shrink: 0; }
-.donut-mini { width: 84px; height: 84px; }
-.donut-mini svg { width: 100%; height: 100%; display: block; }
-
-/* Universal legend grid: one parent grid, items use display:contents.
-   3 columns: dot (auto) | label (max-content with truncation fallback) | num (auto, right). */
-.donut-legend {
-  flex: 1 1 auto; min-width: 0;
-  display: grid;
-  /* the name takes what is left and is cut with an ellipsis; the numbers stand at the edge */
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 0.45rem; row-gap: 0.32rem;
-  font-size: 0.74rem;
-  align-items: center;
-}
-.donut-legend .donut-legend-item { display: contents; }
-.donut-legend .donut-legend-dot {
-  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
-  align-self: center;
-}
-.donut-legend .donut-legend-label {
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis;
-  min-width: 0;
-}
-.donut-legend .donut-legend-label.has-mark { display: flex; align-items: center; gap: 0.35rem; }
-.donut-legend .legend-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.infra-summary-grid .donut-mini { width: 74px; height: 74px; }
-.infra-summary-grid .donut-block-body { gap: 0.55rem; }
-.infra-summary-grid .donut-legend { column-gap: 0.38rem; }
-.donut-legend .donut-legend-label > svg, .donut-legend .donut-legend-label > .dc-logo { width: 15px; height: 15px; flex-shrink: 0; }
-.donut-legend .donut-legend-num {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-/* a block too narrow for both keeps the names and drops the donut */
-@container (max-width: 215px) { .donut-block-body .donut-mini { display: none; } }
-
-@media (max-width: 600px) {
-  .donut-mini { width: 76px; height: 76px; }
-}
 
 /* PATH */
 .path-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
@@ -1060,79 +499,20 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 #geo-countries.has-change .geo-row { grid-template-columns: minmax(120px, 150px) 1fr 34px 48px 40px; }
 .geo-cols { margin-left: auto; font-size: 0.68rem; text-transform: none; letter-spacing: 0; }
 @media (max-width: 480px) {
-  #geo-asns.has-change .geo-row, #geo-countries.has-change .geo-row { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 44px 36px; }
+  #geo-asns.has-change .geo-row, #geo-countries.has-change .geo-row { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) 44px 36px; }
   .geo-cols { display: none; }
   /* name | bar | count; the id rules above would otherwise keep four fixed columns that
      are wider than a 360px phone */
-  .geo-row, #geo-asns .geo-row, #geo-countries .geo-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 44px; }
+  .geo-row, #geo-asns .geo-row, #geo-countries .geo-row { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) 44px; }
   .geo-count { display: none; }
 }
 
-/* ACADEMIC METRICS — 5 cards. HHI gets more width (its "BY COUNTRY" / "BY ASN"
-   labels were wrapping). Nakamoto trimmed slightly to compensate. */
-.academic-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.4fr 1.5fr; gap: 0.75rem; align-items: stretch; }
-/* Breakpoints follow the narrowest the cards can get (the Nakamoto card with its four
-   rings needs about 336px): five in a row need about 1150px of page, three need 805px,
-   two need 630px. With the old 1100 / 700 / 480 the page scrolled sideways in between. */
-@media (max-width: 1159px) { .academic-grid { grid-template-columns: 1fr 1fr 1fr; } }
-@media (max-width: 819px) { .academic-grid { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 639px) { .academic-grid { grid-template-columns: minmax(0, 1fr); } }
-
-.academic-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
-.academic-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; display: flex; align-items: center; gap: 0.3rem; }
-.academic-tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; flex: 1; }
-/* provider dimension (analyzer v3.11.1) takes the ASN slot; [hidden] tiles drop out of the grids */
-.academic-tile-grid-1 { grid-template-columns: 1fr; }
-.academic-tile { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.55rem 0.7rem; background: var(--bg-secondary); border-radius: 6px; justify-content: space-between; position: relative; cursor: help; }
-.academic-tile-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.4rem; }
-.academic-tile[data-tip] { cursor: help; }
-.academic-tile-label { font-size: 0.62rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.academic-tile-num { font-size: 1.4rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
-.academic-tile-num.small { font-size: 1rem; }
-.academic-tile-num.good { color: var(--status-good); }
-.academic-tile-num.warning { color: var(--status-warning); }
-.academic-tile-num.critical { color: var(--status-critical); }
-.academic-tile-num.neutral { color: var(--text-secondary); }
-
-/* HHI/Gini/Shannon scales */
-.academic-scale { position: relative; height: 10px; margin-top: 0.4rem; cursor: help; }
-.academic-scale.academic-scale-thin { height: 7px; margin-top: 0.25rem; }
-.academic-scale-track { display: flex; height: 100%; border-radius: 4px; overflow: hidden; }
-.academic-scale-seg { height: 100%; }
-.academic-scale-seg.good { background: var(--status-good); opacity: 0.45; }
-.academic-scale-seg.warn { background: var(--status-warning); opacity: 0.45; }
-.academic-scale-seg.crit { background: var(--status-critical); opacity: 0.45; }
-.academic-scale-pin { position: absolute; top: -3px; width: 3px; height: 16px; background: var(--text-primary); border-radius: 1.5px; transform: translateX(-50%); box-shadow: 0 0 4px rgba(0,0,0,0.6); transition: left 0.4s ease; pointer-events: none; }
-.academic-scale.academic-scale-thin .academic-scale-pin { top: -3px; height: 13px; }
-
-/* Floating tooltip for academic tiles (positioned by JS using viewport coords).
-   Uses position:fixed so clientX/clientY map directly without scroll offset issues. */
-/* academic tile tooltips: data-tip via src/lib/tooltip.js */
-
-/* Nakamoto donuts grid */
-.nak-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; flex: 1; }
-.nak-tile {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0.55rem 0.7rem; background: var(--bg-secondary); border-radius: 6px; gap: 0.5rem;
-}
-.nak-tile-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-.nak-donut { width: 60px; height: 60px; flex-shrink: 0; }
-.nak-donut svg { width: 100%; height: 100%; display: block; }
-/* small phones: the card is the page width, so the rings give way */
-@media (max-width: 400px) { .nak-donut { width: 44px; height: 44px; } }
-@media (max-width: 345px) { .nak-donut { width: 34px; height: 34px; } .nak-tile { padding: 0.5rem 0.4rem; gap: 0.35rem; } }
-
-/* Superminority */
-.sm-stack { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
-.sm-block { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.55rem 0.7rem; background: var(--bg-secondary); border-radius: 6px; }
-.sm-block-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; align-items: baseline; }
-.sm-mini { display: flex; flex-direction: column; gap: 0.05rem; }
-.sm-tag { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; }
-
 /* About + Roadmap */
-.about-roadmap-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.75rem; }
-.about-roadmap-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 2rem; align-items: start; }
-@media (max-width: 900px) { .about-roadmap-grid { grid-template-columns: 1fr; gap: 2rem; } }
+.about-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.4rem 1.6rem; }
+.about-card + .about-card { margin-top: 1rem; }
+.about-two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.6rem 2.4rem; align-items: center; }
+@media (max-width: 900px) { .about-two { grid-template-columns: minmax(0, 1fr); gap: 1rem; } }
+@media (max-width: 520px) { .about-card { padding: 1.1rem 1rem; } }
 .about-roadmap-title { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin: 0; }
 .about-roadmap-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem; flex-wrap: wrap; gap: 0.5rem; }
 
@@ -1197,7 +577,7 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
   /* Per-cluster block: tag spans full width on top, 3 stats in 3 cols below.
      Each stat stacks num/lbl vertically so it stays compact. */
   .about-clusters {
-    display: flex; flex-direction: column;
+    display: flex; flex-direction: column; align-items: stretch;
     gap: 0; padding: 0.55rem 0;
   }
   .about-cluster-row {
@@ -1229,9 +609,6 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 .about-tag { font-family: var(--font-mono); font-size: 0.65rem; font-weight: 500; color: var(--text-muted); background: var(--bg-secondary); padding: 0.25rem 0.55rem; border-radius: 4px; letter-spacing: 0.04em; }
 .about-built-by { font-size: 0.82rem; color: var(--text-muted); margin: 0.25rem 0 0; }
 
-.roadmap-block { border-left: 1px solid var(--border); padding-left: 2rem; }
-@media (max-width: 900px) { .roadmap-block { border-left: none; padding-left: 0; padding-top: 1.5rem; border-top: 1px solid var(--border); } }
-
 .tg-cta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--accent-ink); text-decoration: none; padding: 0.35rem 0.7rem; border-radius: 6px; background: color-mix(in srgb, var(--cluster-accent) 12%, transparent); transition: background 0.15s; }
 .tg-cta:hover { background: color-mix(in srgb, var(--cluster-accent) 20%, transparent); }
 
@@ -1249,10 +626,14 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 
 
 <script>
-import { fetchSummary, fetchValidators, fetchValidatorsCached, fetchMainnetSummaryCached, bootstrapCluster, aggregateByAsn, aggregateByProvider, clientLabel, isValidatorRecord, isInGossip, providerLogoUrl, providerTagsText, getCluster } from '../lib/data.js';
-import { circleFlagSvg, slugOf, creditsFollowStake } from '../lib/validator-table.js';
-import { fmt, pct, flag, fmtCompact, hhiRating, giniRating, nakRating, smRating, shannonRating, versionColor, clientColor, inkOn, plural, shortenIdentity } from '../lib/formatters.js';
-import { halfOf, linkDonuts, renderDonut, PIE_PALETTE } from '../lib/charts.js';
+import { fetchSummary, fetchValidators, fetchMainnetSummaryCached, bootstrapCluster, aggregateByAsn, aggregateByProvider, isValidatorRecord, isInGossip, providerLogoUrl, providerTagsText, getCluster } from '../lib/data.js';
+import { circleFlagSvg, slugOf } from '../lib/validator-table.js';
+import { fmt, pct, fmtCompact, giniRating, clientColor, plural } from '../lib/formatters.js';
+import { linkDonuts, renderDonut } from '../lib/charts.js';
+import { nodesHtml } from '../lib/nodes.js';
+import { sectionNav } from '../lib/section-nav.js';
+import { fillLinked, storiesHtml } from '../lib/stories.js';
+import { spreadHtml } from '../lib/spread.js';
 import { renderVotes, initVotes } from '../lib/home-votes.js';
 import { postQuantumHtml } from '../lib/post-quantum.js';
 import { clusterLabel, CLUSTER_SHORT, stakeOwner } from '../lib/clusters.js';
@@ -1262,7 +643,7 @@ import { drawSharedRisk } from '../lib/shared-risk.js';
 import { revealByVersion } from '../lib/since.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { continentMark } from '../lib/continent-mark.js';
-import { CONTINENTS, citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
+import { citiesOf, continentsOf, halfAround, kmText, mapPicture, mapPictureNames, worldMap } from '../lib/world-map.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 import { drawFacts, factsOf } from '../lib/home-facts.js';
 import { followedIn, initFollow } from '../lib/follow.js';
@@ -1276,31 +657,6 @@ import { proofCounts } from '../lib/place-proof.js';
 
 // Client palette lives in src/lib/formatters.js (CLIENT_COLORS, clientColor). The copy
 // that used to sit here drifted (dead Harmonic_Major key) and painted HarmonicMajor grey.
-
-// PIE_PALETTE is imported from src/lib/charts.js
-
-// Different palettes per donut type so they don't all look identical at a glance.
-// Stake palette leads with violet+amber+green (matches "asset" feel).
-// RPC palette leads with cyan+blue+orange (matches "endpoint/network" feel).
-// RPC-SECONDARY: same palette set but rotated leading order — used for the country donut
-//   that sits next to the ASN donut on the RPC summary card. Two adjacent donuts must look
-//   visually distinct or they read as duplicates.
-// DZ palette leads with violet (matches DoubleZero accent identity).
-// JITO palette leads with cyan (matches Jito BAM accent identity).
-const PIE_PALETTE_STAKE = ['#a78bfa', '#fbbf24', '#22c55e', '#3b82f6', '#e879f9', '#10b981', '#f97316', '#06b6d4', '#eab308', '#8b5cf6'];
-const PIE_PALETTE_RPC           = ['#22d3ee', '#3b82f6', '#f97316', '#a78bfa', '#22c55e', '#ef4444', '#fbbf24', '#06b6d4', '#e879f9', '#10b981'];
-const PIE_PALETTE_RPC_SECONDARY = ['#a78bfa', '#fbbf24', '#10b981', '#06b6d4', '#e879f9', '#3b82f6', '#22c55e', '#f97316', '#ef4444', '#22d3ee'];
-const PIE_PALETTE_DZ            = ['#a78bfa', '#22d3ee', '#fbbf24', '#22c55e', '#3b82f6', '#f97316', '#e879f9', '#06b6d4', '#10b981', '#ef4444'];
-const PIE_PALETTE_JITO          = ['#22d3ee', '#a78bfa', '#fbbf24', '#3b82f6', '#22c55e', '#f97316', '#ef4444', '#06b6d4', '#e879f9', '#10b981'];
-
-function pickPalette(kind: 'stake' | 'rpc' | 'rpc-secondary' | 'dz' | 'jito' | 'default'): string[] {
-  if (kind === 'stake')         return PIE_PALETTE_STAKE;
-  if (kind === 'rpc')           return PIE_PALETTE_RPC;
-  if (kind === 'rpc-secondary') return PIE_PALETTE_RPC_SECONDARY;
-  if (kind === 'dz')            return PIE_PALETTE_DZ;
-  if (kind === 'jito')          return PIE_PALETTE_JITO;
-  return PIE_PALETTE;
-}
 
 // ───────── Helpers ─────────
 
@@ -1317,28 +673,11 @@ function asnLabel(key: string): string {
   return shortenLabel(ASN_NAMES[key] || key);
 }
 
-function getClientColor(name: string): string {
-  const base = name.replace(/\s*\(\d+\)\s*$/, '').trim();
-  return clientColor(base);
-}
 function setText(id: string, val: string) {
   const el = document.getElementById(id);
   if (!el) return;
   el.textContent = val;
   el.classList.remove('sk-val');
-}
-function setTextColored(id: string, val: string, cls: string) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.textContent = val;
-  el.classList.remove('sk-val');
-  el.classList.remove('good', 'warning', 'critical', 'neutral');
-  if (cls) el.classList.add(cls);
-}
-function setPin(id: string, leftPct: number) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.style.left = `${Math.max(0, Math.min(100, leftPct))}%`;
 }
 function escapeHtml(s: any): string {
   return String(s).replace(/[&<>"']/g, c =>
@@ -1364,15 +703,6 @@ function detectConsensus(d: any): 'Tower BFT' | 'Alpenglow' | null {
   return null;
 }
 
-// Badge for Software card headers on every cluster (show consensus
-// everywhere, not only on alpenglow). Hidden when the backend has no consensus data.
-function consensusBadgeHtml(d: any): string {
-  const consensus = detectConsensus(d);
-  if (!consensus) return '';
-  const isAlp = consensus === 'Alpenglow';
-  const mountain = '<svg class="consensus-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 20L10 7l4 7 2-3 5 9z"/></svg>';
-  return `<span class="consensus-badge ${isAlp ? 'is-alpenglow' : ''}" data-tip="${escapeHtml(consensusNote(d))}">${isAlp ? mountain : ''}Consensus: ${escapeHtml(consensus)}</span>`;
-}
 
 // Voting / delinquent / total counts over ALL vote accounts (validator + hidden + inactive),
 // summed from cluster_health.stake_by_version. Same universe as /validators, so the
@@ -1399,18 +729,6 @@ function consensusShortNote(d: any): string {
   return gate[c.simd_0326] || 'SIMD-0326 not active';
 }
 
-// Short human note for the consensus block: activation epoch or gate state.
-function consensusNote(d: any): string {
-  const c = d?.consensus;
-  if (!c || typeof c !== 'object') return 'consensus data unavailable this cycle';
-  if (c.mode === 'alpenglow') return c.activation_epoch != null ? `SIMD-0326 active since epoch ${c.activation_epoch}` : 'SIMD-0326 active';
-  const gate: Record<string, string> = {
-    pending: 'SIMD-0326 gate created, not yet activated',
-    absent: 'SIMD-0326 gate not created on this cluster',
-    inactive: 'SIMD-0326 not active (CLI catalog check)',
-  };
-  return gate[c.simd_0326] || 'SIMD-0326 not active';
-}
 
 // Chain vitals (F-D, metrics.chain R11.5). Three data states: source "rpc" (all fields),
 // source "delta" (window_s / tps_non_vote / tx_per_slot null: derived from slot and
@@ -1594,711 +912,16 @@ function renderVitals(d: any, records: any[], cluster: string) {
 // ───────── Donut renderer (generic) ─────────
 // Used by: devnet validators-by-stake, RPC summary mini-donut, future donuts.
 // items: { label, value, color? }[]
-// renderDonut lives in src/lib/charts.js (shared with /validators breakdown cards).
 
-// ───────── Nakamoto donut (multi-ring concentric) ─────────
-// n ≤ 10: single ring. n 11-20: 2 rings. n 21-30: 3 rings. n > 30: 3 rings + "+N" label.
-function renderNakDonut(n: number | null, dim: string): string {
-  if (n == null || n < 1) {
-    return `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="none" stroke="var(--text-muted)" stroke-width="5" opacity="0.2"/></svg>`;
-  }
-  const rating = nakRating(dim, n);
-  const color = rating.cls === 'good' ? 'var(--status-good)'
-              : rating.cls === 'warning' ? 'var(--status-warning)'
-              : rating.cls === 'critical' ? 'var(--status-critical)'
-              : 'var(--text-muted)';
-
-  const size = 60, cx = size/2, cy = size/2;
-  // Determine ring count and per-ring counts
-  const PER_RING = 10;
-  let rings: number[] = []; // segment count for each ring (outer to inner)
-  let extraLabel = '';
-
-  if (n <= PER_RING) {
-    rings = [n];
-  } else if (n <= 2 * PER_RING) {
-    rings = [PER_RING, n - PER_RING];
-  } else if (n <= 3 * PER_RING) {
-    rings = [PER_RING, PER_RING, n - 2 * PER_RING];
-  } else {
-    rings = [PER_RING, PER_RING, PER_RING];
-    extraLabel = `+${n - 3 * PER_RING}`;
-  }
-
-  // n=1 special case
-  if (n === 1) {
-    return `<svg viewBox="0 0 ${size} ${size}">
-      <circle cx="${cx}" cy="${cy}" r="22" fill="none" stroke="var(--bg-primary)" stroke-width="6" opacity="0.25"/>
-      <circle cx="${cx}" cy="${cy}" r="22" fill="none" stroke="${color}" stroke-width="5"/>
-    </svg>`;
-  }
-
-  // Geometry: rings spaced by ~7px radii, stroke ~4px
-  const ringRadii = [22, 15, 8].slice(0, rings.length);
-  const strokeW = 4;
-  const ringEls: string[] = [];
-
-  rings.forEach((segCount, idx) => {
-    const r = ringRadii[idx];
-    const circ = 2 * Math.PI * r;
-    const gap = segCount >= 8 ? 1.6 : 2.5;
-    const segLen = (circ / segCount) - gap;
-
-    if (segLen <= 0) {
-      ringEls.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeW}"/>`);
-    } else {
-      ringEls.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--bg-primary)" stroke-width="${strokeW + 1}" opacity="0.35"/>`);
-      ringEls.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeW}"
-        stroke-dasharray="${segLen} ${gap}" transform="rotate(-90 ${cx} ${cy})" stroke-linecap="butt"/>`);
-    }
-  });
-
-  const labelEl = extraLabel
-    ? `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="var(--font-mono)" font-size="9" fill="${color}" font-weight="700">${extraLabel}</text>`
-    : '';
-
-  return `<svg viewBox="0 0 ${size} ${size}">${ringEls.join('')}${labelEl}</svg>`;
-}
 
 // ───────── Stories — cluster-aware ─────────
 
-async function renderStories(d: any, records: any[], cluster: string) {
+function renderStories(d: any, records: any[], cluster: string) {
   const grid = document.getElementById('stories-grid');
   if (!grid) return;
-
-  // Layout variants:
-  //  - mainnet: 4-col grid, 1+1+2 / 2+2 (Multicast / BAM / Coverage Matrix / Software / SFDP)
-  //  - alpenglow: 4-col grid, 2+1+1 / 2+2 (What is Alpenglow / Feature readiness / BLS adoption / Software / Validators by stake)
-  //  - testnet/devnet: 2x2 default
-  grid.classList.remove('mainnet-layout', 'alpenglow-layout');
-  if (cluster === 'mainnet-beta') {
-    grid.classList.add('mainnet-layout');
-    grid.innerHTML = renderMainnetStories(records, d);
-  } else if (cluster === 'alpenglow-community') {
-    grid.classList.add('alpenglow-layout');
-    grid.innerHTML = renderAlpenglowStories(records, d);
-  } else if (cluster === 'testnet') {
-    grid.innerHTML = renderTestnetDevnetStories(records, d, 'testnet', /* sfdpPlaceholder */ true);
-    renderTestnetSfdpLinkedCard(records).catch(e => console.warn('[SONDA] SFDP cross-cluster:', e));
-  } else {
-    grid.innerHTML = renderTestnetDevnetStories(records, d, 'devnet', false);
-  }
-}
-
-function renderMainnetStories(records: any[], d: any): string {
-  const m = d?.metrics || {};
-
-  // Counted over the records: the number and the list behind the link are the same.
-  // A validator can have a multicast connection and send nothing over it.
-  const onDz = records.filter(r => r.dz_connected), senders = onDz.filter(r => r.dz_multicast_publisher);
-  const mcStake = senders.reduce((sum, r) => sum + (r.stake_percentage || 0), 0);
-  const mcOnly = senders.filter(r => r.dz_connection_type === 'multicast').length;
-  const dzRows = [
-    ['ibrl + multicast', 'Ordinary traffic over DoubleZero (IBRL) and shreds to many peers at once', senders.length - mcOnly, 'violet'],
-    ['multicast only', 'Only the shreds go over DoubleZero', mcOnly, 'violet'],
-    ['not broadcasting', 'On DoubleZero, but sends no shreds over multicast', onDz.length - senders.length, 'violet-dim'],
-  ];
-
-  // Matrix — active only (validator universe: co-hosted records carry no delinquent flag)
-  const active = records.filter(r => isValidatorRecord(r) && !r.delinquent);
-  let both = 0, bam = 0, dz_only = 0, neither = 0;
-  for (const r of active) {
-    const hb = !!r.bam_node, hd = !!r.dz_connected;
-    if (hb && hd) both++;
-    else if (hb) bam++;
-    else if (hd) dz_only++;
-    else neither++;
-  }
-
-  // Jito BAM card data (mainnet-only — bam metrics live in network_summary).
-  // The rows are the continents with the most of them, the same as in the filters of the list.
-  const bamMetrics = m.bam || {};
-  const bamConnectedTotal = bamMetrics.total_connected_validators ?? 0;
-  const bamStakePct = bamMetrics.stake_percentage ?? 0;
-  const bamNodes = bamMetrics.node_count ?? 0;
-  const onBam: Record<string, number> = {};
-  for (const r of records) { const c = r.geolocation?.continent_code; if (r.bam_node && CONTINENTS[c]) onBam[c] = (onBam[c] || 0) + 1; }
-  const bamRegionEntries = Object.entries(onBam).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const bamConnectedSafe = Math.max(1, bamConnectedTotal);
-  // BAM adoption color: ≥30% good (green) — strong adoption; 15–30% caution (amber);
-  // <15% crit (red) — low adoption signal. Higher BAM adoption is good for the network.
-  const bamStakeCls = bamStakePct >= 30 ? 'good' : (bamStakePct >= 15 ? 'warn' : 'crit');
-
-  // SFDP
-  const sfdp = records.filter(r => r?.sfdp_state === 'Approved');
-  const approved = sfdp.length;
-  const dzCount = sfdp.filter(r => r.dz_connected).length;
-  const bamCount = sfdp.filter(r => r.bam_node).length;
-  const sfdpMc = sfdp.filter(r => r.dz_multicast_publisher).length;
-  const sfdpCountries = new Set<string>();
-  const sfdpProviders = new Set<string>();
-  for (const r of sfdp) {
-    const geo = r.geolocation || {};
-    if (geo.country_code && geo.country_code !== '??') sfdpCountries.add(geo.country_code);
-    if (geo.provider || geo.asn_name) sfdpProviders.add(geo.provider || geo.asn_name);
-  }
-  const retired = records.filter(r => r?.sfdp_state === 'Retired').length;
-  const onboarded = records.filter(r => r?.sfdp_state === 'TestnetOnboarded').length;
-  const rejected = records.filter(r => r?.sfdp_state === 'Rejected').length;
-
-  const list = (query: string) => `/validators/?cluster=mainnet-beta&amp;${query}`;
-  const clients = stackedParts(groupsOf(records, r => clientLabel(r) || 'Unknown', 'client', getClientColor), 'mainnet-beta');
-
-  return `
-    <!-- DZ multicast (span-1, 25%) -->
-    <div class="story span-1 story-dz tint-dz">
-      <div class="story-header">
-        <span class="story-tag dz-tag">DoubleZero</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">With multicast a validator sends the pieces of a new block (shreds) to many peers at once over the private fiber of DoubleZero, so blocks spread faster.</span>
-        </span>
-      </div>
-      <div class="story-title">Validators broadcasting shreds via multicast</div>
-      <div class="story-big mono violet">${fmt(senders.length)}</div>
-      <div class="story-sub">${pct(mcStake, 1)} of network stake</div>
-      <div class="bar-rows-wrap with-divider">
-        ${dzRows.map(([label, tip, n, fill]: any) => `
-        <div class="bar-row">
-          <span class="bar-row-label" data-tip="${tip}">${label}</span>
-          <div class="bar-row-track"><div class="bar-row-fill ${fill}" style="width:${n / Math.max(1, onDz.length) * 100}%"></div></div>
-          <span class="bar-row-num">${fmt(n)}</span>
-        </div>`).join('')}
-      </div>
-      <a href="/validators/?dz=multicast" class="story-link">See these validators →</a>
-    </div>
-
-    <!-- Jito BAM connectivity (span-1, 25%) -->
-    <div class="story span-1 story-bam tint-bam">
-      <div class="story-header">
-        <span class="story-tag bam-tag">Jito BAM</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">BAM (Block Assembly Marketplace) is a system of Jito where separate nodes put blocks together. A connected validator leaves the order of transactions in its blocks to them.</span>
-        </span>
-      </div>
-      <div class="story-title">Validators connected to Jito BAM block-builder</div>
-      <div class="story-big mono cyan">${fmt(bamConnectedTotal)}</div>
-      <div class="story-sub"><span class="bam-stake ${bamStakeCls}">${pct(bamStakePct, 1)}</span> of network stake · ${fmt(bamNodes)} BAM nodes</div>
-      <div class="bar-rows-wrap with-divider">
-        ${bamRegionEntries.length > 0 ? bamRegionEntries.map(([code, c], i) => {
-          const widthPct = Math.min(100, (c / bamConnectedSafe) * 100);
-          const fillCls = i === 0 ? 'cyan' : (i === 1 ? 'cyan' : 'cyan-dim');
-          return `
-        <a class="bar-row" href="${list(`bam=true&amp;continent=${code}`)}">
-          <span class="bar-row-label">${CONTINENTS[code]}</span>
-          <div class="bar-row-track"><div class="bar-row-fill ${fillCls}" style="width:${widthPct}%"></div></div>
-          <span class="bar-row-num">${fmt(c)}</span>
-        </a>`;
-        }).join('') : '<div style="font-size:0.78rem; color:var(--text-muted);">No BAM data</div>'}
-      </div>
-      <a href="/validators/?bam=true" class="story-link">See these validators →</a>
-    </div>
-
-    <!-- Coverage matrix (span-2, 50%) -->
-    <div class="story span-2 is-wide tint-both">
-      <div class="story-header">
-        <span class="story-tag both-tag">Coverage Matrix</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Voting validators by what they use: BAM, DoubleZero, both or none.</span>
-        </span>
-      </div>
-      <div class="story-title">BAM × DoubleZero adoption</div>
-      <div class="matrix-grid">
-        <a class="matrix-cell" data-cell="both" href="${list('bam=true&amp;dz=connected&amp;delinquent=false')}"><span class="matrix-num mono">${fmt(both)}</span><span class="matrix-cell-label">Both</span></a>
-        <a class="matrix-cell" data-cell="bam" href="${list('bam=true&amp;dz=no&amp;delinquent=false')}"><span class="matrix-num mono">${fmt(bam)}</span><span class="matrix-cell-label">BAM only</span></a>
-        <a class="matrix-cell" data-cell="dz" href="${list('bam=false&amp;dz=connected&amp;delinquent=false')}"><span class="matrix-num mono">${fmt(dz_only)}</span><span class="matrix-cell-label">DZ only</span></a>
-        <a class="matrix-cell" data-cell="neither" href="${list('bam=false&amp;dz=no&amp;delinquent=false')}"><span class="matrix-num mono">${fmt(neither)}</span><span class="matrix-cell-label">Neither</span></a>
-      </div>
-      <a href="/validators/" class="story-link">View all validators →</a>
-    </div>
-
-    <!-- Software (clients) (span-2, 50%) -->
-    <div class="story span-2">
-      <div class="story-header">
-        <span class="story-tag neutral-tag">Software</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Most clients are versions of Agave, which Anza maintains: Jito, BAM, Rakurai and Harmonic add their own features to it. Firedancer by Jump is written from scratch, Frankendancer joins its networking to Agave.</span>
-        </span>
-        ${consensusBadgeHtml(d)}
-      </div>
-      <div class="story-title">Validator client distribution</div>
-      ${clients}
-    </div>
-
-    <!-- SFDP (span-2, 50%) -->
-    <div class="story span-2 tint-sfdp">
-      <div class="story-header">
-        <span class="story-tag sfdp-tag">SFDP</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">The Solana Foundation Delegation Program (SFDP) gives stake to approved validators. It no longer takes new ones from testnet, but some of those who came that way still run on mainnet.</span>
-        </span>
-      </div>
-      <div class="story-title">Foundation delegation state</div>
-      <div class="sfdp-grid">
-        <a class="sfdp-item" href="${list('sfdp=Approved')}">
-          <span class="sfdp-num mono">${fmt(approved)}</span>
-          <span class="sfdp-sub">approved validators</span>
-        </a>
-        <div class="sfdp-geo">across <span class="sfdp-geo-num">${fmt(sfdpCountries.size)}</span> countries and <span class="sfdp-geo-num">${fmt(sfdpProviders.size)}</span> network providers</div>
-        <div class="sfdp-overlap">
-          <a class="sfdp-overlap-row" href="${list('sfdp=Approved&amp;dz=connected')}"><span class="sfdp-overlap-label">DoubleZero connected</span><span class="sfdp-overlap-val violet">${fmt(dzCount)} / ${fmt(approved)}</span></a>
-          <a class="sfdp-overlap-row" href="${list('sfdp=Approved&amp;dz=multicast')}"><span class="sfdp-overlap-label">Multicast publishers</span><span class="sfdp-overlap-val violet">${fmt(sfdpMc)} / ${fmt(approved)}</span></a>
-          <a class="sfdp-overlap-row" href="${list('sfdp=Approved&amp;bam=true')}"><span class="sfdp-overlap-label">Jito BAM</span><span class="sfdp-overlap-val cyan">${fmt(bamCount)} / ${fmt(approved)}</span></a>
-        </div>
-        <div class="sfdp-other">Other: <a href="${list('sfdp=Retired')}">${retired} retired</a> · <a href="${list('sfdp=TestnetOnboarded')}">${onboarded} from former testnet queue</a> · <a href="${list('sfdp=Rejected')}">${rejected} rejected</a></div>
-      </div>
-    </div>
-  `;
-}
-
-// Clients and versions: the same validators, groups and order as in the cards of /validators.
-// Whoever is not in gossip has neither and stands last.
-const versionOf = (r: any) => (r.version && r.version !== 'unknown' ? r.version : 'Unknown');
-function groupsOf(records: any[], nameOf: (r: any) => string, key: string, colorOf: (name: string) => string) {
-  const map = new Map<string, any>();
-  for (const r of records.filter(isValidatorRecord)) {
-    const name = isInGossip(r) ? nameOf(r) : 'Not in gossip';
-    const g = map.get(name) || { name, count: 0, stake: 0, ...(isInGossip(r) ? { color: colorOf(name), query: `${key}=${encodeURIComponent(name)}` } : { color: '#8c89a3', query: 'gossip=no', last: true }) };
-    g.count++; g.stake += r.activated_stake_lamports || 0; map.set(name, g);
-  }
-  return [...map.values()].sort((a, b) => Number(!!a.last) - Number(!!b.last) || b.stake - a.stake || b.count - a.count);
-}
-/** Bar by share of stake and its legend with counts; a row of the legend opens its validators in the list. */
-function stackedParts(rows: any[], cluster: string, top = Infinity) {
-  const count = rows.reduce((s, r) => s + r.count, 0) || 1, stake = rows.reduce((s, r) => s + r.stake, 0);
-  const share = (r: any) => 100 * (stake ? r.stake / stake : r.count / count), said = (v: number) => (v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`);
-  const tip = (r: any) => escapeHtml(`${r.name}: ${plural(r.count, 'validator')} (${said((100 * r.count) / count)}), ${said(share(r))} of stake`);
-  const main = rows.filter(r => !r.last), rest = main.slice(top);
-  const other = rest.length > 1 ? [{ name: `Other (${rest.length})`, count: rest.reduce((s, r) => s + r.count, 0), stake: rest.reduce((s, r) => s + r.stake, 0), color: 'var(--text-muted)', query: '' }] : rest;
-  return `<div class="stacked-bar"><div class="stacked-bar-inner">${rows.map(r => `<div class="stacked-segment" data-tip="${tip(r)}" style="width:${share(r)}%; background:${r.color}; color:${inkOn(r.color)};">${share(r) >= 8 ? `${share(r).toFixed(0)}%` : ''}</div>`).join('')}</div></div>
-      <div class="stacked-legend">${[...main.slice(0, top), ...other, ...rows.filter(r => r.last)].map(r => `<a class="stacked-legend-item" href="/validators/?cluster=${cluster}${r.query ? `&amp;${r.query}` : ''}" data-tip="${tip(r)}">
-        <span class="stacked-legend-dot" style="background:${r.color};"></span><span class="stacked-legend-name">${escapeHtml(r.name)}</span><span class="legend-leader"></span><span class="stacked-legend-stat">${r.count} · ${escapeHtml(said(share(r)))}</span>
-      </a>`).join('')}</div>`;
-}
-
-// ───────── Performance brackets (Variant D) ─────────
-// Top: ≥97% of max credits | Mid: 65–97% | Lagging: <65%
-// Under Alpenglow, credits scale with stake, so "credits vs the cluster maximum" would mark
-// one whale green and everyone else red. Detected automatically (credits and stake strongly
-// correlated): validators are then bracketed by credits per unit of stake against the
-// cluster's 90th percentile. Tower BFT clusters keep the plain credits comparison.
-function creditsStakeLinked(active: any[]): boolean {
-  // one detector for the whole site (validator-table.js): current or previous epoch
-  return creditsFollowStake(active);
-}
-// Under Alpenglow credits follow stake, so no credits-based verdict works (a 303-SOL node
-// that votes perfectly would still look poor). The card then brackets block production
-// instead: skip rate of each validator's own leader slots, a stake-independent measure.
-// Top: skip under 1%. Mid: 1 to 5%. Lagging: over 5% (or no leader slots yet).
-function computePerformanceBrackets(recordsAll: any[]) {
-  const records = recordsAll.filter(isValidatorRecord);
-  const active = records.filter(r => !r.delinquent);
-  const linked = creditsStakeLinked(active);
-  let top = 0, mid = 0, lagging = 0;
-  if (linked) {
-    // validators without a leader slot yet have no skip rate: neither good nor bad, counted apart
-    const withSkip = active.filter(r => r.skip_rate != null);
-    const noSlots = active.length - withSkip.length;
-    if (withSkip.length === 0) return { top: 0, mid: 0, lagging: 0, max: 0, total: active.length, delinq: records.length - active.length, linked, mode: 'none', noSlots };
-    for (const r of withSkip) {
-      if (r.skip_rate < 1) top++;
-      else if (r.skip_rate <= 5) mid++;
-      else lagging++;
-    }
-    return { top, mid, lagging, max: 0, total: active.length, delinq: records.length - active.length, linked, mode: 'skip', noSlots };
-  }
-  const credits = active.map(r => r.epoch_credits || 0).filter(c => c > 0);
-  if (credits.length === 0) return { top: 0, mid: 0, lagging: 0, max: 0, total: active.length, delinq: records.length - active.length, linked, mode: 'credits' };
-  const max = Math.max(...credits);
-  for (const c of credits) {
-    const ratio = c / max;
-    if (ratio >= 0.97) top++;
-    else if (ratio >= 0.65) mid++;
-    else lagging++;
-  }
-  return { top, mid, lagging, max, total: active.length, delinq: records.length - active.length, linked, mode: 'credits' };
-}
-
-function renderTestnetDevnetStories(records: any[], d: any, cluster: 'testnet' | 'devnet', sfdpPlaceholder: boolean): string {
-  const overall = d?.metrics?.overall || {};
-  const totalNodes = (overall.total ?? 0) - (d?.record_counts?.['unknown-node'] ?? 0);
-  // the summary count stands in only until validators.json has arrived: on a halted cluster
-  // the records are there and none of them votes, which is 0, not the gossip count
-  const hasRecords = records.some(isValidatorRecord);
-  const activeValidators = hasRecords ? records.filter(r => isValidatorRecord(r) && !r.delinquent).length : (d?.metrics?.validators?.total ?? 0);
-  const activeRpcs = d?.metrics?.rpc?.total ?? 0;
-
-  const perf = computePerformanceBrackets(records);
-  const perfTotal = perf.top + perf.mid + perf.lagging;
-  const perfTopW = perfTotal ? (perf.top / perfTotal) * 100 : 0;
-  const perfMidW = perfTotal ? (perf.mid / perfTotal) * 100 : 0;
-  const perfLagW = perfTotal ? (perf.lagging / perfTotal) * 100 : 0;
-
-  const versions = stackedParts(groupsOf(records, versionOf, 'version', versionColor), cluster, 8);
-
-  const whatIsTitle = cluster === 'testnet' ? 'What is testnet?' : 'What is devnet?';
-  const whatIsText = cluster === 'testnet'
-    ? 'New versions of validator clients and changes of the protocol are tried here before mainnet, and the cluster is restarted on purpose for new releases. Validators approved by SFDP have to run a node here as well. The tokens have no value.'
-    : 'Devnet is for developers of applications. Changes of the protocol come here after testnet, so apps have time to adapt. The tokens have no value.';
-
-  // 4th card content depends on cluster
-  let fourthCard: string;
-  if (cluster === 'testnet') {
-    fourthCard = sfdpPlaceholder
-      ? `<div class="story tint-sfdp" id="testnet-sfdp-card">
-           <div class="story-header">
-             <span class="story-tag sfdp-tag">SFDP linked</span>
-             <span class="tooltip-wrap">
-               <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-               <span class="tooltip-box">Testnet validators whose key is named in a mainnet record of SFDP.</span>
-             </span>
-           </div>
-           <div class="story-title">Testnet validators linked to SFDP mainnet identities</div>
-           <div class="sfdp-linked-content">
-             <div class="sk-line" style="width:60%; height:32px"></div>
-             <div class="sk-line" style="width:80%"></div>
-             <div class="sk-line" style="width:70%"></div>
-           </div>
-         </div>`
-      : '';
-  } else {
-    // devnet: the largest validators by stake
-    const donut = stakeRing(records);
-    fourthCard = `<div class="story tint-cluster">
-      <div class="story-header">
-        <span class="story-tag cluster-tag">Stake distribution</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Stake share by validator. The largest ${STAKE_TOP} one by one, all the others together.</span>
-        </span>
-      </div>
-      <div class="story-title">Validators by stake</div>
-      <div class="donut-wrap">
-        <div class="donut-svg">${donut.svg}</div>
-        <div class="donut-legend-2col">${donut.legend}</div>
-      </div>
-    </div>`;
-  }
-
-  return `
-    <!-- What is -->
-    <div class="story tint-cluster">
-      <div class="story-header">
-        <span class="story-tag cluster-tag">About</span>
-      </div>
-      <div class="story-title">${whatIsTitle}</div>
-      <p class="whatis-text">${whatIsText}</p>
-      <div class="whatis-stat-row">
-        <div class="whatis-stat"><div class="whatis-stat-num mono">${fmt(totalNodes)}</div><div class="whatis-stat-label">total nodes</div></div>
-        <div class="whatis-stat"><div class="whatis-stat-num mono">${fmt(activeValidators)}</div><div class="whatis-stat-label">active validators</div></div>
-        <div class="whatis-stat"><div class="whatis-stat-num mono">${fmt(activeRpcs)}</div><div class="whatis-stat-label">public RPCs</div></div>
-      </div>
-    </div>
-
-    <!-- Performance (Variant D — brackets) -->
-    <div class="story">
-      <div class="story-header">
-        <span class="story-tag cluster-tag">Performance</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">${perf.mode === 'skip' ? `Under Alpenglow credits follow stake, so validators are bracketed by block production instead: the skip rate of their own leader slots. Top: under 1% skipped. Mid: 1 to 5%. Lagging: over 5%.${perf.noSlots ? ` ${fmt(perf.noSlots)} validators had no leader slot yet this epoch and are not bracketed.` : ''}` : 'Validators bracketed by epoch credits earned, relative to the cluster maximum. Top: at least 97%. Mid: 65 to 97%. Lagging: under 65%.'} Delinquent: not voting.</span>
-        </span>
-      </div>
-      <div class="story-title">${perf.mode === 'skip' ? 'Block production' : 'Network performance'}</div>
-      <div class="perf-grid">
-        <div class="perf-tile"><div class="perf-tile-num good">${fmt(perf.top)}</div><div class="perf-tile-label">top performers</div></div>
-        <div class="perf-tile"><div class="perf-tile-num neutral">${fmt(perf.mid)}</div><div class="perf-tile-label">mid</div></div>
-        <div class="perf-tile"><div class="perf-tile-num crit">${fmt(perf.lagging)}</div><div class="perf-tile-label">lagging</div></div>
-        <div class="perf-tile"><div class="perf-tile-num muted">${fmt(perf.delinq)}</div><div class="perf-tile-label">delinquent</div></div>${perf.mode === 'skip' && perf.noSlots ? `<div class="perf-tile is-wide" data-tip="Active validators that had no leader slot yet this epoch, so no skip rate to judge"><div class="perf-tile-num muted">${fmt(perf.noSlots)}</div><div class="perf-tile-label">no slots yet</div></div>` : ''}
-      </div>
-      <div class="perf-bar">
-        <div class="perf-bar-seg good" style="width:${perfTopW}%"></div>
-        <div class="perf-bar-seg neutral" style="width:${perfMidW}%"></div>
-        <div class="perf-bar-seg crit" style="width:${perfLagW}%"></div>
-      </div>
-      <div class="perf-bar-legend">
-        <span><span class="perf-bar-legend-dot" style="background:var(--status-good)"></span>${perf.mode === 'skip' ? 'under 1% skipped' : '97% of the best and up'}</span>
-        <span><span class="perf-bar-legend-dot" style="background:var(--text-muted); opacity:0.6"></span>${perf.mode === 'skip' ? '1 to 5%' : '65 to 97%'}</span>
-        <span><span class="perf-bar-legend-dot" style="background:var(--status-critical)"></span>${perf.mode === 'skip' ? 'over 5%' : 'under 65%'}</span>
-      </div>
-    </div>
-
-    <!-- Software (versions stacked bar) -->
-    <div class="story">
-      <div class="story-header">
-        <span class="story-tag neutral-tag">Software</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">${cluster === 'testnet' ? 'Versions on testnet. Many different ones are normal here: new releases are tested on this cluster first.' : 'Versions on devnet. Betas and release candidates are normal here.'}</span>
-        </span>
-        ${consensusBadgeHtml(d)}
-      </div>
-      <div class="story-title">Validator versions</div>
-      ${versions}
-    </div>
-
-    ${fourthCard}
-  `;
-}
-
-// ───────── Alpenglow stories (5 cards: 2+1+1 / 2+2) ─────────
-
-function renderAlpenglowStories(records: any[], d: any): string {
-  const m = d?.metrics || {};
-  const v = m.validators || {};
-  // same rule as on testnet and devnet: the summary count only until the records arrive
-  const hasRecords = records.some(isValidatorRecord);
-  const activeValidators = hasRecords ? records.filter(r => isValidatorRecord(r) && !r.delinquent).length : (v.total ?? 0);
-  const activeRpcs = m.rpc?.total ?? 0;
-  const epochPct = d?.epoch_completed_percent ?? 0;
-  const consensus = detectConsensus(d);
-
-  // ── Card: what this cluster is for (span-2) ──
-  // Plain-language description plus the three live stat tiles at the bottom.
-
-  // ── Card: Feature readiness (span-1) ──
-  // Total / active / pending counts from features block.
-  // Note: features.inactive_count is an alias for features.pending_count (kept for
-  // backward compat). Treating them as one — `pending` is the canonical name.
-  // features is null when the snapshot came from an RPC without getProgramAccounts
-  // (backend v6.9 fallback chain, REFERENCE R10.3). Render an explicit empty state then.
-  const featuresMissing = d?.features == null;
-  const features = d?.features || {};
-  const featTotal   = features.total_count   ?? 0;
-  const featActive  = features.active_count  ?? 0;
-  const featPending = features.pending_count ?? features.inactive_count ?? 0;
-  const featDenom = Math.max(1, featTotal);
-  const featActiveW  = (featActive  / featDenom) * 100;
-  const featPendingW = (featPending / featDenom) * 100;
-  const featPctText = featuresMissing ? 'no feature data this cycle' : (featTotal > 0 ? `${(featActive / featTotal * 100).toFixed(1)}% activated` : 'no data');
-  // Top-3 pending feature descriptions (fall back to inactive list for backward compat).
-  const pendingList = Array.isArray(features.pending) && features.pending.length > 0
-    ? features.pending.slice(0, 3)
-    : (Array.isArray(features.inactive) ? features.inactive.slice(0, 3) : []);
-
-  // ── Card: BLS pubkey adoption (span-1) ──
-  // Calculated from validators.json records — count those with non-null bls_pubkey.
-  const blsTotal = records.length;
-  const blsAdopted = records.filter(r => r?.bls_pubkey != null && r.bls_pubkey !== '').length;
-  const blsPending = blsTotal - blsAdopted;
-  const blsDenom = Math.max(1, blsTotal);
-  const blsAdoptedW = (blsAdopted / blsDenom) * 100;
-  const blsPendingW = (blsPending / blsDenom) * 100;
-  const blsPctText = blsTotal > 0 ? `${(blsAdopted / blsTotal * 100).toFixed(1)}% adopted` : 'no data';
-
-  const versions = stackedParts(groupsOf(records, versionOf, 'version', versionColor), 'alpenglow-community', 8);
-
-  // ── Card: Validators by stake (span-2) ── donut top-7 + Other (same as devnet)
-  const stakeDonut = stakeRing(records.filter(r => isValidatorRecord(r) && !r.delinquent));
-
-  // Consensus badge shown on Software card across all clusters (mainnet/testnet/devnet/alpenglow)
-  // is appended here for alpenglow consistency.
-  const consensusBadge = consensusBadgeHtml(d);
-
-  return `${postQuantumHtml(d, infoIcon())}
-    <!-- What this cluster is for (span-2) -->
-    <div class="story span-2 tint-cluster">
-      <div class="story-header">
-        <span class="story-tag cluster-tag">About</span>
-      </div>
-      <div class="story-title">Community cluster (post-quantum)</div>
-      <p class="whatis-text">
-        Validators run this cluster together to try protocol changes before testnet gets them. It began as the Alpenglow community cluster and was the proving ground of that consensus (SIMD-0326), which mainnet, testnet and devnet run today. Since the regenesis of December 2026 the test here is post-quantum transaction signatures. Expect restarts, short epochs and pre-release builds.
-      </p>
-      <div class="whatis-stat-row">
-        <div class="whatis-stat"><div class="whatis-stat-num mono">${fmt(activeValidators)}</div><div class="whatis-stat-label">active validators</div></div>
-        <div class="whatis-stat"><div class="whatis-stat-num mono">${fmt(activeRpcs)}</div><div class="whatis-stat-label">public RPCs</div></div>
-        <div class="whatis-stat"><div class="whatis-stat-num mono">${consensus || 'no data'}</div><div class="whatis-stat-label">current consensus</div></div>
-      </div>
-    </div>
-
-    <!-- Feature readiness (span-1) -->
-    <div class="story span-1">
-      <div class="story-header">
-        <span class="story-tag neutral-tag">Features</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Active features are switched on for the whole cluster. Pending ones are already on the chain and wait for their epoch.</span>
-        </span>
-      </div>
-      <div class="story-title">Protocol features</div>
-      <div class="story-big mono">${featuresMissing ? '<span style="color:var(--text-muted)">no data</span>' : `${fmt(featActive)} <span class="story-big-denom">/ ${fmt(featTotal)}</span>`}</div>
-      <div class="story-sub">${escapeHtml(featPctText)}</div>
-      ${featuresMissing ? `<div class="story-sub" style="margin-top:0.5rem;color:var(--text-muted)">The snapshot RPC could not list feature accounts. Consensus state is tracked separately and stays valid.</div>` : `<div class="bar-rows-wrap with-divider">
-        <div class="bar-row">
-          <span class="bar-row-label">active</span>
-          <div class="bar-row-track"><div class="bar-row-fill good" style="width:${featActiveW}%"></div></div>
-          <span class="bar-row-num">${fmt(featActive)}</span>
-        </div>
-        <div class="bar-row">
-          <span class="bar-row-label">pending</span>
-          <div class="bar-row-track"><div class="bar-row-fill warn" style="width:${featPendingW}%"></div></div>
-          <span class="bar-row-num">${fmt(featPending)}</span>
-        </div>
-      </div>`}
-      ${!featuresMissing && pendingList.length > 0 ? `<div class="feat-inactive-hint">Next: ${pendingList.map((f: any) => {
-        const desc = (f?.description || '').toString();
-        const simd = desc.match(/SIMD-\d+/);
-        return simd ? simd[0] : (desc ? (desc.slice(0, 18) + (desc.length > 18 ? '…' : '')) : 'feature ' + (f?.id || '').slice(0, 6));
-      }).join(', ')}</div>` : ''}
-    </div>
-
-    <!-- BLS pubkey adoption (span-1) -->
-    <div class="story span-1 tint-bam">
-      <div class="story-header">
-        <span class="story-tag bam-tag">Cryptography</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Alpenglow packs validator votes into BLS aggregate signatures, so a validator registers a BLS pubkey in its vote account (SIMD-0387). Without one it is not admitted to vote.</span>
-        </span>
-      </div>
-      <div class="story-title">BLS pubkey adoption</div>
-      <div class="story-big mono cyan">${fmt(blsAdopted)} <span class="story-big-denom">/ ${fmt(blsTotal)}</span></div>
-      <div class="story-sub">${escapeHtml(blsPctText)}</div>
-      <div class="bar-rows-wrap with-divider">
-        <div class="bar-row">
-          <span class="bar-row-label">registered</span>
-          <div class="bar-row-track"><div class="bar-row-fill cyan" style="width:${blsAdoptedW}%"></div></div>
-          <span class="bar-row-num">${fmt(blsAdopted)}</span>
-        </div>
-        <div class="bar-row">
-          <span class="bar-row-label">missing</span>
-          <div class="bar-row-track"><div class="bar-row-fill cyan-dim" style="width:${blsPendingW}%"></div></div>
-          <span class="bar-row-num">${fmt(blsPending)}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Software (span-2) -->
-    <div class="story span-2">
-      <div class="story-header">
-        <span class="story-tag neutral-tag">Software</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Validators here run builds that are not released yet, so versions differ more than on other clusters.</span>
-        </span>
-        ${consensusBadge}
-      </div>
-      <div class="story-title">Validator versions</div>
-      ${versions}
-    </div>
-
-    <!-- Validators by stake (span-2) -->
-    <div class="story span-2 tint-cluster">
-      <div class="story-header">
-        <span class="story-tag cluster-tag">Stake distribution</span>
-        <span class="tooltip-wrap">
-          <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-          <span class="tooltip-box">Stake share by validator. The largest ${STAKE_TOP} one by one, all the others together.</span>
-        </span>
-      </div>
-      <div class="story-title">Validators by stake</div>
-      <div class="donut-wrap">
-        <div class="donut-svg">${stakeDonut.svg}</div>
-        <div class="donut-legend-2col">${stakeDonut.legend}</div>
-      </div>
-    </div>
-  `;
-}
-
-// ───────── SFDP linked card (testnet, async cross-cluster) ─────────
-
-async function renderTestnetSfdpLinkedCard(testnetRecords: any[]) {
-  const card = document.getElementById('testnet-sfdp-card');
-  if (!card) return;
-
-  let mainnetData: any;
-  try {
-    mainnetData = await fetchValidatorsCached('mainnet-beta');
-  } catch (e) {
-    card.innerHTML = `<div class="story-header"><span class="story-tag sfdp-tag">SFDP linked</span></div>
-      <div class="story-title">Testnet validators linked to SFDP mainnet identities</div>
-      <div class="whatis-text" style="color:var(--text-muted);">Could not load mainnet data for cross-cluster lookup.</div>`;
-    return;
-  }
-
-  const mainnetRecords = (mainnetData?.records || []).filter((r: any) => r != null);
-  const testnetPubkeyToMain = new Map<string, any>();
-  for (const m of mainnetRecords) {
-    if (m.testnet_pubkey && m.sfdp_state) {
-      testnetPubkeyToMain.set(m.testnet_pubkey, m);
-    }
-  }
-
-  const linkedPairs: { testnet: any; mainnet: any }[] = [];
-  for (const t of testnetRecords) {
-    const main = testnetPubkeyToMain.get(t.identity_pubkey);
-    if (main) linkedPairs.push({ testnet: t, mainnet: main });
-  }
-
-  if (linkedPairs.length === 0) {
-    card.innerHTML = `<div class="story-header"><span class="story-tag sfdp-tag">SFDP linked</span></div>
-      <div class="story-title">Testnet validators linked to SFDP mainnet identities</div>
-      <div class="whatis-text" style="color:var(--text-muted);">No cross-cluster matches found.</div>`;
-    return;
-  }
-
-  const linkedCount = linkedPairs.length;
-  const approvedLinked = linkedPairs.filter(p => p.mainnet.sfdp_state === 'Approved').length;
-
-  const countries = new Set<string>();
-  const providers = new Set<string>();
-  for (const { testnet } of linkedPairs) {
-    const geo = testnet.geolocation || {};
-    if (geo.country_code && geo.country_code !== '??') countries.add(geo.country_code);
-    if (geo.provider || geo.asn_name) providers.add(geo.provider || geo.asn_name);
-  }
-
-  const stateCounts: Record<string, number> = {};
-  for (const { mainnet } of linkedPairs) {
-    const s = mainnet.sfdp_state || 'Unknown';
-    stateCounts[s] = (stateCounts[s] || 0) + 1;
-  }
-  const stateOrder = ['Approved', 'TestnetOnboarded', 'Retired', 'Rejected', 'Unknown'];
-  const stateLabels: Record<string, string> = {
-    'Approved': 'Approved on mainnet',
-    'TestnetOnboarded': 'Former testnet queue',
-    'Retired': 'Retired on mainnet',
-    'Rejected': 'Rejected on mainnet',
-    'Unknown': 'Unknown',
-  };
-  const stateClass: Record<string, string> = {
-    'Approved': 'good', 'TestnetOnboarded': 'info', 'Retired': 'muted', 'Rejected': 'crit', 'Unknown': 'muted',
-  };
-
-  const statesHtml = stateOrder.filter(s => stateCounts[s]).map(s => {
-    const c = stateCounts[s];
-    const w = (c / linkedCount) * 100;
-    return `<div class="bar-row">
-      <span class="bar-row-label" data-tip="${escapeHtml(stateLabels[s])}">${escapeHtml(stateLabels[s])}</span>
-      <div class="bar-row-track"><div class="bar-row-fill ${stateClass[s]}" style="width:${w}%"></div></div>
-      <span class="bar-row-num">${c}</span>
-    </div>`;
-  }).join('');
-
-  card.innerHTML = `
-    <div class="story-header">
-      <span class="story-tag sfdp-tag">SFDP linked</span>
-      <span class="tooltip-wrap">
-        <span class="tooltip-icon" role="img" aria-label="More about this">${infoIcon()}</span>
-        <span class="tooltip-box">Testnet validators whose key is named in a mainnet record of SFDP, by the state of that record now.</span>
-      </span>
-    </div>
-    <div class="story-title">Testnet validators linked to mainnet SFDP identities</div>
-    <div class="sfdp-linked-content">
-      <div style="display:flex; align-items:baseline; gap:0.6rem;">
-        <span class="sfdp-linked-num mono">${fmt(approvedLinked)}</span>
-        <span class="sfdp-sub">approved on mainnet, also active on testnet</span>
-      </div>
-      <div class="sfdp-geo">across <span class="sfdp-geo-num">${fmt(countries.size)}</span> countries and <span class="sfdp-geo-num">${fmt(providers.size)}</span> network providers</div>
-      <div class="sfdp-linked-states">${statesHtml}</div>
-      <div class="sfdp-other">${linkedCount} total linked · ${approvedLinked} currently in good standing</div>
-    </div>
-  `;
+  grid.innerHTML = storiesHtml(d, records, cluster, cluster === 'alpenglow-community' ? postQuantumHtml(d, infoIcon()) : '');
+  const linked = document.getElementById('st-linked');
+  if (linked) fillLinked(linked, records).catch(e => console.warn('[SONDA] SFDP cross-cluster:', e));
 }
 
 // ───────── Stacked bar tooltip setup ─────────
@@ -2386,7 +1009,7 @@ function renderInfra(d: any) {
   // Shred receivers speak UDP and give no answer to check: they are named, not counted as up or down
   const answering = (name: string, e: any, services: any, tip: string) => {
     const down = e.unreachable ?? 0, udp = services?.['shred-receiver']?.unverifiable ?? 0;
-    return { name, main: `${fmt(e.reachable)} / ${fmt(e.total - (e.unverifiable ?? 0))}`, sub: `${fmt(down)} down${udp ? ` · ${plural(udp, 'shred receiver')} on UDP` : ''}`, status: down >= 3 ? 'bad' : down ? 'warn' : 'ok', cls: down >= 3 ? 'down' : down ? 'degraded' : 'healthy', tip: `${tip}${udp ? '. Shred receivers speak UDP and give no answer that could be checked' : ''}` };
+    return { name, main: `${fmt(e.reachable)} / ${fmt(e.total - (e.unverifiable ?? 0))}`, sub: `${fmt(down)} down${udp ? ` · ${plural(udp, 'shred receiver')}` : ''}`, status: down >= 3 ? 'bad' : down ? 'warn' : 'ok', cls: down >= 3 ? 'down' : down ? 'degraded' : 'healthy', tip: `${tip}${udp ? '. Shred receivers speak UDP and give no answer that could be checked' : ''}` };
   };
   const cardJito = () => {
     if (!(ep.jito && ep.jito.total != null)) return null;
@@ -2426,262 +1049,8 @@ function renderInfra(d: any) {
     </${tag}>`;
   }).join('');
 
-  // DZ summary line (mainnet) / Endpoints distribution (testnet/devnet) — both share the same
-  // card slot but differ in inner layout. Both get a 2-line header (label+summary, then stats row)
-  // matching the RPC card's structure for visual symmetry.
-  // (cluster is already declared at the top of renderInfra)
-  const dzCard = document.getElementById('dz-summary-card');
-  const dzLabel = document.getElementById('dz-summary-label');
-  const dzStatsRow = document.getElementById('dz-stats-row');
-  const dzInner = document.getElementById('dz-inner');
-
-  // Always reset the right card content before re-rendering. This prevents stale
-  // content from a previous cluster bleeding through on cluster switches and is
-  // a safety net if a branch later in this function exits early or throws.
-  if (dzInner) dzInner.innerHTML = '';
-  if (dzStatsRow) dzStatsRow.innerHTML = '';
-  setText('dz-summary-stats', '');
-
-  if (cluster === 'mainnet-beta' && dz && dz.network_health) {
-    // ── Mainnet: DZ network health ──
-    if (dzCard) dzCard.classList.remove('absent');
-    if (dzLabel) {
-      dzLabel.textContent = 'DoubleZero network';
-      dzLabel.style.color = 'var(--accent-violet)';
-    }
-    const nh = dz.network_health;
-    setText('dz-summary-stats', `${fmt(nh.devices_reporting)}/${fmt(nh.devices_total)} devices · ${fmt(nh.links_healthy)}/${fmt(nh.links_total)} links healthy`);
-    const stMain = document.getElementById('dz-summary-stats');
-    if (stMain) stMain.style.fontStyle = '';
-
-    // 2nd line stats: devices · multicast groups · contributors
-    const dzDevices = dz.devices ?? 0;
-    const mcGroupsArr = Array.isArray(dz.multicast_groups) ? dz.multicast_groups : [];
-    const mcGroupsCount = mcGroupsArr.length;
-    const contribsCount = Array.isArray(dz.contributors) ? dz.contributors.length : 0;
-    if (dzStatsRow) {
-      dzStatsRow.innerHTML = `
-        <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(dzDevices)}</span> devices</span>
-        <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(mcGroupsCount)}</span> multicast groups</span>
-        <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(contribsCount)}</span> contributors</span>
-      `;
-    }
-
-    const linkIssues = nh.link_issues || [];
-    const devIssues = nh.devices_issues || [];
-
-    const unavailable = linkIssues.filter((i: any) => i.quality === 'unavailable');
-    const degraded    = linkIssues.filter((i: any) => i.quality !== 'unavailable');
-    const noTelemetry = devIssues.filter((i: any) => i.status === 'no_telemetry');
-    const otherDev    = devIssues.filter((i: any) => i.status !== 'no_telemetry');
-
-    const summParts: string[] = [];
-    if (unavailable.length > 0) summParts.push(`<span class="dz-summ-tag bad">${unavailable.length} unavailable</span>`);
-    if (degraded.length > 0)    summParts.push(`<span class="dz-summ-tag warn">${degraded.length} degraded</span>`);
-    if (noTelemetry.length > 0) summParts.push(`<span class="dz-summ-tag muted">${noTelemetry.length} no telemetry</span>`);
-    if (otherDev.length > 0)    summParts.push(`<span class="dz-summ-tag warn">${otherDev.length} device issues</span>`);
-    const summHtml = summParts.length > 0
-      ? summParts.join('')
-      : `<span class="dz-summ-tag ok">All systems operational</span>`;
-
-    const allDetail = [
-      ...unavailable.map((i: any) => ({ kind: 'bad' as const, txt: `${i.source_target}: unavailable${i.packet_loss != null ? ` (${Number(i.packet_loss).toFixed(1)}% loss)` : ''}` })),
-      ...degraded.map((i: any) => ({ kind: '' as const, txt: `${i.source_target}: ${i.quality}${i.packet_loss != null ? ` (${Number(i.packet_loss).toFixed(1)}% loss)` : ''}` })),
-      ...otherDev.map((i: any) => ({ kind: 'bad' as const, txt: `${i.device_id} (${i.location}): ${i.status}` })),
-      ...noTelemetry.map((i: any) => ({ kind: 'muted' as const, txt: `${i.device_id} (${i.location}): no_telemetry` })),
-    ];
-    const VISIBLE = 5;
-    const visible = allDetail.slice(0, VISIBLE);
-    const hidden = allDetail.length - visible.length;
-    const chipsHtml = visible.map(it => `<span class="dz-issue ${it.kind}">${escapeHtml(it.txt)}</span>`).join('')
-      + (hidden > 0 ? `<span class="dz-issue more">+${hidden} more</span>` : '');
-
-    const asn = dz.device_geo?.asn_distribution || {};
-    let donutHtml = '';
-    if (Object.keys(asn).length > 0) {
-      const items = makeDonutItems(asn, 5, pickPalette('dz'), 'provider');
-      const donut = renderDonut(items, { size: 84, ringR: 36, innerR: 22 });
-      donutHtml = `
-        <div class="donut-block">
-          <div class="donut-block-title">DZ devices by network provider</div>
-          <div class="donut-block-body">
-            <div class="donut-mini">${donut.svg}</div>
-            <div class="donut-legend">${donut.legend}</div>
-          </div>
-        </div>`;
-    }
-
-    // Order: donut LEFT, issues RIGHT. Issues sit at the card edge, donut closer to center.
-    if (dzInner) {
-      dzInner.innerHTML = `
-        <div class="dz-content-row">
-          <div class="dz-donut-col">${donutHtml}</div>
-          <div class="dz-issues-col">
-            <div class="dz-issues-summary">${summHtml}</div>
-            <div class="dz-issues">${chipsHtml}</div>
-          </div>
-        </div>`;
-    }
-  } else if (cluster === 'alpenglow-community') {
-    // ── alpenglow: card repurposed as "Validators distribution".
-    // Only 2 entrypoints on alpenglow, so endpoint geography is uninformative.
-    // Instead surface validator geography directly — same data we already have in
-    // metrics.validators.{country,asn,city}_distribution.
-    if (dzCard) dzCard.classList.remove('absent');
-    if (dzLabel) {
-      dzLabel.textContent = 'Validators distribution';
-      dzLabel.style.color = 'var(--cluster-accent)';
-    }
-    setText('dz-summary-stats', '');
-    const stEl = document.getElementById('dz-summary-stats');
-    if (stEl) stEl.style.fontStyle = '';
-
-    const vMetrics = d?.metrics?.validators || {};
-    const vCountries = placesIn(vMetrics.country_distribution);
-    const vCities    = placesIn(vMetrics.city_distribution);
-    const vCountry = vMetrics.country_distribution || {}, vProvider = byProvider(vMetrics), vProviders = placesIn(vProvider);
-
-    if (dzStatsRow) {
-      const statsParts: string[] = [];
-      if (vCountries > 0) statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(vCountries)}</span> countries</span>`);
-      if (vCities > 0)    statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(vCities)}</span> cities</span>`);
-      if (vProviders > 0) statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(vProviders)}</span> providers</span>`);
-      dzStatsRow.innerHTML = statsParts.join('');
-    }
-
-    const blocks: string[] = [];
-    if (Object.keys(vCountry).length > 0) {
-      const items1 = makeDonutItems(vCountry, 5, pickPalette('rpc'), 'country');
-      const d1 = renderDonut(items1, { size: 80, ringR: 34, innerR: 22 });
-      blocks.push(`
-        <div class="donut-block">
-          <div class="donut-block-title">Validators by country</div>
-          <div class="donut-block-body">
-            <div class="donut-mini">${d1.svg}</div>
-            <div class="donut-legend">${d1.legend}</div>
-          </div>
-        </div>`);
-    }
-    if (Object.keys(vProvider).length > 0) {
-      const items2 = makeDonutItems(vProvider, 5, pickPalette('rpc-secondary'), 'provider');
-      const d2 = renderDonut(items2, { size: 80, ringR: 34, innerR: 22 });
-      blocks.push(`
-        <div class="donut-block">
-          <div class="donut-block-title">Validators by provider</div>
-          <div class="donut-block-body">
-            <div class="donut-mini">${d2.svg}</div>
-            <div class="donut-legend">${d2.legend}</div>
-          </div>
-        </div>`);
-    }
-
-    let cols = '';
-    if (blocks.length === 2) cols = ' cols-2';
-    else if (blocks.length === 3) cols = ' cols-3';
-    if (dzInner) {
-      dzInner.innerHTML = `<div class="dz-donuts-row${cols}">${blocks.join('')}</div>`;
-    }
-  } else {
-    // ── testnet/devnet: repurpose card as Endpoints distribution ──
-    if (dzCard) dzCard.classList.remove('absent');
-    if (dzLabel) {
-      dzLabel.textContent = 'Endpoints distribution';
-      dzLabel.style.color = 'var(--cluster-accent)';
-    }
-    setText('dz-summary-stats', '');
-    const stEl = document.getElementById('dz-summary-stats');
-    if (stEl) stEl.style.fontStyle = '';
-
-    const sol = ep.solana || {};
-    const jito = ep.jito || {};
-
-    // 2nd line stats: solana endpoints geography, then DoubleZero where the cluster has it
-    // (testnet since analyzer v3.13 step 4; nobody asks DoubleZero about devnet)
-    const solCountries = placesIn(sol.country_distribution);
-    const solCities    = placesIn(sol.city_distribution);
-    const solProviders = placesIn(byProvider(sol));
-    if (dzStatsRow) {
-      const statsParts: string[] = [];
-      if (solCountries > 0) statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solCountries)}</span> countries</span>`);
-      if (solCities > 0)    statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solCities)}</span> cities</span>`);
-      if (solProviders > 0) statsParts.push(`<span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(solProviders)}</span> providers</span>`);
-      const dzVals = d?.metrics?.doublezero?.validators || 0;
-      if (dzVals > 0) statsParts.push(`<a class="rpc-stat-item dz-stat" href="/validators/?dz=connected"><span class="rpc-stat-val mono">${fmt(dzVals)}</span> validator${dzVals === 1 ? '' : 's'} on DoubleZero</a>`);
-      dzStatsRow.innerHTML = statsParts.join('');
-    }
-
-    const blocks: string[] = [];
-
-    const solCountry = sol.country_distribution || {};
-    const solAsn     = byProvider(sol);
-    const jitoCity   = jito.city_distribution || {};
-
-    const hasJitoCity = Object.keys(jitoCity).length > 0;
-
-    // testnet: drop Solana country donut (data too sparse — usually just 2 countries),
-    //   keep ASN donut (renamed to "Solana endpoints by ASN") + Jito endpoints by city.
-    // devnet: keep both Solana country and Solana ASN (no Jito on devnet).
-    if (cluster === 'devnet') {
-      if (Object.keys(solCountry).length > 0) {
-        const items1 = makeDonutItems(solCountry, 4, pickPalette('rpc'), 'country');
-        const d1 = renderDonut(items1, { size: 80, ringR: 34, innerR: 22 });
-        blocks.push(`
-          <div class="donut-block">
-            <div class="donut-block-title">Solana endpoints by country</div>
-            <div class="donut-block-body">
-              <div class="donut-mini">${d1.svg}</div>
-              <div class="donut-legend">${d1.legend}</div>
-            </div>
-          </div>`);
-      }
-      if (Object.keys(solAsn).length > 0) {
-        const items2 = makeDonutItems(solAsn, 4, pickPalette('rpc-secondary'), 'provider');
-        const d2 = renderDonut(items2, { size: 80, ringR: 34, innerR: 22 });
-        blocks.push(`
-          <div class="donut-block">
-            <div class="donut-block-title">Solana endpoints by provider</div>
-            <div class="donut-block-body">
-              <div class="donut-mini">${d2.svg}</div>
-              <div class="donut-legend">${d2.legend}</div>
-            </div>
-          </div>`);
-      }
-    } else {
-      // testnet
-      if (Object.keys(solAsn).length > 0) {
-        const items2 = makeDonutItems(solAsn, 4, pickPalette('rpc-secondary'), 'provider');
-        const d2 = renderDonut(items2, { size: 80, ringR: 34, innerR: 22 });
-        blocks.push(`
-          <div class="donut-block">
-            <div class="donut-block-title">Solana endpoints by provider</div>
-            <div class="donut-block-body">
-              <div class="donut-mini">${d2.svg}</div>
-              <div class="donut-legend">${d2.legend}</div>
-            </div>
-          </div>`);
-      }
-      if (hasJitoCity) {
-        const items3 = makeDonutItems(jitoCity, 4, pickPalette('jito'), 'city');
-        const d3 = renderDonut(items3, { size: 80, ringR: 34, innerR: 22 });
-        blocks.push(`
-          <div class="donut-block">
-            <div class="donut-block-title">Jito endpoints by city</div>
-            <div class="donut-block-body">
-              <div class="donut-mini">${d3.svg}</div>
-              <div class="donut-legend">${d3.legend}</div>
-            </div>
-          </div>`);
-      }
-    }
-
-    let cols = '';
-    if (blocks.length === 2) cols = ' cols-2';
-    else if (blocks.length === 3) cols = ' cols-3';
-
-    if (dzInner) {
-      dzInner.innerHTML = `<div class="dz-donuts-row${cols}">${blocks.join('')}</div>`;
-    }
-  }
+  const row = document.getElementById('nodes'), html = nodesHtml(d, cluster);
+  if (row) { row.innerHTML = html; row.classList.toggle('is-2', row.childElementCount === 2); }
 }
 
 // Build top-N donut items from a {label: count} distribution.
@@ -2744,131 +1113,6 @@ const LABEL_SHORT: Record<string, string> = {
   'Limestone Networks, Inc.': 'Limestone',
 };
 const shortenLabel = (name: string): string => LABEL_SHORT[name] || name;
-
-/** The largest validators by stake and all the others together, for a donut. */
-const STAKE_TOP = 7;
-function stakeItems(records: any[]): { label: string; value: number; color: string; title: string }[] {
-  const stake = (r: any) => r.activated_stake_lamports || 0, rows = records.filter(r => stake(r) > 0).sort((a, b) => stake(b) - stake(a));
-  const total = rows.reduce((sum, r) => sum + stake(r), 0) || 1, colors = pickPalette('stake');
-  const item = (label: string, value: number, color: string) => ({ label, value, color, title: `${label}: ${fmtCompact(value / 1e9)} SOL (${((100 * value) / total).toFixed(1)}%)` });
-  const items = rows.slice(0, STAKE_TOP).map((r, i) => item(r.name || (r.identity_pubkey ? shortenIdentity(r.identity_pubkey) : 'Unknown'), stake(r), colors[i % colors.length]));
-  if (rows.length > STAKE_TOP) items.push(item(`Other (${rows.length - STAKE_TOP})`, rows.slice(STAKE_TOP).reduce((sum, r) => sum + stake(r), 0), 'var(--text-muted)'));
-  return items;
-}
-
-/** The ring of the largest validators: how many of them hold half of the stake stands in its middle. */
-function stakeRing(records: any[]) {
-  const h = halfOf(records.map(r => r.activated_stake_lamports || 0));
-  return renderDonut(stakeItems(records), { size: 150, ringR: 66, innerR: 45, mid: [h.n, `${h.n === 1 ? 'validator holds' : 'validators hold'} half of the stake`], half: h.n <= STAKE_TOP ? h.part : 0 });
-}
-
-// kind says what the keys are, so that the legend can show a flag or a logo and the full name.
-type DonutKind = 'provider' | 'country' | 'city';
-const SHORT_COUNTRY: Record<string, string> = { US: 'USA', GB: 'UK', AE: 'UAE' };   // the legend is narrow
-let donutSummary: any = null;   // knows the logos of providers
-function donutLabel(kind: DonutKind, key: string): { label: string; mark: string } {
-  if (kind === 'country') return { label: SHORT_COUNTRY[key] || countryName(key), mark: flagMark(key) };
-  if (kind === 'city') { const [city, cc] = cityParts(key); return { label: city, mark: flagMark(cc) }; }
-  return { label: asnLabel(key), mark: providerMark(asnLabel(key), donutSummary) };
-}
-function makeDonutItems(
-  dist: Record<string, number>,
-  topN: number,
-  palette: string[],
-  kind: DonutKind,
-): { label: string; mark?: string; value: number; color?: string }[] {
-  const entries = Object.entries(dist).sort((a, b) => (b[1] as number) - (a[1] as number));
-  const items: { label: string; mark?: string; value: number; color?: string }[] = entries.slice(0, topN)
-    .map(([k, v], i) => ({ ...donutLabel(kind, k), value: v as number, color: palette[i % palette.length] }));
-  const rest = entries.slice(topN);
-  if (rest.length > 0) items.push({ label: `Other (${rest.length})`, value: rest.reduce((sum, [, c]) => sum + (c as number), 0), color: 'var(--text-muted)' });
-  return items;
-}
-
-// ───────── RPC summary line ─────────
-
-function renderRpcSummary(d: any) {
-  const rpc = d?.metrics?.rpc;
-  const sol = d?.metrics?.endpoints?.solana;
-  const dzRpcConnected = d?.metrics?.doublezero?.rpc;
-  const card = document.getElementById('rpc-summary-card');
-  if (!card) return;
-
-  if (!rpc || rpc.total == null) {
-    card.classList.add('absent');
-    setText('rpc-summary-stats', 'no public RPC data on this cluster');
-    const sr = document.getElementById('rpc-stats-row');
-    if (sr) sr.innerHTML = '';
-    const dr = document.getElementById('rpc-donuts-row');
-    if (dr) dr.innerHTML = '';
-    return;
-  }
-
-  card.classList.remove('absent');
-
-  const total = rpc.total;
-  const officialReachable = sol?.reachable ?? 0;
-  const officialTotal = sol?.total ?? 0;
-  const countries = placesIn(rpc.country_distribution);
-  const cities = placesIn(rpc.city_distribution);
-  const providers = placesIn(byProvider(rpc));
-
-  // Validator-hosted RPC count: metrics.rpc.total counts every node that exposes an RPC
-  // port (dedicated rpc-role nodes AND validators that opened :8899). record_counts.rpc
-  // is the dedicated-only subset. The difference is validators-hosting-rpc.
-  const dedicatedRpc = d?.record_counts?.rpc ?? 0;
-  const validatorHosted = Math.max(0, total - dedicatedRpc);
-
-  // Header line: total + (validator-hosted inline) + official reachable + DZ-connected (when present).
-  let summaryStr = `${fmt(total)} public RPCs`;
-  if (validatorHosted > 0) {
-    summaryStr += ` (${fmt(validatorHosted)} on validators)`;
-  }
-  if (officialTotal > 0) {
-    summaryStr += ` · ${fmt(officialReachable)}/${fmt(officialTotal)} official reachable`;
-  }
-  if (typeof dzRpcConnected === 'number' && dzRpcConnected > 0) {
-    summaryStr += ` · ${fmt(dzRpcConnected)} on DoubleZero`;
-  }
-  setText('rpc-summary-stats', summaryStr);
-
-  const statsRow = document.getElementById('rpc-stats-row');
-  if (statsRow) {
-    statsRow.innerHTML = `
-      <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(countries)}</span> countries</span>
-      <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(cities)}</span> cities</span>
-      <span class="rpc-stat-item"><span class="rpc-stat-val mono">${fmt(providers)}</span> network providers</span>
-    `;
-  }
-
-  // Two donuts side-by-side: ASN distribution (left) + Country distribution (right)
-  // Different palette ordering on the two donuts so they read as visually distinct.
-  const asnItems = makeDonutItems(byProvider(rpc), 5, pickPalette('rpc'), 'provider');
-  const cyItems  = makeDonutItems(rpc.country_distribution || {}, 5, pickPalette('rpc-secondary'), 'country');
-
-  const dAsn = renderDonut(asnItems, { size: 88, ringR: 38, innerR: 24 });
-  const dCy  = renderDonut(cyItems,  { size: 88, ringR: 38, innerR: 24 });
-
-  const wrap = document.getElementById('rpc-donuts-row');
-  if (wrap) {
-    wrap.innerHTML = `
-      <div class="donut-block">
-        <div class="donut-block-title">RPC nodes by provider</div>
-        <div class="donut-block-body">
-          <div class="donut-mini">${dAsn.svg}</div>
-          <div class="donut-legend">${dAsn.legend}</div>
-        </div>
-      </div>
-      <div class="donut-block">
-        <div class="donut-block-title">RPC nodes by country</div>
-        <div class="donut-block-body">
-          <div class="donut-mini">${dCy.svg}</div>
-          <div class="donut-legend">${dCy.legend}</div>
-        </div>
-      </div>
-    `;
-  }
-}
 
 // ───────── Path to decentralization ─────────
 
@@ -3125,157 +1369,15 @@ async function renderSharedRisk(d: any, cluster: string) {
   if (getCluster() === cluster) card.hidden = !shown;
 }
 
-// ───────── Decentralization metrics (5 cards) ─────────
-
-function renderAcademic(d: any) {
-  const dec = d?.metrics?.validators?.decentralization?.current;
-  if (!dec) return;
-
-  const hhic = dec.hhi_country?.value;
-  const hhia = dec.hhi_asn?.value;
-  const gini = dec.gini_validators?.value;
-
-  setTextColored('hhi-country', hhic != null ? hhic.toFixed(0) : '--', hhiRating(hhic).cls);
-  setTextColored('hhi-asn', hhia != null ? hhia.toFixed(0) : '--', hhiRating(hhia).cls);
-  setTextColored('gini-val', gini != null ? gini.toFixed(3) : '--', giniRating(gini).cls);
-
-  if (hhic != null) setPin('hhi-country-pin', (hhic / 10000) * 100);
-  if (hhia != null) setPin('hhi-asn-pin', (hhia / 10000) * 100);
-  if (gini != null) setPin('gini-pin', gini * 100);
-
-  // Provider dimension (v3.11.1, F-C.2). Provider (the company behind one or more ASNs)
-  // is the honest concentration measure, so it takes the ASN slot in every card when the
-  // snapshot carries it; the ASN value stays available in the tile tooltip. Older
-  // snapshots keep showing the ASN tiles.
-  const hasProvider = dec.nakamoto_provider != null || dec.hhi_provider != null;
-  document.querySelectorAll<HTMLElement>('.dim-provider').forEach(el => { el.hidden = !hasProvider; });
-  document.querySelectorAll<HTMLElement>('.dim-asn').forEach(el => { el.hidden = hasProvider; });
-  if (hasProvider) {
-    const hhip = dec.hhi_provider?.value;
-    setTextColored('hhi-provider', hhip != null ? hhip.toFixed(0) : '--', hhiRating(hhip).cls);
-    if (hhip != null) setPin('hhi-provider-pin', (hhip / 10000) * 100);
-    const shp = dec.shannon_provider?.normalized;
-    setTextColored('shannon-provider', shp != null ? shp.toFixed(2) : '--', shannonRating(shp).cls);
-    if (shp != null) setPin('shannon-provider-pin', shp * 100);
-  }
-
-  // Shannon (3 dimensions)
-  const shc = dec.shannon_country?.normalized;
-  const sha = dec.shannon_asn?.normalized;
-  const shv = dec.shannon_validator?.normalized;
-  setTextColored('shannon-country', shc != null ? shc.toFixed(2) : '--', shannonRating(shc).cls);
-  setTextColored('shannon-asn', sha != null ? sha.toFixed(2) : '--', shannonRating(sha).cls);
-  setTextColored('shannon-validator', shv != null ? shv.toFixed(2) : '--', shannonRating(shv).cls);
-  if (shc != null) setPin('shannon-country-pin', shc * 100);
-  if (sha != null) setPin('shannon-asn-pin', sha * 100);
-  if (shv != null) setPin('shannon-validator-pin', shv * 100);
-
-  // Nakamoto donuts
-  const nakDims = [
-    ...(hasProvider ? [{ id: 'nak-provider', val: dec.nakamoto_provider?.value, dim: 'asn' }] : [{ id: 'nak-asn', val: dec.nakamoto_asn?.value, dim: 'asn' }]),
-    { id: 'nak-country', val: dec.nakamoto_country?.value, dim: 'country' },
-    { id: 'nak-city', val: dec.nakamoto_city?.value, dim: 'city' },
-    { id: 'nak-validator', val: dec.nakamoto_validator?.value, dim: 'validator' },
-  ];
-  for (const { id, val, dim } of nakDims) {
-    const r = nakRating(dim, val);
-    setTextColored(id, val != null ? String(val) : '--', r.cls);
-    const donutEl = document.getElementById(`${id}-donut`);
-    if (donutEl) donutEl.innerHTML = renderNakDonut(val, dim);
-  }
-
-  renderThresholds(d, dec, hasProvider);
-
-  // Setup floating tooltips for HHI/Gini/Shannon tiles
-  setupAcademicTooltips(dec);
-}
-
-// How little stake has to go offline before finality suffers. Alpenglow (SIMD-0326) closes a
-// block in one round with 80% of stake and in two rounds with 60%, so 20% offline takes the
-// fast path away and 40% stops finality. Tower BFT needed two thirds: 33% stopped it.
-// Which pair applies comes from the data (consensus and the fields the analyzer sends).
-function renderThresholds(d: any, dec: any, hasProvider: boolean) {
+// ───────── Decentralization metrics: src/lib/spread.js ─────────
+// Alpenglow (SIMD-0326) closes a block in one round with 80% of the stake and in two rounds with 60%, so 20% offline
+// takes the fast path away and 40% stops finality. Tower BFT needed two thirds: 33% stopped it.
+function renderSpread(d: any) {
+  const el = document.getElementById('spread'), dec = d?.metrics?.validators?.decentralization?.current;
+  if (!el || !dec) return;
   const alp = detectConsensus(d) === 'Alpenglow' && dec.superminority_validator_20 != null && dec.superminority_validator_40 != null;
-  const place = hasProvider ? 'provider' : 'asn';
-  const nouns: Record<string, [string, string]> = { validator: ['validator', 'validators'], country: ['country', 'countries'], provider: ['provider', 'providers'], asn: ['ASN', 'ASNs'] };
-  const block = (el: string, label: string, level: number, rated: boolean) => {
-    setText(`${el}-label`, label);
-    const vals = document.getElementById(`${el}-vals`);
-    if (!vals) return;
-    vals.innerHTML = ['validator', 'country', place].map(dim => {
-      const n = dec[`superminority_${dim}_${level}`]?.value;
-      const cls = rated ? smRating(n, dim === 'provider' ? 'asn' : dim) : 'neutral';
-      return `<div class="sm-mini"><span class="academic-tile-num mono ${cls}">${fmt(n)}</span><span class="sm-tag">${nouns[dim][n === 1 ? 0 : 1]}</span></div>`;
-    }).join('');
-  };
-  if (alp) {
-    setText('sm-title', 'Finality thresholds');
-    setText('sm-tip', 'How few validators, countries or providers hold enough stake to matter if they all go offline. Without 20% of stake Alpenglow still finalizes, in two rounds instead of one. Without 40% finality stops until stake returns. Higher is more decentralized.');
-    block('sm-a', '20% offline: slower finality', 20, false);
-    block('sm-b', '40% offline: finality stops', 40, true);
-  } else {
-    setText('sm-title', 'Superminority');
-    setText('sm-tip', 'How few validators, countries or providers together hold the given share of stake. Under Tower BFT 33% is enough to halt the network. Higher is more decentralized.');
-    block('sm-a', 'hold 33% of stake', 33, true);
-    block('sm-b', 'hold 50% of stake', 50, true);
-  }
-}
-
-// Floating tooltip on HHI/Gini/Shannon tiles
-// Academic tile tooltips go through the shared engine (data-tip, plain text with line
-// breaks), recomputed on every render. The old floating HTML element was the last
-// tooltip implementation outside src/lib/tooltip.js (F-35).
-function setupAcademicTooltips(dec: any) {
-  const tipDataMap: Record<string, () => string> = {
-    'hhi-country': () => {
-      const v = dec.hhi_country?.value;
-      const r = hhiRating(v);
-      return v != null ? `HHI by country: ${v.toFixed(0)}\n${r.label} · scale 0 to 10,000` : 'No data';
-    },
-    'hhi-asn': () => {
-      const v = dec.hhi_asn?.value;
-      const r = hhiRating(v);
-      return v != null ? `HHI by ASN: ${v.toFixed(0)}\n${r.label} · scale 0 to 10,000` : 'No data';
-    },
-    'gini': () => {
-      const v = dec.gini_validators?.value;
-      const r = giniRating(v);
-      return v != null ? `Gini: ${v.toFixed(3)}\n${r.label} · scale 0 to 1` : 'No data';
-    },
-    'shannon-country': () => {
-      const v = dec.shannon_country?.normalized;
-      const r = shannonRating(v);
-      return v != null ? `Shannon (country): ${v.toFixed(3)}\n${r.label} · scale 0 to 1` : 'No data';
-    },
-    'shannon-asn': () => {
-      const v = dec.shannon_asn?.normalized;
-      const r = shannonRating(v);
-      return v != null ? `Shannon (ASN): ${v.toFixed(3)}\n${r.label} · scale 0 to 1` : 'No data';
-    },
-    'shannon-provider': () => {
-      const v = dec.shannon_provider?.normalized;
-      const a = dec.shannon_asn?.normalized;
-      const r = shannonRating(v);
-      return v != null ? `Shannon (provider): ${v.toFixed(3)}\n${r.label} · scale 0 to 1${a != null ? ` · by ASN: ${a.toFixed(3)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data';
-    },
-    'hhi-provider': () => {
-      const v = dec.hhi_provider?.value;
-      const a = dec.hhi_asn?.value;
-      const r = hhiRating(v);
-      return v != null ? `HHI by provider: ${v.toFixed(0)}\n${r.label} · scale 0 to 10,000${a != null ? ` · by ASN: ${a.toFixed(0)}` : ''}\nProvider = the company the node is rented from, across all its networks` : 'No data';
-    },
-    'shannon-validator': () => {
-      const v = dec.shannon_validator?.normalized;
-      const r = shannonRating(v);
-      return v != null ? `Shannon (validator): ${v.toFixed(3)}\n${r.label} · scale 0 to 1` : 'No data';
-    },
-  };
-
-  document.querySelectorAll<HTMLElement>('.academic-tile[data-scale-tip]').forEach(tile => {
-    const key = tile.dataset.scaleTip || '';
-    const fn = tipDataMap[key];
-    if (fn) tile.setAttribute('data-tip', fn());
-  });
+  const html = spreadHtml(d, getCluster(), alp ? [[20, 'finality takes one more round'], [40, 'finality stops']] : [[33, 'finality stops'], [50, 'half of the network is gone']], alp ? 40 : 33);
+  if (el.dataset.shown !== html) { el.dataset.shown = html; el.innerHTML = html; }
 }
 
 // ───────── About epoch (always mainnet) ─────────
@@ -3367,38 +1469,11 @@ function renderHeroAndStrip(d: any) {
 
 // ───────── Main load ─────────
 
-// Reset persistent academic/scale elements to placeholder before fetching new cluster.
-// Without this, on cluster switch the OLD values briefly carry the NEW color (the
-// global cluster-accent variable changes instantly, the data fetch takes ~200ms),
-// which reads as misleading. Stories/Pulse/Geo are fully replaced via innerHTML,
-// they don't need explicit reset.
+// What would show figures of the old cluster in the color of the new one until its data are here goes back to nothing.
 function resetDynamicValues() {
-  const ids = [
-    'hhi-country', 'hhi-asn', 'gini-val',
-    'shannon-country', 'shannon-asn', 'shannon-validator',
-    'nak-asn', 'nak-country', 'nak-city', 'nak-validator',
-    'sm33-v', 'sm33-c', 'sm33-a', 'sm50-v', 'sm50-c', 'sm50-a',
-    // about epoch — but NOT about cluster stats: those don't change on cluster switch
-    'about-epoch-count',
-  ];
-  for (const id of ids) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    el.textContent = '—';
-    el.classList.remove('good', 'warning', 'critical', 'neutral');
-    el.classList.add('sk-val');
-  }
-  // Reset scale pins to 0
-  ['hhi-country-pin', 'hhi-asn-pin', 'gini-pin',
-   'shannon-country-pin', 'shannon-asn-pin', 'shannon-validator-pin'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.style.left = '0%';
-  });
-  // Reset Nakamoto donuts to neutral empty state
-  ['nak-asn-donut', 'nak-provider-donut', 'nak-country-donut', 'nak-city-donut', 'nak-validator-donut'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="none" stroke="var(--text-muted)" stroke-width="5" opacity="0.15"/></svg>`;
-  });
+  const epoch = document.getElementById('about-epoch-count'), spread = document.getElementById('spread');
+  if (epoch) { epoch.textContent = '\u2014'; epoch.classList.add('sk-val'); }
+  if (spread) { spread.innerHTML = ''; delete spread.dataset.shown; }
 }
 
 // The snapshots on screen. A refresh that brings the same ones draws nothing again.
@@ -3427,15 +1502,13 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
   }
   if (summary && changed) {
     setAsnNames(summary);
-    donutSummary = summary;
     try { renderHeroAndStrip(summary); } catch (e) { console.warn('renderHeroAndStrip:', e); }
     try { renderInfra(summary); } catch (e) { console.warn('renderInfra:', e); }
-    try { renderRpcSummary(summary); } catch (e) { console.warn('renderRpcSummary:', e); }
     try { renderPath(summary); } catch (e) { console.warn('renderPath:', e); }
     revealByVersion(summary.analyzer_version);
     renderGeoChange(cluster);
     try { renderGeo(summary); } catch (e) { console.warn('renderGeo:', e); }
-    try { renderAcademic(summary); } catch (e) { console.warn('renderAcademic:', e); }
+    try { renderSpread(summary); } catch (e) { console.warn('renderSpread:', e); }
     renderSharedRisk(summary, cluster);
     // shares need the summary only; missed votes and links to cities follow with the records
     try { renderVotes(summary, null, cluster); } catch (e) { console.warn('renderVotes:', e); }
@@ -3468,6 +1541,7 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
 }
 
 linkDonuts();
+sectionNav([...document.querySelectorAll('.section[data-nav]')]);
 let currentCluster = bootstrapCluster();
 
 window.addEventListener('sonda:cluster-change', (e: Event) => {

@@ -1,0 +1,27 @@
+/* Homepage, "Software and connections" (src/lib/stories.js): what a cluster is for above the rings, the program of the Foundation below them */
+.stories-grid { display: block; }
+.stories-grid:empty { min-height: 480px; }
+.stories-grid > .story { margin-bottom: 0.8rem; }
+.st-about, .st-program { border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); padding: 0.95rem 1.15rem; }
+.st-about h3, .st-program h3 { margin: 0 0 0.25rem; font-family: var(--font-display); font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+.st-about p, .st-program p { margin: 0; font-size: 0.84rem; line-height: 1.6; color: var(--text-secondary); }
+.st-about { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.6rem 2.5rem; }
+.st-about ul { display: flex; gap: 1.8rem; list-style: none; margin: 0; padding: 0; }
+.st-about li { font-size: 0.76rem; color: var(--text-secondary); }
+.st-about li b { display: block; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--cluster-accent); }
+.st-program { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 2fr); align-items: center; gap: 0.5rem 2.2rem; margin-top: 0.8rem; }
+.st-program b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.st-program p a { color: inherit; text-decoration-color: var(--text-muted); text-underline-offset: 3px; }
+.st-program p a:hover { color: var(--text-primary); }
+.st-program ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem 1.4rem; list-style: none; margin: 0; padding: 0; }
+.st-program li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.6rem; font-size: 0.8rem; color: var(--text-secondary); text-decoration: none; }
+.st-program li a:hover span { text-decoration: underline; }
+.st-program li b { font-size: 0.86rem; }
+.st-program li i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-muted) 20%, transparent); overflow: hidden; }
+.st-program li u { display: block; height: 100%; border-radius: 3px; }
+.st-program .st-past { grid-column: 1 / -1; font-size: 0.78rem; color: var(--text-muted); }
+.st-linked:empty { min-height: 110px; }
+#st-linked .st-program { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) { .st-about, .st-program { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .st-about ul { justify-content: space-between; gap: 0.8rem; } .st-program ul { grid-template-columns: minmax(0, 1fr); } }
+@media (forced-colors: active) { .st-program li i, .st-program li u { forced-color-adjust: none; } }

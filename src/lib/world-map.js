@@ -223,7 +223,7 @@ export function worldMap(el, options) {
     frame = requestAnimationFrame(step);
   }
   land.addEventListener('click', (e) => { const g = e.target.closest('[data-land].is-live'); if (g) o.onLand?.(g.dataset.land, e); });
-  const watch = new ResizeObserver(() => { if (el.clientWidth && el.clientWidth !== size) draw(); });
+  const watch = new ResizeObserver(() => requestAnimationFrame(() => { if (el.isConnected && el.clientWidth && el.clientWidth !== size) draw(); }));
   watch.observe(el);
   draw();
   return {

@@ -4,6 +4,7 @@
  * line-chart.js, whose styles it shares; a change of width draws it again.
  *
  * columnChart(el, { cols: [{ parts: [value of every series], mark, faint }], series: [{ name, color }], fmt, title, height, rows, when, xticks, level, since })
+ *   a part may be less than nothing: its column hangs under the line of nothing, in the colour series[k].under
  *   mark    a short line across the column, to compare it with (the middle of others); null = none
  *   faint   a column that is not whole yet, for example the month that is not over
  *   level   { v, from, text, strong } or a list of them: a line across the columns from the one with this number on
@@ -18,8 +19,8 @@ const PAD = { l: 40, r: 6, t: 14, b: 26 };
 
 export function columnChart(el, { cols, series, fmt = (v) => `${v}`, title = '', height = 260, rows, when, xticks = [], level = null, since = null }) {
   const levels = [level].flat().filter(Boolean);
-  const sum = (c) => c.parts.reduce((a, v) => a + (v || 0), 0), top = Math.max(1e-9, ...levels.map(l => l.v * 1.15), ...cols.map(c => Math.max(sum(c), c.mark || 0))), step = niceStep(top * 1.04, 4), yMax = Math.ceil((top * 1.04) / step) * step;
-  const y = (v) => PAD.t + (height - PAD.t - PAD.b) * (1 - v / yMax);
+  const sum = (c) => c.parts.reduce((a, v) => a + (v || 0), 0), top = Math.max(1e-9, ...levels.map(l => l.v * 1.15), ...cols.map(c => Math.max(sum(c), c.mark || 0))), deep = Math.max(0, ...cols.map(c => -Math.min(0, ...c.parts))), step = niceStep((top + deep) * 1.04, 4), yMax = Math.ceil((top * 1.04) / step) * step, yMin = -Math.ceil((deep * 1.04) / step) * step;
+  const y = (v) => PAD.t + (height - PAD.t - PAD.b) * (1 - (v - yMin) / (yMax - yMin));
   let w = 0, slot = 0, at = null;
   el.classList.add('lchart', 'cchart');
   el.innerHTML = `<div class="lchart-plot" tabindex="0" role="img" aria-label="${esc(title)}"></div><div class="lchart-tip" hidden></div>`;
@@ -31,10 +32,10 @@ export function columnChart(el, { cols, series, fmt = (v) => `${v}`, title = '',
     slot = (w - PAD.l - PAD.r) / cols.length;
     const gap = slot > 24 ? Math.min(14, slot * 0.28) : slot > 7 ? 2 : 1, wide = Math.max(1.5, Math.min(46, slot - gap)), left = (i) => PAD.l + slot * i + (slot - wide) / 2;
     const grid = [];
-    for (let v = 0; v <= yMax + 1e-9; v += step) grid.push(`<line x1="${PAD.l}" x2="${w - PAD.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${v === 0 ? 'lc-base' : 'lc-grid'}"/><text x="${PAD.l - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`);
+    for (let v = yMin; v <= yMax + 1e-9; v += step) grid.push(`<line x1="${PAD.l}" x2="${w - PAD.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${Math.abs(v) < 1e-9 ? 'lc-base' : 'lc-grid'}"/><text x="${PAD.l - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${fmt(Math.abs(v) < 1e-9 ? 0 : v)}</text>`);
     const bars = cols.map((c, i) => {
       let low = 0;
-      const parts = c.parts.map((v, k) => { if (!(v > 0)) return ''; const a = y(low), b = y(low += v), h = a - b; return h < 0.25 ? '' : `<rect x="${left(i).toFixed(1)}" y="${b.toFixed(1)}" width="${wide.toFixed(1)}" height="${Math.max(0.6, h - (h > 3 && wide > 3 ? 1 : 0)).toFixed(1)}" fill="${series[k].color}"/>`; }).join('');
+      const parts = c.parts.map((v, k) => { if (v < 0) return `<rect x="${left(i).toFixed(1)}" y="${y(0).toFixed(1)}" width="${wide.toFixed(1)}" height="${Math.max(0.6, y(v) - y(0)).toFixed(1)}" fill="${series[k].under || series[k].color}"/>`; if (!(v > 0)) return ''; const a = y(low), b = y(low += v), h = a - b; return h < 0.25 ? '' : `<rect x="${left(i).toFixed(1)}" y="${b.toFixed(1)}" width="${wide.toFixed(1)}" height="${Math.max(0.6, h - (h > 3 && wide > 3 ? 1 : 0)).toFixed(1)}" fill="${series[k].color}"/>`; }).join('');
       return `<g class="cc-col${c.faint ? ' is-faint' : ''}" data-i="${i}">${parts}${c.mark != null ? `<line class="cc-mark" x1="${(left(i) - Math.min(2, gap / 2)).toFixed(1)}" x2="${(left(i) + wide + Math.min(2, gap / 2)).toFixed(1)}" y1="${y(c.mark).toFixed(1)}" y2="${y(c.mark).toFixed(1)}"/>` : ''}</g>`;
     });
     const ticks = xticks.map(([i, text]) => { const x = PAD.l + slot * (i + 0.5); return `<text x="${x.toFixed(1)}" y="${height - 8}" text-anchor="${x > w - 26 ? 'end' : x < PAD.l + 14 ? 'start' : 'middle'}">${esc(text)}</text>`; });
@@ -67,7 +68,7 @@ export function columnChart(el, { cols, series, fmt = (v) => `${v}`, title = '',
   });
   const away = (e) => { if (at != null && !el.contains(e.target)) hide(); };
   document.addEventListener('pointerdown', away);
-  const watch = new ResizeObserver(() => { if (plot.clientWidth !== w) draw(); });
+  const watch = new ResizeObserver(() => requestAnimationFrame(() => { if (plot.isConnected && plot.clientWidth !== w) draw(); }));
   watch.observe(plot);
   draw();
   return { destroy() { watch.disconnect(); document.removeEventListener('pointerdown', away); el.innerHTML = ''; } };

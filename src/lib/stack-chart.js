@@ -117,7 +117,7 @@ export function stackChart(el, opts) {
   });
   const away = (e) => { if (at != null && !el.contains(e.target)) hide(); };
   document.addEventListener('pointerdown', away);
-  const watch = new ResizeObserver(() => { if (plot.clientWidth !== w) draw(); });
+  const watch = new ResizeObserver(() => requestAnimationFrame(() => { if (plot.isConnected && plot.clientWidth !== w) draw(); }));
   watch.observe(plot);
   draw();
   return { destroy() { watch.disconnect(); document.removeEventListener('pointerdown', away); el.innerHTML = ''; el.classList.remove('schart'); } };

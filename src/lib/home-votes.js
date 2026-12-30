@@ -17,6 +17,7 @@ import { notAdmitted, votesOf, votesScope } from './votes.js';
 import { stakeOwner } from './clusters.js';
 import { flagImage, loadImage, openShare, SHARE_ICON } from './share.js';
 import { countryHref, countryName, inSentence } from './places.js';
+import { OTHERS, ringCard } from './ring-card.js';
 
 const pct1 = (v) => (!v ? '0%' : v >= 99.95 ? '100%' : v < 0.05 ? '<0.1%' : `${Number(v).toFixed(1)}%`);
 
@@ -153,29 +154,20 @@ function drawMissed() {
   const known = seen.filter(v => v.pct != null);
   const n = (fn) => known.filter(fn).length;
   const none = n(v => v.pct === 0), all = n(v => v.pct >= 99.95);
-  const groups = [
-    ['none', none, 'good', 'Not one vote lost', 'missed=..0'],
-    ['up to 1%', n(v => v.pct > 0 && v.pct < 1), 'info', 'Some votes lost, fewer than one in a hundred', 'missed=0.0001..0.9999'],
-    ['1% and more', n(v => v.pct >= 1 && v.pct < 99.95), 'warn', 'At least one vote in a hundred lost: worth a look', 'missed=1..99.9499&sort=missed-desc'],
-    ['all', all, 'crit', 'In the voting set of the epoch, but no vote arrived', 'missed=99.95..100'],
-    ['not admitted', out, 'muted', 'Outside the voting set of this epoch: no 0.8 SOL for the epoch ticket or no BLS key', 'admitted=no'],
-  ];
-  const max = Math.max(1, ...groups.map(g => g[1]));
-  const full = known.some(v => v.full);
-  const lost = (full ? m?.previous : m?.now)?.missed_own_pct_by_stake;
+  const href = (query) => `/validators/?cluster=${encodeURIComponent(state.cluster)}&${query}`, whole = known.length + out || 1;
+  const items = [
+    ['none', 'lost none', none, 'var(--status-good)', 'Not one vote lost', 'missed=..0'],
+    ['few', 'up to 1%', n(v => v.pct > 0 && v.pct < 1), 'var(--line-1)', 'Some votes lost, fewer than one in a hundred', 'missed=0.0001..0.9999'],
+    ['more', '1% and more', n(v => v.pct >= 1 && v.pct < 99.95), 'var(--status-warning)', 'At least one vote in a hundred lost: worth a look', 'missed=1..99.9499&sort=missed-desc'],
+    ['all', 'lost all', all, 'var(--status-critical)', 'In the voting set of the epoch, but no vote arrived', 'missed=99.95..100'],
+    ['out', 'not admitted', out, OTHERS, 'Outside the voting set of this epoch: no 0.8 SOL for the epoch ticket or no BLS key', 'admitted=no'],
+  ].filter(([, , count]) => count > 0).map(([key, label, value, color, tip, query]) => ({ key, label, value, pct: (100 * value) / whole, color, href: href(query), title: `${tip}\n${plural(value, 'validator')}` }));
+  const full = known.some(v => v.full), lost = (full ? m?.previous : m?.now)?.missed_own_pct_by_stake, own = state.cluster === 'mainnet-beta';   // mainnet has a page about them
   box.hidden = known.length === 0;
   if (box.hidden) return;
-  box.querySelector('[data-part="big"]').innerHTML = `${fmt(none)} <span class="story-big-denom">/ ${fmt(known.length)}</span>`;
-  box.querySelector('[data-part="rows"]').innerHTML = groups.map(([label, count, tone, tip, query]) => `<${count ? `a href="/validators/?cluster=${encodeURIComponent(state.cluster)}&amp;${query.replace('&', '&amp;')}"` : 'div'} class="bar-row" data-tip="${esc(`${tip}\n${plural(count, 'validator')}`)}">
-      <span class="bar-row-label">${label}</span>
-      <div class="bar-row-track"><div class="bar-row-fill ${tone}" style="width:${count ? Math.max(1.5, 100 * count / max).toFixed(1) : 0}%"></div></div>
-      <span class="bar-row-num">${fmt(count)}</span>
-    </${count ? 'a' : 'div'}>`).join('');
-  box.querySelector('[data-part="lost"]').textContent = lost != null ? `${lost < 0.005 ? 'Under 0.01' : lost.toFixed(2)}% of all votes lost, weighted by stake` : '';
-  box.querySelector('[data-part="scope"]').textContent = votesScope(state.summary, full ? 'previous' : 'now');
-  const link = box.querySelector('[data-part="link"]'), own = state.cluster === 'mainnet-beta';   // mainnet has a page about them
-  link.href = own ? '/missed-votes/' : `/validators/?cluster=${encodeURIComponent(state.cluster)}&sort=missed-desc`;
-  link.innerHTML = `${own ? 'Look up any validator' : 'See who misses the most'} &rarr;`;
+  box.innerHTML = ringCard({ title: 'Missed votes', count: known.length + out, items, mid: [fmt(none), `of ${fmt(known.length)} lost no votes`], text: (it) => fmt(it.value),
+    says: `${lost != null ? `<b>${lost < 0.005 ? 'Under 0.01' : lost.toFixed(2)}%</b> of all votes were lost, by stake. ` : ''}<span data-tip="Counted from vote rewards on the chain: a vote without a reward is a missed one. Votes that many validators lost at the same moment are left out, because the cause is the leader.">${esc(votesScope(state.summary, full ? 'previous' : 'now').replace(/^./, x => x.toUpperCase()))}</span>`,
+    foot: `<a class="rc-more" href="${own ? '/missed-votes/' : href('sort=missed-desc')}">${own ? 'Look up any validator' : 'See who misses the most'} &rarr;</a>` });
 }
 
 /**

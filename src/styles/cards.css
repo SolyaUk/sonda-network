@@ -12,17 +12,10 @@
 .story:hover { border-color: var(--border-accent); }
 
 /* Subtle background tints per card type */
-.story.tint-dz { background: linear-gradient(135deg, color-mix(in srgb, var(--accent-violet) 4%, var(--bg-card)), var(--bg-card)); }
-.story.tint-bam { background: linear-gradient(135deg, color-mix(in srgb, var(--accent-cyan) 4%, var(--bg-card)), var(--bg-card)); }
-.story.tint-sfdp { background: linear-gradient(135deg, color-mix(in srgb, var(--accent-blue) 4%, var(--bg-card)), var(--bg-card)); }
 .story.tint-cluster { background: linear-gradient(135deg, color-mix(in srgb, var(--cluster-accent) 4%, var(--bg-card)), var(--bg-card)); }
-.story.tint-both { background: linear-gradient(135deg, color-mix(in srgb, var(--accent-violet) 3%, var(--bg-card)), color-mix(in srgb, var(--accent-cyan) 3%, var(--bg-card))); }
 
 .story-header { display: flex; align-items: center; justify-content: space-between; }
 .story-tag { font-family: var(--font-mono); font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.2rem 0.5rem; border-radius: 4px; }
-.dz-tag { background: rgba(167,139,250,0.15); color: var(--accent-violet); }
-.bam-tag { background: rgba(34,211,238,0.15); color: var(--accent-cyan); }
-.both-tag { background: linear-gradient(90deg, rgba(167,139,250,0.15), rgba(34,211,238,0.15)); color: var(--accent-violet); }
 .sfdp-tag { background: rgba(59,130,246,0.15); color: var(--blue-ink); }
 .cluster-tag { background: color-mix(in srgb, var(--cluster-accent) 15%, transparent); color: var(--accent-ink); }
 .neutral-tag { background: var(--bg-card-hover); color: var(--text-muted); }
@@ -32,8 +25,6 @@
 .story-sub { font-size: 0.85rem; color: var(--text-secondary); }
 .story-link { font-size: 0.78rem; color: var(--cluster-accent); text-decoration: none; margin-top: auto; padding-top: 0.5rem; }
 .story-link:hover { text-decoration: underline; }
-.story-dz .story-big { color: var(--accent-violet); }
-.story-bam .story-big { color: var(--accent-cyan); }
 
 /* ---- bar-row ---- */
 /* Generic stacked progress row — used by DZ breakdown, software versions, SFDP states */
@@ -53,9 +44,7 @@ a.bar-row:focus-visible { outline: 2px solid var(--cluster-accent); outline-offs
 .bar-row-track { height: 5px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
 .bar-row-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; min-width: 1px; }
 .bar-row-fill.violet { background: var(--accent-violet); }
-.bar-row-fill.violet-dim { background: var(--accent-violet); opacity: 0.45; }
 .bar-row-fill.cyan { background: var(--accent-cyan); }
-.bar-row-fill.cyan-dim { background: var(--accent-cyan); opacity: 0.45; }
 .bar-row-fill.cluster { background: var(--cluster-accent); }
 .bar-row-fill.good { background: var(--status-good); }
 .bar-row-fill.warn { background: var(--status-warning); }
@@ -115,7 +104,6 @@ a.stacked-legend-item:focus-visible { outline: 2px solid var(--cluster-accent); 
 }
 .stacked-legend-item .legend-leader { margin-right: 0; }
 .stacked-legend-item .stacked-legend-stat { margin-left: 0; }
-.donut-legend .legend-leader { display: none; }
 
 /* ---- tooltip ---- */
 .tooltip-wrap { position: relative; display: inline-flex; align-items: center; }
@@ -165,24 +153,10 @@ a.stacked-legend-item:focus-visible { outline: 2px solid var(--cluster-accent); 
    parent grid. Result: all dots align, all labels start at same x and END at
    the longest-label width, all percents align right after labels. No more big
    gaps between short names and their percentages. */
-.donut-legend-2col {
-  display: grid;
-  /* per column: dot | label (text + leader inside) | num */
-  grid-template-columns: auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto;
-  column-gap: 0.4rem;
-  row-gap: 0.32rem;
-  align-items: center;
-  font-size: 0.74rem;
-  min-width: 0;
-}
-.donut-legend-2col .donut-legend-item { display: contents; }
 /* Base item style for non-2col contexts (RPC summary). */
 .donut-legend-item { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
 /* Add visual breathing room between the two legend columns by indenting the
    second column's dot. Only applies when there's actually a 2nd column item. */
-.donut-legend-2col > .donut-legend-item:nth-child(even) > .donut-legend-dot {
-  margin-left: 0.7rem;
-}
 
 .donut-legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 /* Label is a flex row: text + leader, so the leader starts right after the text and runs
@@ -192,21 +166,12 @@ a.stacked-legend-item:focus-visible { outline: 2px solid var(--cluster-accent); 
   display: flex; align-items: center; min-width: 0;
 }
 .donut-legend-label .legend-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.donut-legend .donut-legend-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .donut-legend-num {
   color: var(--text-muted); font-family: var(--font-mono); font-size: 0.7rem;
   white-space: nowrap;
 }
 
 /* One column of names on phones and on tablets, where two cards stand in a row */
-@media (max-width: 480px), (min-width: 769px) and (max-width: 1100px) {
-  .donut-legend-2col {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .donut-legend-2col > .donut-legend-item:nth-child(even) > .donut-legend-dot {
-    margin-left: 0;
-  }
-}
 @media (max-width: 480px) { .donut-svg { width: 120px; height: 120px; } .ring-mid b { font-size: 1.35rem; } .ring-mid span { font-size: 0.6rem; } }
 
 /* ---- dc-logo ---- */

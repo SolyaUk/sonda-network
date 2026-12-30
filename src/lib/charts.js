@@ -27,10 +27,11 @@ export function halfOf(values) {
 }
 
 /**
- * Donut chart. items: [{ label, value, color?, title?, mark?, key?, attrs? }]: mark = a flag or a logo, for the legend and,
+ * Donut chart. items: [{ label, value, color?, title?, text?, mark?, key?, attrs? }]: text = its share as the list writes it; mark = a flag or a logo, for the legend and,
  * where the ring is large, on its segment; key ties a segment to its row (data-ring, see linkDonuts); attrs = more attributes
  * of the segment, such as those that make a press on it filter the list.
- * opts: size, ringR, innerR; mid = [figure, words] for the middle; half = the part of the turn that an outer line marks.
+ * opts: size, ringR, innerR; mid = [figure, words] for the middle; half = the part of the turn that an outer line marks;
+ * lines = [{ part, cls, tip }] for more than one such line, from the inside out.
  * Returns { svg, legend }: legend uses the donut-legend-* classes from cards.css (the homepage layout). Callers that want a
  * different legend use `svg` only; its box is .donut-svg or .donut-mini.
  */
@@ -41,7 +42,7 @@ export function renderDonut(items, opts = {}) {
   const gap = list.length > 1 ? (size > 120 ? 2.4 : 1.6) / (TURN * r) : 0, segs = [], marks = [], legend = [];
   let at = 0;
   list.forEach((it, i) => {
-    const part = it.value / total, a = at + gap / 2, b = Math.max(a + 0.0015, at + part - gap / 2), color = it.color || PIE_PALETTE[i % PIE_PALETTE.length], key = esc(it.key ?? i), share = fmtShare(part * 100);
+    const part = it.value / total, a = at + gap / 2, b = Math.max(a + 0.0015, at + part - gap / 2), color = it.color || PIE_PALETTE[i % PIE_PALETTE.length], key = esc(it.key ?? i), share = it.text ?? fmtShare(part * 100);
     const title = it.title != null ? it.title : `${it.label}: ${fmt(it.value)} (${share})`;
     segs.push(`<path d="${arc(c, r, a, b)}" stroke="${color}" stroke-width="${w}" style="--w:${w}px" data-ring="${key}" data-name="${esc(it.label)}" data-share="${share}" data-tip="${esc(title)}"${it.attrs || ''}></path>`);
     if (opts.mid && it.mark && part * TURN * r > w * 0.9) { const m = (at + part / 2) * TURN; marks.push(`<span class="ring-mark" style="left:${(50 + (100 * r * Math.sin(m)) / size).toFixed(2)}%;top:${(50 - (100 * r * Math.cos(m)) / size).toFixed(2)}%">${it.mark}</span>`); }
@@ -52,7 +53,7 @@ export function renderDonut(items, opts = {}) {
     </div>`);
     at += part;
   });
-  const half = opts.half > 0 && opts.half < 0.98 ? `<path class="ring-half" d="${arc(c, out + 4.5, 0.002, opts.half - 0.002)}"/>` : '';
+  const half = [...(opts.half > 0 && opts.half < 0.98 ? [{ part: opts.half }] : []), ...(opts.lines || [])].map((l, i) => `<path class="${l.cls ? `ring-line ${l.cls}` : 'ring-half'}" d="${arc(c, out + 4.5 + i * 6, 0.002, Math.min(0.996, l.part) - 0.002)}"${l.tip ? ` data-tip="${esc(l.tip)}"` : ''}/>`).join('');
   const mid = opts.mid ? `<div class="ring-mid" data-n="${esc(opts.mid[0])}" data-t="${esc(opts.mid[1])}"><b>${esc(opts.mid[0])}</b><span>${esc(opts.mid[1])}</span></div>` : '';
   return { svg: `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${half}${segs.join('')}</svg>${marks.join('')}${mid}`, legend: legend.join('') };
 }

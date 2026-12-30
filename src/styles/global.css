@@ -3,7 +3,6 @@
 @import "./vtable.css";
 @import "./filter-cards.css";
 
-
 :root {
   --font-display: 'Space Grotesk Variable', sans-serif;
   --font-body:    'Inter Variable', sans-serif;
@@ -132,9 +131,6 @@ body {
   min-height: 100vh;
   transition: background-color 0.4s ease, color 0.2s ease;
 }
-
-.font-display { font-family: var(--font-display); }
-.font-mono    { font-family: var(--font-mono); }
 :where(.mono) { font-family: var(--font-mono); }
 
 ::-webkit-scrollbar { width: 6px; }
@@ -401,11 +397,8 @@ input:placeholder-shown { text-overflow: ellipsis; }
 /* High contrast of the system paints every background alike: what speaks by its fill keeps the color of
    its own, the tick of an average takes the color of the text, what is chosen has a frame */
 @media (forced-colors: active) {
-  .bar-row-track, .vagg-track, .p-share, .stacked-bar-inner, .fin-bars, .perf-bar, .geo-bar-wrap, .path-bar, .path-bar i,
-  .strip-bar-wrap, .academic-scale, .restart-bar, .h-side i, .h-row i, .mv-arrow i, .ou-ran i, .stake-meter, .vchecks i, .wh-track, .nv-track, .nv-days, .vh-strip, .ou-bar,
-  .fin-legend i, .ve-key i, .donut-legend-dot, .stacked-legend-dot, .perf-bar-legend-dot, .infra-card-status-dot, .ep-dot, .pq-dot,
-  .strip-live-dot, .cluster-banner-dot, .toggle-thumb, .ou-name::before, .ou-state::before, .fact-pic i, .fp-bar span, .fp-ready, .vh-row i, .pq-col i, .sr-dot, .jp-seat { forced-color-adjust: none; }
-  .academic-scale-pin, .wh-track u, .nv-track u, .path-bar u, .fp-ready u, .nv-tick, .ou-bar u { forced-color-adjust: none; background: CanvasText !important; }
+  .bar-row-track, .vagg-track, .p-share, .stacked-bar-inner, .fin-bars, .geo-bar-wrap, .path-bar, .path-bar i, .strip-bar-wrap, .restart-bar, .h-side i, .h-row i, .mv-arrow i, .ou-ran i, .stake-meter, .vchecks i, .wh-track, .nv-track, .nv-days, .vh-strip, .ou-bar, .fin-legend i, .ve-key i, .donut-legend-dot, .stacked-legend-dot, .infra-card-status-dot, .ep-dot, .pq-dot, .strip-live-dot, .cluster-banner-dot, .toggle-thumb, .ou-name::before, .ou-state::before, .fact-pic i, .fp-bar span, .fp-ready, .vh-row i, .pq-col i, .sr-dot, .jp-seat { forced-color-adjust: none; }
+  .wh-track u, .nv-track u, .path-bar u, .fp-ready u, .nv-tick, .ou-bar u { forced-color-adjust: none; background: CanvasText !important; }
   :is([aria-pressed="true"], [aria-selected="true"], [aria-current]):not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -1px; }
 }
 
