@@ -72,6 +72,7 @@ const PAGES = {
   mcp: ['Ask your assistant about Solana', 'Live data of SONDA in Claude, ChatGPT and Cursor. Free, no key.', 'sonda.network/mcp'],
   data: ['Open data on Solana validators', 'JSON and CSV, no key, a new snapshot every one to two minutes.', 'sonda.network/data'],
   compare: ['Compare Solana validators', 'Up to four side by side: rewards, fees, votes and the risk they share.', 'sonda.network/compare'],
+  'best-days': ['The best days of validators', 'What the blocks of Solana brought since May 2024, and what happened then.', 'sonda.network/best-days'],
   unstake: ['How long does it take to unstake SOL?', 'When the epoch ends. See the hour on your own clock.', 'sonda.network/unstake'],
   'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
   decentralization: ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', 'sonda.network/decentralization'],
@@ -324,6 +325,14 @@ const DRAW = {
   'validator-earnings'() {
     const y = (v) => 560 - v * 150, bars = [0.16, 0.36, 0.62, 0.95, 1.35, 1.85, 2.45, 3.1];
     show(`${bars.map((v, i) => `<rect x="${660 + i * 62}" y="${y(v).toFixed(1)}" width="46" height="${(560 - y(v)).toFixed(1)}" rx="8" fill="${v >= 0.8 ? '#00a888' : '#e76624'}"/>`).join('')}<path d="M644 ${y(0.8)}H1160" stroke="#fff" stroke-width="3" stroke-dasharray="4 12" stroke-linecap="round"/><text x="650" y="${y(0.8) - 16}" font-family="JB" font-size="25" fill="#f0ede8">0.8 SOL</text>`);
+  },
+  // what blocks brought a day since May 2024, with a pin over some of the days that stood out
+  async 'best-days'() {
+    const [income, axis, { bestDays, spread }, { EVENTS }] = await Promise.all([json('epochs_mainnet-beta_income.json'), json('epochs_mainnet-beta_series_axis.json'), import('/lib/best-days.js'), import('/data/best-days.js')]);
+    const b = bestDays(income, axis), t0 = b.days[0].t, t1 = b.days.at(-1).t, x = (t) => 610 + (590 * (t - t0)) / (t1 - t0), y = (v) => 560 - (330 * v) / b.top.sol, path = b.days.map((d, i) => `${i ? 'L' : 'M'}${x(d.t).toFixed(1)} ${y(d.sol).toFixed(1)}`).join('');
+    const some = b.events.filter(e => [631, 700, 729, 786, 916, 995].includes(e.epoch)), at = spread(some.map(e => x(e.t)), 88, 660, 1150);
+    show(`<path d="${path}V560H610Z" fill="url(#area)"/><path d="${path}" fill="none" stroke="#00a888" stroke-width="5" stroke-linejoin="round"/>${some.map((e, i) => { const best = e.epoch === b.top.epoch; return `<path d="M${at[i].toFixed(1)} 168L${x(e.t).toFixed(1)} 206V${(y(e.sol) - 12).toFixed(1)}" fill="none" stroke="${best ? '#f0ede8' : 'rgba(255,255,255,.4)'}" stroke-width="3" ${best ? '' : 'stroke-dasharray="3 8"'}/><circle cx="${at[i].toFixed(1)}" cy="130" r="37" fill="${best ? '#f0ede8' : '#1b1c27'}" stroke="rgba(255,255,255,.24)" stroke-width="2"/><g transform="translate(${(at[i] - 24).toFixed(1)} 106) scale(2)" fill="none" stroke="${best ? '#0a0a0f' : e.kind === 'coin' ? '#338ced' : '#e76624'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${e.icon}</g>`; }).join('')}`,
+      '<linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#00a888" stop-opacity=".4"/><stop offset="1" stop-color="#00a888" stop-opacity=".04"/></linearGradient>');
   },
   // who came and who left, week by week, the last week lit up
   async week() {

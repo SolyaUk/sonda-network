@@ -10,7 +10,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE)); OUT = os.environ.get('OUT', f'{REPO}/public/og')
-PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter', 'outages', 'endpoints', 'jito-stake-pool', 'xshin', 'sol-strategies', 'jpool', 'sfdp', 'embed', 'upgrades', 'inflation-cut', 'validator-location', 'post-quantum', 'jagpool', 'compare', 'staking-rewards', 'unstake', 'decentralization', 'clients', 'missed-votes', 'who-hears-whom', 'map', 'data', 'api', 'mcp', 'join', 'solana-validators-2026', 'week', 'validator-earnings', 'moving', 'what-if', 'maintenance', 'alerts', 'spare-server', 'departures', 'in']
+PAGES = sys.argv[1:] or ['where', 'datacenters', 'history', 'validators', 'methodology', 'validator', 'datacenter', 'outages', 'endpoints', 'jito-stake-pool', 'xshin', 'sol-strategies', 'jpool', 'sfdp', 'embed', 'upgrades', 'inflation-cut', 'validator-location', 'post-quantum', 'jagpool', 'compare', 'staking-rewards', 'unstake', 'decentralization', 'clients', 'missed-votes', 'who-hears-whom', 'map', 'data', 'api', 'mcp', 'join', 'solana-validators-2026', 'week', 'validator-earnings', 'best-days', 'moving', 'what-if', 'maintenance', 'alerts', 'spare-server', 'departures', 'in']
 
 def data(name):
     """mainnet-beta_validators.json, epochs_mainnet-beta_trends.json"""

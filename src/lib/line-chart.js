@@ -10,6 +10,7 @@
  * word, low = one row further down, foot = at the base line, left = before the line), ticks [i] (small marks on the base line), rows(i) (rows of the tooltip in place of
  * the lines: [{ name, text, color, strong }]) and onpoint(i or null), so that two charts with
  * one time axis can point at the same moment: chart.point(i) shows it without a tooltip.
+ * ondraw() after every drawing: a page that puts something over the line asks spot(i) then, [x, y] of a value inside the chart.
  * xticks [[time, text]] in place of dates, limit { v, text } (a level across the chart), max (the
  * end of the axis, for shares that go to 100%).
  */
@@ -107,6 +108,7 @@ export function lineChart(el, opts) {
     const spots = small.map(i => `<path class="lc-spot" d="M${(xs[i] - 4).toFixed(1)} ${height - pad.b}l4 -7 4 7z"/>`);
     plot.innerHTML = `<svg width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" aria-hidden="true">${grid.join('')}${ticks.join('')}${said}${area}${level}${lines.join('')}${spots.join('')}<g class="lc-cross" hidden><line y1="${pad.t}" y2="${height - pad.b}"/><g class="lc-dots"></g></g></svg>`;
     if (at != null) show(at, quiet);
+    opts.ondraw?.();
   }
 
   let quiet = false;
@@ -151,7 +153,7 @@ export function lineChart(el, opts) {
   const watch = new ResizeObserver(() => requestAnimationFrame(() => { if (plot.isConnected && plot.clientWidth !== w) draw(); }));
   watch.observe(plot);
   draw();
-  return { point: (i) => (i == null ? hide(true) : show(i, true)), destroy() { watch.disconnect(); document.removeEventListener('pointerdown', away); el.innerHTML = ''; } };
+  return { spot: (i) => (w ? [xs[i], y(series[0].values[i] ?? 0)] : null), point: (i) => (i == null ? hide(true) : show(i, true)), destroy() { watch.disconnect(); document.removeEventListener('pointerdown', away); el.innerHTML = ''; } };
 }
 
 /** Small line without axes: where a number was and where it is. */

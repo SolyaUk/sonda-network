@@ -15,6 +15,7 @@
 import { ABOUT } from '../data/about.js';
 import { speaker } from './words/base.js';
 import { PAGES as alerts } from './words/alerts.js';
+import { PAGES as bestDays } from './words/best-days.js';
 import { PAGES as clients } from './words/clients.js';
 import { PAGES as compare } from './words/compare.js';
 import { PAGES as datacenters } from './words/datacenters.js';
@@ -52,5 +53,5 @@ export { providerWords, validatorWords } from './words/one.js';
 export { weekPage } from './words/week.js';
 
 /** path of the page -> the name of its files, what it reads, what it says; a file with "?" may be missing */
-export const WORDS = { ...overview, ...datacenters, ...validators, ...where, ...history, ...endpoints, ...jitoStakePool, ...places, ...decentralization, ...clients, ...missedVotes, ...whoHearsWhom, ...compare, ...stakingRewards, ...jagpool, ...pools, ...unstake, ...upgrades, ...sfdp, ...validatorLocation, ...inflationCut, ...join, ...validatorEarnings, ...moving, ...departures, ...mapPage, ...whatIf, ...maintenance, ...week, ...postQuantum, ...alerts, ...spareServer };
+export const WORDS = { ...overview, ...datacenters, ...validators, ...where, ...history, ...endpoints, ...jitoStakePool, ...places, ...decentralization, ...clients, ...missedVotes, ...whoHearsWhom, ...compare, ...stakingRewards, ...jagpool, ...pools, ...unstake, ...bestDays, ...upgrades, ...sfdp, ...validatorLocation, ...inflationCut, ...join, ...validatorEarnings, ...moving, ...departures, ...mapPage, ...whatIf, ...maintenance, ...week, ...postQuantum, ...alerts, ...spareServer };
 export const wordsOf = speaker(WORDS, ABOUT);

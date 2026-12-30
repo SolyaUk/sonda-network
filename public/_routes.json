@@ -57,6 +57,8 @@
     "/mcp/",
     "/week/*",
     "/week.*",
+    "/best-days/",
+    "/best-days.*",
     "/validator-earnings/",
     "/validator-earnings.*",
     "/moving/",

@@ -16,6 +16,7 @@ export const PAGE_GROUPS = [
     ['validator-location', '/validator-location/', 'Location on chain', 'What a validator would register'],
     ['moving', '/moving/', 'What a move changes', 'Votes, blocks and stake by place'],
     ['validator-earnings', '/validator-earnings/', 'Validator earnings', 'How much stake pays for the ticket'],
+    ['best-days', '/best-days/', 'Best days', 'What blocks brought, and what happened'],
     ['endpoints', '/endpoints/', 'Endpoints', 'Jito, BAM, Harmonic, RPC: up or down'],
   ]],
   ['Stake SOL', [

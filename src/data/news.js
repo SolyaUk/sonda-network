@@ -4,6 +4,7 @@
  */
 export const NEWS = [
   { day: '2026-12-30', big: [
+    ['What were the best days for validators?', 'What blocks brought a day since May 2024, and what happened then: TRUMP, tariffs, a penguin.', '/best-days/', 'best-days'],
     ['When is my unstaked SOL free?', 'The hour on your clock, the next ten epochs, and what it costs to change the validator.', '/unstake/', 'unstake'],
     ['The network at one look', 'The homepage as rings over lists: how few it takes, what runs on the nodes, who hosts them.', '/', 'home'],
     ['Own dates for what a validator earned', 'A month, a year or any days between two of them, with a table for a spreadsheet and a picture.', '/validator/?id=HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC#v-income-card', 'validator-earnings'],

@@ -1,0 +1,84 @@
+/* The best days of validators and what happened then (src/pages/best-days.astro) */
+.bd-ic { display: block; width: 100%; height: 100%; }
+.bd-key { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin: 0 1.1rem 0 auto; padding: 0; list-style: none; font-size: 0.78rem; color: var(--text-secondary); }
+.bd-key li { display: flex; align-items: center; gap: 0.4rem; }
+.bd-key li::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); }
+.bd-key .is-coin::before { background: var(--line-1); }
+.bd-key .is-market::before { background: var(--line-2); }
+.bd-chart { position: relative; }
+.bd-pins { position: relative; z-index: 2; height: 54px; }
+.bd-pin { position: absolute; top: 0; display: grid; place-items: center; width: var(--size, 34px); height: var(--size, 34px); padding: calc(var(--size, 34px) * 0.17); border: 1px solid var(--border-strong, var(--border)); border-radius: 50%; background: var(--bg-card-hover); color: var(--text-secondary); transform: translateX(-50%); cursor: pointer; transition: color 0.15s, background-color 0.15s, border-color 0.15s; }
+.bd-pin:hover { color: var(--text-primary); border-color: var(--text-muted); }
+.bd-pin.is-coin { color: var(--line-1); }
+.bd-pin.is-market { color: var(--line-2); }
+.bd-pin[aria-pressed="true"] { border-color: var(--text-primary); background: var(--text-primary); color: var(--bg-primary); }
+.bd-stems { position: absolute; z-index: 1; inset: 0; width: 100%; pointer-events: none; overflow: visible; }
+.bd-stems path { fill: none; stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.55; }
+.bd-stems circle { fill: var(--bg-card); stroke: var(--line-3); stroke-width: 2; }
+.bd-stems .is-on path { stroke: var(--text-primary); stroke-dasharray: none; opacity: 1; }
+.bd-stems .is-on circle { fill: var(--text-primary); stroke: var(--bg-card); }
+.bd-now { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 0 1.1rem; align-items: center; min-height: 6.1rem; margin-top: 0.7rem; padding: 0.9rem 0.9rem; border-radius: 10px; background: var(--bg-card-hover); }
+.bd-big { width: 3.1rem; height: 3.1rem; color: var(--text-secondary); }
+.bd-big.is-coin { color: var(--line-1); }
+.bd-big.is-market { color: var(--line-2); }
+.bd-what h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.8rem; margin: 0; font-family: var(--font-display); font-size: 1.08rem; font-weight: 600; color: var(--text-primary); }
+.bd-what small { font-family: var(--font-mono); font-size: 0.76rem; font-weight: 400; color: var(--text-muted); }
+.bd-what p { margin: 0.25rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
+.bd :is(.bd-what, .bd-list) a { color: var(--accent-ink); white-space: nowrap; }
+.bd-figs { display: flex; gap: 1.6rem; margin: 0; }
+.bd-figs dd { margin: 0; font-family: var(--font-mono); font-size: 1.32rem; font-weight: 600; color: var(--text-primary); }
+.bd-figs dt { font-size: 0.76rem; color: var(--text-muted); }
+.bd-figs > div { display: flex; flex-direction: column; min-width: 5.2rem; }
+.bd-step { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border: 1px solid var(--border); border-radius: 50%; background: transparent; color: var(--text-primary); cursor: pointer; }
+.bd-step:hover { border-color: var(--text-muted); }
+.bd-step:disabled { opacity: 0.35; cursor: default; }
+
+#events .jp-say { margin-bottom: 0.7rem; }
+.bd-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.2rem; }
+.bd-list ol { margin: 0; padding: 0; list-style: none; }
+.bd-list li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 4.7rem; gap: 0 0.8rem; align-items: start; padding: 0.35rem 0; border-top: 1px solid var(--border); }
+.bd-list .bd-ic { width: 1.6rem; height: 1.6rem; margin-top: 0.1rem; color: var(--text-muted); }
+.bd-list .is-coin .bd-ic { color: var(--line-1); }
+.bd-list .is-market .bd-ic { color: var(--line-2); }
+.bd-list p { margin: 0; font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
+.bd-list .bd-date { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; font-size: 0.86rem; }
+.bd-date b { font-weight: 600; color: var(--text-primary); }
+.bd-date span { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.bd-sol { text-align: right; }
+.bd-sol b { display: block; font-family: var(--font-mono); font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
+.bd-sol i { display: block; height: 4px; margin: 0.2rem 0 0.15rem auto; border-radius: 3px; background: var(--line-3); }
+.bd-sol small { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
+
+.bd-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+.bd-three .jp-card { display: flex; flex-direction: column; }
+.bd-three .jp-say:last-child { margin: auto 0 0; padding-top: 0.8rem; }
+.bd-then b { display: block; font-family: var(--font-mono); font-size: 1.32rem; font-weight: 600; color: var(--text-primary); }
+.bd-then span { font-size: 0.78rem; color: var(--text-muted); }
+.bd-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.7rem, 1fr)); gap: 4px; margin: 0.7rem 0; }
+.bd-days i { height: 1.7rem; border-radius: 4px; background: var(--line-3); }
+.bd-bars { display: flex; align-items: flex-end; gap: 2px; height: 9.5rem; border-bottom: 1px solid var(--border); }
+.bd-bars i { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--line-3) 55%, transparent); }
+.bd-bars i:hover, .bd-bars .is-best { background: var(--line-3); }
+.bd-years { display: flex; margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.bd-coins { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1rem; align-items: center; }
+.bd-coins .donut-svg { width: 8rem; height: 8rem; }
+.bd-coins ul { margin: 0; padding: 0; list-style: none; }
+.bd-coins li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 0.5rem; align-items: center; padding: 0.45rem 0; font-size: 0.86rem; color: var(--text-primary); }
+.bd-coins li + li { border-top: 1px solid var(--border); }
+.bd-coins i { width: 9px; height: 9px; border-radius: 2px; }
+.bd-coins li b { font-family: var(--font-mono); font-weight: 600; }
+.bd-coins small { grid-column: 2 / -1; font-size: 0.74rem; line-height: 1.4; color: var(--text-muted); }
+
+@media (max-width: 1000px) {
+  .bd-list, .bd-three { grid-template-columns: minmax(0, 1fr); }
+  .bd-list ol + ol { border-top: 0; }
+}
+@media (max-width: 760px) {
+  .bd-key { order: 3; width: 100%; margin: 0.2rem 0 0; }
+  .bd-now { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.8rem; }
+  .bd-big { grid-column: 1; grid-row: 1; width: 2.6rem; height: 2.6rem; }
+  .bd-what { grid-column: 2 / -1; grid-row: 1; }
+  .bd-figs { grid-column: 2; grid-row: 2; }
+  .bd-step { grid-row: 2; }
+}
+@media (forced-colors: active) { .bd-days i, .bd-bars i, .bd-sol i, .bd-coins i { forced-color-adjust: none; } }

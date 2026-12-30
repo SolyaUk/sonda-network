@@ -1,0 +1,168 @@
+---
+import About from '../components/About.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import { EVENTS, iconSvg } from '../data/best-days.js';
+import '../styles/page.css';
+import '../styles/cards.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/best-days.css';
+const half = Math.ceil(EVENTS.length / 2);
+---
+
+<BaseLayout only="mainnet" words="best-days" ogImage="/og/best-days.jpg" first={['epochs/mainnet-beta/income', 'epochs/mainnet-beta/series/axis']} title="Best days of Solana validators, and what happened | SONDA" description="What the blocks of Solana brought its validators a day since May 2024, and what happened on the days that stood out: TRUMP, tariffs, a penguin. With sources.">
+  <Header activePage="validators" part="best-days" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp bd">
+    <a href="/validator-earnings/" class="back-link">&larr; What a validator earns</a>
+    <section class="page-hero"><h1 class="page-title">What were the best days for Solana validators?</h1><About path="/best-days/" /></section>
+    <p class="jp-lead" id="bd-lead" data-words="lead">Loading every epoch since May 2024…</p>
+
+    <div class="jp-body" id="bd-body" hidden>
+      <section class="jp-card" id="days">
+        <div class="jp-head"><h2 class="jp-title">What blocks brought all validators, SOL a day</h2><ul class="bd-key" aria-hidden="true"><li class="is-coin">a memecoin</li><li class="is-market">all of crypto</li><li class="is-rule">a new rule</li></ul><button type="button" class="share-btn" id="bd-share"></button></div>
+        <div class="bd-chart" id="bd-chart"><div class="bd-pins" id="bd-pins" role="group" aria-label="Days that stood out"></div><svg class="bd-stems" id="bd-stems" aria-hidden="true"></svg><div id="bd-line"></div></div>
+        <div class="bd-now" id="bd-now" aria-live="polite"></div>
+      </section>
+      <section class="jp-card" id="events">
+        <h2 class="jp-title">What happened on the days that stood out</h2>
+        <p class="jp-say" data-words="cause"></p>
+        <div class="bd-list">{[EVENTS.slice(0, half), EVENTS.slice(half)].map(part => <ol>{part.map(e => <li class={`is-${e.kind}`} data-epoch={e.epoch}><Fragment set:html={iconSvg(e)} /><div><p class="bd-date"><b>{e.name}</b><span data-when></span></p><p>{e.says} <a href={e.source[1]} target="_blank" rel="noopener">{e.source[0]}</a></p></div><p class="bd-sol" data-sol></p></li>)}</ol>)}</div>
+      </section>
+      <div class="bd-three">
+        <section class="jp-card" id="fits"><h2 class="jp-title">Then and now</h2><div id="bd-fits"></div><p class="jp-say" data-words="one"></p></section>
+        <section class="jp-card" id="months"><h2 class="jp-title">Month by month</h2><p class="jp-say" data-words="when"></p><div id="bd-months"></div></section>
+        <section class="jp-card" id="coins"><h2 class="jp-title">Was it always a memecoin?</h2><div class="bd-coins"><div class="donut-svg" id="bd-ring"></div><ul id="bd-kinds"></ul></div><p class="jp-say" data-words="coins"></p></section>
+      </div>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+import { bestDays, spread } from '../lib/best-days.js';
+import { iconSvg } from '../data/best-days.js';
+import { renderDonut } from '../lib/charts.js';
+import { fmt } from '../lib/formatters.js';
+import { monthText } from '../lib/history.js';
+import { lineChart, paintLine } from '../lib/line-chart.js';
+import { loadIfAny } from '../lib/load.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { esc } from '../lib/ui.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { slotsOf } from '../lib/words-html.js';
+import { span, wordsOf } from '../lib/words/best-days.js';
+
+const $ = (id) => document.getElementById(id), s = { b: null, sum: null, chart: null, at: 729, data: null }, sol = (v) => fmt(Math.round(v)), tens = (v) => `${v.toFixed(1)}x`;
+const KIND = { coin: ['a memecoin', 'var(--line-1)'], market: ['all of crypto', 'var(--line-2)'], rule: ['a new rule', 'var(--text-muted)'] };
+
+function words() {
+  const slots = slotsOf(wordsOf('/best-days/', { ...s.data, summary: s.sum }));
+  document.querySelectorAll('[data-words]').forEach(x => { const html = slots[x.dataset.words]; if (html && x.innerHTML !== html && !x.contains(document.activeElement) && !x.querySelector('details[open]')) { x.innerHTML = html; x.hidden = false; } });
+}
+
+// ---------- every epoch, and a pin for each day that stood out ----------
+function line() {
+  const b = s.b, small = matchMedia('(max-width: 700px)').matches;
+  s.chart?.destroy();
+  s.chart = lineChart($('bd-line'), { times: b.days.map(x => x.t), height: small ? 240 : 272, area: true, title: 'What blocks brought all validators, SOL a day, every epoch since May 2024', fmt: (v) => (v >= 1000 ? `${Math.round(v / 1000)}K` : String(v)), series: [{ key: 'sol', name: 'All validators', color: 'var(--line-3)', values: b.days.map(x => x.sol) }],
+    when: (i) => span(b.days[i]), rows: (i) => { const e = b.events.find(x => x.epoch === b.days[i].epoch); return [{ name: `Epoch ${b.days[i].epoch}`, text: `${sol(b.days[i].sol)} SOL a day`, color: 'var(--line-3)', strong: true }, ...(e ? [{ name: e.name, text: '' }] : [])]; }, ondraw: () => requestAnimationFrame(pins) });
+}
+function pins() {
+  // on a phone they stand in two rows, one here and one there, so that each is large enough for a finger
+  const b = s.b, box = $('bd-line'), w = box.clientWidth, rows = w < 560 ? 2 : 1, size = rows > 1 ? 26 : 34, low = (i) => (i % rows) * (size + 5);
+  $('bd-pins').style.height = `${rows * (size + 5) + 15}px`;
+  const under = box.offsetTop, spots = b.events.map(e => s.chart?.spot(b.days.findIndex(x => x.epoch === e.epoch)));
+  if (!w || !spots.length || spots.some(x => !x)) return;
+  const xs = spread(spots.map(([x]) => x), rows > 1 ? 15.5 : size + 8, size / 2, w - size / 2);
+  if ($('bd-pins').childElementCount !== b.events.length) $('bd-pins').innerHTML = b.events.map(e => `<button type="button" class="bd-pin is-${e.kind}" data-epoch="${e.epoch}" aria-label="${esc(`${e.name}, ${span(e)}`)}" data-tip="${esc(`${e.name}\n${span(e)}: ${sol(e.sol)} SOL a day`)}">${iconSvg(e)}</button>`).join('');
+  [...$('bd-pins').children].forEach((el, i) => { el.style.left = `${xs[i].toFixed(1)}px`; el.style.top = `${low(i)}px`; el.style.setProperty('--size', `${size}px`); el.setAttribute('aria-pressed', String(b.events[i].epoch === s.at)); });
+  const h = under + box.offsetHeight, order = b.events.map((e, i) => ({ e, i })).sort((p, q) => (p.e.epoch === s.at) - (q.e.epoch === s.at));
+  $('bd-stems').setAttribute('viewBox', `0 0 ${w} ${h}`); $('bd-stems').style.height = `${h}px`;
+  $('bd-stems').innerHTML = order.map(({ e, i }) => { const [x, y] = spots[i]; return `<g class="is-${e.kind}${e.epoch === s.at ? ' is-on' : ''}"><path d="M${xs[i].toFixed(1)} ${low(i) + size + 1}L${x.toFixed(1)} ${under + 4}V${(under + y - 5).toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${(under + y).toFixed(1)}" r="${e.epoch === s.at ? 5 : 3.5}"/></g>`; }).join('');
+}
+const ARROW = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function chosen() {
+  const b = s.b, k = Math.max(0, b.events.findIndex(e => e.epoch === s.at)), e = b.events[k];
+  $('bd-now').innerHTML = `<button type="button" class="bd-step" data-step="-1" aria-label="The one before"${k ? '' : ' disabled'}>${ARROW('M15 5l-7 7 7 7')}</button>
+    <span class="bd-big is-${e.kind}">${iconSvg(e)}</span>
+    <div class="bd-what"><h3>${esc(e.name)}<small>${span(e)}</small></h3><p>${esc(e.says)} <a href="${esc(e.source[1])}" target="_blank" rel="noopener">${esc(e.source[0])}</a></p></div>
+    <dl class="bd-figs"><div><dd>${sol(e.sol)}</dd><dt>SOL a day</dt></div>${e.kind === 'rule' ? `<div><dd>${sol(e.usual)}</dd><dt>a usual day before</dt></div>` : `<div><dd>${tens(e.times)}</dd><dt data-tip="${esc(`The day in the middle of the ten epochs before: ${sol(e.usual)} SOL`)}">a usual day then</dt></div>`}</dl>
+    <button type="button" class="bd-step" data-step="1" aria-label="The next one"${k < b.events.length - 1 ? '' : ' disabled'}>${ARROW('M9 5l7 7-7 7')}</button>`;
+}
+function choose(epoch, focus = '') {
+  s.at = epoch; chosen(); pins();
+  if (focus) ($('bd-now').querySelector(`[data-step="${focus}"]:not([disabled])`) || $('bd-now').querySelector('.bd-step:not([disabled])'))?.focus();
+}
+
+// ---------- the list, then and now, the months ----------
+function rows() {
+  const top = s.b.top.sol;
+  for (const e of s.b.events) {
+    const li = document.querySelector(`.bd-list [data-epoch="${e.epoch}"]`);
+    li.querySelector('[data-when]').textContent = span(e);
+    li.querySelector('[data-sol]').innerHTML = `<b>${sol(e.sol)}</b><i style="width:${Math.max(3, (100 * e.sol) / top).toFixed(1)}%"></i><small>${e.kind === 'rule' ? 'SOL a day' : `${tens(e.times)} usual`}</small>`;
+  }
+}
+function fits() {
+  const n = Math.round(s.b.fits);
+  $('bd-fits').innerHTML = `<div class="bd-then"><div><b>${sol(s.b.top.sol)}</b><span>SOL a day, ${span(s.b.top)}</span></div><div class="bd-days" role="img" aria-label="As much as ${n} days bring now">${Array.from({ length: n }, () => '<i></i>').join('')}</div><div><b>${n} days</b><span>of now, ${sol(s.b.now)} SOL each</span></div></div>`;
+}
+function months() {
+  const list = s.b.months, top = Math.max(...list.map(m => m.sol)), best = s.b.two.months;
+  $('bd-months').innerHTML = `<div class="bd-bars" role="img" aria-label="SOL a day, month by month since May 2024">${list.map(m => `<i class="${best.includes(m.month) ? 'is-best' : ''}" style="height:${((100 * m.sol) / top).toFixed(1)}%" data-tip="${esc(`${monthText(Date.parse(`${m.month}-15`))} ${m.month.slice(0, 4)}: ${sol(m.sol)} SOL a day`)}"></i>`).join('')}</div><div class="bd-years">${[...new Set(list.map(m => m.month.slice(0, 4)))].map(y => `<span style="flex:${list.filter(m => m.month.startsWith(y)).length}">${y}</span>`).join('')}</div>`;
+}
+function kinds() {
+  const news = s.b.events.filter(e => e.kind !== 'rule'), n = (k) => news.filter(e => e.kind === k).length, items = ['coin', 'market'].map(k => ({ label: KIND[k][0], value: n(k), color: KIND[k][1], text: `${n(k)} of ${news.length}`, title: `${n(k)} of ${news.length}: ${news.filter(e => e.kind === k).map(e => e.name).join(', ')}` }));
+  $('bd-ring').innerHTML = renderDonut(items, { size: 150, ringR: 66, innerR: 48, mid: [String(n('coin')), `of ${news.length}`] }).svg;
+  $('bd-kinds').innerHTML = items.map((x, i) => `<li><i style="background:${x.color}"></i><span>${x.label}</span><b>${x.value}</b><small>${esc(news.filter(e => e.kind === ['coin', 'market'][i]).map(e => e.name).join(', '))}</small></li>`).join('');
+}
+
+function picture() {
+  const b = s.b;
+  return {
+    title: 'Best days of Solana validators', subtitle: 'What blocks brought all of them, SOL a day', file: 'sonda-best-days', footer: 'Fees in all blocks, counted by Trillium',
+    text: `On ${span(b.top)} Solana's blocks brought validators ${fmt(Math.round(b.top.sol / 100) * 100)} SOL a day, as much as ${Math.round(b.fits)} days bring now.\n\nWhat happened on the days that stood out:`, url: 'https://sonda.network/best-days/',
+    draw(p, { w, pad }) {
+      const box = { x: pad - 8, y: 186, w: w - 2 * pad + 8, h: 396 }, first = b.days[0].t, last = b.days.at(-1).t, X = (t) => box.x + 62 + ((box.w - 78) * (t - first)) / (last - first), Y = (v) => box.y + (box.h - 34) * (1 - v / 60000);
+      paintLine(p, { times: b.days.map(x => x.t), values: b.days.map(x => x.sol), color: 'line-3', fmt: (v) => (v >= 1000 ? `${v / 1000}K` : String(v)) }, box);
+      // the names of a few, where there is room for them: [epoch, side, how far above the day]
+      for (const [epoch, side, up] of [[631, 'center', 16], [700, 'right', 6], [729, 'left', -14], [786, 'left', 14], [916, 'center', 16], [995, 'center', 16]]) {
+        const e = b.events.find(v => v.epoch === epoch), best = epoch === b.top.epoch, x = e && X(e.t), y = e && Y(e.sol);
+        if (e) p.text(best ? `${e.name}: ${sol(e.sol)} a day` : e.name, x + (side === 'left' ? 14 : side === 'right' ? -14 : 0), y - up, { size: best ? 26 : 20, weight: best ? 700 : 600, align: side, fill: best ? 'text-primary' : 'text-secondary' });
+      }
+    },
+  };
+}
+
+function draw() { words(); line(); chosen(); rows(); fits(); months(); kinds(); }
+async function load() {
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const [sum, income, axis] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), ...['income', 'series/axis'].map(n => loadIfAny(`/epochs/mainnet-beta/${n}.json`).catch(() => null))]);
+  if (sum) { window.sondaUpdateStrip?.(sum); s.sum = sum; }
+  const b = bestDays(income, axis);
+  if (!b || !s.sum) { if (!s.b) { $('bd-lead').textContent = 'What blocks brought is not available at the moment. Please come later.'; delete $('bd-lead').dataset.words; } return; }
+  const same = s.b && s.b.days.length === b.days.length;
+  s.data = { income, axis };
+  if (same) return;
+  s.b = b; $('bd-body').hidden = false;
+  draw();
+}
+$('bd-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('bd-share').addEventListener('click', () => { if (s.b) openShare(picture()); });
+$('bd-pins').addEventListener('click', (e) => { const x = e.target.closest('[data-epoch]'); if (x) choose(+x.dataset.epoch); });
+$('bd-now').addEventListener('click', (e) => { const x = e.target.closest('[data-step]'); if (!x) return; const list = s.b.events, k = list.findIndex(v => v.epoch === s.at) + +x.dataset.step; if (list[k]) choose(list[k].epoch, x.dataset.step); });
+bootstrapCluster();
+load();
+startAutoRefresh(load, { intervalMs: 600000 });
+</script>

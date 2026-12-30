@@ -30,13 +30,13 @@ export function together(income, rows) {
  * so epochs of different years do not compare. axis: series/axis.json with the start of every epoch.
  * income.blocks has every epoch since May 2024 (contract R17.40), the sums of all sources only every fourth one until October 2026.
  */
-function daily(income, axis) {
+export function daily(income, axis) {
   const at = startsOf(axis?.starts || []), long = (i) => (at[i + 1] - at[i]) / 86400000, b = income?.blocks;
   if (at.length < 2) return [];
   const fees = b?.fees_sol?.length ? b.fees_sol.map((sol, k) => [b.from_epoch + k, sol]) : (income?.all?.fees_sol || []).map((sol, k) => [income.epochs[k], sol]);
-  return fees.map(([epoch, sol]) => { const i = epoch - axis.from_epoch; return { t: at[i], sol, days: long(Math.min(i, at.length - 2)) }; }).filter(x => x.sol != null && x.t && x.days > 0);
+  return fees.map(([epoch, sol]) => { const i = epoch - axis.from_epoch; return { epoch, t: at[i], sol, days: long(Math.min(i, at.length - 2)) }; }).filter(x => x.sol != null && x.t && x.days > 0);
 }
-const aDay = (list) => list.reduce((s, x) => s + x.sol, 0) / (list.reduce((s, x) => s + x.days, 0) || 1);
+export const aDay = (list) => list.reduce((s, x) => s + x.sol, 0) / (list.reduce((s, x) => s + x.days, 0) || 1);
 /** { '2024-05': SOL a day, ... } */
 export function blocksByMonth(income, axis) {
   const by = {};

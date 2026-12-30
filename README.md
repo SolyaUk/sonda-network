@@ -66,6 +66,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/alerts` what SONDA tells by itself: the Telegram channel, a feed for every validator, calendars, and which message comes where
 - `/departures` hours in which many validators left one hosting provider at once: how many and with how much stake, minute by minute, where they went, whether the network felt it
 - `/validator-earnings` how much stake a validator needs: what an epoch brings next to the ticket that it costs, with a calculator and a look-up
+- `/best-days` what the blocks brought all validators for a day since May 2024: a chart with a pin for each day that stood out, what happened then and its source, then and now, month by month
 - `/week` what changed on mainnet in the last seven days: who came, left, moved or raised the commission, where the stake went and how much of it moved in and out. `/week/2026-W51/` is a finished week: the same page, the function in `functions/week/` gives it its words, title and address
 - `/solana-validators-2026` the year of mainnet in figures: who stayed, moved, stopped and came, where the stake went, clients, releases and outages. Drawn when the site is built from `src/data/year-2026.json`, which `node tools/year.mjs 2026` makes from the public files
 - `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting, who has less than the 95% that the Foundation's program asks for
@@ -116,7 +117,7 @@ src/
   layouts/      BaseLayout: document shell, theme init, shared UI init; only="mainnet" for a page about mainnet, only="all" for one that is the same for every cluster: it keeps the look of mainnet, and the cluster that a visitor has chosen stays as it was
   pages/        index, validators, validator, compare, datacenters, datacenter, where, in/<country>, map, join, history, week, solana-validators-2026, departures, moving,
                 outages, maintenance, what-if, endpoints, clients, decentralization, upgrades, inflation-cut, post-quantum, validator-location, sfdp, jito-stake-pool, xshin,
-                sol-strategies, jpool, jagpool, staking-rewards, unstake, validator-earnings, missed-votes, who-hears-whom, spare-server, alerts, methodology, data, api, mcp, changelog,
+                sol-strategies, jpool, jagpool, staking-rewards, unstake, validator-earnings, best-days, missed-votes, who-hears-whom, spare-server, alerts, methodology, data, api, mcp, changelog,
                 privacy, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
@@ -156,6 +157,7 @@ src/
     income.js           what every epoch brought one validator and what it paid; costs.js has its servers and their prices
                         (data/server-prices.js), column-chart.js draws the epochs
     all-earnings.js     what all validators earn together, and what their blocks brought since May 2024 (/validator-earnings)
+    best-days.js        the days on which blocks brought the most, and what happened then (/best-days; the events: data/best-days.js)
     one-screen.js       how much height a card leaves for its charts, so that all of it is seen at one look
     second-server.js    the two servers of a validator: where both stand, which one it runs on, what they have in common
     updates.js, last-updates.js   how validators take new releases, over a spare server or in place (/spare-server)

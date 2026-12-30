@@ -60,6 +60,7 @@ Day by day, with pictures: [sonda.network/changelog](https://sonda.network/chang
 | Unstaking | [When SOL that is unstaked now is free](https://sonda.network/unstake/), on the clock of the reader, with the next ten epochs; the strip at the top of every page says when the epoch ends |
 | Homepage | How few it takes to stop Solana, what the nodes are, what they run and what they are connected to: rings over lists, the same on every cluster |
 | Income of a validator | Any days, months or years on its card, with a table for a spreadsheet and a picture of the same days |
+| Best days | [What blocks brought all validators a day](https://sonda.network/best-days/) since May 2024, with what happened on thirteen days that stood out and the source of each |
 | Week and year | [What happened this week](https://sonda.network/week/), with every finished week since April, and [the year 2026](https://sonda.network/solana-validators-2026/) |
 | Method | [Methodology](https://sonda.network/methodology): how every figure is made and what it cannot tell |
 | Reading | Both themes keep the contrast of WCAG AA, controls and pictures have names for screen readers, and nothing is cut off on screens from 320 to 1920 pixels wide; every card fits the screen of a laptop, a list begins with the rows that matter |
