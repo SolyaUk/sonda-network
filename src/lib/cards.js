@@ -35,6 +35,9 @@ export const hasMore = (cards) => !!cards?.fields?.includes('dz');
 /** By vote account or identity. */
 export const findCard = (rows, id) => rows.find(x => x.vote === id || x.identity === id) || null;
 
+/** Solya on mainnet and on testnet: the example where nobody is chosen. By its accounts, a name can change. */
+export const EXAMPLES = ['HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC', '6QuNUWCjuvZYpu9hJX8Jrhyt9dszZERVsFPTTEAa3MVz'];
+
 /** The city without its district: "Oslo (Alna District)" is Oslo. metro is the big city next to a small one, when the data name it. */
 export const townOf = ({ metro, city }) => metro || String(city || '').replace(/ \([^()]*\)$/, '');
 

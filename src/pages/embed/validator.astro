@@ -34,7 +34,7 @@ import { CLUSTERS } from '../../lib/clusters.js';
 </html>
 
 <script>
-import { cardName, findCard, pctShort, readCards, solShort } from '../../lib/cards.js';
+import { cardName, findCard, pctShort, readCards, solShort, townOf } from '../../lib/cards.js';
 import { identiconSvg } from '../../lib/charts.js';
 import { CLUSTER_SHORT } from '../../lib/clusters.js';
 
@@ -69,7 +69,7 @@ function draw(cards: any) {
   const name = cardName(r);
   document.title = `${name} on SONDA`;
   $('name').textContent = name;
-  $('place').textContent = [r.city, r.provider].filter(Boolean).join(', ') || 'place not known now';
+  $('place').textContent = [townOf(r), r.provider].filter(Boolean).join(', ') || 'place not known now';
   if (!$('face').firstChild) face(r);
   const checks = r.checks_passed == null ? null : r.checks_passed + (r.checks_failed || 0);
   $('facts').replaceChildren(...[
