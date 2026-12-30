@@ -72,6 +72,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting, who has less than the 95% that the Foundation's program asks for
 - `/who-hears-whom` pairs of validators that do not hear each other: the map, the hosts, every pair with the votes that were lost, a look at any validator and what its operator should check
 - `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
+- `/roadmap` what is planned for Solana in 2027: eighteen big changes at the station that each has reached, from an announcement to mainnet, the dates that their authors named, and how long changes took from the proposal to mainnet. The list is `src/data/roadmap.js`, written by hand from its sources; how far each one is comes from the data
 - `/validator-location` for SIMD-0674, by which validators will write their location on chain: the place of every validator, what proves it and the three numbers it would register; what a false place looks like from outside
 - `/data` the open data: every public file and table, with examples; the lists are in `src/data/files.js`
 - `/api/` the public API: sixteen questions by a plain GET, for example `/api/find-validators?country=Japan&limit=5`, and for people a page with a form for each
@@ -116,7 +117,7 @@ src/
   components/   Header, StatusStrip, ClusterBanner, Footer; Words, the places in a page that a function fills
   layouts/      BaseLayout: document shell, theme init, shared UI init; only="mainnet" for a page about mainnet, only="all" for one that is the same for every cluster: it keeps the look of mainnet, and the cluster that a visitor has chosen stays as it was
   pages/        index, validators, validator, compare, datacenters, datacenter, where, in/<country>, map, join, history, week, solana-validators-2026, departures, moving,
-                outages, maintenance, what-if, endpoints, clients, decentralization, upgrades, inflation-cut, post-quantum, validator-location, sfdp, jito-stake-pool, xshin,
+                outages, maintenance, what-if, endpoints, clients, decentralization, upgrades, roadmap, inflation-cut, post-quantum, validator-location, sfdp, jito-stake-pool, xshin,
                 sol-strategies, jpool, jagpool, staking-rewards, unstake, validator-earnings, best-days, missed-votes, who-hears-whom, spare-server, alerts, methodology, data, api, mcp, changelog,
                 privacy, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
@@ -181,6 +182,8 @@ src/
     past-lines.js       lines of every epoch out of past.json and trends.json, for the page and for the function
     upgrades.js         the next features in plain words, who is ready, versions, the rate of inflation; upgrades-view.js draws them,
                         upgrade-strip.js is the line on the page of a validator
+    roadmap.js          how far the changes planned for 2027 are, and how long the ones before them took (/roadmap; the list: data/roadmap.js,
+                        the days of the proposals: data/simd-dates.js, written by tools/simd-dates.mjs from the repository of proposals)
     suggest.js          suggestions of a search field: arrows, Enter, roles for screen readers
     card-picker.js      a search field over the validators of mainnet, by the small list cards.json
     search.js           search over the whole site, opened from the header, by / or Ctrl+K

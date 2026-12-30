@@ -39,6 +39,7 @@ import { PAGES as sfdp } from './words/sfdp.js';
 import { PAGES as spareServer } from './words/spare-server.js';
 import { PAGES as stakingRewards } from './words/staking-rewards.js';
 import { PAGES as unstake } from './words/unstake.js';
+import { PAGES as roadmap } from './words/roadmap.js';
 import { PAGES as upgrades } from './words/upgrades.js';
 import { PAGES as validatorEarnings } from './words/validator-earnings.js';
 import { PAGES as validatorLocation } from './words/validator-location.js';
@@ -53,5 +54,5 @@ export { providerWords, validatorWords } from './words/one.js';
 export { weekPage } from './words/week.js';
 
 /** path of the page -> the name of its files, what it reads, what it says; a file with "?" may be missing */
-export const WORDS = { ...overview, ...datacenters, ...validators, ...where, ...history, ...endpoints, ...jitoStakePool, ...places, ...decentralization, ...clients, ...missedVotes, ...whoHearsWhom, ...compare, ...stakingRewards, ...jagpool, ...pools, ...unstake, ...bestDays, ...upgrades, ...sfdp, ...validatorLocation, ...inflationCut, ...join, ...validatorEarnings, ...moving, ...departures, ...mapPage, ...whatIf, ...maintenance, ...week, ...postQuantum, ...alerts, ...spareServer };
+export const WORDS = { ...overview, ...datacenters, ...validators, ...where, ...history, ...endpoints, ...jitoStakePool, ...places, ...decentralization, ...clients, ...missedVotes, ...whoHearsWhom, ...compare, ...stakingRewards, ...jagpool, ...pools, ...unstake, ...bestDays, ...upgrades, ...roadmap, ...sfdp, ...validatorLocation, ...inflationCut, ...join, ...validatorEarnings, ...moving, ...departures, ...mapPage, ...whatIf, ...maintenance, ...week, ...postQuantum, ...alerts, ...spareServer };
 export const wordsOf = speaker(WORDS, ABOUT);

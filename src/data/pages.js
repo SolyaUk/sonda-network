@@ -46,6 +46,7 @@ export const PAGE_GROUPS = [
     ['history', '/history/', 'History', 'Stake by place since 2021'],
     ['year-2026', '/solana-validators-2026/', 'The year 2026', 'How the validators have changed'],
     ['week', '/week/', 'This week', 'Who came, left, moved, raised fees'],
+    ['roadmap', '/roadmap/', 'Solana roadmap', 'Plans for 2027, and how far they are'],
   ]],
   ['Use the data', [
     ['data', '/data/', 'Open data', 'Every file, tables for a spreadsheet'],

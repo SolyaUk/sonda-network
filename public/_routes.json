@@ -28,6 +28,8 @@
     "/jpool.*",
     "/upgrades/",
     "/upgrades.*",
+    "/roadmap/",
+    "/roadmap.*",
     "/inflation-cut/",
     "/inflation-cut.*",
     "/post-quantum/",

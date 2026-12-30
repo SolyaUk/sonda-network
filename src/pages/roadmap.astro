@@ -1,0 +1,215 @@
+---
+import About from '../components/About.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import { GROUPS, ITEMS, itemIcon, SOURCES, STATIONS } from '../data/roadmap.js';
+import { proposalLink } from '../lib/upgrades.js';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/roadmap.css';
+// two columns of about the same height, each group in a card of its own
+const COLUMNS = [['faster', 'cheaper', 'rules'], ['programs', 'quantum']];
+const name = new Map(GROUPS), of = (g) => ITEMS.filter(x => x.group === g), icon = (id) => itemIcon(ITEMS.find(x => x.id === id));
+---
+
+<BaseLayout only="mainnet" words="roadmap" ogImage="/og/roadmap.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/releases']} title="Solana roadmap 2027: what is live and what is next | SONDA" description="What is planned for Solana in 2027, from blocks twice as big to quantum-resistant signatures: how far each change is and how much stake is ready. Live.">
+  <Header activePage="upgrades" part="roadmap" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp rm">
+    <a href="/upgrades/" class="back-link">&larr; What comes next</a>
+    <section class="page-hero"><h1 class="page-title">Solana's roadmap for 2027</h1><About path="/roadmap/" /></section>
+    <p class="jp-lead" id="rm-lead" data-words="lead">Loading what is live and what is next…</p>
+
+    <div class="jp-body" id="rm-body" hidden>
+      <section class="jp-card" id="board">
+        <div class="jp-head"><h2 class="jp-title">How far is each change?</h2><div class="rm-key" id="rm-key" role="group" aria-label="Show one kind of change">{GROUPS.map(([k, text]) => <button type="button" class={`is-${k}`} data-group={k} aria-pressed="false">{text}</button>)}</div><button type="button" class="share-btn" id="rm-share"></button></div>
+        <div class="rm-tabs" id="rm-tabs" role="group" aria-label="Show the changes of one step">{STATIONS.map(([k], i) => <button type="button" class={`is-${k}`} data-station={i} aria-pressed="false"><b></b><span>{['Announced', 'Proposal', 'Software', 'Next', 'Live'][i]}</span></button>)}</div>
+        <div class="rm-board" id="rm-board"></div>
+        <div class="rm-now" id="rm-now" aria-live="polite"></div>
+      </section>
+      <div class="jp-top">
+        <section class="jp-card" id="when"><h2 class="jp-title">What comes when?</h2><ol class="rm-when" id="rm-when"></ol></section>
+        <section class="jp-card" id="how-long"><h2 class="jp-title">How long does a change take?</h2><p class="jp-say" data-words="long"></p><div id="rm-long"></div></section>
+      </div>
+      <section class="rm-all" id="changes">
+        <h2 class="jp-title">What is on Solana's roadmap for 2027?</h2>
+        <p class="jp-say" data-words="what"></p>
+        <div class="rm-groups">{COLUMNS.map(column => <div>{column.map(g => <section class={`jp-card is-${g}`} id={g}><h3 class="rm-group">{name.get(g)}</h3><ul class="rm-list">{of(g).map(x => <li data-id={x.id}><Fragment set:html={itemIcon(x)} /><div><b>{x.what}</b><p>{x.more} {x.simds.map((n, i) => <Fragment>{i ? ', ' : ''}<a href={proposalLink(n)} target="_blank" rel="noopener">SIMD-{n}</a></Fragment>)}{!x.simds.length && x.source && <a href={SOURCES[x.source][1]} target="_blank" rel="noopener">{SOURCES[x.source][0].split(',')[0]}</a>}</p></div><div class="rm-far" data-far></div></li>)}</ul></section>)}</div>)}</div>
+      </section>
+      <div class="jp-top">
+        <section class="jp-card" id="validators"><h2 class="jp-title">What will validators have to do?</h2>
+          <ul class="rm-todo">
+            <li class="is-rules"><Fragment set:html={icon('location')} /><div><b>Write the location into the vote account</b><p><a href="/validator-location/">The numbers for your node</a>, by <a href={proposalLink('0674')} target="_blank" rel="noopener">SIMD-0674</a></p></div></li>
+            <li class="is-quantum"><Fragment set:html={icon('finality')} /><div><b>Register a second key, for finality</b><p>A key that a quantum computer cannot forge, by <a href={proposalLink('0772')} target="_blank" rel="noopener">SIMD-0772</a></p></div></li>
+            <li class="is-key"><svg class="rm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.8" cy="15.6" r="4.3"/><path d="M10.9 12.5L20 3.4M16.2 7.2l3 3M13.4 10l2 2"/></svg><div><b>Find the withdrawer key today</b><p>Both need it, and by both proposals there is no vote without it in the end.</p></div></li>
+          </ul>
+        </section>
+        <section class="jp-card" id="steps"><h2 class="jp-title">What do the five steps mean?</h2>
+          <ol class="rm-steps">{STATIONS.map(([k, text, means]) => <li class={`is-${k}`}><b>{text}</b><span>{k === 'next' ? <Fragment>It is <a href="/upgrades/">in the queue for mainnet</a>.</Fragment> : means}</span></li>)}</ol>
+        </section>
+      </div>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+import { GROUPS, itemIcon, SOURCES, STATIONS } from '../data/roadmap.js';
+import { comingUp } from '../lib/calendar.js';
+import { fmt, plural } from '../lib/formatters.js';
+import { loadIfAny } from '../lib/load.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { roadmapOf, shortState } from '../lib/roadmap.js';
+import { openShare, SHARE_ICON, svgImage } from '../lib/share.js';
+import { esc } from '../lib/ui.js';
+import { proposalLink } from '../lib/upgrades.js';
+import { say, slotsOf } from '../lib/words-html.js';
+import { day, MONTHS, nextRelease } from '../lib/words/base.js';
+import { stateText, wordsOf } from '../lib/words/roadmap.js';
+
+const $ = (id) => document.getElementById(id), s = { r: null, sum: null, data: null, at: null }, LAST = STATIONS.length - 1;
+const short = (d) => { const [y, m, n] = d.split('-').map(Number); return `${n} ${MONTHS[m - 1]}${y === new Date().getUTCFullYear() ? '' : ` ${y}`}`; };
+const line = () => s.r.stations.flat();   // the order in which the arrows go: station by station
+
+function words() {
+  const slots = slotsOf(wordsOf('/roadmap/', s.data));
+  document.querySelectorAll('[data-words]').forEach(x => { const html = slots[x.dataset.words]; if (html && x.innerHTML !== html && !x.contains(document.activeElement)) { x.innerHTML = html; x.hidden = false; } });
+}
+
+// ---------- five stations, and every change at the one that it has reached ----------
+/** How much of the way to the next station is behind it: the stake that is ready, or the steps that are live. */
+const share = (x) => (x.at === LAST ? (x.steps ? (100 * x.steps.on) / x.steps.of : x.part ? 50 : 100) : x.ready);
+function board() {
+  $('rm-tabs').querySelectorAll('b').forEach((b, k) => { b.textContent = s.r.stations[k].length; });
+  $('rm-board').innerHTML = s.r.stations.map((list, k) => `<section class="rm-col is-${STATIONS[k][0]}" data-station="${k}"><h3><b>${list.length}</b>${STATIONS[k][1]}</h3><ul>${list.map(x => `<li><button type="button" class="rm-chip is-${x.group}" data-id="${x.id}" aria-pressed="${x.id === s.at}">${itemIcon(x)}<span><b>${esc(x.name)}</b><small>${esc(shortState(x, short)).replace(' of stake', '<i> of stake</i>')}</small></span>${share(x) == null ? '' : `<i style="width:${Math.max(2, share(x)).toFixed(1)}%"></i>`}</button></li>`).join('')}</ul></section>`).join('');
+}
+const path = (x) => `<span class="rm-path" role="img" aria-label="Step ${x.at + 1} of ${LAST + 1}: ${STATIONS[x.at][1].toLowerCase()}">${STATIONS.map((_, k) => `<i class="${k < x.at || (k === x.at && !(k === LAST && x.part)) ? 'is-on' : k === x.at ? 'is-part' : ''}"></i>`).join('')}</span>`;
+const ARROW = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const out = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+function chosen() {
+  const list = line(), k = Math.max(0, list.findIndex(x => x.id === s.at)), x = list[k], state = say([`${stateText(x).replace(/^./, c => c.toUpperCase())}.`]);
+  const from = [...x.simds.map(n => out(proposalLink(n), `SIMD-${n}`)), ...(x.source ? [out(SOURCES[x.source][1], SOURCES[x.source][0])] : [])].join(' &middot; ');
+  $('rm-now').innerHTML = `<button type="button" class="bd-step" data-step="-1" aria-label="The one before"${k ? '' : ' disabled'}>${ARROW('M15 5l-7 7 7 7')}</button>
+    <span class="rm-big is-${x.group}">${itemIcon(x)}</span>
+    <div class="rm-what"><h3>${esc(x.what)}</h3><p>${esc(x.more)} ${state}</p><p class="rm-from">${from}</p></div>
+    <dl class="rm-figs"><div><dd>${esc((x.promised || 'no date').replace(/^by the /, '').replace('January and February', 'Jan, Feb').replace('February', 'Feb'))}</dd><dt>${x.promised ? 'planned by its authors' : 'nobody has named one'}</dt></div></dl>
+    <button type="button" class="bd-step" data-step="1" aria-label="The next one"${k < list.length - 1 ? '' : ' disabled'}>${ARROW('M9 5l7 7-7 7')}</button>`;
+}
+/** On a phone one step of the road is shown at a time: the one of the change that is chosen. */
+function station(k) {
+  $('rm-board').dataset.at = k;
+  $('rm-tabs').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === k)));
+}
+function choose(id, focus = '') {
+  s.at = id; chosen(); station(s.r.items.find(x => x.id === id).at);
+  $('rm-board').querySelectorAll('[data-id]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  if (focus) ($('rm-now').querySelector(`[data-step="${focus}"]:not([disabled])`) || $('rm-now').querySelector('.bd-step:not([disabled])'))?.focus();
+}
+/** The page is about 2027: a month goes without its year. */
+const plan = (x) => (!x.promised ? 'no date' : /^by /.test(x.promised) ? x.promised : `planned for ${x.promised.replace(/(?<=\w) 2027$/, '')}`);
+function list() {
+  for (const x of s.r.items) document.querySelector(`.rm-list [data-id="${x.id}"] [data-far]`).innerHTML = `${path(x)}<b>${STATIONS[x.at][1]}</b><small>${[x.at ? shortState(x, short) : '', plan(x)].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join(' ')}</small>`;
+}
+
+// ---------- the dates: those of the releases and those that the authors named ----------
+function when() {
+  const now = Date.parse(s.sum.timestamp), u = s.sum.metrics.upgrades, next = nextRelease(u), waits = s.r.items.filter(x => x.at < LAST || x.part), of = (by) => waits.filter(x => x.by === by), rows = [];
+  const soon = comingUp(s.data.calendar, now).filter(e => e.kind === 'release'), open = soon.find(e => e.cluster === 'testnet' && /begin to open/.test(e.title));
+  const say = (d) => day(d, false).replace(' 2027', '');   // the page is about 2027, another year is written
+  if (open) rows.push([open.day, say(open.t), esc(open.title), '']);
+  if (next) {
+    if (Date.parse(next.recommended[0]) > now) rows.push([next.recommended[0], say(next.recommended[0]), `Mainnet: Agave ${esc(next.release)} is recommended to everybody`, '']);
+    if (next.activations?.[0] && Date.parse(next.activations[0]) > now) rows.push([next.activations[0], say(next.activations[0]), `Mainnet: its new rules can go live from this day`, '']);
+  }
+  const chips = (items) => `<span class="rm-minis">${items.map(x => `<button type="button" class="rm-mini is-${x.group}" data-id="${x.id}" data-tip="${esc(x.what)}" aria-label="${esc(x.what)}">${itemIcon(x)}</button>`).join('')}</span>`;
+  for (const by of [...new Set(waits.map(x => x.by).filter(b => /-/.test(b || '')))]) { const [y, m] = by.split('-'), mine = of(by); rows.push([`${by}-32`, m === '12' ? 'end of the year' : MONTHS[m - 1], esc(mine.map((x, i) => (i ? x.name.replace(/^./, c => c.toLowerCase()) : x.name)).join(', ')), chips(mine)]); }
+  rows.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const year = of('2027'), none = waits.filter(x => !x.by);
+  if (year.length) rows.push(['', 'in 2027', `${plural(year.length, 'more change')}`, chips(year)]);
+  if (none.length) rows.push(['', 'no date yet', `${plural(none.length, 'change')}`, chips(none)]);
+  $('rm-when').innerHTML = rows.map(([, date, text, more]) => `<li class="${more ? 'is-plan' : 'is-day'}"><time>${esc(date)}</time><div><span>${text}</span>${more}</div></li>`).join('');
+}
+
+// ---------- how long the others took ----------
+function ages() {
+  const a = s.r.ages, box = $('rm-long');
+  $('how-long').hidden = !a;
+  if (!a) return;
+  const now = Date.parse(s.sum.timestamp), waits = s.r.items.filter(x => x.at < LAST && x.proposed).map(x => ({ ...x, days: Math.round((now - Date.parse(x.proposed)) / 86400000) })), MONTH = 30.44;
+  const w = Math.max(300, Math.round(box.clientWidth || 520)), months = Math.ceil(Math.max(a.slowest.days, ...waits.map(x => x.days)) / MONTH) + 1, X = (m) => 6 + ((w - 12) * m) / months, step = (w - 12) / months, r = Math.min(5, step / 2 - 0.6), gap = 2 * r + 2;
+  const stack = new Map(), place = (d) => { const k = Math.floor(d / MONTH), n = stack.get(k) || 0; stack.set(k, n + 1); return [X(k + 0.5), n]; }, spots = a.days.map(d => [d, ...place(d.days)]), most = Math.max(...stack.values()), base = most * gap + 26, half = X(a.half / MONTH);
+  const under = new Map(), low = waits.sort((p, q) => p.days - q.days).map(x => { const k = Math.floor(x.days / MONTH), n = under.get(k) || 0; under.set(k, n + 1); return [x, X(k + 0.5), base + 14 + n * gap]; }), h = Math.max(...low.map(x => x[2])) + r + 24;
+  const label = (m, t) => `<text x="${X(m).toFixed(1)}" y="${h - 4}" text-anchor="${m ? 'middle' : 'start'}">${t}</text>`;
+  box.innerHTML = `<svg class="rm-ages" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(`${a.days.length} proposals by the time that they took: half longer than ${a.half} days, the fastest ${a.fastest.days}, the slowest ${a.slowest.days}`)}">
+    <path class="rm-half" d="M${half.toFixed(1)} 16V${base + 4}"/><text class="rm-mid" x="${(half + 7).toFixed(1)}" y="13">half took longer than ${fmt(a.half)} days</text>
+    <path class="rm-axis" d="M0 ${base + 5}H${w}"/>
+    ${spots.map(([d, x, n]) => `<circle cx="${x.toFixed(1)}" cy="${(base - n * gap - r).toFixed(1)}" r="${r.toFixed(1)}" data-tip="${esc(`${d.title}\nSIMD-${d.simd}: ${fmt(d.days)} days, live since ${day(d.date)}`)}"/>`).join('')}
+    ${low.map(([x, cx, cy]) => `<circle class="is-wait is-${x.group}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r - 0.7).toFixed(1)}" data-tip="${esc(`${x.what}\nwaits for ${fmt(x.days)} days`)}"/>`).join('')}
+    ${label(0, w < 420 ? 'start' : 'the proposal')}${[12, 24, 36].filter(m => m < months - 1).map(m => label(m, `${m / 12} year${m > 12 ? 's' : ''}`)).join('')}</svg>
+    <ul class="rm-dots"><li>went live</li><li class="is-wait">from this page, still on the way</li></ul>`;
+}
+
+function picture() {
+  const color = { faster: 'line-1', cheaper: 'line-4', programs: 'line-7', quantum: 'line-5', rules: 'text-secondary' }, n = s.r.stations.map(x => x.length), partly = s.r.stations[LAST].every(x => x.part), dot = (p, x, y, c) => p.box(x, y - 12, 12, 12, 6, c);
+  const state = [n[4] && `${n[4]} ${n[4] === 1 ? 'is' : 'are'} live${partly ? ' in part' : ''}`, n[3] && `${n[3]} next in line`, n[2] && `${n[2]} in the software of validators`, n[1] && `${n[1]} ${n[1] === 1 ? 'a proposal' : 'proposals'}`, n[0] && `${n[0]} only announced`].filter(Boolean).join(', ');
+  return {
+    title: "Solana's roadmap for 2027", subtitle: `${s.r.items.length} big changes, and how far each one is`, file: 'sonda-roadmap', footer: 'By the chain and the software that validators run',
+    text: `${s.r.items.length} big changes are ahead of Solana, ${s.r.planned} of them planned for 2027.\n\n${state}.\n\nEach one, live:`, url: 'https://sonda.network/roadmap/',
+    async draw(p, { w, pad }) {
+      const each = (w - 2 * pad + 18) / STATIONS.length, top = 200, icons = new Map(await Promise.all(s.r.items.map(async x => [x.id, await svgImage(itemIcon(x).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ').replace('currentColor', p.color(color[x.group])))])));
+      s.r.stations.forEach((items, k) => {
+        const x = pad + k * each, last = k === LAST;
+        p.box(x, top - 16, each - 18, 5, 2.5, last ? 'line-3' : 'text-muted', last ? 1 : 0.45);
+        const wide = p.text(String(items.length), x, top + 42, { size: 46, weight: 700, face: 'mono', fill: last ? 'line-3' : 'text-primary' });
+        p.text(last && partly ? 'Live in part' : STATIONS[k][1], x + wide + 12, top + 40, { size: 20, weight: 600, fill: 'text-secondary', max: each - wide - 34 });
+        items.slice(0, 7).forEach((i, m) => { const y = top + 90 + m * 43; p.icon(icons.get(i.id), x, y - 19, 26); p.text(i.name, x + 33, y, { size: 15, weight: 500, max: each - 36 }); });
+      });
+      let x = pad;
+      for (const [g, text] of GROUPS) { dot(p, x, 566, color[g]); x += 20 + p.text(text, x + 20, 566, { size: 18, fill: 'text-secondary' }) + 32; }
+    },
+  };
+}
+
+function draw() { words(); board(); chosen(); station(s.r.items.find(x => x.id === s.at).at); list(); when(); ages(); }
+async function load() {
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const [sum, releases, calendar] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/epochs/mainnet-beta/releases.json').catch(() => null), loadIfAny('/calendar.json').catch(() => null)]);
+  if (sum) window.sondaUpdateStrip?.(sum);
+  const r = roadmapOf(sum, releases);
+  if (!r) { if (!s.r) { $('rm-lead').textContent = 'What is live and what is next is not known at the moment. Please come later.'; delete $('rm-lead').dataset.words; } return; }
+  s.sum = sum; s.r = r; s.data = { summary: sum, releases, calendar };
+  // the first one shown: the next in line that most of the stake is ready for
+  s.at ||= (r.stations[3][0] || r.stations[LAST][0] || r.items[0]).id;
+  $('rm-body').hidden = false;
+  draw();
+}
+$('rm-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('rm-share').addEventListener('click', () => { if (s.r) openShare(picture()); });
+$('rm-tabs').addEventListener('click', (e) => { const x = e.target.closest('[data-station]'), first = x && s.r?.stations[+x.dataset.station][0]; if (first) choose(first.id); });
+$('rm-key').addEventListener('click', (e) => {
+  const x = e.target.closest('[data-group]');
+  if (!x) return;
+  const only = x.getAttribute('aria-pressed') === 'true' ? '' : x.dataset.group, first = only && line().find(v => v.group === only);
+  $('rm-key').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.group === only)));
+  $('rm-board').dataset.only = only;
+  if (first && s.r.items.find(v => v.id === s.at)?.group !== only) choose(first.id);
+});
+$('rm-board').addEventListener('click', (e) => { const x = e.target.closest('[data-id]'); if (x) choose(x.dataset.id); });
+$('rm-when').addEventListener('click', (e) => { const x = e.target.closest('[data-id]'); if (x) { choose(x.dataset.id); $('board').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } });
+$('rm-now').addEventListener('click', (e) => { const x = e.target.closest('[data-step]'); if (!x) return; const all = line(), k = all.findIndex(v => v.id === s.at) + +x.dataset.step; if (all[k]) choose(all[k].id, x.dataset.step); });
+let wide = 0;
+new ResizeObserver(() => requestAnimationFrame(() => { const w = $('rm-long').clientWidth; if (s.r && w && w !== wide) { wide = w; ages(); } })).observe($('rm-long'));
+bootstrapCluster();
+load();
+startAutoRefresh(load, { intervalMs: 120000 });
+</script>

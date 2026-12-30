@@ -21,6 +21,8 @@ import { CALENDARS, comingUp, linksOf } from './calendar.js';
 import { change, minutesText, placeRows, rowsAfter, SAYS } from './decisions.js';
 import { blocksByMonth, KEEPS, together } from './all-earnings.js';
 import { bestDays } from './best-days.js';
+import { roadmapOf } from './roadmap.js';
+import { stateText } from './words/roadmap.js';
 import { incomeAt, stakeNeeded } from './earnings.js';
 import { eventsOf, feedUrl, newsOf, versionOf } from './events.js';
 import { capPct, fateOf, leavesText, turnsOf } from './jito.js';
@@ -296,7 +298,7 @@ const TOOLS = [
   {
     name: 'next_upgrades',
     title: 'Next upgrades of Solana and who is ready',
-    description: 'The queue of protocol features (SIMDs) waiting for activation on Solana mainnet, with the live share of stake that runs software ready for each, the client versions needed and the dates ahead: when testnet, devnet and mainnet take the next release, when its features can go live, when the Jito stake pool scores. Includes the faster inflation cut (SIMD-0550) and readiness for post-quantum signatures.',
+    description: 'The queue of protocol features (SIMDs) waiting for activation on Solana mainnet, with the live share of stake that runs software ready for each, the client versions needed and the dates ahead: when testnet, devnet and mainnet take the next release, when its features can go live, when the Jito stake pool scores. Includes the faster inflation cut (SIMD-0550), readiness for post-quantum signatures, and the roadmap of Solana for 2027: eighteen big changes, the date that the authors of each named, and how far it is now.',
     inputSchema: { type: 'object', properties: { simd: { type: 'string', maxLength: 12, description: 'Number of one SIMD, for example 0550.' }, include_later: { type: 'boolean', default: false, description: 'Also list features that are not in the official queue yet.' } } },
     async run({ simd, include_later }, ctx) {
       const [s, community, releases, calendar] = await Promise.all([ctx.read('current/mainnet-beta/network_summary.json'), ctx.read('current/alpenglow-community/network_summary.json').catch(() => null), ctx.read('epochs/mainnet-beta/releases.json', 3600).catch(() => null), ctx.read('calendar.json', 3600).catch(() => null)]);
@@ -307,13 +309,18 @@ const TOOLS = [
       const queue = u.queue.filter(wanted).map(row), later = include_later || digits ? u.later.filter(wanted).map(row) : undefined, one = digits && (queue[0] || later?.[0]);
       if (digits && !one) throw new BadInput(`SIMD-${digits} is not waiting for activation on mainnet. Without "simd" this tool lists the whole queue.`);
       const pq = s.metrics.post_quantum?.features || {}, test = community?.metrics?.post_quantum;
-      const lowest = queue.length ? Math.min(...queue.map(f => f.ready_stake_pct)) : null;
+      const lowest = queue.length ? Math.min(...queue.map(f => f.ready_stake_pct)) : null, road = roadmapOf(s, releases);
       return {
         answer: one ? `${one.simd}: ${one.what_changes}. ${one.goes_live_with_the_next_epoch ? 'It goes live on mainnet with the next epoch' : 'It is not live on mainnet yet'}. Validators with ${pct(one.ready_stake_pct)} of the stake run software that is ready for it.`
           : `${many(queue.length, 'feature')} are next in line for Solana mainnet. The least ready of them has ${pct(lowest)} of the stake ready.`,
         page: page({ '0550': '/inflation-cut/', '0674': '/validator-location/' }[digits] || '/upgrades/'), as_of: u.updated, queue, later,
         usual_readiness: releases ? `Of ${releases.opened.length} features switched on since May 2024, ${releases.opened.length - releases.opened_below_95} had more than 95% of the stake ready.` : null,
         coming_up: digits ? undefined : comingUp(calendar).map(e => ({ date: e.day, about_utc: e.hour || undefined, cluster: e.cluster, what: e.title })), calendar_to_subscribe: digits || !calendar ? undefined : linksOf(CALENDARS[0][2]).address,
+        roadmap_for_2027: digits || !road ? undefined : {
+          changes: road.items.map(x => ({ what_changes: x.what, proposal: x.simds.map(n => `SIMD-${n}`).join(', ') || null, planned_for: x.promised, where_it_is_now: stateText(x).replace(/\[\[|\]\]/g, '') })),
+          days_from_proposal_to_mainnet: road.ages ? { proposals_that_went_live_since_may_2024: road.ages.days.length, half_took_longer_than: road.ages.half, fastest: road.ages.fastest.days, slowest: road.ages.slowest.days } : null,
+          note: 'Dates are those of the authors. Where nobody named one it is null.', page: page('/roadmap/'),
+        },
         releases: u.calendar.map(c => ({ agave: c.release, recommended_on_mainnet_from: c.recommended?.[0] ?? null, features_go_live_from: c.activations?.[0] ?? null })),
         post_quantum: digits ? undefined : {
           mainnet_stake_ready_for_ml_dsa_signatures_pct: pq.tx_v2?.ready_stake_pct ?? null, live_on_mainnet: !!pq.tx_v2?.active, page: page('/post-quantum/'),

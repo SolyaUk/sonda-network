@@ -35,6 +35,7 @@ export const TABLES = [
   ['jagpool', 'JagPool: every validator with its rank, its stake from the pool and its proven place'],
   ['endpoints', 'Endpoints of Jito, BAM, Harmonic and Solana'],
   ['upgrades', 'The next features and how much of the stake is ready'],
+  ['roadmap', 'The big changes planned for Solana in 2027 and how far each one is'],
   ['sfdp', 'The rules of the Solana Foundation Delegation Program and when each comes into force'],
   ['validator-location', 'Where every validator stands, how that is known, and its numbers for SIMD-0674'],
   ['join', 'The four clusters: snapshots, shred version, entrypoints, known validators'],

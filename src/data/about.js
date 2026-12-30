@@ -10,6 +10,7 @@ export const ABOUT = {
   '/where/': 'Cities and hosts compared: shared risk, time offline, outages that hit several nodes.',
   '/history/': 'By provider, country, city and client, epoch by epoch, with the moves and the outages.',
   '/upgrades/': 'What is in the queue, who is ready for it, and when the next release is due.',
+  '/roadmap/': 'What is planned and how far each change is, by the chain and the releases.',
   '/validator-location/': 'The three numbers your validator would register, and the proof of where it stands.',
   '/missed-votes/': 'Look up any validator: what it missed in this epoch and the last, next to all others.',
   '/join/': 'Who gives one right now on each cluster, with the shred version and the entrypoints.',

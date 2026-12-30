@@ -29,7 +29,7 @@ export const loadImage = (src) => new Promise((done) => {
 });
 export const flagUrl = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? `https://flagcdn.com/w160/${cc.toLowerCase()}.png` : null);
 export const flagImage = (cc) => loadImage(flagUrl(cc));
-const svgImage = (svg) => loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+export const svgImage = (svg) => loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
 
 /** Tools to draw with. Colours are names of CSS variables without the dashes: text-primary, line-3. */
 function painter(ctx) {
@@ -69,6 +69,8 @@ function painter(ctx) {
       ctx.save(); ctx.strokeStyle = color(stroke); ctx.lineWidth = width; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath();
       points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.restore();
     },
+    /** A picture as it is, in a square: an icon. */
+    icon(img, x, y, d) { if (img) ctx.drawImage(img, x, y, d, d); },
     /** A picture in a circle, filled to its edges; without one the first letter. */
     round(img, x, y, d, letter = '') {
       ctx.save(); ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);

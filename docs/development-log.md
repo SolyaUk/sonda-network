@@ -49,6 +49,7 @@ Day by day, with pictures: [sonda.network/changelog](https://sonda.network/chang
 | Joining a cluster | [Snapshots, shred version and start options](https://sonda.network/join/) of the four clusters, checked every ten minutes |
 | Outages | [Every stop of mainnet](https://sonda.network/outages) since the launch in 2020 with its length, cause and report, next to the state of the four clusters now, and the stops of the test clusters since April; hours when mainnet ran and many of its blocks were missing; the list is open data too |
 | Upgrades | [What comes next](https://sonda.network/upgrades/): how much of the stake is ready for each feature, dates for the program of a calendar, when the inflation cut can start, how far post-quantum signatures are, the place every validator would register on chain |
+| Roadmap of Solana | [What is planned for 2027](https://sonda.network/roadmap/): eighteen big changes, how far each one is by the chain and the releases, the dates that their authors named, and how long changes took before |
 | Endpoints | [Block engines, BAM nodes, entrypoints and public RPC](https://sonda.network/endpoints): what answers now and how it was day by day, by service or by region |
 | Epoch by epoch | Stake, missed vote rewards and fees of every mainnet validator since May 2024, next to the validator in the middle |
 | Stakers | [What really reaches them](https://sonda.network/staking-rewards/) from every validator, raises of the commission before they count, and [up to four validators side by side](https://sonda.network/compare/) |
