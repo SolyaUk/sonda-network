@@ -4,6 +4,7 @@
  */
 export const NEWS = [
   { day: '2026-12-30', big: [
+    ['A year of Solana in one minute', 'The validators of 2026 as a film: who stopped and who came, where the stake went, and the two bad days.', '/solana-validators-2026/#film', 'solana-validators-2026'],
     ["Solana's roadmap for 2027", 'Eighteen big changes that are planned, and how far each one is, from an announcement to mainnet.', '/roadmap/', 'roadmap'],
     ['What were the best days for validators?', 'What blocks brought a day since May 2024, and what happened then: TRUMP, tariffs, a penguin.', '/best-days/', 'best-days'],
     ['When is my unstaked SOL free?', 'The hour on your clock, the next ten epochs, and what it costs to change the validator.', '/unstake/', 'unstake'],

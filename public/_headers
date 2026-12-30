@@ -31,6 +31,10 @@
 /frame/*
   X-Robots-Tag: noindex
 
+# A film and its first picture do not change after they are published.
+/film/*
+  Cache-Control: public, max-age=604800
+
 # Pool logos keep their names and change rarely.
 /pools/*
   Cache-Control: public, max-age=86400

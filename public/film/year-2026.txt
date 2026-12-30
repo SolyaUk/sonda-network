@@ -1,0 +1,11 @@
+On the first of January, 789 validators ran Solana. A year later it's about 650, and most of those who left were small.
+
+The stake moved to Frankfurt. That one city had a quarter of it. Now it has a third.
+
+The software changed as well. In January, almost all of the stake ran on the same code. Firedancer, written from scratch by another team, had one percent. Look at it now.
+
+Blocks became twice as fast. And in October, Solana got a new consensus, without a stop.
+
+There were two bad days. In August, a mistake at one hosting provider took 29 percent of the stake offline. A third would have stopped Solana. In December, another provider was broken into, and nearly nine percent of the stake left it within half an hour.
+
+And how many times did Solana stop in 2026? Not once.
