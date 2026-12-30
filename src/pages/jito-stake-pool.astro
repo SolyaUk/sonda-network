@@ -75,7 +75,7 @@ import { setTipCard } from '../lib/tooltip.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 
 const $ = (id) => document.getElementById(id);
-const DAY = 86400000, STEP = 25;
+const DAY = 86400000, STEP = 10;
 const s = { d: null, id: new URLSearchParams(location.search).get('id'), tab: 'line', all: false, chart: null };
 
 const rec = (x) => ({ vote_account: x.vote, name: x.name, name_hidden: x.name_hidden, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null });
@@ -181,7 +181,9 @@ const TABS = [['line', 'Near the line'], ['lose', 'Lose it'], ['all', 'All']];
 function listOf(tab) {
   const d = s.d, ranked = d.rows.filter(x => x.rank != null);
   if (tab === 'lose') return d.rows.filter(x => verdictOf(x) === 'loses').sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
-  return tab === 'all' ? ranked : ranked.filter(x => x.rank > d.places - 12 && x.rank <= d.places + 12);
+  if (tab === 'all') return ranked;
+  const near = s.all ? 12 : 4;   // four above the line and four below it, twelve of each when the list is opened
+  return ranked.filter(x => x.rank > d.places - near && x.rank <= d.places + near);
 }
 function table() {
   const d = s.d, list = listOf(s.tab), shown = s.all ? list : list.slice(0, STEP);
@@ -194,8 +196,8 @@ function table() {
     return `<tr${end} data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta">${face(x, 26)}<span>${esc(who(x))}</span></a></td><td data-label="Commission">${pct(x.commission_max)}</td><td data-label="MEV, average">${pct(x.mev_commission_avg)}</td><td data-label="Age">${fmt(x.age)}</td><td class="jp-way"><b class="is-${v}">${up(WORD[v])}</b>${help ? `<small>${esc(help)}</small>` : ''}${leavesShort(x, d) ? `<small class="jp-goes">${leavesShort(x, d)}</small>` : ''}</td></tr>`;
   }).join('');
   const more = $('jp-more');
-  more.hidden = list.length <= STEP;
-  more.textContent = s.all ? 'Show fewer' : `Show all ${fmt(list.length)}`;
+  more.hidden = s.tab !== 'line' && list.length <= STEP;
+  more.textContent = s.all ? 'Show fewer' : s.tab === 'line' ? 'Show more' : `Show all ${fmt(list.length)}`;
 }
 
 function note() {

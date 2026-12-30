@@ -92,7 +92,7 @@ import { openShare, SHARE_ICON } from '../lib/share.js';
 import { citiesOf, mapPicture, mapPictureNames } from '../lib/world-map.js';
 
 const $ = (id) => document.getElementById(id);
-const s = { d: null, rows: [], group: null, sort: 'rank', dir: 1, all: false, map: null, record: null }, FEW = 20, ALL = 'ALL';
+const s = { d: null, rows: [], group: null, sort: 'rank', dir: 1, all: false, map: null, record: null }, FEW = 8, ALL = 'ALL';
 // column: key, title, direction of the first click, tooltip, value to sort by
 const COLUMNS = [
   ['rank', '#', 1, 'The rank that the pool gives within a group', x => x.rank], ['name', 'Validator'], ['place', 'Place'],

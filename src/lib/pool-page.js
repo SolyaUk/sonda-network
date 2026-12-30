@@ -20,7 +20,7 @@ import { median, placesOf, POOL_PAGES, poolFromFile, poolFromRecords } from './p
 import { citiesOf, mapPicture, mapPictureNames, worldMap } from './world-map.js';
 
 const $ = (id) => document.getElementById(id);
-const s = { key: '', d: null, summary: null, id: new URLSearchParams(location.search).get('id'), tab: 'line', all: false, main: '', mainAll: false, map: null }, STEP = 25, NEXT = 20;
+const s = { key: '', d: null, summary: null, id: new URLSearchParams(location.search).get('id'), tab: 'line', all: false, main: '', mainAll: false, map: null }, STEP = 10, NEXT = 10;
 const rec = (x) => ({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : x.logo || null });
 const who = (x) => nameOf(rec(x)), face = (x, size) => logoHtml(rec(x), size), up = (t) => t.replace(/^./, c => c.toUpperCase());
 const score = (v) => (v == null ? '\u2013' : v.toFixed(1)), sol = (v) => `${fmt(Math.round(v / 50) * 50)} SOL`, pct = (v) => (v == null ? '\u2013' : `${+v.toFixed(2)}%`);
@@ -34,6 +34,7 @@ const costText = (c) => PARTS.filter(([k]) => c[k] >= 0.05).map(([k, t]) => `${s
 
 const KIND = {
   xshin: {
+    rules: (p) => [[fmt(p.places), 'places'], ['7%', 'commission at most'], ['6', 'at one provider at most']],
     has: 'Has a place', none: (x) => (x.status === 'not_eligible' ? 'The pool does not take it' : 'Has no place'), how: 'From the highest score to the last one with a place, then the next in line. Choose a validator to see what its place is worth.',
     line: (d) => d.rows.filter(r => r.status !== 'not_eligible'),
     facts: (p) => [['The last place has', `${score(p.cut)} of 100`, `the lowest Frontier Score among the ${fmt(p.places)}`], p.share_sol && ['A place brings', sol(p.share_sol), 'of stake'], p.eligible && ['Meet the conditions', plural(p.eligible, 'validator'), `for ${fmt(p.places)} places`]],
@@ -49,6 +50,7 @@ const KIND = {
     head: ['Frontier Score'], cells: (x) => [['Frontier Score', score(x.score)]], note: (x) => (x.status === 'joining' ? 'stake on the way' : x.place ? 'has a place' : x.status === 'not_eligible' ? x.why.join(', ') || 'not taken' : x.score >= s.d.pool.cut ? { none: 'not at TeraSwitch', provider: 'its provider has six already', '': 'enough, but no place' }[fullOf(x)] : 'too close to others'),
   },
   'sol-strategies': {
+    rules: () => [['30 days', 'of the Wiz Score'], ['40 to 80', 'validators'], ['equal', 'shares']],
     has: 'Has a share', none: () => 'Has no share', how: 'From the best rank to the last one with a share, then the next in line. Choose a validator to see what its place costs.',
     line: (d) => d.rows.filter(r => r.rank != null),
     facts: (p) => [p.month && p.cut != null ? ['The last share goes at', `${score(p.cut)} of 100`, `the average Wiz Score of ${p.month} days`] : ['The lowest score with a share', `${score(p.lowest)} of 100`, 'the Wiz Score of stakewiz.com'], p.share_sol && ['A share is', sol(p.share_sol), 'of stake, the same for everybody'], ['The place costs', `${score(median(s.d.rows.map(r => r.cost?.all)))} points`, 'the validator in the middle']],
@@ -64,6 +66,7 @@ const KIND = {
     head: (p) => [...(p.month ? [`${p.month}-day average`, 'Now'] : ['Wiz Score']), 'Lost for the place'], cells: (x) => [...(s.d.pool.month ? [[`${s.d.pool.month}-day average`, score(x.score)], ['Now', score(x.score_now)]] : [['Wiz Score', score(x.score)]]), ['Lost for the place', x.cost ? score(x.cost.all) : '\u2013']], note: (x) => (x.place ? 'has a share' : 'no share'),
   },
   jpool: {
+    rules: () => [['40%', 'for those who build'], ['40%', 'for those with stakers'], ['20%', 'or more for the yield']],
     has: 'Has a place for performance', none: () => 'Has no place for performance', how: 'From the best rank to the last, then the next in line. Choose a validator to see how far it is.',
     line: (d) => d.rows.filter(r => r.rank != null),
     facts: (p) => { const first = s.d.rows.filter(r => r.rank && r.rank <= p.last); return [['Places for performance', fmt(p.places), `the last one at rank ${fmt(p.last)} of ${fmt(p.ranked)}`], p.share_sol && ['A place brings', sol(p.share_sol), 'of stake, in the middle'], ['Reached the stakers of the first ranks', `${median(first.map(r => r.kept_pct))?.toFixed(1) ?? '\u2013'} of 100 SOL`, 'that their stake could earn in 30 epochs']]; },
@@ -131,17 +134,15 @@ function seats() {
 // ---------- the places: a score or a cost for each, or the race by ranks ----------
 const names = (p) => p.rows.slice(0, 6).map(who).join(', ') + (p.n > 6 ? ` and ${fmt(p.n - 6)} more` : '');
 const rowHtml = (p, bar, value, tip) => `<div class="sp-row" data-tip="${esc(tip)}"><span class="gp-name">${flag(p.country_code)}<span class="sp-two"><b>${esc(townName(p.city))}</b>${p.provider ? `<small>${esc(p.provider)}</small>` : ''}</span></span>${bar}<b class="sp-val">${value}</b><span class="sp-n"><b>${fmt(p.places)}</b> of ${fmt(p.n)} ${s.key === 'sol-strategies' ? 'have a share' : 'have a place'}</span></div>`;
-/** A long list in two halves side by side, under a map as wide as the card. */
-const halves = (rows) => { const k = Math.ceil(rows.length / 2); return `<div class="sp-halves"><div>${rows.slice(0, k).join('')}</div><div>${rows.slice(k).join('')}</div></div>`; };
 const MAIN = {
   xshin() {
-    const cut = s.d.pool.cut, all = placesOf(s.d.rows).filter(p => p.score != null).sort((a, b) => b.score - a.score || b.n - a.n), low = [...all].filter(p => p.score < cut).sort((a, b) => b.n - a.n).slice(0, 7), few = all.filter(p => (p.score >= cut ? p.n > 1 : low.includes(p))), list = s.mainAll ? all : few;
+    const cut = s.d.pool.cut, all = placesOf(s.d.rows).filter(p => p.score != null).sort((a, b) => b.score - a.score || b.n - a.n), high = all.filter(p => p.score >= cut && p.n > 1).slice(0, 6), under = all.filter(p => p.score < cut), low = [under[0], ...under.slice(1).sort((a, b) => b.n - a.n).slice(0, 3)], few = all.filter(p => high.includes(p) || low.includes(p)), list = s.mainAll ? all : few;
     more(all.length > few.length, `Show all ${fmt(all.length)} cities`);
-    $('sp-main').innerHTML = halves(list.map(p => rowHtml(p, `<span class="sp-bar"><i class="${p.score >= cut ? 'is-good' : ''}" style="width:${Math.max(1, p.score).toFixed(1)}%"></i><u style="left:${cut}%"></u></span>`, score(p.score), `${where(p)}: a Frontier Score of ${score(p.score)}\n${names(p)}`)));
+    $('sp-main').innerHTML = list.map(p => rowHtml(p, `<span class="sp-bar"><i class="${p.score >= cut ? 'is-good' : ''}" style="width:${Math.max(1, p.score).toFixed(1)}%"></i><u style="left:${cut}%"></u></span>`, score(p.score), `${where(p)}: a Frontier Score of ${score(p.score)}\n${names(p)}`)).join('');
     map(all, (p) => (p.score >= cut ? 'is-good' : 'is-low'), (p) => score(p.score));
   },
   'sol-strategies'() {
-    const all = placesOf(s.d.rows, { provider: true, least: 3 }).filter(p => p.cost).sort((a, b) => b.cost.all - a.cost.all), top = Math.max(...all.map(p => p.cost.all), 1), on = s.main || 'dear', list = on === 'dear' ? all : [...all].reverse(), FEW = 9;
+    const all = placesOf(s.d.rows, { provider: true, least: 3 }).filter(p => p.cost).sort((a, b) => b.cost.all - a.cost.all), top = Math.max(...all.map(p => p.cost.all), 1), on = s.main || 'dear', list = on === 'dear' ? all : [...all].reverse(), FEW = 7;
     tabs([['dear', 'The dearest'], ['cheap', 'The cheapest']], on);
     more(all.length > FEW, `Show all ${fmt(all.length)} places`);
     $('sp-main').innerHTML = `<div class="sp-legend">${PARTS.map(([k, t], i) => `<span><i class="sp-c${i}"></i>${t}</span>`).join('')}</div>${(s.mainAll ? list : list.slice(0, FEW)).map(p => rowHtml(p, `<span class="sp-bar is-cost">${PARTS.map(([k], i) => `<i class="sp-c${i}" style="width:${((100 * p.cost[k]) / top).toFixed(2)}%"></i>`).join('')}</span>`, p.cost.all < 0.05 ? '0' : `-${score(p.cost.all)}`, `${p.provider} in ${p.city}: ${score(p.cost.all)} points off${costText(p.cost) ? `\n${up(costText(p.cost))}` : ''}`)).join('')}`;
@@ -171,6 +172,7 @@ function map(places, tone, say) {
 // ---------- how spread out ----------
 const SPREAD = [['country_code', 'country', 'countries'], ['city', 'city', 'cities'], ['provider', 'provider', 'providers']], spread = (key) => new Set(s.d.rows.filter(r => r.place).map(x => x[key]).filter(Boolean)).size;
 function risk() {
+  $('sp-rules').innerHTML = kind().rules(s.d.pool).map(([figure, text]) => `<div><b>${figure}</b><span>${text}</span></div>`).join('');
   const p = s.d.pool, own = p.own_risk_pct, net = p.network_risk_pct, top = Math.max(own || 0, net || 0) * 1.1;
   $('risk').hidden = own == null || net == null;
   if (own == null || net == null) return;
@@ -183,7 +185,8 @@ function listOf(tab) {
   if (tab === 'place') return places;
   if (tab === 'all') return s.d.rows.filter(r => r.rank != null);
   const last = s.key === 'sol-strategies' ? s.d.pool.places : line.reduce((a, r, i) => (r.place ? i : a), 0) + 1;
-  return line.slice(Math.max(0, last - 12), last + 12);
+  const near = s.all ? 12 : STEP / 2;   // five above the line and five below it, twelve of each when the list is opened
+  return line.slice(Math.max(0, last - near), last + near);
 }
 function table() {
   const list = listOf(s.tab), shown = s.all ? list : list.slice(0, STEP), share = s.key === 'sol-strategies' ? 'share' : 'place';
@@ -193,8 +196,8 @@ function table() {
   $('sp-rows').innerHTML = shown.map(x => `<tr data-vote="${esc(x.vote)}"><td>${x.rank == null ? '\u2013' : fmt(x.rank)}</td><td><a class="jp-name" href="/validator/?id=${encodeURIComponent(x.vote)}&cluster=mainnet-beta#v-pools">${face(x, 26)}<span>${esc(who(x))}</span></a></td>
     <td class="sp-where" data-label="Where"><span class="jg-city">${flag(x.country_code)}<b>${esc(x.city || 'Not known')}</b> <span>${esc(x.provider || '')}</span></span></td>${kind().cells(x).map(([label, v]) => `<td data-label="${label}">${v}</td>`).join('')}<td class="jp-way"><b class="is-${x.place ? 'keeps' : 'out'}">${esc(up(kind().note(x)))}</b></td></tr>`).join('');
   const b = $('sp-more');
-  b.hidden = list.length <= STEP;
-  b.textContent = s.all ? 'Show fewer' : `Show all ${fmt(list.length)}`;
+  b.hidden = s.tab !== 'line' && list.length <= STEP;
+  b.textContent = s.all ? 'Show fewer' : s.tab === 'line' ? 'Show more' : `Show all ${fmt(list.length)}`;
 }
 
 // ---------- the picture for a post ----------

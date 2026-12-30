@@ -27,6 +27,7 @@
 .jg-counts b { display: block; font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; line-height: 1.2; color: var(--text-primary); }
 .jg-counts span { font-size: 0.8rem; color: var(--text-muted); }
 
+@media (min-width: 761px) { .jp-table.jg-table td { padding-top: 0.24rem; padding-bottom: 0.24rem; line-height: 1.35; } }
 .jp-table.jg-table td:nth-child(2) { width: 26%; }
 .jg-table th button { font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .jg-table th button span { margin-left: 0.35rem; opacity: 0.6; }

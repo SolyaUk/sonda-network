@@ -12,7 +12,7 @@
 .sp .jp-key .jp-seat { padding: 0; }
 .sp .jp-seat.is-out { background: color-mix(in srgb, var(--text-muted) 45%, transparent); }
 .sp .gp-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: start; margin-top: 1rem; }
-.sp-row { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(3rem, 1fr) 2.9rem 8.4rem; align-items: center; gap: 0.7rem; min-height: 2.2rem; padding: 0.25rem 0.2rem; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--text-secondary); cursor: help; }
+.sp-row { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(3rem, 1fr) 2.9rem 8.4rem; align-items: center; gap: 0.7rem; min-height: 2.15rem; padding: 0.18rem 0.2rem; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--text-secondary); cursor: help; }
 .sp-row:first-child, .sp-legend + .sp-row { border-top: 0; }
 .sp-two { display: flex; flex-direction: column; min-width: 0; }
 .sp-row .gp-name small { font-size: 0.74rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -33,11 +33,8 @@
 .sp .wm-cities circle.is-good { fill: var(--status-good); }
 .sp .wm-cities circle.is-low { fill: var(--text-muted); }
 .sp .wm-cities circle.is-bad { fill: var(--status-critical); }
-.sp .gp-body:has(.sp-halves) { grid-template-columns: minmax(0, 1fr); }
-.sp .gp-body:has(.sp-halves) .gp-map { order: -1; }
-.sp .gp-body:has(.sp-halves) .gp-map.wm { aspect-ratio: 2.7; }
-.sp-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.6rem; }
-@media (max-width: 1000px) { .sp-halves { grid-template-columns: minmax(0, 1fr); } .sp-halves > div + div > .sp-row:first-child { border-top: 1px solid var(--border); } .sp .gp-body:has(.sp-halves) .gp-map.wm { aspect-ratio: 2; } }
+/* the list opened in full is longer than the screen: the map stays beside it */
+@media (min-width: 1001px) { .sp .gp-map.wm { position: sticky; top: calc(var(--sticky-offset, 90px) + 0.8rem); } }
 .sp-race { display: block; max-width: 100%; }
 .sp-race line { stroke: var(--border); }
 .sp-race text { font-family: var(--font-mono); font-size: 11px; fill: var(--text-muted); }
@@ -46,6 +43,7 @@
 .sp-race circle:hover { stroke: var(--text-primary); stroke-width: 2; }
 .sp-race .sp-cut { stroke: var(--text-primary); stroke-dasharray: 3 3; }
 .sp-race .sp-cut-t { fill: var(--text-primary); }
+@media (min-width: 941px) { .sp-table th { white-space: nowrap; } .jp-table.sp-table td.jp-way { width: 1%; padding-right: 1.4rem; white-space: nowrap; } }
 .sp-table .sp-where { width: 30%; white-space: normal; font-family: var(--font-body); font-size: 0.84rem; }
 /* a tablet held upright: the names get the room that the short columns do not need */
 @media (min-width: 761px) and (max-width: 940px) {
@@ -66,3 +64,8 @@
   .jp-table.sp-table td:nth-child(4) { grid-column: 2; }
 }
 @media (forced-colors: active) { .sp-c0, .sp-c1, .sp-c2, .sp-bar, .sp-bar u, .sp-bar i, .sp-race circle { forced-color-adjust: none; } }
+/* the rules of the pool in three figures, level with the three of the card beside it */
+#choose { display: flex; flex-direction: column; }
+#choose .jg-counts { margin-top: auto; }
+#choose .jp-say { margin-bottom: 1.1rem; }
+#sp-rules:empty { display: none; }
