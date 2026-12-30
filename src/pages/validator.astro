@@ -87,7 +87,6 @@ import Footer from '../components/Footer.astro';
           <div id="v-now-map" hidden></div>
           <div class="v-second" id="v-second" hidden></div>
           <div class="v-place" id="v-place"></div>
-          <div class="v-loc-alts" id="v-loc-alts" style="display:none"></div>
         </div>
         <div class="v-card span-4" id="v-history-card" style="display:none">
           <div class="v-card-head"><span class="v-card-tag">MOVES</span><div class="v-card-from"><span>sonda.network</span><button type="button" class="share-btn" id="share-history"></button></div></div>
@@ -181,25 +180,6 @@ import Footer from '../components/Footer.astro';
   .gc-other { background: rgba(107, 114, 128, 0.15); color: var(--text-secondary); border: 1px solid rgba(107, 114, 128, 0.3); }
   .gc-disc { font-size: 0.72rem; color: var(--accent-orange, #f97316); margin-left: 0.35rem; cursor: help; }
 
-  /* Geo alternatives — shown when sources disagree */
-  .v-loc-alts { margin-top: 1rem; padding-top: 0.85rem; border-top: 1px dashed var(--border); }
-  .v-loc-alts-title { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.55rem; }
-  .v-loc-alts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.55rem; }
-  .v-loc-alt {
-    display: grid;
-    grid-template-columns: 24px 1fr;
-    align-items: center;
-    gap: 0.5rem;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 0.5rem 0.65rem;
-    font-size: 0.78rem;
-  }
-  .v-loc-alt-flag { width: 24px; height: 18px; border-radius: 3px; overflow: hidden; background: var(--bg-card-hover); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
-  .v-loc-alt-flag img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .v-loc-alt-main { color: var(--text-primary); }
-  .v-loc-alt-source { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
 
   /* Performance pools card: one tile per pool */
   .v-pools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.8rem; }
@@ -208,7 +188,7 @@ import Footer from '../components/Footer.astro';
     .v-pools-grid:has(> :nth-child(5)) .v-pool-head { flex-wrap: wrap; row-gap: 0.1rem; }
     .v-pools-grid:has(> :nth-child(5)) .v-pool-kind { flex-basis: 100%; margin-left: 0; text-align: left; }
   }
-  .v-pool { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.9rem 0.75rem; display: flex; flex-direction: column; gap: 0.36rem; min-width: 0; }
+  .v-pool { background: var(--bg-card-hover); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.9rem 0.7rem; display: flex; flex-direction: column; gap: 0.33rem; min-width: 0; }
   .v-pool-head { display: flex; align-items: center; gap: 0.5rem; min-height: 22px; }
   /* the head stays one line at every tile width: the name never wraps, the kind gives way with an ellipsis (full text in its tooltip) */
   .v-pool-name { display: inline-flex; align-items: center; min-height: 26px; gap: 0.45rem; font-weight: 600; font-size: 0.9rem; color: var(--text-primary); text-decoration: none; white-space: nowrap; flex-shrink: 0; }
@@ -269,7 +249,7 @@ import { renderUnheard, unheardPicture } from '../lib/unheard.js';
 import { fetchTodo, todoFor, todoHtml } from '../lib/todo.js';
 import { citiesOf, mapStrip } from '../lib/world-map.js';
 import { coordsOf, historyPicture, placeMapHtml, renderValidatorHistory } from '../lib/validator-history.js';
-import { isProven, proofText, sourceName } from '../lib/place-proof.js';
+import { isProven, othersHtml, proofText, sourceName } from '../lib/place-proof.js';
 import { epochsPicture, renderEpochs } from '../lib/validator-epochs.js';
 import { incomePicture, renderIncome } from '../lib/income.js';
 import { linkDonuts } from '../lib/charts.js';
@@ -279,6 +259,7 @@ import { fetchNotices, hoursOf, plainTitle, workTag, worksAt } from '../lib/noti
 import { aheadOf } from '../lib/commission-ahead.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
+import { sectionNav } from '../lib/section-nav.js';
 import { readCards, validatorTitle } from '../lib/cards.js';
 import { dayText } from '../lib/history.js';
 import { fillWay, outlookHtml } from '../lib/jito-outlook.js';
@@ -664,16 +645,17 @@ function renderHeadMap(r) {
 function renderPlace(r, cluster) {
   const el = document.getElementById('v-place'), g = r.geolocation || {}, seen = isInGossip(r);
   const cell = (label, body, cls = '') => `<div class="vp${cls}"><div class="nv-label">${label}</div>${body}</div>`;
-  renderSecond(document.getElementById('v-second'), r, latestSummary);
+  const asnLink = /^AS\d+$/.test(g.asn || '') ? `<a class="vp-link" href="https://bgp.tools/as/${g.asn.slice(2)}" target="_blank" rel="noopener" data-tip="${esc(g.asn_name || g.asn)}: the network on bgp.tools, opens in a new tab">${esc(g.asn)}${EXT_ICON}</a>` : '';
+  const said = renderSecond(document.getElementById('v-second'), r, latestSummary, seen ? { ip: r.ip_address, asn: asnLink } : {});
+  el.classList.toggle('is-two', said);
   // it votes, but is not in gossip for a while: the last place it was seen at (as_of_epoch, analyzer 3.37.0)
-  if (!seen && g.as_of_epoch && g.city) { el.innerHTML = cell('Where it was', `<div class="vp-main">${/^[A-Z]{2}$/.test(g.country_code || '') ? circleFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span class="v-loc-city">${esc(g.city_exact || g.city)}</span></div><p>Not in gossip right now. This is where it was in epoch ${g.as_of_epoch}${g.provider ? `, at ${esc(g.provider)}` : ''}.</p>`, ' is-wide'); renderGeoAlternatives(null); return; }
-  if (!seen) { el.innerHTML = cell('Now', '<div class="vp-main v-loc-city">Not in gossip</div><p class="v-loc-country">No IP is visible for this node this cycle</p>', ' is-wide'); renderGeoAlternatives(null); return; }
+  if (!seen && g.as_of_epoch && g.city) { el.innerHTML = cell('Where it was', `<div class="vp-main">${/^[A-Z]{2}$/.test(g.country_code || '') ? circleFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span class="v-loc-city">${esc(g.city_exact || g.city)}</span></div><p>Not in gossip right now. This is where it was in epoch ${g.as_of_epoch}${g.provider ? `, at ${esc(g.provider)}` : ''}.</p>`, ' is-wide'); return; }
+  if (!seen) { el.innerHTML = cell('Now', '<div class="vp-main v-loc-city">Not in gossip</div><p class="v-loc-country">No IP is visible for this node this cycle</p>', ' is-wide'); return; }
   const area = [g.city_exact ? `${g.city} area` : '', g.region, g.country || g.country_code].filter((x, i, a) => x && a.indexOf(x) === i && x !== (g.city_exact || g.city)).join(', ');
-  const provider = g.provider || g.asn_name, asn = /^AS\d+$/.test(g.asn || '') ? `<a class="vp-link" href="https://bgp.tools/as/${g.asn.slice(2)}" target="_blank" rel="noopener" data-tip="${esc(g.asn_name || g.asn)}: the network on bgp.tools, opens in a new tab">${esc(g.asn)}${EXT_ICON}</a>` : esc(g.asn || '');
+  const provider = g.provider || g.asn_name, asn = asnLink || esc(g.asn || '');
   el.innerHTML = cell('Now', `<div class="vp-main">${/^[A-Z]{2}$/.test(g.country_code || '') ? circleFlagSvg(g.country_code.toLowerCase(), { tip: '' }) : ''}<span class="v-loc-city">${esc(g.city_exact || g.city || 'Unknown city')}</span></div><p class="v-loc-country">${esc(area)}</p>`)
-    + cell('Address', `<div class="vp-main mono">${esc(r.ip_address || '\u2014')}</div><p>${provider ? `<a class="vp-link" href="/datacenter/?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page">${esc(provider)}</a>${asn ? `, ${asn}` : ''}` : asn || 'Provider not known'}</p>`)
-    + cell('How the place is known', knownHtml(g) + registerHtml(g, cluster, r), ' is-known');
-  renderGeoAlternatives(g);
+    + (said ? '' : cell('Address', `<div class="vp-main mono">${esc(r.ip_address || '\u2014')}</div><p>${provider ? `<a class="vp-link" href="/datacenter/?provider=${slugOf(provider)}&cluster=${cluster}" data-tip="Open the provider page">${esc(provider)}</a>${asn ? `, ${asn}` : ''}` : asn || 'Provider not known'}</p>`))
+    + cell('How the place is known', knownHtml(g) + othersHtml(g) + registerHtml(g, cluster, r), ' is-known');
 }
 
 /** The three numbers that this validator would write into its vote account, SIMD-0674; about mainnet. */
@@ -694,38 +676,6 @@ function knownHtml(g) {
   const km = Math.max(1, Math.ceil(m.rtt_ms * 102));
   return `<div class="vp-main"><span class="vp-ping" aria-hidden="true"><i></i><b>${m.rtt_ms} ms</b><i class="is-node"></i></span>${pill}</div>
     <p>${says}${m.from ? `A probe in ${esc(m.from)}` : 'A probe next to it'} gets an answer in ${m.rtt_ms} ms, so the node is within ${km} km of it${m.networks > 1 ? `, and ${plural(m.networks, 'network')} say the same` : ''}.${m.checked ? ` Checked on ${dayText(Date.parse(`${m.checked}T00:00:00Z`))}.` : ''}</p>`;
-}
-
-function renderGeoAlternatives(geo) {
-  const el = document.getElementById('v-loc-alts');
-  if (!el) return;
-  const alts = geo?.discrepancy_alternatives;
-  if (!geo?.discrepancy || !alts || typeof alts !== 'object' || Object.keys(alts).length === 0) {
-    el.style.display = 'none';
-    return;
-  }
-  const cards = Object.entries(alts).map(([source, info]) => {
-    const cc = (info?.country || '??').toLowerCase();
-    const flag = cc !== '??' && cc.length === 2
-      ? `<span class="v-loc-alt-flag">${circleFlagSvg(cc, { size: 22 })}</span>`
-      : `<span class="v-loc-alt-flag"><span style="color:var(--text-muted);font-size:0.7em">?</span></span>`;
-    const city = info?.city || '—';
-    const country = info?.country || '';
-    const region = info?.region ? `, ${info.region}` : '';
-    const asn = info?.asn || '';
-    return `<div class="v-loc-alt">
-      ${flag}
-      <div>
-        <div class="v-loc-alt-main">${esc(city)}${esc(region)}${country ? `, ${esc(country)}` : ''}</div>
-        <div class="v-loc-alt-source">${esc(source)}${asn ? ' · ' + esc(asn) : ''}</div>
-      </div>
-    </div>`;
-  }).join('');
-  el.style.display = 'block';
-  el.innerHTML = `
-    <div class="v-loc-alts-title" data-tip="Where other geo sources place this IP. The primary source above is what SONDA displays elsewhere.">Alternative locations from other sources</div>
-    <div class="v-loc-alts-grid">${cards}</div>
-  `;
 }
 
 // The line under the name: city, provider, client and version, as in the list.
@@ -792,6 +742,7 @@ async function refreshValidator() {
 document.addEventListener('DOMContentLoaded', () => {
   startAutoRefresh(refreshValidator, { intervalMs: 60000 });
   linkDonuts();
+  sectionNav([...document.querySelectorAll('.v-cards-grid > .v-card')]);
   initFollow((vote) => allRecordsForRank.find(r => r.vote_account === vote));
   bootstrapCluster();
   loadValidator();

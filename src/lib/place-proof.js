@@ -7,6 +7,7 @@
  * the cloud says about its own addresses; databases: nothing better is known.
  */
 import { plural } from './formatters.js';
+import { countryName, flagMark } from './places.js';
 import { esc } from './ui.js';
 
 const NAMES = { ping: 'By ping', neighbours: 'By their neighbours in the same block of addresses', route: 'By the routers before them', only_site: 'By the list of the provider itself', databases: 'By databases of addresses only' };
@@ -21,8 +22,22 @@ export function proofText(g) {
     default: return '';
   }
 }
-const SOURCES = { dbip: 'DB-IP', ipinfo: 'IPinfo', geojs: 'GeoJS', 'ip-api': 'ip-api' };
+const SOURCES = { dbip: 'DB-IP', ipinfo: 'IPinfo', geojs: 'GeoJS', 'ip-api': 'ip-api', ipapi: 'ip-api' };
 export const sourceName = (key) => SOURCES[key] || String(key || '');
+const plainCity = (city) => String(city || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ ?\(.*\)/, '').replace(/ (city|am main)$/i, '').trim().toLowerCase();
+/** What the other databases say when they do not agree: a place with the names of those who give it, ours first; '' when nobody says anything else. */
+export function othersHtml(g) {
+  const places = new Map();
+  for (const [source, x] of g?.discrepancy ? Object.entries(g.discrepancy_alternatives || {}) : []) {
+    if (!/^[A-Z]{2}$/.test(x?.country || '')) continue;
+    const key = `${x.country}|${plainCity(x.city)}`;
+    if (!places.has(key)) places.set(key, { cc: x.country, name: x.city || countryName(x.country), from: [], same: x.country === g.country_code && plainCity(x.city) === plainCity(g.city) });
+    places.get(key).from.push(sourceName(source));
+  }
+  const list = [...places.values()].sort((a, b) => b.same - a.same);
+  if (list.every(x => x.same)) return '';
+  return `<p class="vp-others"><span>Other databases:</span>${list.map(x => `<span class="vp-other">${flagMark(x.cc)}${esc(x.name)}<small>${esc(x.from.join(', '))}</small></span>`).join('')}</p>`;
+}
 export const isProven = (g) => ['ping', 'neighbours', 'route', 'only_site'].includes(g?.basis);
 /** How many nodes rest on what, for a tooltip: metrics.validators.location_check.basis. */
 export function proofCounts(basis) {

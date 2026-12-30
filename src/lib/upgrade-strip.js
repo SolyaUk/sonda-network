@@ -39,7 +39,7 @@ export function upgradeStripHtml(r, summary, told = false) {
   if (!x) return '';
   const missing = new Set(x.misses.map(f => f.id)), client = displayClient(r.client_type, r.client_id_raw).label, floor = x.family && u.floor?.now?.[x.family];
   const text = !x.misses.length ? `Ready for all <b>${x.of}</b> upgrades that are next in line`
-    : `Ready for <b>${x.ready} of ${x.of}</b> upgrades that are next in line. ${x.needs ? `For the others it has to move to <b>${esc(FAMILY[x.family])} ${esc(x.needs)}</b> or newer` : 'Its software does not know the others yet'}`;
+    : `Ready for <b>${x.ready} of ${x.of}</b> upgrades that are next in line. ${x.needs ? `For ${x.ready ? 'the others' : 'them'} it has to move to <b>${esc(FAMILY[x.family])} ${esc(x.needs)}</b> or newer` : `Its software does not know ${x.ready ? 'the others' : 'them'} yet`}`;
   return `<div class="us-head"><span class="v-card-tag">Software</span><span class="us-run">${esc([client, r.version].filter(t => t && !/^unknown$/i.test(t)).join(' '))}</span></div>
     <div class="us-squares" role="img" aria-label="${x.ready} of ${x.of} known">${u.queue.map(f => `<i class="${missing.has(f.id) ? 'is-no' : 'is-ok'}" data-tip="${esc(`${plainOf(f, u)[0]}${f.simds?.length ? `, ${simdText(f)}` : ''}\n${missing.has(f.id) ? 'Its software does not know it yet' : 'Its software knows it'}`)}"></i>`).join('')}</div>
     <p class="us-text">${text}${x.below && floor ? `. <span class="is-bad">Its version is older than the network supports: the oldest one is ${esc(FAMILY[x.family])} ${esc(floor)}</span>` : ''}</p>

@@ -137,13 +137,13 @@ function signsHtml(s, name) {
     ${s.pct != null && s.rows.length ? `<ul class="wk-bars">${bar(esc(name), s.pct, 'is-own')}${s.rows.map(x => bar(esc(x.name), x.pct, x.own ? 'is-near' : '', x.cc ? flagMark(x.cc) : continentMark(x.name))).join('')}</ul>` : ''}${s.note ? `<p class="wk-dim">${s.note}</p>` : ''}</div>`;
 }
 
-/** What an epoch brings next to what its ticket costs. */
+/** What an epoch brings next to what its ticket costs, for validators without the card about earnings: that one says it in full. */
 function earnsHtml(r, summary) {
   const e = earningsOf(r, summary);
   if (!e) return '';
   const top = Math.max(e.income, e.ticket) || 1, tip = `An average epoch of the last ${e.epochs}, SOL\n${e.parts.map(([name, v]) => `${solText(v)} ${name}`).join('\n')}\nThe server is not in it. Blocks are counted by Trillium`;
-  return `<div class="nv-label nv-second" data-tip="${esc(tip)}">What an epoch brings</div><div class="wk-earn" data-tip="${esc(tip)}"><i class="${e.net >= 0 ? 'is-more' : 'is-less'}" style="width:${((100 * e.income) / top).toFixed(1)}%"></i><u style="left:${((100 * e.ticket) / top).toFixed(1)}%"></u></div>
-    <p><b>${solText(e.income)} SOL</b>, and its ticket costs ${solText(e.ticket).replace(/0$/, '')}. ${e.net >= 0 ? 'The rest is for the server and the operator' : 'The operator pays the difference'}</p>`;
+  return `<div class="wk-brings"><div class="nv-label nv-second" data-tip="${esc(tip)}">What an epoch brings</div><div class="wk-earn" data-tip="${esc(tip)}"><i class="${e.net >= 0 ? 'is-more' : 'is-less'}" style="width:${((100 * e.income) / top).toFixed(1)}%"></i><u style="left:${((100 * e.ticket) / top).toFixed(1)}%"></u></div>
+    <p><b>${solText(e.income)} SOL</b>, and its ticket costs ${solText(e.ticket).replace(/0$/, '')}. ${e.net >= 0 ? 'The rest is for the server and the operator' : 'The operator pays the difference'}</p></div>`;
 }
 
 /** How many epochs of voting are paid for. */

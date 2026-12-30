@@ -14,6 +14,7 @@
 .vh-strip i.is-lit { filter: brightness(1.2); }
 .vh-body .vh-row { grid-template-columns: 12px minmax(0, 1fr) minmax(0, 1fr) 10.4rem 4.8rem; }
 .vh-body .vh-when { text-align: right; }
+.vh-list .h-note { margin-top: 0.6rem; }
 @media (max-width: 1060px) { .vh-body { grid-template-columns: minmax(0, 1fr); } .vh-body .vh-map { order: -1; } .vh-body .vh-map svg { max-height: 280px; } }
 @media (max-width: 700px) { .vh-body .vh-row { grid-template-columns: 12px minmax(0, 1fr) auto; } }
 /* now: the place, the address and the proof */
@@ -30,18 +31,27 @@
 .ss-box b .dc-logo { flex: none; width: 18px; height: 18px; }
 .ss-city { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.1rem; color: var(--text-secondary); }
 .ss-city svg, .ss-city img { flex: none; width: 14px; height: 14px; }
+.ss-ip { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.55rem; margin-top: 0.15rem; font-size: 0.74rem; color: var(--text-secondary); }
+.ss-ip code { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-primary); overflow-wrap: anywhere; }
+.ss-ip.is-kept { width: fit-content; color: var(--text-muted); cursor: help; }
 .ss-box em { font-size: 0.76rem; font-style: normal; white-space: nowrap; }
 .ss-box em::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 0.4rem; border-radius: 50%; background: currentColor; }
 .ss-box.is-on { border-color: color-mix(in srgb, var(--status-good) 50%, var(--border)); }
 .ss-box.is-on > svg, .ss-box.is-on em { color: var(--status-good); }
 .ss-box.is-ready > svg, .ss-box.is-ready em { color: var(--text-secondary); }
 .ss-way { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); }
-.ss-way small { font-size: 0.72rem; white-space: nowrap; }
-@media (max-width: 760px) { .ss-two { grid-template-columns: minmax(0, 1fr); } .ss-way { flex-direction: row; justify-content: center; gap: 0.6rem; } .ss-way svg { width: 56px; height: 18px; } }
+.ss-way svg { flex: none; }
+.ss-way small { display: block; font-size: 0.72rem; line-height: 1.5; text-align: center; white-space: nowrap; }
+@media (max-width: 760px) { .ss-two { grid-template-columns: minmax(0, 1fr); } .ss-way { flex-direction: row; justify-content: center; gap: 0.9rem; } .ss-way svg { width: 48px; height: 16px; margin: 16px -16px; rotate: 90deg; } .ss-way small { text-align: left; } }
 .v-place p { margin: 0.2rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); }
+@media (min-width: 821px) { .v-place.is-two { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
 .vp { min-width: 0; }
 .vp .gc-pill { text-transform: none; }
 .vp p.vp-ecef { margin-top: 0.7rem; }
+.vp p.vp-others { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin-top: 0.5rem; }
+.vp-other { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-primary); }
+.vp-other svg { width: 16px; height: 16px; flex: none; }
+.vp-other small { font-size: 0.74rem; color: var(--text-muted); }
 .vp-ecef a { color: var(--accent-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .vp-ecef .copy-btn { vertical-align: middle; }
 .vp.is-wide { grid-column: 1 / -1; }
@@ -145,7 +155,7 @@
 .wk-earn i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--line-3); }
 .wk-earn i.is-less { background: var(--status-warning); }
 .wk-earn u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-primary); }
-@media (forced-colors: active) { .ss-box em::before, .us-last em::before, .wk-earn, .wk-earn *, .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-stay, .tk i, .v-pool-scale, .v-pool-scale * { forced-color-adjust: none; } }
+@media (forced-colors: active) { .td-list li::before, .ss-box em::before, .us-last em::before, .wk-earn, .wk-earn *, .wk-scale, .wk-scale *, .wk-bars i, .wk-bars i b, .vp-ping *, .wm-stay, .tk i, .v-pool-scale, .v-pool-scale * { forced-color-adjust: none; } }
 
 /* ---- the next upgrades: one line (upgrade-strip.js) ---- */
 .v-card.us { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.3rem; padding: 0.85rem 1.35rem; margin-bottom: 0.9rem; }
@@ -174,3 +184,4 @@
 .us-more:hover { text-decoration: underline; }
 .us-program { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1rem; margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--border); font-size: 0.86rem; line-height: 1.5; color: var(--status-warning); }
 @media (forced-colors: active) { .us-squares i { forced-color-adjust: none; } }
+.v-cards-grid:has(> #v-income-card:not([style*="none"])) .wk-brings { display: none; }

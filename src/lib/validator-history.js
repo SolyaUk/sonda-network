@@ -183,7 +183,7 @@ export async function renderValidatorHistory(el, record, cluster, summary, recor
   for (const s of stays) time[s.country_code] = (time[s.country_code] || 0) + (s.t1 && s.t0 ? s.t1 - s.t0 : (s.to || s.from) - s.from + 1);
   const order = Object.keys(time).sort((a, b) => time[b] - time[a]);
   const color = (s) => { const i = order.indexOf(s.country_code); return i < 8 ? `var(--line-${i + 1})` : 'var(--text-muted)'; };
-  const long = (s) => (s.fresh ? 'just arrived' : s.t0 != null ? span(s.t1 - s.t0) : plural((s.to ?? Math.max(s.from, summary?.epoch ?? 0)) - s.from + 1, 'epoch'));
+  const long = (s) => (s.fresh ? 'new here' : s.t0 != null ? span(s.t1 - s.t0) : plural((s.to ?? Math.max(s.from, summary?.epoch ?? 0)) - s.from + 1, 'epoch'));
   const row = (s) => `<div class="vh-row${s.to == null ? ' is-now' : ''}" data-i="${stays.indexOf(s)}"><i style="--c:${color(s)}"></i>
       <span class="vh-place">${flagMark(s.country_code)}<span>${esc(s.city || countryName(s.country_code))}</span></span>
       <span class="vh-prov">${providerMark(s.provider, summary)}<span>${esc(s.provider)}</span></span>
@@ -196,7 +196,11 @@ export async function renderValidatorHistory(el, record, cluster, summary, recor
       <span class="tc-foot">${whenText(s)}, <b>${long(s)}</b></span></span>`;
   const rows = [...stays].reverse();
   const countries = new Set(stays.map(s => s.country_code)).size;
-  const { places, way } = placesOnMap(stays, record, records, color), map = places.length ? wayMap(places, way) : '';
+  const { places, way } = placesOnMap(stays, record, records, color);
+  // the map is as high as the rows beside it, and up to three rows have the note under them
+  const few = stays.length <= 3, tall = Math.min(stays.length, SHOWN) * 36 + (few ? 60 : 0) + (stays.length > SHOWN ? 34 : 0);
+  const map = places.length ? wayMap(places, way, { h: Math.min(260, Math.max(128, Math.round(tall / 0.94))) }) : '';
+  const note = `<p class="h-note">${stays.length === 1 ? 'It has not moved in the time we know.' : `${plural(stays.length, 'stay')} in ${plural(countries, 'country', 'countries')}.`}${sourceText(stays)} Short switches to a spare server are left out.</p>`;
   // the strip, the rows and the map show the same stays: pointing at one lights up the others
   const light = (i, on) => {
     el.querySelector(`.vh-row[data-i="${i}"]`)?.classList.toggle('is-lit', on);
@@ -205,8 +209,7 @@ export async function renderValidatorHistory(el, record, cluster, summary, recor
     if (at) el.querySelector(`.vh-map [data-place="${CSS.escape(at.key)}"]`)?.classList.toggle('is-lit', on);
   };
   const draw = (all) => {
-    el.innerHTML = `${stripHtml(stays, color)}<div class="vh-body"><div class="vh-list"><div class="vh-rows">${(all ? rows : rows.slice(0, SHOWN)).map(row).join('')}</div>${rows.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${rows.length}`}</button>` : ''}</div>${map ? `<div class="vh-map">${map}</div>` : ''}</div>
-      <p class="h-note">${stays.length === 1 ? 'It has not moved in the time we know.' : `${plural(stays.length, 'stay')} in ${plural(countries, 'country', 'countries')}.`}${sourceText(stays)} Short switches to a spare server are left out.</p>`;
+    el.innerHTML = `${stripHtml(stays, color)}<div class="vh-body"><div class="vh-list"><div class="vh-rows">${(all ? rows : rows.slice(0, SHOWN)).map(row).join('')}</div>${rows.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${rows.length}`}</button>` : ''}${few ? note : ''}</div>${map ? `<div class="vh-map">${map}</div>` : ''}</div>${few ? '' : note}`;
     el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
     el.querySelectorAll('.vh-strip i, .vh-row').forEach(piece => {
       const i = piece.dataset.i;

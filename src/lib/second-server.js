@@ -4,8 +4,9 @@
  * Where none was seen, or it may have been given up (maybe), nothing is said: not seen is not the same as not there.
  */
 import { plural } from './formatters.js';
+import { icon } from './icons.js';
 import { flagMark, providerMark } from './places.js';
-import { esc } from './ui.js';
+import { copyButtonHtml, esc } from './ui.js';
 
 const day = (t, now = Date.now()) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(new Date(t * 1000).getUTCFullYear() === new Date(now).getUTCFullYear() ? {} : { year: 'numeric' }), timeZone: 'UTC' }), clock = (t) => new Date(t * 1000).toISOString().slice(11, 16);
 const whose = (p) => p.provider || 'a host that is not known', at = (p) => `${whose(p)}${p.city ? ` in ${p.city}` : ''}`;
@@ -25,28 +26,29 @@ export function otherServer(r) {
   const there = x.runs_on === 'second', spare = x.kind === 'spare';
   return { label: !spare ? 'other server' : there ? 'main server' : 'spare server', place: there ? x.main : x.second, spare, tip: spare ? `Since May 2026 it went there ${plural(x.times, 'time')}, so this is probably its spare server` : 'It takes turns between two servers, and stays on each for weeks' };
 }
-/** Sentences about it, plain text; [] where there is nothing to say. now in ms. */
+/** What the two boxes do not say yet, plain text; [] where there is nothing to say. now in ms. */
 export function secondWords(r, now = Date.now()) {
   const x = secondOf(r);
   if (!x) return [];
-  const spare = x.kind === 'spare', there = x.runs_on === 'second', since = x.since ? (now / 1000 - x.since < 64800 ? `${clock(x.since)} UTC` : day(x.since)) : '', one = x.apart === 'same_place';
-  return [
-    spare ? `It has a spare server, at ${at(x.second)}.` : one ? `It takes turns between two servers at ${at(x.main)}, and stays on each for weeks.` : `It takes turns between two servers, at ${at(x.main)} and at ${at(x.second)}, and stays on each for weeks.`,
-    spare && there ? `It runs there now${since ? `, since ${since}` : ''}.` : '',
-    spare ? `Since May 2026 it went there ${plural(x.times, 'time')}${x.last && !there ? `, the last time on ${day(x.last)}` : ''}.` : '',
-    APART[x.apart]?.(x) || '',
-    !x.waits || there ? '' : x.waits.in_gossip ? `A node waits there right now${x.waits.version ? `, with ${x.waits.version}` : ''}.` : 'No node is seen there right now.',
-  ].filter(Boolean);
+  const spare = x.kind === 'spare', there = x.runs_on === 'second', since = x.since ? (now / 1000 - x.since < 64800 ? `${clock(x.since)} UTC` : day(x.since)) : '';
+  return [spare ? (there ? `It is on its spare server now${since ? `, since ${since}` : ''}.` : '') : 'It takes turns between the two, and stays on each for weeks.', APART[x.apart]?.(x) || ''].filter(Boolean);
 }
 
-const RACK = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="6.6" rx="1.8"/><rect x="3.5" y="13.4" width="17" height="6.6" rx="1.8"/><path d="M7 7.3h.01M7 16.7h.01M11 7.3h6M11 16.7h6"/></svg>';
-export function renderSecond(el, r, summary) {
+/**
+ * Two boxes and the way between them. The address of the server that it runs on is what everybody in gossip sees; that of the other one is not
+ * shown: next to the name of the validator it would tell where to strike at both at once.
+ * ip: that address, '' while the node is not in gossip; asn: the link to its network, as HTML. True when the boxes say the address, so that it
+ * need not stand below once more.
+ */
+export function renderSecond(el, r, summary, { ip = '', asn = '' } = {}) {
   const x = secondOf(r);
   el.hidden = !x;
-  if (!x) { el.innerHTML = ''; return; }
+  if (!x) { el.innerHTML = ''; return false; }
   const spare = x.kind === 'spare', there = x.runs_on === 'second', waits = !!x.waits?.in_gossip;
-  const box = (p, name, on, ready) => `<div class="ss-box${on ? ' is-on' : ready ? ' is-ready' : ''}">${RACK}<div><small>${name}</small><b>${providerMark(p.provider || '', summary)}<span>${esc(p.provider || 'Host not known')}</span></b><span class="ss-city">${flagMark(p.country_code)}${esc(p.city || '')}</span></div><em>${on ? 'runs here' : ready ? `waits${x.waits.version ? `, ${esc(x.waits.version)}` : ''}` : 'not seen now'}</em></div>`;
-  el.innerHTML = `<div class="nv-label">${spare ? 'Its spare server' : 'Its two servers'}</div>
-    <div class="ss-two">${box(x.main, spare ? 'main server' : 'one', !there, there && waits)}<div class="ss-way"><svg viewBox="0 0 84 26" width="84" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h74M72 3l6 5-6 5M80 19H6M12 14l-6 5 6 5"/></svg><small>${plural(x.times, 'time')} since May 2026</small></div>${box(x.second, spare ? 'spare server' : 'the other', there, !there && waits)}</div>
+  const address = (on) => (on ? (ip ? `<span class="ss-ip"><code>${esc(ip)}</code>${copyButtonHtml(ip, 'Copy the address', 'the address')}${asn}</span>` : '') : '<span class="ss-ip is-kept" tabindex="0" data-tip="On purpose: it would tell anybody where to strike at both servers at once">address not shown</span>');
+  const box = (p, name, on, ready) => `<div class="ss-box${on ? ' is-on' : ready ? ' is-ready' : ''}">${icon('validator', 26)}<div><small>${name}</small><b>${providerMark(p.provider || '', summary)}<span>${esc(p.provider || 'Host not known')}</span></b><span class="ss-city">${flagMark(p.country_code)}${esc(p.city || '')}</span>${address(on)}</div><em>${on ? 'runs here' : ready ? `waits${x.waits.version ? `, ${esc(x.waits.version)}` : ''}` : 'not seen now'}</em></div>`;
+  el.innerHTML = `<div class="nv-label">Its two servers</div>
+    <div class="ss-two">${box(x.main, spare ? 'main server' : 'one', !there, there && waits)}<div class="ss-way"><svg viewBox="0 0 84 26" width="84" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h74M72 3l6 5-6 5M80 19H6M12 14l-6 5 6 5"/></svg><span><small>${plural(x.times, 'time')} since May 2026</small>${spare && x.last && !there ? `<small>the last on ${day(x.last)}</small>` : ''}</span></div>${box(x.second, spare ? 'spare server' : 'the other', there, !there && waits)}</div>
     <p>${secondWords(r).map(esc).join(' ')}</p>`;
+  return !!ip;
 }
