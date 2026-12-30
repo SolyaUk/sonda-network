@@ -24,6 +24,15 @@ export function niceStep(max, ticks) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
 }
 
+/**
+ * Where an axis ends: a little above the highest value, or on the next line of the grid when that is near.
+ * A whole step with nothing in it would take its room from the chart.
+ */
+export function axisTop(top, step) {
+  const next = Math.ceil((top * 1.02) / step) * step;
+  return next - top <= step * 0.35 ? next : top + step * 0.14;
+}
+
 /** First days of months, the year in place of January, or every seventh day when the period is short. */
 export function timeTicks(t0, t1, room) {
   const out = [], month = (m) => (new Date(m).getUTCMonth() ? monthText(m) : String(new Date(m).getUTCFullYear()));
@@ -61,7 +70,7 @@ export function lineChart(el, opts) {
   const t0 = times[0], t1 = times[times.length - 1];
   let top = 1e-9;
   for (const s of series) for (const v of s.values) if (v != null && v > top) top = v;
-  const step = opts.max ? opts.max / 4 : top > cap ? cap / 2 : niceStep(top * 1.04, height < 170 ? 2 : 4), yMax = opts.max ?? (top > cap ? cap : Math.ceil((top * 1.04) / step) * step);
+  const step = opts.max ? opts.max / 4 : top > cap ? cap / 2 : niceStep(top * 1.04, height < 170 ? 2 : 4), yMax = opts.max ?? (top > cap ? cap : marks.some(m => m.text && !m.foot) ? Math.ceil((top * 1.04) / step) * step : axisTop(top, step));   // words at the top need the room
   let xs = [], w = 0, at = null;
   const y = (v) => pad.t + (height - pad.t - pad.b) * (1 - Math.min(v, yMax) / yMax);
 
@@ -170,8 +179,8 @@ export function sparkline(values, { width = 220, height = 46, color = 'var(--clu
 /** The axis of a picture to share: p is the painter of share.js. upright: [{ t, text, row, left }] lines at a moment. Returns { X(t), Y(v), x0 }. */
 function axes(p, { times, top, fmt, xticks = null, upright = [] }, { x, y, w, h }) {
   const { ctx } = p, left = 62, right = 16, foot = 34, t0 = times[0], t1 = times[times.length - 1];
-  const step = niceStep(top * 1.04, 4), max = Math.ceil((top * 1.04) / step) * step, X = (t) => x + left + ((w - left - right) * (t - t0)) / (t1 - t0 || 1), Y = (v) => y + (h - foot) * (1 - v / max), small = { size: 17, face: 'mono', fill: 'text-muted' };
-  for (let v = 0; v <= max + step / 2; v += step) { p.line([[x + left, Y(v)], [x + w, Y(v)]], 1, 'border'); p.text(fmt(v), x + left - 12, Y(v) + 6, { ...small, align: 'right' }); }
+  const step = niceStep(top * 1.04, 4), max = upright.length ? Math.ceil((top * 1.04) / step) * step : axisTop(top, step), X = (t) => x + left + ((w - left - right) * (t - t0)) / (t1 - t0 || 1), Y = (v) => y + (h - foot) * (1 - v / max), small = { size: 17, face: 'mono', fill: 'text-muted' };
+  for (let v = 0; v <= max + 1e-9; v += step) { p.line([[x + left, Y(v)], [x + w, Y(v)]], 1, 'border'); p.text(fmt(v), x + left - 12, Y(v) + 6, { ...small, align: 'right' }); }
   for (const [t, name] of xticks || timeTicks(t0, t1, (w - left) * 0.8)) p.text(name, X(t), y + h, { ...small, align: 'center' });
   for (const { t, text, row = 0, left: before = false } of upright) { ctx.save(); ctx.setLineDash([3, 6]); p.line([[X(t), y], [X(t), Y(0)]], 2, 'text-muted'); ctx.restore(); p.text(text, X(t) + (before ? -10 : 10), y + 16 + 28 * row, { size: 19, weight: 600, fill: 'text-secondary', align: before ? 'right' : 'left' }); }
   return { X, Y, x0: x + left };

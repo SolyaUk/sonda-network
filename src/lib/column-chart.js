@@ -13,13 +13,13 @@
  * returns { destroy }.
  */
 import { esc } from './ui.js';
-import { niceStep } from './line-chart.js';
+import { axisTop, niceStep } from './line-chart.js';
 
 const PAD = { l: 40, r: 6, t: 14, b: 26 };
 
 export function columnChart(el, { cols, series, fmt = (v) => `${v}`, title = '', height = 260, rows, when, xticks = [], level = null, since = null }) {
   const levels = [level].flat().filter(Boolean);
-  const sum = (c) => c.parts.reduce((a, v) => a + (v || 0), 0), top = Math.max(1e-9, ...levels.map(l => l.v * 1.15), ...cols.map(c => Math.max(sum(c), c.mark || 0))), deep = Math.max(0, ...cols.map(c => -Math.min(0, ...c.parts))), step = niceStep((top + deep) * 1.04, 4), yMax = Math.ceil((top * 1.04) / step) * step, yMin = -Math.ceil((deep * 1.04) / step) * step;
+  const sum = (c) => c.parts.reduce((a, v) => a + (v || 0), 0), top = Math.max(1e-9, ...levels.map(l => l.v * 1.15), ...cols.map(c => Math.max(sum(c), c.mark || 0))), deep = Math.max(0, ...cols.map(c => -Math.min(0, ...c.parts))), step = niceStep((top + deep) * 1.04, 4), yMax = axisTop(top, step), yMin = deep ? -axisTop(deep, step) : 0;
   const y = (v) => PAD.t + (height - PAD.t - PAD.b) * (1 - (v - yMin) / (yMax - yMin));
   let w = 0, slot = 0, at = null;
   el.classList.add('lchart', 'cchart');
@@ -32,7 +32,7 @@ export function columnChart(el, { cols, series, fmt = (v) => `${v}`, title = '',
     slot = (w - PAD.l - PAD.r) / cols.length;
     const gap = slot > 24 ? Math.min(14, slot * 0.28) : slot > 7 ? 2 : 1, wide = Math.max(1.5, Math.min(46, slot - gap)), left = (i) => PAD.l + slot * i + (slot - wide) / 2;
     const grid = [];
-    for (let v = yMin; v <= yMax + 1e-9; v += step) grid.push(`<line x1="${PAD.l}" x2="${w - PAD.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${Math.abs(v) < 1e-9 ? 'lc-base' : 'lc-grid'}"/><text x="${PAD.l - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${fmt(Math.abs(v) < 1e-9 ? 0 : v)}</text>`);
+    for (let v = Math.ceil(yMin / step) * step; v <= yMax + 1e-9; v += step) grid.push(`<line x1="${PAD.l}" x2="${w - PAD.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${Math.abs(v) < 1e-9 ? 'lc-base' : 'lc-grid'}"/><text x="${PAD.l - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${fmt(Math.abs(v) < 1e-9 ? 0 : v)}</text>`);
     const bars = cols.map((c, i) => {
       let low = 0;
       const parts = c.parts.map((v, k) => { if (v < 0) return `<rect x="${left(i).toFixed(1)}" y="${y(0).toFixed(1)}" width="${wide.toFixed(1)}" height="${Math.max(0.6, y(v) - y(0)).toFixed(1)}" fill="${series[k].under || series[k].color}"/>`; if (!(v > 0)) return ''; const a = y(low), b = y(low += v), h = a - b; return h < 0.25 ? '' : `<rect x="${left(i).toFixed(1)}" y="${b.toFixed(1)}" width="${wide.toFixed(1)}" height="${Math.max(0.6, h - (h > 3 && wide > 3 ? 1 : 0)).toFixed(1)}" fill="${series[k].color}"/>`; }).join('');
