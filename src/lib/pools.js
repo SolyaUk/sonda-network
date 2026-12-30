@@ -140,7 +140,7 @@ export function poolStaleReason(key, summary, entry = null) {
   if (key === 'jito' && behind != null && behind > 12) return `Scored ${behind} epochs ago`;
   if (key === 'jpool_perf' && behind != null && behind > 2) return `Ranked ${behind} epochs ago`;
   if (key === 'shinobi' && hours != null && hours > 6) return `Pool data is ${Math.round(hours)} hours old`;
-  if (key === 'solstrategies' && hours != null && hours > 3) return `Pool data is ${Math.round(hours)} hours old`;
+  if (key === 'solstrategies' && hours != null && hours > 6) return `Pool data is ${Math.round(hours)} hours old`;
   return null;
 }
 
@@ -258,14 +258,14 @@ export function fmtPenalty(v) {
 }
 export const PENALTY_TIP = 'StakeWiz takes these points off a validator\'s score for stake concentration in its network (ASN), in its city and in the two together. SOL Strategies delegates by that score.';
 
-/** The parts of a location penalty that are not zero: [['network (ASN)', -0.22], ['city', -0.22]]. */
+/** The parts of a location penalty that are not zero: [['network', -0.22], ['city', -0.22]]. */
 export function penaltyParts(entry) {
   const c = entry?.components;
   if (!c || typeof c !== 'object') return [];
   return [
-    ['network (ASN)', c.asn_concentration_score],
+    ['network', c.asn_concentration_score],
     ['city', c.city_concentration_score],
-    ['network and city', c.asncity_concentration_score],
+    ['both', c.asncity_concentration_score],
     ['TPU address', c.tpu_ip_concentration_score],
   ].filter(([, v]) => typeof v === 'number' && Math.abs(v) >= 0.005);
 }
@@ -298,7 +298,7 @@ export function poolTileHtml(info) {
   }
   if (info.penalty != null) {
     rows.push(kv('Location penalty', fmtPenalty(info.penalty), '', ` data-tip="${esc(PENALTY_TIP)}"`));
-    for (const [label, v] of info.penaltyParts) rows.push(kv(label, fmtPenalty(v), ' is-sub'));
+    if (info.penaltyParts.length) rows.push(`<div class="v-pool-note is-right">${esc(info.penaltyParts.map(([label, v]) => `${label}\u00a0${fmtPenalty(v)}`).join(', '))}</div>`);
   }
   for (const t of info.poolFacts) rows.push(`<div class="v-pool-note">${esc(t)}</div>`);
   if (info.stale) rows.push(`<div class="v-pool-note is-warn">${esc(info.stale)}</div>`);

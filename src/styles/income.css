@@ -40,7 +40,7 @@
 .in-src svg { width: 15px; height: 15px; }
 .in-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; margin: 0.6rem 0 0; }
 .in-facts:empty { display: none; }
-.in-tile { display: flex; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.42rem 0.65rem; border-radius: 8px; background: var(--bg-card-hover); }
+.in-tile { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.42rem 0.6rem; border-radius: 8px; background: var(--bg-card-hover); }
 .in-tile.is-wide { grid-column: 1 / -1; }
 .in-tile > svg { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
 .in-tile p { min-width: 0; margin: 0; font-size: 0.84rem; line-height: 1.3; color: var(--text-secondary); }

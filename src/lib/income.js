@@ -199,7 +199,7 @@ export async function renderIncome(el, record, summary) {
   const bamOld = formerSum(record.bam_subsidy), waits = d.bam?.unclaimed?.length ? add(d.bam.unclaimed.map(x => x[1])) : 0;
   const bam = waits > 0.004 ? `<p class="in-claim"><b>${sol(waits)} SOL</b> of the subsidy waits to be claimed, for ${d.bam.unclaimed.length === 1 ? `epoch ${d.bam.unclaimed[0][0]}` : `${plural(d.bam.unclaimed.length, 'epoch')} from ${d.bam.unclaimed[0][0]} on`}. ${till ? `The oldest part can be claimed until ${till}; after that it goes back to Jito.` : `What is not claimed within ${d.meta.claim_epochs || 20} epochs goes back.`}${bamOld > 0.004 ? ` ${sol(bamOld)} JitoSOL of it was paid to its former identity, ${esc(formerName(record.bam_subsidy))}: only the key of that one can claim it.` : ''}</p>` : '';
 
-  const dz = d.doublezero, dzOld = formerSum(record.doublezero_pay), paid = dz?.months || [], dzText = paid.length ? tile(icon('link', 20), usdText(paid.at(-1).usd), `DoubleZero for ${monthName(Date.parse(`${paid.at(-1).month}-01`)).replace(/ \d+$/, '')}, not counted`, { tip: `DoubleZero pays once a month, in dollars${paid.length > 1 ? `: ${usdText(paid.reduce((a, m) => a + m.usd, 0))} since ${monthName(Date.parse(`${paid[0].month}-01`))}` : ''}. It is not counted here` }) : '';
+  const dz = d.doublezero, dzOld = formerSum(record.doublezero_pay), paid = dz?.months || [], dzText = paid.length ? tile(icon('link', 20), `${usdText(paid.at(-1).usd)} in ${monthName(Date.parse(`${paid.at(-1).month}-01`)).replace(/ \d+$/, '')}`, 'DoubleZero, not added', { tip: `DoubleZero pays once a month, in dollars${paid.length > 1 ? `: ${usdText(paid.reduce((a, m) => a + m.usd, 0))} since ${monthName(Date.parse(`${paid[0].month}-01`))}` : ''}. It is not counted here` }) : '';
   // money that waits for somebody stands across the whole card, whatever time is chosen
   part('.in-claims').innerHTML = `${bam}${!dz ? '' : `${dzOld >= 0.5 ? `<p class="in-claim"><b>${usdText(dzOld)}</b> of DoubleZero waits for its former identity, ${esc(formerName(record.doublezero_pay))}. Only the key of that one can say where to pay it.</p>` : ''}${dz.waits - dzOld >= 0.5 && !dz.address ? `<p class="in-claim"><b>${usdText(dz.waits - dzOld)}</b> of DoubleZero waits: the validator has not said where to pay it.</p>` : ''}`}`;
 
@@ -232,7 +232,7 @@ export async function renderIncome(el, record, summary) {
     let each = null;
     if (view === 'months') {
       const whole = rows.filter(r => !r.open), now = whole.at(-1), best = whole.reduce((a, r) => (r.income > a.income ? r : a), whole[0]);
-      statement(now, 1, `in ${monthName(now.t)}`, null, `${vsHtml(now.income, now.peer.income, now.peer)}${best && best !== now ? tile(icon('change', 20), `${sol(best.income)} SOL`, `the most, in ${monthName(best.t)}`) : ''}${dzText}`);
+      statement(now, 1, `in ${monthName(now.t)}`, null, `${vsHtml(now.income, now.peer.income, now.peer)}${best && best !== now ? tile(icon('change', 20), `${sol(best.income)} SOL`, `the most, in ${new Date(best.t).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`) : ''}${dzText}`);
     } else {
       const servers = statement(s, s.days / MONTH, `in ${plural(s.n, 'epoch')}, ${own ? spanText(span) : `about ${plural(Math.round(s.days), 'day')}`}`, ticket, `${vsHtml(s.income, s.peer, last)}
         ${s.slots ? tile(icon('slot', 20), `${own?.guess ? 'About ' : ''}${plural(Math.round(s.slots), 'slot')}`, `as leader, ${s.skipped >= 0.5 ? `${fmt(Math.round(s.skipped))} skipped` : 'none skipped'}`) : ''}${dzText}${all}`);
