@@ -46,8 +46,7 @@ import '../styles/share.css';
 
     <div class="h-body" id="h-body" hidden>
       <section class="story h-card" id="h-trend-card">
-        <div class="story-header"><span class="story-tag cluster-tag">Stake</span><a class="story-link" id="h-whole" href="/decentralization/" hidden></a><button type="button" class="share-btn" id="h-trend-share"></button></div>
-        <div class="story-title" id="h-trend-title"></div>
+        <div class="story-header"><div class="h-name"><div class="story-title" id="h-trend-title"></div><span class="story-tag cluster-tag">Stake</span></div><a class="story-link" id="h-whole" href="/decentralization/" hidden></a><button type="button" class="share-btn" id="h-trend-share"></button></div>
         <p class="h-lead" id="h-trend-lead"></p>
         <div class="h-trend">
           <div id="h-chart"></div>
@@ -63,12 +62,14 @@ import '../styles/share.css';
       <section class="h-conc" id="h-conc"></section>
 
       <section class="story h-card" id="h-moves-card">
-        <div class="story-header"><span class="story-tag cluster-tag">Moves</span></div>
-        <div class="story-title" id="h-moves-title"></div>
+        <div class="story-header"><div class="h-name"><div class="story-title" id="h-moves-title"></div><span class="story-tag cluster-tag">Moves</span></div></div>
         <p class="h-lead" id="h-moves-lead"></p>
         <div class="h-flow" id="h-flow"></div>
+      </section>
+
+      <section class="story h-card" id="h-list-card">
         <div class="mv-bar">
-          <span id="mv-count"></span>
+          <h2 class="story-title" id="mv-count"></h2>
           <label class="mv-check" data-tip="A node goes to a spare server for an update or after a failure and comes back: most of these moves are such trips"><input type="checkbox" id="mv-back" /><span id="mv-back-text"></span></label>
         </div>
         <div class="mv-list" id="mv-list"></div>
@@ -76,17 +77,15 @@ import '../styles/share.css';
       </section>
 
       <section class="story h-card" id="outages" hidden>
-        <div class="story-header"><span class="story-tag cluster-tag">Common outages</span><span class="story-acts"><a class="story-link" href="/outages/">Stops of Solana &rarr;</a><a class="story-link" href="/where/">Where to run a node &rarr;</a></span></div>
-        <div class="story-title">Validators of one provider that went offline together</div>
+        <div class="story-header"><div class="h-name"><div class="story-title">Validators of one provider that went offline together</div><span class="story-tag cluster-tag">Common outages</span></div><span class="story-acts"><a class="story-link" href="/outages/">Stops of Solana &rarr;</a><a class="story-link" href="/where/">Where to run a node &rarr;</a></span></div>
         <p class="h-lead" id="h-out-lead"></p>
         <div class="ot-list" id="h-out"></div>
         <button type="button" class="h-more" id="h-out-more" hidden></button>
-        <p class="h-note" id="h-out-note"></p>
+        <details class="in-how"><summary>How it is counted</summary><p class="h-note in-note" id="h-out-note"></p></details>
       </section>
 
       <section class="story h-card" id="risk" hidden>
-        <div class="story-header"><span class="story-tag cluster-tag">Shared risk</span><button type="button" class="share-btn" id="h-risk-share" hidden></button></div>
-        <div class="story-title" id="h-risk-title">Stake that shares a provider or a country</div>
+        <div class="story-header"><div class="h-name"><div class="story-title" id="h-risk-title">Stake that shares a provider or a country</div><span class="story-tag cluster-tag">Shared risk</span></div><button type="button" class="share-btn" id="h-risk-share" hidden></button></div>
         <div id="h-risk"></div>
       </section>
 
@@ -118,7 +117,7 @@ const LINES = 8;       // lines in the chart, one colour each
 const ROWS = 12;       // rows of the list before "Show all"
 const FLOW = 6;        // places that gained and places that lost
 const HETZNER = Date.UTC(2022, 10, 2);   // the day when it cut off the servers of Solana validators
-const PAGE = window.innerWidth < 640 ? 8 : 15;   // moves shown at first
+const PAGE = 8;       // moves shown at first
 const MORE = 50;       // and with every click after that
 // days: 30, 90, 'own' = since our first snapshot, 'all' = since May 2024 on mainnet, elsewhere the same as 'own', 'long' = since May 2021
 const ALPENGLOW = { 'mainnet-beta': 1064 };   // the first epoch of it
@@ -241,7 +240,7 @@ function shareTrend() {
 // ---- moves ----
 function drawMoves() {
   const card = $('h-moves-card');
-  card.hidden = !s.moves;
+  card.hidden = $('h-list-card').hidden = !s.moves;
   if (!s.moves) return;
   const dim = moveDim(), known = s.focus && s.dim !== 'client' ? s.focus : null;
   const period = movesSince(s.moves, daysOf());
@@ -332,8 +331,8 @@ async function drawOutages() {
   const from = daysOf() ? Date.parse(s.summary?.timestamp || new Date().toISOString()) / 1000 - daysOf() * 86400 : 0;
   const list = data.events.filter(e => e.start >= from && (s.dim !== 'provider' || !s.focus || eventsOf(data, s.focus).includes(e)));
   $('h-out-lead').innerHTML = eventsLead(data);
-  $('h-out').innerHTML = list.length ? eventsHtml(list, { summary: s.summary, cluster, limit: allOutages ? 0 : 6 }) : `<p class="h-note">${data.events.length ? 'None with this choice' : 'None'}</p>`;
-  $('h-out-more').hidden = list.length <= 6;
+  $('h-out').innerHTML = list.length ? eventsHtml(list, { summary: s.summary, cluster, limit: allOutages ? 0 : 5 }) : `<p class="h-note">${data.events.length ? 'None with this choice' : 'None'}</p>`;
+  $('h-out-more').hidden = list.length <= 5;
   $('h-out-more').textContent = allOutages ? 'Show the latest' : `Show all ${list.length}`;
   $('h-out-note').textContent = `${EVENTS_NOTE}${past ? PAST_NOTE : ''}`;
 }
@@ -368,7 +367,7 @@ function render() {
   }
   if (s.focus && !t.by[s.dim]?.[s.focus]) s.focus = null;
   const fresh = s.moves ? s.moves.moves.filter(m => !m.returns).length : null;
-  $('h-summary').innerHTML = `<b>${fmt(t.epochs.length)}</b> epochs of ${esc(clusterInText(s.cluster))} since ${dayText(Date.parse(t.dates[0]))}${fresh != null ? `<span class="sep">\u00b7</span><b>${fmt(fresh)}</b> moves of validators to a new place` : ''}<span class="sep">\u00b7</span>updated at the start of every epoch, last in epoch ${t.meta.to_epoch}`;
+  $('h-summary').innerHTML = `<b>${fmt(t.epochs.length)}</b> epochs of ${esc(clusterInText(s.cluster))} since ${dayText(Date.parse(t.dates[0]))}${fresh != null ? `<span class="sep">\u00b7</span><b>${fmt(fresh)}</b> move${fresh === 1 ? '' : 's'} of validators to a new place` : ''}<span class="sep">\u00b7</span>updated at the start of every epoch, last in epoch ${t.meta.to_epoch}`;
   syncBar(); drawTrend(); drawNumbers(); drawMoves(); drawRisk(); drawOutages();
   const base = `https://data.sonda.network/epochs/${s.cluster}`;
   $('h-how').innerHTML = `One point is the state at the start of an epoch. A place is a provider, a country and a city, a city together with its suburbs. A move counts when the address has changed and the validator stayed at least two epochs in both places; a location that the databases corrected is not a move. Stake outside gossip has no place, so shares may add up to less than 100%.${s.whole ? ` Before ${dayText(Date.parse(s.trends.dates[0]), Date.parse(s.whole.dates[0]))} places and clients come from the chain, which keeps the address of every validator for 512 epochs, and from tables of networks and locations of those months (<a href="https://iptoasn.com" target="_blank" rel="noopener">iptoasn.com</a>, <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>).` : ''}${since2021() ? ` Before ${dayText(Date.parse(s.whole.dates[0]))} places are from records that the Solana Foundation and Marinade Finance kept at the time and published on GitHub.` : ''} More in the <a href="/methodology/#history">methodology</a>. Open data: ${since2021() ? `<a href="${base}/past_2021.json" target="_blank" rel="noopener">past_2021.json</a>, ` : ''}${s.whole ? `<a href="${base}/past.json" target="_blank" rel="noopener">past.json</a>, ` : ''}<a href="${base}/trends.json" target="_blank" rel="noopener">trends.json</a>, <a href="${base}/moves.json" target="_blank" rel="noopener">moves.json</a>.`;

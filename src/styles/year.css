@@ -43,7 +43,7 @@
 .yr-places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2.2rem; }
 .yr-places .yr-h3 { margin-top: 0.3rem; }
 .yr-places ul { list-style: none; margin: 0; padding: 0; }
-.yr-places a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 2.9rem; align-items: center; column-gap: 0.7rem; padding: 0.42rem 0; border-top: 1px solid var(--border); color: var(--text-primary); text-decoration: none; }
+.yr-places a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 2.9rem; align-items: center; column-gap: 0.7rem; padding: 0.32rem 0; border-top: 1px solid var(--border); color: var(--text-primary); text-decoration: none; }
 .yr-places a:hover { background: var(--bg-card-hover); }
 .yr-name { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.86rem; }
 .yr-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

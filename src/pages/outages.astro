@@ -48,8 +48,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
     </section>
 
     <section class="story h-card ou-stops" id="stops">
-      <div class="story-header"><span class="story-tag cluster-tag">Mainnet</span><button type="button" class="share-btn" id="ou-share" hidden></button></div>
-      <h2 class="story-title">Every stop since the launch</h2>
+      <div class="story-header"><div class="h-name"><h2 class="story-title">Every stop since the launch</h2><span class="story-tag cluster-tag">Mainnet</span></div><button type="button" class="share-btn" id="ou-share" hidden></button></div>
       <p class="h-lead"><b>{rows.length} stops</b> since March 2020, {Math.round(minutes / 60)} hours altogether: {share.toFixed(2)}% of the time</p>
       <table class="ou-table" style={`--max:${longest}`}>
         <thead><tr><th>Date, UTC</th><th>Stopped for</th><th>What happened</th><th>Ran before it</th></tr></thead>
@@ -72,8 +71,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
     </section>
 
     <section class="story h-card" id="closest" hidden>
-      <div class="story-header"><span class="story-tag cluster-tag">Mainnet</span><button type="button" class="share-btn" id="cs-share"></button></div>
-      <h2 class="story-title">How close has Solana come to stopping?</h2>
+      <div class="story-header"><div class="h-name"><h2 class="story-title">How close has Solana come to stopping?</h2><span class="story-tag cluster-tag">Mainnet</span></div><button type="button" class="share-btn" id="cs-share"></button></div>
       <p class="h-lead" id="cs-lead"></p>
       <div class="cs" id="cs-days"></div>
       <p class="h-note">SONDA looks every minute and counts only what it has seen twice in a row. Switch off a host or a country yourself: <a href="/what-if/">what would it take to stop Solana?</a></p>
@@ -81,8 +79,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
 
     <div class="ou-two">
       <section class="story h-card" id="close-calls">
-        <div class="story-header"><span class="story-tag cluster-tag">Close calls</span><a class="story-link" href="/history/?cluster=mainnet-beta#outages">All common outages &rarr;</a></div>
-        <h2 class="story-title">A large part of the stake was gone, the chain went on</h2>
+        <div class="story-header"><div class="h-name"><h2 class="story-title">A large part of the stake was gone, the chain went on</h2><span class="story-tag cluster-tag">Close calls</span></div><a class="story-link" href="/history/?cluster=mainnet-beta#outages">All common outages &rarr;</a></div>
         {CLOSE_CALLS.map(r => (
           <div class="ou-call">
             <span class="ou-when">{dateText(r.from)}</span><b class="ou-stake">{r.stake}<small>of stake offline</small></b>
@@ -93,8 +90,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
       </section>
 
       <section class="story h-card" id="restart">
-        <div class="story-header"><span class="story-tag cluster-tag">Restart</span></div>
-        <h2 class="story-title">How a stopped chain starts again</h2>
+        <div class="story-header"><div class="h-name"><h2 class="story-title">How a stopped chain starts again</h2><span class="story-tag cluster-tag">Restart</span></div></div>
         <ol class="ou-steps">
           <li><b>Find the last common block.</b> Validators compare how far each of them got and agree on the last block that the network has confirmed.</li>
           <li><b>Start from it together.</b> Everyone takes a snapshot of that block, installs the fix if there is one, and starts with the same settings.</li>
@@ -106,8 +102,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
     </div>
 
     <section class="story h-card" id="skipped" hidden>
-      <div class="story-header"><span class="story-tag cluster-tag">Mainnet</span></div>
-      <h2 class="story-title">The chain ran, but many blocks were missing</h2>
+      <div class="story-header"><div class="h-name"><h2 class="story-title">The chain ran, but many blocks were missing</h2><span class="story-tag cluster-tag">Mainnet</span></div></div>
       <p class="h-lead" id="sk-lead"></p>
       <div id="sk-bars"></div>
       <ul class="sk-rows" id="sk-rows"></ul>
@@ -116,8 +111,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
     </section>
 
     <section class="story h-card" id="test-stops" hidden>
-      <div class="story-header"><span class="story-tag cluster-tag">Test clusters</span></div>
-      <h2 class="story-title">Testnet, devnet and the community cluster</h2>
+      <div class="story-header"><div class="h-name"><h2 class="story-title">Testnet, devnet and the community cluster</h2><span class="story-tag cluster-tag">Test clusters</span></div></div>
       <p class="h-lead" id="ts-lead"></p>
       <ul class="ts-rows" id="ts-rows"></ul>
       <button type="button" class="h-more" id="ts-more" hidden></button>

@@ -75,6 +75,11 @@ import '../styles/moving.css';
         <div id="vd-fees"></div>
       </section>
 
+      <section class="jp-card" id="mev-fees">
+        <div class="jp-head"><h2 class="jp-title">And after a change of the commission on MEV?</h2><div class="seg" data-days role="group" aria-label="How long after"></div></div>
+        <div id="vd-mev"></div>
+      </section>
+
       <section class="jp-card" id="offline">
         <div class="jp-head"><h2 class="jp-title">What does a long outage cost?</h2><div class="seg" data-days role="group" aria-label="How long after"></div></div>
         <p class="jp-say" data-words="offline"></p>
@@ -137,7 +142,7 @@ function drawStake() {
       ${strip({ from: r.low, to: r.high, at: r.better, tip: `Better than ${r.better} of 100 peers after ${s.days} days\nWith 95% certainty between ${r.low} and ${r.high}` })}
       <span class="vd-says">${SAYS[r.says]}</span><span class="vd-two-n"><b>${change(r.own)}</b><small>peers ${change(r.peers)}</small></span></li>`).join('')}</ul>` : '';
   }).join('');
-  $('vd-moves').innerHTML = draw([0]); $('vd-fees').innerHTML = draw([1, 2]); $('vd-offline').innerHTML = draw([3]);
+  $('vd-moves').innerHTML = draw([0]); $('vd-fees').innerHTML = draw([1]); $('vd-mev').innerHTML = draw([2]); $('vd-offline').innerHTML = draw([3]);
 }
 
 function drawVotes() {

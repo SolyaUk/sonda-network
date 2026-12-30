@@ -81,7 +81,7 @@ import { circleFlagSvg, logoHtml, providerHref } from '../lib/validator-table.js
 import { locationGates, wordsOf } from '../lib/words/validator-location.js';
 import { wayMap } from '../lib/world-map.js';
 
-const $ = (id) => document.getElementById(id), M = 'mainnet-beta', STEP = 25, SOLYA = 'HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC';
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', STEP = 10, SOLYA = 'HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC';
 const s = { sum: null, cards: null, rows: [], id: new URLSearchParams(location.search).get('id'), shown: STEP, claim: '' };
 /** Where somebody could say that a node stands: [city, latitude, longitude]. */
 const CLAIMS = [['Frankfurt', 50.11, 8.68], ['New York', 40.71, -74.01], ['Tokyo', 35.68, 139.69], ['Singapore', 1.35, 103.82], ['São Paulo', -23.55, -46.63], ['Sydney', -33.87, 151.21], ['Amsterdam', 52.37, 4.9], ['Los Angeles', 34.05, -118.24]];
@@ -106,12 +106,12 @@ function answer() {
   const x = r || example();
   if (!x) { el.innerHTML = '<p class="jp-hint">Type a name, or click a validator in the list.</p>'; return; }
   const g = geo(x), at = triple(x);
-  el.innerHTML = `${r ? '' : '<p class="jp-hint vl-for">Type a name, or click a validator in the list. For example:</p>'}<div class="jp-who">${logoHtml(x, 44)}<div><a href="${href(x)}">${esc(nameOf(x))}</a><small>${flag(g.country_code)}${esc([cityOf(x), g.city === countryName(g.country_code) ? '' : countryName(g.country_code)].filter(Boolean).join(', '))}</small></div></div>
+  el.innerHTML = `${r ? '' : '<p class="jp-hint vl-for">For example:</p>'}<div class="jp-who">${logoHtml(x, 44)}<div><a href="${href(x)}">${esc(nameOf(x))}</a><small>${flag(g.country_code)}${esc([cityOf(x), g.city === countryName(g.country_code) ? '' : countryName(g.country_code)].filter(Boolean).join(', '))}</small></div></div>
     <div class="vl-xyz"><dl>${['x', 'y', 'z'].map((k, i) => `<div><dt>${k}</dt><dd>${at[i]}</dd></div>`).join('')}</dl>${copyButtonHtml(text(x), 'Copy the three numbers', 'the location')}</div>
     <p>${provenBy(g)}</p>
     <p class="vl-note">Metres from the centre of the Earth, at height zero (ECEF, WGS84). They mean the city, and the proposal allows that. If you know the coordinates of your datacenter, use those.</p>
     <div class="nv-label vl-label">The instruction for the Vote program, by the proposal</div><div class="vl-code"><code>UpdateLocation { x: ${at[0]}, y: ${at[1]}, z: ${at[2]} }</code></div>
-    <p class="vl-note">There is no command for it yet. When the Solana CLI gets one, it will stand here with these numbers in it.</p>`;
+    <p class="vl-note">The Solana CLI has no command for it yet.</p>`;
 }
 
 // ---------- a false place ----------
@@ -167,7 +167,7 @@ function mistakes() {
 function table() {
   $('vl-rows').innerHTML = s.rows.slice(0, s.shown).map((r, i) => {
     const g = geo(r), m = g.measured;
-    return `<tr data-vote="${esc(r.vote_account)}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="${href(r)}">${logoHtml(r, 26)}<span>${esc(nameOf(r))}</span></a></td><td data-label="Place" class="vl-place">${flag(g.country_code)}<span>${esc(cityOf(r) || '')}${g.provider ? `<a href="${providerHref(g.provider, M)}">${esc(g.provider)}</a>` : ''}</span></td><td data-label="Known by" class="${g.basis === 'databases' ? 'is-weak' : ''}">${m?.rtt_ms != null ? `ping, ${m.rtt_ms} ms` : esc((PROOFS[g.basis] || PROOFS.databases)[0])}</td><td data-label="x, y, z" class="vl-num"><span>${text(r)}</span>${copyButtonHtml(text(r), 'Copy the three numbers')}</td></tr>`;
+    return `<tr data-vote="${esc(r.vote_account)}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="${href(r)}">${logoHtml(r, 26)}<span>${esc(nameOf(r))}</span></a></td><td data-label="Place" class="vl-place">${flag(g.country_code)}<span>${esc((cityOf(r) || '').replace(/ \([^()]*\)$/, ''))}${g.provider ? ` <a href="${providerHref(g.provider, M)}">${esc(g.provider)}</a>` : ''}</span></td><td data-label="Known by" class="${g.basis === 'databases' ? 'is-weak' : ''}">${m?.rtt_ms != null ? `ping, ${m.rtt_ms} ms` : esc((PROOFS[g.basis] || PROOFS.databases)[0])}</td><td data-label="x, y, z" class="vl-num"><span>${text(r)}</span>${copyButtonHtml(text(r), 'Copy the three numbers')}</td></tr>`;
   }).join('');
   $('vl-more').hidden = s.shown >= s.rows.length;
   $('vl-more').textContent = `Show ${fmt(Math.min(100, s.rows.length - s.shown))} more of ${fmt(s.rows.length)}`;

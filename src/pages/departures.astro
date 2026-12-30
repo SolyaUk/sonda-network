@@ -32,12 +32,14 @@ const DAYS = Object.entries(TOLD).map(([id, t]) => ({ id, ...t, long: longDate(D
     <div class="jp-body" id="dp-body" hidden>
       <div id="dp-new" hidden></div>
       {DAYS.map(d => (
-        <section class="jp-card dp-day" id={d.id} hidden>
-          <div class="jp-head"><h2 class="jp-title">What happened at {d.provider} on {d.long}?</h2><button type="button" class="share-btn" data-share></button></div>
-          <p class="jp-say" data-words={`what-${d.id}`}></p>
-          <dl class="dp-facts"></dl>
-          <div class="dp-chart"></div>
-          <div class="dp-two">
+        <section class="dp-day" id={d.id} hidden>
+          <div class="jp-card">
+            <div class="jp-head"><h2 class="jp-title">What happened at {d.provider} on {d.long}?</h2><button type="button" class="share-btn" data-share></button></div>
+            <p class="jp-say" data-words={`what-${d.id}`}></p>
+            <dl class="dp-facts"></dl>
+            <div class="dp-chart"></div>
+          </div>
+          <div class="jp-card dp-two">
             <div><h3 class="dp-h3">Where did they go?</h3><p class="jp-say" data-words={`where-${d.id}`}></p><ul class="dp-to"></ul></div>
             <div><h3 class="dp-h3">Did Solana feel it?</h3><p class="jp-say" data-words={`felt-${d.id}`}></p>{d.url && <p class="jp-hint">From the <a href={d.url} target="_blank" rel="noopener">status page of {d.provider}</a> and the minute record of SONDA.</p>}</div>
           </div>
@@ -83,7 +85,7 @@ function cardOf(e) {
   const here = $(e.id);
   if (here) return here;
   $('dp-new').hidden = false;
-  $('dp-new').insertAdjacentHTML('beforeend', `<section class="jp-card dp-day" id="${esc(e.id)}"><div class="jp-head"><h2 class="jp-title">What happened at ${esc(e.provider)} on ${longDate(e.start * 1000)}?</h2><button type="button" class="share-btn" data-share></button></div><dl class="dp-facts"></dl><div class="dp-chart"></div><h3 class="dp-h3">Where did they go?</h3><ul class="dp-to"></ul></section>`);
+  $('dp-new').insertAdjacentHTML('beforeend', `<section class="dp-day" id="${esc(e.id)}"><div class="jp-card"><div class="jp-head"><h2 class="jp-title">What happened at ${esc(e.provider)} on ${longDate(e.start * 1000)}?</h2><button type="button" class="share-btn" data-share></button></div><dl class="dp-facts"></dl><div class="dp-chart"></div></div><div class="jp-card"><h3 class="dp-h3">Where did they go?</h3><ul class="dp-to"></ul></div></section>`);
   return $(e.id);
 }
 

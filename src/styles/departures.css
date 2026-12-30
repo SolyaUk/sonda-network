@@ -1,15 +1,14 @@
 /* Hours in which a hosting provider was left by many at once (src/pages/departures.astro) */
 .dp #dp-new { display: flex; flex-direction: column; gap: 0.9rem; }
 .dp #dp-new[hidden], .dp-day[hidden] { display: none; }
-.dp-day { scroll-margin-top: 1.2rem; }
-.dp-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin: 1.1rem 0 1.3rem; }
+.dp-day { display: grid; gap: 0.9rem; scroll-margin-top: 1.2rem; }
+.dp-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin: 0.9rem 0 1.1rem; }
 .dp-facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.15rem; padding: 0.75rem 0.9rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card-hover); }
 .dp-facts dt { font-size: 0.78rem; line-height: 1.4; color: var(--text-secondary); }
 .dp-facts dd { margin: 0; font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; color: var(--text-primary); }
-.dp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2.2rem; margin-top: 1.5rem; }
+.dp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2.2rem; }
 .dp-h3 { margin: 0 0 0.7rem; font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
 .dp-h3 + .jp-say { margin-top: 0; }
-.dp-day > .dp-h3 { margin-top: 1.4rem; }
 .dp-to { list-style: none; margin: 0; padding: 0; }
 .dp-to li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 3.6rem 6.4rem; align-items: center; gap: 0.7rem; padding: 0.45rem 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
 .dp-to li:first-child { border-top: 0; }

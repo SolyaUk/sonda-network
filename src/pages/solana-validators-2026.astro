@@ -38,7 +38,7 @@ const COLS = 55, squares = groups.flatMap(([kind, n]) => Array.from({ length: n 
 const waffle = groups.map(([kind]) => ({ kind, d: squares.map((k, i) => (k === kind ? `M${(i % COLS) * 10 + 1} ${Math.floor(i / COLS) * 10 + 1}h8v8h-8z` : '')).join('') }));
 const most = Math.max(...y.validators.by_month.flatMap(m => [m.came, m.left]));
 const KINDS = [['city', 'Cities'], ['provider', 'Hosting providers'], ['country', 'Countries']].map(([dim, name]) => {
-  const rows = [...y[dim].gained.slice(0, 5), ...y[dim].lost.slice(0, 5).reverse()], max = Math.max(...rows.map(r => Math.abs(r[2] - r[1])));
+  const rows = [...y[dim].gained.slice(0, 4), ...y[dim].lost.slice(0, 4).reverse()], max = Math.max(...rows.map(r => Math.abs(r[2] - r[1])));
   return { dim, name, rows: rows.map(([key, a, b]) => ({ key, a, b, by: b - a, wide: (100 * Math.abs(b - a)) / max, name: labelOf(dim, key), mark: dim === 'provider' ? providerMark(key, null).replace('<span ', `<span data-host="${key.replaceAll('"', '')}" `) : flagMark(dim === 'country' ? key : key.slice(-2)), href: dim === 'provider' ? `/datacenter/?provider=${slugOf(key)}&cluster=${M}` : dim === 'country' ? countryHref(key, M) : `/validators/?cluster=${M}&city=${encodeURIComponent(key.slice(0, -4))}` })) };
 });
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -69,7 +69,9 @@ const OPEN = dataset({ name: `Solana validators in ${y.year}, month by month`, a
         <div class="jp-head"><h2 class="jp-title">Where are the {num(y.validators.start)} now?</h2><button type="button" class="share-btn" id="yr-share"></button></div>
         <svg class="yr-waffle" viewBox={`0 0 ${COLS * 10} ${ROWS * 10}`} role="img" aria-label={groups.map(([, n, text]) => `${n} ${text}`).join(', ')}>{waffle.map(g => <path class={`is-${g.kind}`} d={g.d} />)}</svg>
         <ul class="yr-key">{groups.map(([kind, n, text]) => <li><i class={`is-${kind}`}></i><b>{num(n)}</b><span>{text}</span></li>)}</ul>
-        <h3 class="yr-h3">Came and left, month by month</h3>
+      </section>
+      <section class="jp-card" id="months">
+        <h2 class="jp-title">Came and left, month by month</h2>
         <div class="yr-months" role="img" aria-label={y.validators.by_month.map(m => `${MONTHS[m.month.slice(5) - 1]}: ${m.came} came, ${m.left} left`).join('; ')}>
           {MONTHS.map((name, i) => { const m = y.validators.by_month[i]; return <div class="yr-m" data-tip={m && `${name}\n${m.came} came\n${m.left} left`}>
             <span class="yr-up">{m && <><b>{m.came}</b><i class="is-new" style={`height:${(100 * m.came) / most}%`}></i></>}</span>

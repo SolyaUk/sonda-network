@@ -23,7 +23,7 @@
 .al-last { margin-top: auto; padding-top: 1.2rem; }
 .al-last h3 { margin: 0 0 0.2rem; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .al-last ol { list-style: none; margin: 0; padding: 0; }
-.al-last li { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 0.7rem; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.85rem; line-height: 1.45; }
+.al-last li { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 0.7rem; padding: 0.33rem 0; border-top: 1px solid var(--border); font-size: 0.85rem; line-height: 1.45; }
 .al-last li:first-child { border-top: 0; }
 .al-last time { font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.6; color: var(--text-secondary); }
 .al-last time small { display: block; color: var(--text-muted); }
@@ -35,13 +35,14 @@
 .al-rest:hover { text-decoration: underline; }
 .al-last.is-example .pk-who { margin: 0.5rem 0 0.3rem; }
 
-.al-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-.al-table th { padding: 0.55rem 0.6rem; font-weight: 400; text-align: left; color: var(--text-primary); border-top: 1px solid var(--border); }
+.al-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.9rem; align-items: start; }
+.al-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; line-height: 1.36; }
+.al-table th { padding: 0.42rem 0.6rem 0.42rem 0; font-weight: 400; text-align: left; color: var(--text-primary); border-top: 1px solid var(--border); }
 .al-table thead th { padding-top: 0; font-size: 0.78rem; color: var(--text-muted); border-top: 0; vertical-align: bottom; }
-.al-table :is(td, thead th:not(:first-child)) { width: 17%; text-align: center; }
+.al-table :is(td, thead th:not(:first-child)) { width: 4rem; padding-right: 0; text-align: center; }
 .al-table td { border-top: 1px solid var(--border); color: var(--status-good); }
 .al-table td svg { display: block; margin: 0 auto; }
 
-.al-asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin-top: 0.9rem; }
-@media (max-width: 1020px) { .al-ways, .al-asks { grid-template-columns: 1fr; } .al-last { margin-top: 0; } }
+.al-asks { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0.9rem; margin-top: 0.9rem; }
+@media (max-width: 1020px) { .al-ways, .al-asks, .al-halves { grid-template-columns: minmax(0, 1fr); } .al-table + .al-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .al-last { margin-top: 0; } }
 @media (max-width: 560px) { .al-table { font-size: 0.82rem; } .al-table th { padding-inline: 0.2rem; } .al-table :is(td, thead th:not(:first-child)) { width: 4rem; font-size: 0.7rem; } }

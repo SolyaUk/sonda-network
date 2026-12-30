@@ -16,7 +16,7 @@ import '../styles/jito-stake-pool.css';
 import '../styles/timeline.css';
 import '../styles/alerts.css';
 const all = linksOf(CALENDARS[0][2]), epochs = linksOf(EPOCHS_ICS);
-const tick = 'M5 12.5l4.5 4.5L19 7.5';
+const tick = 'M5 12.5l4.5 4.5L19 7.5', HALF = Math.ceil(MESSAGES.length / 2);
 ---
 
 <BaseLayout only="all" words="alerts" ogImage="/og/alerts.jpg" first={['events', 'calendar', 'current/mainnet-beta/cards']} title="Solana validator alerts: Telegram, feed, calendar | SONDA" description="Hear about it when your Solana validator moves or breaks a rule, when a hosting provider goes dark or an upgrade is due. Telegram, feeds, calendar.">
@@ -58,10 +58,10 @@ const tick = 'M5 12.5l4.5 4.5L19 7.5';
 
     <section class="jp-card" id="table">
       <h2 class="jp-title">What comes where?</h2>
-      <div class="al-scroll"><table class="al-table">
-        <thead><tr><th>What happens</th><th>Telegram</th><th>Feed of a validator</th><th>Calendar</th></tr></thead>
-        <tbody>{MESSAGES.map(([what, ...on]) => <tr><th scope="row">{what}</th>{on.map(v => <td>{v ? <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="yes"><path d={tick} /></svg> : ''}</td>)}</tr>)}</tbody>
-      </table></div>
+      <div class="al-halves">{[MESSAGES.slice(0, HALF), MESSAGES.slice(HALF)].map(list => <table class="al-table">
+        <thead><tr><th>What happens</th><th>Telegram</th><th>Its feed</th><th>Calendar</th></tr></thead>
+        <tbody>{list.map(([what, ...on]) => <tr><th scope="row">{what}</th>{on.map(v => <td>{v ? <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="yes"><path d={tick} /></svg> : ''}</td>)}</tr>)}</tbody>
+      </table>)}</div>
     </section>
 
     <div class="al-asks">
@@ -97,7 +97,7 @@ async function one() {
   el.innerHTML = own ? `<div class="al-last is-example" hidden><h3>For example</h3>${whoHtml(x)}<ol></ol></div>` : `${whoHtml(x)}
     <div class="tl-copy"><span>For a feed reader</span><code>${esc(url)}</code>${copyButtonHtml(url, 'Copy the address of the feed')}</div>
     <div class="tl-copy"><span>For a channel in Slack</span><code>/feed subscribe ${esc(url)}</code>${copyButtonHtml(`/feed subscribe ${url}`, 'Copy the command')}</div><div class="al-last" hidden><h3>What it would have told you</h3><ol></ol></div>`;
-  const doc = await loadIfAny(`/epochs/${M}/timeline/${x.vote}.json`).catch(() => null), news = newsOf(eventsOf(doc)).slice(0, own ? 5 : 3);
+  const doc = await loadIfAny(`/epochs/${M}/timeline/${x.vote}.json`).catch(() => null), news = newsOf(eventsOf(doc)).slice(0, 3);
   if (own ? s.id : findCard(s.rows, s.id) !== x) return;
   const last = el.querySelector('.al-last') as HTMLElement;
   last.hidden = !news.length;
@@ -114,7 +114,7 @@ async function load() {
     const slots = slotsOf(wordsOf('/alerts/', { summary: sum, events, calendar }));
     document.querySelectorAll('[data-words]').forEach(e => { const html = slots[(e as HTMLElement).dataset.words]; if (html) e.innerHTML = html; });
   }
-  const now = Date.now(), last = (events?.items || []).slice(0, 3), days = comingUp(calendar, now).slice(0, 6);
+  const now = Date.now(), last = (events?.items || []).slice(0, 2), days = comingUp(calendar, now).slice(0, 4);
   $('al-events').hidden = !last.length;
   $('al-events').querySelector('ol').innerHTML = last.map(e => item(dayText(Date.parse(e.date_published), now), e.title, e.content_text, safeUrl(e.url))).join('');
   // a long message shows its beginning

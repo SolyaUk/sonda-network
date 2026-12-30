@@ -35,13 +35,15 @@
 .jo-facts li.is-down i { background: var(--status-critical); }
 .jo-facts li em { font-style: normal; font-size: 0.76rem; color: var(--critical-ink); }
 
+.jo-both { display: grid; gap: 0.9rem; }
 .jo-map { height: 300px; margin: 0.2rem 0 0.6rem; }
 .jo-map[hidden] { display: none; }
 .jo .wm-cities circle { cursor: help; }
 .jo-h3 { margin: 1.3rem 0 0.2rem; font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
+#jo-named-box .jo-h3, #jo-named-box[hidden] + div .jo-h3 { margin-top: 0; }
 .jo-h3 a { color: var(--accent-ink); }
 .jo-list { list-style: none; margin: 0; padding: 0; }
-.jo-list li { display: grid; grid-template-columns: 1.5rem 28px minmax(0, 1.5fr) minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(0, 0.95fr) 1.9rem; align-items: center; gap: 0.3rem 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--text-secondary); }
+.jo-list li { display: grid; grid-template-columns: 1.5rem 28px minmax(0, 1.5fr) minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(0, 0.95fr) 1.9rem; align-items: center; gap: 0.3rem 0.8rem; padding: 0.36rem 0; line-height: 1.4; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--text-secondary); }
 .jo-list li:first-child { border-top: 0; }
 .jo-list small { display: block; margin-top: 0.05rem; font-size: 0.75rem; color: var(--text-muted); }
 .jo-tick { display: grid; place-items: center; width: 1.5rem; height: 2rem; cursor: pointer; }

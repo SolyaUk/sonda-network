@@ -46,15 +46,19 @@ import '../styles/join.css';
         </div>
       </section>
 
-      <section class="jp-card" id="snapshots">
+      <section class="jo-both" id="snapshots">
+       <div class="jp-card" id="where">
         <div class="jp-head"><h2 class="jp-title">Who gives a snapshot now?</h2><div class="seg" id="jo-near" role="group" aria-label="Near which part of the world"></div></div>
         <p class="jp-say" id="jo-who"></p>
         <div class="jo-map" id="jo-map"></div>
         <p class="jo-ticks" id="jo-ticks"></p>
+       </div>
+       <div class="jp-card" id="givers">
         <div id="jo-named-box" hidden><h3 class="jo-h3" id="jo-named-title">Named by the documentation of Agave</h3><ul class="jo-list" id="jo-named"></ul></div>
         <div id="jo-others-box" hidden><h3 class="jo-h3" id="jo-others-title">Others who give one</h3><ul class="jo-list" id="jo-others"></ul></div>
         <button type="button" class="h-more" id="jo-more" hidden></button>
         <p class="gp-hint" id="jo-when"></p>
+       </div>
       </section>
     </div>
     <Words />
@@ -80,7 +84,7 @@ import { agaveLines, behindMin, behindText, bestOf, DOCS, entriesOf, firedancerL
 import { joinLead } from '../lib/words/join.js';
 import { say } from '../lib/words-html.js';
 
-const $ = (id) => document.getElementById(id), FEW = 8;
+const $ = (id) => document.getElementById(id), FEW = 4;
 // the file of every cluster, the cards of the chosen one (names and logos), what is ticked by hand
 const s = { files: {}, cards: null, soft: 'agave', near: null, all: false, own: {}, map: null };
 const now = () => s.files[getCluster()];

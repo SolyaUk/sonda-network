@@ -20,23 +20,23 @@
 .ep-now.is-bad { color: var(--status-critical); }
 .ep-what { margin: 0 0 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
 
-.ep-cols, .ep-row { display: grid; grid-template-columns: 8px minmax(8.5rem, 1fr) minmax(7rem, 0.8fr) minmax(180px, 4fr) 3.6rem 3.6rem 8.6rem; gap: 0 0.9rem; align-items: center; }
+.ep-cols, .ep-row { display: grid; grid-template-columns: 8px minmax(10.4rem, 1fr) minmax(7.4rem, 0.8fr) minmax(180px, 4fr) 3.6rem 3.6rem 8.6rem; gap: 0 0.9rem; align-items: center; }
 .ep-cols { padding-bottom: 0.4rem; font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
 .ep-cols span:first-child { grid-column: 1 / 3; }
 .ep-cols span:nth-child(n + 4) { text-align: right; }
 .ep-rows { margin: 0; padding: 0; list-style: none; }
-.ep-row { min-height: 2.6rem; padding: 0.35rem 0; border-top: 1px solid var(--border); font-size: 0.84rem; color: var(--text-secondary); }
+.ep-row { min-height: 1.85rem; padding: 0.18rem 0; border-top: 1px solid var(--border); font-size: 0.84rem; color: var(--text-secondary); }
 .ep-rows.is-short .ep-row { grid-template-columns: 8px minmax(7rem, 1fr) minmax(5.5rem, 1fr); }
 .ep-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
 .is-up > .ep-dot { background: var(--status-good); }
 .is-down > .ep-dot { background: var(--status-critical); box-shadow: 0 0 8px var(--status-critical); }
 .ep-name, .ep-host { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
 .ep-name { color: var(--text-primary); }
-.ep-name small { display: block; font-size: 0.72rem; color: var(--text-muted); }
+.ep-name small { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
 .ep-host { font-size: 0.78rem; color: var(--text-secondary); text-decoration: none; }
 a.ep-host:hover span:last-child { text-decoration: underline; }
 .ep-host > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ep-strip { display: block; width: 100%; height: 22px; }
+.ep-strip { display: block; width: 100%; height: 19px; }
 .ep-strip .is-good { fill: color-mix(in srgb, var(--status-good) 72%, var(--bg-card)); }
 .ep-strip .is-some { fill: var(--status-warning); }
 .ep-strip .is-bad { fill: var(--status-critical); }

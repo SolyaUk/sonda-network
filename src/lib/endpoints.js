@@ -40,7 +40,7 @@ function rowHtml(r, dates, summary, cluster, byService = false) {
   const since = h ? `Since ${dayText(Date.parse(`${h.since}T00:00:00Z`))}: ${pct(h.up_pct)}, no answer for ${h.down_min ? lostText(h.down_min) : '0 min'} altogether` : '';
   return `<li class="ep-row is-${state}">
     <span class="ep-dot" role="img" aria-label="${state === 'up' ? 'answers now' : state === 'down' ? 'does not answer now' : 'not known'}" data-tip="${state === 'up' ? 'Answers now' : state === 'down' ? 'Does not answer our checks now' : 'Not known'}"></span>
-    <span class="ep-name">${byService ? `<span>${esc(endpointName(r))}${note ? `<small>${esc(note)}</small>` : ''}</span>` : `${flagMark(r.cc)}<span>${esc(r.city || r.label)}${note && r.city ? `<small>${esc(note)}</small>` : ''}</span>`}</span>
+    <span class="ep-name">${byService ? `<span>${esc(endpointName(r))}${note ? ` <small>${esc(note)}</small>` : ''}</span>` : `${flagMark(r.cc)}<span>${esc(r.city || r.label)}${note && r.city ? ` <small>${esc(note)}</small>` : ''}</span>`}</span>
     ${r.host ? `<a class="ep-host" href="/datacenter/?provider=${slugOf(r.host)}&cluster=${encodeURIComponent(cluster)}">${providerMark(r.host, summary)}<span>${esc(r.host)}</span></a>` : '<span class="ep-host"></span>'}
     ${h ? `${stripHtml(h, dates, r.group === 'jito/bam')}
     <b class="ep-pct ${tone(h.up_30d_pct)}" data-label="30 days" data-tip="${esc(`30 days: ${h.down_30d_min ? `no answer for ${lostText(h.down_30d_min)}` : 'not one break'}`)}">${pct(h.up_30d_pct)}</b>

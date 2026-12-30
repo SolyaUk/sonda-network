@@ -78,7 +78,7 @@ import { slotsOf } from '../lib/words-html.js';
 import { suggest } from '../lib/suggest.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 
-const $ = (id) => document.getElementById(id), M = 'mainnet-beta', STEP = 25;
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', STEP = 10;
 const s = { sum: null, rows: [], id: new URLSearchParams(location.search).get('id'), shown: STEP, few: false };
 const nameOf = (r) => r.name || `${r.vote_account.slice(0, 4)}...${r.vote_account.slice(-4)}`, href = (r) => `/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=${M}`;
 const byId = (id) => s.rows.find(r => r.vote_account === id || r.identity_pubkey === id), chosen = () => (s.id ? byId(s.id) : null);

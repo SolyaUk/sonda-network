@@ -91,7 +91,7 @@ import { suggest } from '../lib/suggest.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 
 const $ = (id) => document.getElementById(id);
-const at = new URLSearchParams(location.search), s = { sum: null, w: null, rows: [], ahead: [], id: at.get('id'), sol: 100, shown: 25, series: new Map() }, STEP = 25;
+const at = new URLSearchParams(location.search), s = { sum: null, w: null, rows: [], ahead: [], id: at.get('id'), sol: 100, shown: 10, series: new Map() };
 const asked = Number(at.get('sol')); if (asked > 0 && asked < 1e9) s.sol = asked;
 
 const face = (x, size) => logoHtml({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null }, size);

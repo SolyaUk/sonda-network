@@ -120,7 +120,7 @@ import { slotsOf } from '../lib/words-html.js';
 import { suggest } from '../lib/suggest.js';
 import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
 
-const $ = (id) => document.getElementById(id), M = 'mainnet-beta', FIRST = 20;
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', FIRST = 6;
 const s = { cluster: M, sum: null, at: new Map(), rows: [], e: null, list: [], id: new URLSearchParams(location.search).get('id'), pick: null, q: '', all: false, wide: 0, chart: null, over: null };
 const town = (r) => r?.geolocation?.city || (r?.geolocation?.country_code ? countryName(r.geolocation.country_code) : ''), host = (r) => r?.geolocation?.provider || '';
 const byId = (id) => s.at.get(id) || s.rows.find(r => r.identity_pubkey === id) || null, chosen = () => (s.id ? byId(s.id) : null);
