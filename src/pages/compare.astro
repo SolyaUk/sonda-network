@@ -25,13 +25,15 @@ import '../styles/compare.css';
     <p class="jp-lead" id="cv-lead" data-words="lead">Loading the validators…</p>
 
     <div class="jp-body" id="cv-body" hidden>
-      <section class="jp-card" id="table">
+      <section class="jp-card" id="pick">
         <div class="jp-head"><h2 class="jp-title" id="cv-title">Side by side</h2><button type="button" class="share-btn" id="cv-share"></button></div>
-        <div class="cv-add"><div class="sg"><input type="search" id="cv-q" class="filter-search" placeholder="Add one: name or vote account" aria-label="Add a validator" /></div><p class="cv-full" id="cv-full" hidden>Four at most. Take one out to add another.</p></div>
-        <div class="jp-picks" id="cv-picks"></div>
+        <div class="cv-pick">
+          <div class="cv-add"><div class="sg"><input type="search" id="cv-q" class="filter-search" placeholder="Add one: name or vote account" aria-label="Add a validator" /></div><p class="cv-full" id="cv-full" hidden>Four at most. Take one out to add another.</p></div>
+          <div class="jp-picks" id="cv-picks"></div>
+        </div>
         <p class="cv-says" id="cv-says" aria-live="polite"></p>
-        <div id="cv-table"></div>
       </section>
+      <section class="jp-card" id="table" aria-labelledby="cv-title" hidden><div id="cv-table"></div></section>
       <section class="jp-card" id="places">
         <h2 class="jp-title">Where do they stand?</h2>
         <div class="cv-map" id="cv-map"></div>
@@ -103,9 +105,10 @@ const raised = (r) => { const x = [r.commission_record.last_raise, r.commission_
 function table() {
   const list = chosen(), rows = list.map(r => fromRecord(r, nameOf(r))), n = list.length, el = $('cv-table');
   $('cv-full').hidden = n < MOST; $('cv-q').parentElement.hidden = n >= MOST; $('cv-share').hidden = n < 2;
+  $('table').hidden = !n;
   if (!n) { el.innerHTML = ''; $('cv-says').textContent = s.chosen ? `None of these accounts is a validator of ${clusterInText(s.cluster)}.` : ''; $('places').hidden = true; return; }
   $('cv-says').textContent = n > 1 ? `${s.chosen ? '' : 'For example, the three largest. '}${inWords(rows).slice(0, 3).join(' ')}` : 'Add one more to compare it with.';
-  const line = (name, what, cells, mid = '') => `<tr><th scope="row"><span>${name}</span>${what ? `<small>${what}</small>` : ''}</th>${cells.join('')}<td class="cv-mid">${mid}</td></tr>`;
+  const line = (name, what, cells, mid = '') => `<tr><th scope="row"><span${what ? ` data-tip="${esc(what)}"` : ''}>${name}</span></th>${cells.join('')}<td class="cv-mid">${mid}</td></tr>`;
   const extra = (after) => MORE.filter(m => m[3] === after).map(([name, what, read]) => { const cells = list.map(read); return cells.every(c => c == null) ? '' : line(name, what, cells.map(c => `<td>${c ?? '<span class="cv-none">\u2014</span>'}</td>`)); }).join('');
   const BAR = { shared: (x) => x.shared, kept: (x) => x.kept };
   const body = GROUPS.map(([title, group]) => {
@@ -125,7 +128,7 @@ function table() {
   ].map(([name, what, read]) => line(name, what, list.map(r => `<td>${read(r)}</td>`))).join('');
   const had = document.activeElement?.closest?.('.cv-out')?.dataset.vote;
   el.innerHTML = `<table class="cv-table" style="--n:${n}"><caption class="sr-only">${esc(together(rows.map(x => x.name)))} side by side; the best figure of a row is marked</caption>
-    <thead><tr><td></td>${list.map((r, i) => `<th scope="col" style="--c:${COLOR[i]}"><a href="${esc(validatorHref(r, s.cluster))}">${logoHtml(r, 40)}<span>${esc(nameOf(r))}</span></a>${n > 1 || s.chosen ? `<button type="button" class="cv-out" data-vote="${esc(r.vote_account)}" aria-label="Take out ${esc(nameOf(r))}" data-tip="Take out">&times;</button>` : ''}</th>`).join('')}<th scope="col" class="cv-mid" data-tip="Half of the validators that vote have more, half have less">In the middle of all</th></tr></thead>
+    <thead><tr><td></td>${list.map((r, i) => `<th scope="col" style="--c:${COLOR[i]}"><a href="${esc(validatorHref(r, s.cluster))}">${logoHtml(r, 32)}<span data-tip-ellipsis>${esc(nameOf(r))}</span></a>${n > 1 || s.chosen ? `<button type="button" class="cv-out" data-vote="${esc(r.vote_account)}" aria-label="Take out ${esc(nameOf(r))}" data-tip="Take out">&times;</button>` : ''}</th>`).join('')}<th scope="col" class="cv-mid" data-tip="Half of the validators that vote have more, half have less">In the middle of all</th></tr></thead>
     ${body}<tbody><tr class="cv-group"><th colspan="${n + 2}" scope="rowgroup">What it is</th></tr>${about}</tbody></table>`;
   if (had) el.querySelector(`.cv-out[data-vote="${CSS.escape(had)}"]`)?.focus();
   // on the map every one has the colour of its column
