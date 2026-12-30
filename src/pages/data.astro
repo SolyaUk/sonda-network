@@ -75,7 +75,7 @@ const STEPS = [
     <section class="jp-card" id="history">
       <h2 class="jp-title">The history in tables</h2>
       <p class="jp-say">One row is one fact, as CSV for a spreadsheet, R or pandas. Mainnet, new rows once an epoch. If you write about Solana, start here.</p>
-      <ul class="od-sets" id="od-sets">
+      <ul class="od-sets is-short" id="od-sets">
         {tables.datasets.map(d => <li id={d.name}>
           <h3>{d.title}</h3><a class="od-get" href={`${DATA}/${d.file}`} aria-label={`${d.name}.csv: ${d.title}`}>{d.name}.csv</a>
           <p>{d.description}</p>
@@ -83,6 +83,11 @@ const STEPS = [
           <details><summary>{d.columns.length} columns</summary><dl>{d.columns.map(c => <Fragment><dt>{c.name}</dt><dd>{c.description}</dd></Fragment>)}</dl></details>
         </li>)}
       </ul>
+      <button type="button" class="h-more" id="od-sets-more" aria-expanded="false" aria-controls="od-sets">Show all {tables.datasets.length}</button>
+    </section>
+
+    <section class="jp-card" id="chart">
+      <h2 class="jp-title">A chart in four lines</h2>
       <div class="od-code od-chart"><pre tabindex="0"><code>{CHART}</code></pre><button type="button" class="od-copy" data-copy={CHART} data-copy-label="the code">Copy</button><p>The number of validators since September 2021, as a chart.</p></div>
       <p class="od-nb"><a href="https://colab.research.google.com/github/SolyaUk/sonda/blob/main/examples/where_solana_stands.ipynb" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7.5h3M3 12h3M3 16.5h3"/></svg>Open the notebook in Colab</a> Five charts from these tables, in a page that runs in your browser. Change the code as you like.</p>
     </section>
@@ -105,16 +110,17 @@ const STEPS = [
     <section class="jp-card" id="tables">
       <h2 class="jp-title">Tables of the pages</h2>
       <p class="jp-say">The same address as the page with another ending. Mainnet, not older than five minutes.</p>
-      <ul class="od-list">
+      <ul class="od-list is-short" id="od-tables">
         {TABLES.map(([name, what]) => <li><span><a href={`/${name === 'overview' ? '' : `${name}/`}`}>/{name}</a><i>{what}</i></span><nav aria-label={`Files of /${name}`}>{['csv', 'json', 'md'].map(x => <a href={`/${name}.${x}`}>{x}</a>)}</nav></li>)}
       </ul>
+      <button type="button" class="h-more" id="od-tables-more" aria-expanded="false" aria-controls="od-tables">Show all {TABLES.length}</button>
     </section>
 
     <section class="jp-card" id="files">
       <h2 class="jp-title">All files in full</h2>
       <p class="jp-say">On <b>data.sonda.network</b>. The links open the files of <span id="od-cluster">mainnet</span>; for another cluster choose it at the top.</p>
-      {FILES.map(([name, when, list]) => <div class="od-group"><h3>{name}</h3><small>{when}</small>
-        <ul class="od-list">{list.map(([path, what]) => <li><span><a href={link(path)} data-path={path} target="_blank" rel="noopener">{path.split('/').slice(path.includes('<') ? -2 : -1).join('/')}.json</a><i>{what}</i></span><time data-age={path.includes('<') ? null : path}></time></li>)}</ul></div>)}
+      {FILES.map(([name, when, list], i) => <details class="od-group" open={!i}><summary><h3>{name}</h3><small>{when}, {list.length} files</small></summary>
+        <ul class="od-list">{list.map(([path, what]) => <li><span><a href={link(path)} data-path={path} target="_blank" rel="noopener">{path.split('/').slice(path.includes('<') ? -2 : -1).join('/')}.json</a><i>{what}</i></span><time data-age={path.includes('<') ? null : path}></time></li>)}</ul></details>)}
       <p class="od-more">What the fields mean: <a href="https://github.com/SolyaUk/sonda/blob/main/docs/FIELDS.md" target="_blank" rel="noopener">validators and the summary, field by field</a>, and <a href="https://github.com/SolyaUk/sonda/blob/main/docs/DATA.md" target="_blank" rel="noopener">all other files</a>. How the numbers are counted: <a href="/methodology/">methodology</a>.</p>
     </section>
 
@@ -147,6 +153,11 @@ import { loadIfAny } from '../lib/load.js';
 import { extentText } from '../lib/tables.js';
 
 const $ = (id) => document.getElementById(id);
+for (const id of ['od-sets', 'od-tables']) $(`${id}-more`).addEventListener('click', (e) => {
+  const short = $(id).classList.toggle('is-short');
+  e.currentTarget.textContent = short ? `Show all ${$(id).children.length}` : 'Show fewer';
+  e.currentTarget.setAttribute('aria-expanded', String(!short));
+});
 $('od-tabs').addEventListener('click', (e) => {
   const to = e.target.closest('[data-tab]')?.dataset.tab;
   if (!to) return;

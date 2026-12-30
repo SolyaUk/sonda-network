@@ -42,6 +42,9 @@ const ASK = [
   ['Does a validator with 80,000 SOL and no commission pay for itself?', 'validator_economics', { stake_sol: 80000, commission_pct: 0 }],
   ['How has the share of Firedancer changed this year?', 'stake_history', { what: 'client', names: ['Firedancer'], from: '2026-01' }],
 ];
+const FIRST = 7;   // questions before the button
+/** What a tool is for, up to the first examples: the whole description opens below it. */
+const first = (d: string) => /^(.*?)(?:, for questions such as|, for example|[.:?] (?=[A-Z"a-z0-9]))/.exec(d)?.[1] || d;
 ---
 
 <BaseLayout only="all" ogImage="/og/mcp.jpg" title="Solana validator data for Claude, ChatGPT and Cursor | SONDA" description="Connect SONDA to your AI assistant and ask about Solana validators, hosting, upgrades and outages. Live figures with links, free, no key.">
@@ -72,14 +75,15 @@ const ASK = [
       <div class="jp-card" id="try">
         <div class="jp-head"><h2 class="jp-title">What can I ask?</h2></div>
         <p class="jp-say">Press a question to see what SONDA gives the assistant right now.</p>
-        <div class="mc-asks" id="mc-asks">{ASK.map(([q, name, args], i) => <button type="button" data-tool={name} data-args={JSON.stringify(args)} aria-pressed={i ? 'false' : 'true'}>{q}</button>)}</div>
+        <div class="mc-asks" id="mc-asks">{ASK.map(([q, name, args], i) => <button type="button" data-tool={name} data-args={JSON.stringify(args)} aria-pressed={i ? 'false' : 'true'} hidden={i >= FIRST}>{q}</button>)}</div>
+        <button type="button" class="h-more" id="mc-more">{ASK.length - FIRST} more questions</button>
         <div class="mc-answer" id="mc-answer" aria-live="polite" hidden></div>
       </div>
     </section>
 
     <section class="jp-card" id="tools">
       <h2 class="jp-title">Sixteen tools, read only</h2>
-      <ul class="od-list mc-tools">{LIST.map(t => <li><span><b>{t.name}</b><i>{t.description}</i></span></li>)}</ul>
+      <ul class="od-list mc-tools">{LIST.map(t => <li><details><summary><b>{t.name}</b><i>{first(t.description)}</i></summary><p>{t.description}</p></details></li>)}</ul>
     </section>
   </main>
   <Footer />
@@ -124,6 +128,7 @@ async function ask(b) {
   }
   box.hidden = false; box.classList.remove('is-waiting');
 }
+$('mc-more').addEventListener('click', (e) => { $('mc-asks').querySelectorAll('[hidden]').forEach(b => { b.hidden = false; }); e.currentTarget.remove(); });
 $('mc-asks').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) ask(b); });
 
 async function strip() {
