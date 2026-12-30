@@ -76,6 +76,12 @@ export function priceSteps(u, releases) {
   return [{ n: 6960, date: null, state: 'was' }, ...on.map(x => ({ ...x, state: x.n === now ? 'now' : 'was' })), ...ahead(u.queue, 'next'), ...ahead(u.later, 'later')].map(({ n, date, state }) => ({ sol: (BYTES * n) / 1e9, text: tokenAccount(n), date, state }));
 }
 /** "SIMD-0550", '' for a feature without a proposal. */
+/** What is in the software already and not in the queue yet: one row for each proposal, the most ready first. */
+export function aheadOf(u) {
+  const by = new Map();
+  for (const f of u?.later || []) { const k = f.simds?.[0] || f.id, had = by.get(k); if (!had) by.set(k, { ...f, n: 1 }); else { had.n++; had.ready_stake_pct = Math.max(had.ready_stake_pct, f.ready_stake_pct); } }
+  return [...by.values()].sort((a, b) => b.ready_stake_pct - a.ready_stake_pct);
+}
 export const simdText = (f) => (f.simds?.length ? f.simds.map(n => `SIMD-${n}`).join(', ') : '');
 // names of the files in the repository of proposals; for one that is not here the search of that repository opens
 const FILES = {

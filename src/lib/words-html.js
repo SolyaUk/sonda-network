@@ -23,8 +23,9 @@ const show = ([key, , read], r) => (r[key] == null ? '' : read ? read(r[key]) : 
 
 const COPY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 
-function tableHtml(w) {
-  const { columns, rows, name } = w.table, isWord = (c) => !c[2];
+/** columns: [key, title, how it is written, true when that is a word all the same (a date)]. */
+function tableHtml({ columns, rows, name }) {
+  const isWord = (c) => !c[2] || c[3];
   return `<details class="wd-table"><summary>${esc(name)}, as a table</summary><div class="wd-scroll"><table><thead><tr>${columns.map(c => `<th${isWord(c) ? '' : ' class="is-num"'}>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${columns.map((c, i) => { const t = esc(show(c, r)); return `<td${isWord(c) ? '' : ' class="is-num"'}>${!i && r.href ? `<a href="${esc(r.href)}">${t}</a>` : t}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`;
 }
 
@@ -34,16 +35,17 @@ export function slotsOf(w) {
   if (open) out.dataset = ldText(open);
   for (const [q, a, slot] of w.asks) if (slot) { out[slot] = say(a); out[`${slot}-title`] = esc(q); }   // a question that changes with the figures has its heading written too
   if (!w.table) return out;
-  out.body = `${asks.length ? `<div class="wd-asks">${asks.map(([q, a]) => `<div><h2>${esc(q)}</h2><p>${say(a)}</p></div>`).join('')}</div>` : ''}${tableHtml(w)}
+  out.body = `${asks.length ? `<div class="wd-asks">${asks.map(([q, a]) => `<div><h2>${esc(q)}</h2><p>${say(a)}</p></div>`).join('')}</div>` : ''}${[w.table, ...(w.more || [])].map(tableHtml).join('')}
 <p class="wd-cite"><span>${esc(source(w))} <button type="button" class="copy-btn" data-copy="${esc(source(w))}" data-tip="Copy, to name the source" aria-label="Copy the name of the source">${COPY}</button></span>${w.file ? ` <span>${w.table.history ? `Every epoch since ${esc(w.table.since)}: <a href="${files}.csv">CSV</a>. Same data: ` : `Same data: <a href="${files}.csv">CSV</a>, `}<a href="${files}.json">JSON</a>, <a href="${files}.md">Markdown</a></span>` : ''}</p>`;
   return out;
 }
 
 const cell = (t) => String(t).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').replace(/</g, '&lt;');
+const rowsText = (columns, rows) => `| ${columns.map(c => cell(c[1])).join(' | ')} |\n|${columns.map(() => '---').join('|')}|\n${rows.map(r => `| ${columns.map(c => cell(show(c, r))).join(' | ')} |`).join('\n')}\n\n`;
 export function markdown(w) {
   const { columns, name } = w.table, rows = w.table.all || w.table.rows;
   const text = (a) => plain(a.map(t => t.replace(CODE, '`$1`'))).replace(/</g, '&lt;');   // a name with a tag in it stays a name
-  return `# ${w.title}\n\n${w.about ? `${text([w.about])}\n\n` : ''}${text(w.lead)}\n\n${w.asks.map(([q, a]) => `## ${q}\n\n${text(a)}\n\n`).join('')}## ${w.table.all ? `${w.title}, all ${rows.length}` : name}\n\n| ${columns.map(c => cell(c[1])).join(' | ')} |\n|${columns.map(() => '---').join('|')}|\n${rows.map(r => `| ${columns.map(c => cell(show(c, r))).join(' | ')} |`).join('\n')}\n\n${w.table.history ? `Every epoch since ${w.table.since}: https://sonda.network/${w.file}.csv\n` : ''}Source: ${source(w)}\nHow it is counted: https://sonda.network/methodology/\n`;
+  return `# ${w.title}\n\n${w.about ? `${text([w.about])}\n\n` : ''}${text(w.lead)}\n\n${w.asks.map(([q, a]) => `## ${q}\n\n${text(a)}\n\n`).join('')}## ${w.table.all ? `${w.title}, all ${rows.length}` : name}\n\n${rowsText(columns, rows)}${(w.more || []).map(t => `## ${t.name}\n\n${rowsText(t.columns, t.rows)}`).join('')}${w.table.history ? `Every epoch since ${w.table.since}: https://sonda.network/${w.file}.csv\n` : ''}Source: ${source(w)}\nHow it is counted: https://sonda.network/methodology/\n`;
 }
 
 /** What a column is called in the files: a name of its own where the key only stands for one (a provider in the table of months). */
@@ -59,5 +61,5 @@ export function csv(w) {
 }
 export function json(w) {
   const rows = records(w);
-  return `${JSON.stringify({ title: w.title, page: w.page, as_of: w.at, cluster: 'mainnet-beta', epoch: w.epoch, ...(w.about ? { about: plain([w.about]) } : {}), summary: plain(w.lead), questions: w.asks.map(([question, a]) => ({ question, answer: plain(a) })), rows, ...(w.table.history ? { every_epoch: `https://sonda.network/${w.file}.csv` } : {}), source: 'SONDA', how: 'https://sonda.network/methodology/', cite: `SONDA, ${w.page}, ${day(w.at)}` }).replace(/\},\{/g, '},\n{')}\n`;
+  return `${JSON.stringify({ title: w.title, page: w.page, as_of: w.at, cluster: 'mainnet-beta', epoch: w.epoch, ...(w.about ? { about: plain([w.about]) } : {}), summary: plain(w.lead), questions: w.asks.map(([question, a]) => ({ question, answer: plain(a) })), rows, ...Object.fromEntries((w.more || []).map(t => [t.key, t.rows])), ...(w.table.history ? { every_epoch: `https://sonda.network/${w.file}.csv` } : {}), source: 'SONDA', how: 'https://sonda.network/methodology/', cite: `SONDA, ${w.page}, ${day(w.at)}` }).replace(/\},\{/g, '},\n{')}\n`;
 }

@@ -31,6 +31,15 @@ export function archive(now = Date.now()) {
   return { rows, last, minutes, running, share: minutes / ((now - Date.parse(LAUNCH)) / 60000) * 100, longest: Math.max(running, ...rows.map(r => r.days)) };
 }
 
+/** How many times mainnet has gone down, figures in [[ ]]: for the page and for /outages.md. A year counts when it is over, or in December. */
+const SAID = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+export const DOWN = 'How many times has Solana gone down?';
+export function timesDown(now = Date.now()) {
+  const { rows, minutes, share, last } = archive(now), to = new Date(now).getUTCFullYear() - (new Date(now).getUTCMonth() === 11 ? 0 : 1), from = new Date(last).getUTCFullYear() + 1;
+  const years = Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => `in ${from + i}`), said = years.length > 1 ? `${years.slice(0, -1).join(', ')} and ${years.at(-1)}` : years[0];
+  return [`[[${SAID[rows.length] ?? fmt(rows.length)} times]] since the launch in March 2020, for [[${Math.round(minutes / 60)} hours]] in all: ${share.toFixed(2)}% of the time.`, `The last time was on ${longText(last)}.`, ...(said ? [`${said.replace(/^i/, 'I')} it did not stop once.`] : [])];
+}
+
 /** The list as a picture for openShare(): how long the chain ran before every stop, and until now. */
 export function stopsPicture() {
   const { rows, running, minutes, longest, last } = archive(), hours = Math.round(minutes / 60);

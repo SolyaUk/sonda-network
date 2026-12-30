@@ -70,7 +70,7 @@ import '../styles/upgrades.css';
       </section>
       <section class="jp-top" id="up-lists">
         <div class="jp-card" id="live"><h2 class="jp-title">Went live lately</h2><p class="up-cap">The newest, with the day when each was switched on</p><ul class="up-list" id="up-opened"></ul><button type="button" class="h-more" id="up-opened-more" hidden></button></div>
-        <div class="jp-card" id="later"><h2 class="jp-title">Further ahead</h2><p class="up-cap">Already in the software, not in the queue yet, with the stake that knows it</p><ul class="up-list" id="up-later"></ul><button type="button" class="h-more" id="up-later-more" hidden></button></div>
+        <div class="jp-card" id="later"><h2 class="jp-title">Further ahead</h2><p class="up-cap">Already in the software, not in the queue yet, with the stake that knows it. All that is planned: <a href="/roadmap/">Solana's roadmap for 2027</a></p><ul class="up-list" id="up-later"></ul><button type="button" class="h-more" id="up-later-more" hidden></button></div>
       </section>
       <section class="jp-card" id="past">
         <h2 class="jp-title">How do new features go live?</h2>
@@ -96,7 +96,7 @@ import { epochEnd } from '../lib/words/base.js';
 import { bamDateText, wordsOf } from '../lib/words/upgrades.js';
 import { slotsOf } from '../lib/words-html.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
-import { FAMILY, INFLATION, plainOf, readinessOf, simdLink, simdText, USUAL } from '../lib/upgrades.js';
+import { aheadOf, FAMILY, INFLATION, plainOf, readinessOf, simdLink, simdText, USUAL } from '../lib/upgrades.js';
 import { daysText, missesHtml, priceBars, readyBar, releaseCurves, share, stepsHtml, usualBars, validatorFinder } from '../lib/upgrades-view.js';
 
 const $ = (id) => document.getElementById(id);
@@ -187,9 +187,7 @@ function lists() {
   $('up-opened-more').hidden = on.length <= NEW; $('up-opened-more').textContent = s.past ? 'Show fewer' : `Show all ${fmt(on.length)}`;
   $('up-opened').innerHTML = on.slice(0, s.past ? on.length : NEW).map(f => `<li><div><b>${esc(plainOf(f, s.u)[0])}</b><small>${f.simds?.length ? proposal(f) : esc(f.title.replace(/^./, c => c.toUpperCase()))}</small></div><span data-tip="Epoch ${f.epoch}">${esc(when(f))}</span></li>`).join('');
   // several features of one proposal are one line; those that most of the stake knows already come first
-  const by = new Map();
-  for (const f of s.u.later || []) { const k = f.simds?.[0] || f.id, had = by.get(k); if (!had) by.set(k, { ...f, n: 1 }); else { had.n++; had.ready_stake_pct = Math.max(had.ready_stake_pct, f.ready_stake_pct); } }
-  const all = [...by.values()].sort((a, b) => b.ready_stake_pct - a.ready_stake_pct), shown = s.all ? all : all.slice(0, FEW), more = $('up-later-more');
+  const all = aheadOf(s.u), shown = s.all ? all : all.slice(0, FEW), more = $('up-later-more');
   $('up-later').innerHTML = shown.map(f => { const [name, note] = plainOf(f, s.u), own = OWN[f.simds?.[0]]; return `<li><div><b>${own ? `<a href="${own}">${esc(name)}</a>` : esc(name)}</b><small>${proposal(f)}${note ? `<em>${esc(note)}</em>` : ''}</small></div><span data-tip="Stake with software that knows it already">${share(f.ready_stake_pct)}</span></li>`; }).join('');
   more.hidden = all.length <= FEW;
   more.textContent = s.all ? 'Show fewer' : `Show all ${fmt(all.length)}`;

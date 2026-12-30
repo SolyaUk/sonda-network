@@ -81,4 +81,4 @@
   .bd-figs { grid-column: 2; grid-row: 2; }
   .bd-step { grid-row: 2; }
 }
-@media (forced-colors: active) { .bd-days i, .bd-bars i, .bd-sol i, .bd-coins i { forced-color-adjust: none; } }
+@media (forced-colors: active) { .bd-key li::before, .bd-pin, .bd-days i, .bd-bars i, .bd-sol i, .bd-coins i { forced-color-adjust: none; } }
