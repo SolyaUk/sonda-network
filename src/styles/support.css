@@ -1,0 +1,11 @@
+/* The request to support SONDA (components/Support.astro): on mainnet only, there Solya takes stake */
+.sup { display: none; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.9rem 1.3rem; max-width: 62rem; margin: 2.4rem auto 0; padding: 1.2rem 1.4rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); }
+html[data-cluster="mainnet"] .sup { display: grid; }
+.sup img { width: 52px; height: 52px; border-radius: 50%; }
+.sup h2 { margin: 0 0 0.3rem; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; line-height: 1.35; color: var(--text-primary); }
+.sup p { margin: 0; font-size: 0.88rem; line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; }
+.sup small { display: block; margin-top: 0.45rem; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); }
+.sup a { padding: 0.7rem 1.1rem; border: 1px solid var(--cluster-accent); border-radius: 10px; font-size: 0.88rem; font-weight: 600; line-height: 1.2; white-space: nowrap; text-align: center; text-decoration: none; color: var(--accent-ink); background: var(--bg-card-hover); }
+.sup a:hover { color: var(--on-accent); background: var(--cluster-accent); }
+.sup a:focus-visible { outline: 2px solid var(--cluster-accent); outline-offset: 2px; }
+@media (max-width: 760px) { .sup { grid-template-columns: auto minmax(0, 1fr); align-items: start; padding: 1.1rem; } .sup img { width: 40px; height: 40px; } .sup a { grid-column: 1 / -1; } }

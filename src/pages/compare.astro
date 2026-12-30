@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
+import Support from '../components/Support.astro';
 import Words from '../components/Words.astro';
 import '../styles/page.css';
 import '../styles/share.css';
@@ -50,6 +51,7 @@ import '../styles/compare.css';
       </section>
     </div>
     <Words />
+    <Support />
   </main>
   <Footer />
 </BaseLayout>
@@ -108,6 +110,8 @@ function table() {
   $('table').hidden = !n;
   if (!n) { el.innerHTML = ''; $('cv-says').textContent = s.chosen ? `None of these accounts is a validator of ${clusterInText(s.cluster)}.` : ''; $('places').hidden = true; return; }
   $('cv-says').textContent = n > 1 ? `${s.chosen ? '' : 'For example, the three largest. '}${inWords(rows).slice(0, 3).join(' ')}` : 'Add one more to compare it with.';
+  // a name of one long word is cut at the end of its column, a long word among others is set smaller: neither is broken in two
+  const long = (name) => { const most = Math.max(...name.split(/[\s\-\/]+/).map(w => w.length)); return most < 11 ? '' : /[\s\-\/]/.test(name) ? ' class="is-long"' : ' class="is-one"'; };
   const line = (name, what, cells, mid = '') => `<tr><th scope="row"><span${what ? ` data-tip="${esc(what)}"` : ''}>${name}</span></th>${cells.join('')}<td class="cv-mid">${mid}</td></tr>`;
   const extra = (after) => MORE.filter(m => m[3] === after).map(([name, what, read]) => { const cells = list.map(read); return cells.every(c => c == null) ? '' : line(name, what, cells.map(c => `<td>${c ?? '<span class="cv-none">\u2014</span>'}</td>`)); }).join('');
   const BAR = { shared: (x) => x.shared, kept: (x) => x.kept };
@@ -128,7 +132,7 @@ function table() {
   ].map(([name, what, read]) => line(name, what, list.map(r => `<td>${read(r)}</td>`))).join('');
   const had = document.activeElement?.closest?.('.cv-out')?.dataset.vote;
   el.innerHTML = `<table class="cv-table" style="--n:${n}"><caption class="sr-only">${esc(together(rows.map(x => x.name)))} side by side; the best figure of a row is marked</caption>
-    <thead><tr><td></td>${list.map((r, i) => `<th scope="col" style="--c:${COLOR[i]}"><a href="${esc(validatorHref(r, s.cluster))}">${logoHtml(r, 32)}<span data-tip-ellipsis>${esc(nameOf(r))}</span></a>${n > 1 || s.chosen ? `<button type="button" class="cv-out" data-vote="${esc(r.vote_account)}" aria-label="Take out ${esc(nameOf(r))}" data-tip="Take out">&times;</button>` : ''}</th>`).join('')}<th scope="col" class="cv-mid" data-tip="Half of the validators that vote have more, half have less">In the middle of all</th></tr></thead>
+    <thead><tr><td></td>${list.map((r, i) => `<th scope="col" style="--c:${COLOR[i]}"><a href="${esc(validatorHref(r, s.cluster))}">${logoHtml(r, 32)}<span data-tip-ellipsis${long(nameOf(r))}>${esc(nameOf(r))}</span></a>${n > 1 || s.chosen ? `<button type="button" class="cv-out" data-vote="${esc(r.vote_account)}" aria-label="Take out ${esc(nameOf(r))}" data-tip="Take out">&times;</button>` : ''}</th>`).join('')}<th scope="col" class="cv-mid" data-tip="Half of the validators that vote have more, half have less">In the middle of all</th></tr></thead>
     ${body}<tbody><tr class="cv-group"><th colspan="${n + 2}" scope="rowgroup">What it is</th></tr>${about}</tbody></table>`;
   if (had) el.querySelector(`.cv-out[data-vote="${CSS.escape(had)}"]`)?.focus();
   // on the map every one has the colour of its column

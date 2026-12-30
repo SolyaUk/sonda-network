@@ -11,6 +11,7 @@
 .cv-table thead th { position: relative; padding: 0.9rem 1.9rem 0.9rem 0.8rem; border-top: 3px solid var(--c); text-align: left; vertical-align: top; }
 .cv-table thead th a { display: flex; align-items: center; gap: 0.65rem; font-size: 0.95rem; font-weight: 600; line-height: 1.3; color: var(--text-primary); text-decoration: none; }
 .cv-table thead th a span { min-width: 0; overflow-wrap: anywhere; }
+.cv-table thead th a span.is-long { font-size: 0.84em; }
 .cv-table thead th a:hover span { text-decoration: underline; }
 .cv-out { position: absolute; top: 0.55rem; right: 0.35rem; width: 1.6rem; height: 1.6rem; border: 0; border-radius: 6px; background: none; font-size: 1.1rem; line-height: 1; color: var(--text-muted); cursor: pointer; }
 .cv-out:hover { background: var(--bg-card-hover); color: var(--text-primary); }
@@ -104,4 +105,5 @@
   .cv-table[style*="--n:4"] td > b { font-size: 0.76rem; }
   .cv-table[style*="--n:4"] small { font-size: 0.62rem; }
 }
+.cv-table thead th a span.is-one { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (forced-colors: active) { .cv-bar, .cv-ball i, .cv-size u, .cv-size u i, .cv-map i { forced-color-adjust: none; } }
