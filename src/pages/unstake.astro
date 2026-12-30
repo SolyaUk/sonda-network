@@ -1,0 +1,208 @@
+---
+import About from '../components/About.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import { EPOCHS_ICS, linksOf } from '../lib/calendar.js';
+import '../styles/page.css';
+import '../styles/cards.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/jito-stake-pool.css';
+import '../styles/stake-flow.css';
+import '../styles/unstake.css';
+const epochs = linksOf(EPOCHS_ICS);
+---
+
+<BaseLayout only="mainnet" words="unstake" ogImage="/og/unstake.jpg" first={['current/mainnet-beta/network_summary', 'epochs/mainnet-beta/series/axis']} title="How long does it take to unstake Solana? Live | SONDA" description="Unstake SOL now and it is free when the current epoch ends. See when that is in your time zone, what staking now brings and when the next epochs begin.">
+  <Header activePage="validators" part="unstake" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp un">
+    <a href="/" class="back-link">&larr; Back to overview</a>
+    <section class="page-hero"><h1 class="page-title">How long does it take to unstake SOL?</h1><About path="/unstake/" /></section>
+    <p class="jp-lead un-lead" id="un-lead" data-words="lead">Loading the epoch…</p>
+
+    <div class="jp-body" id="un-body" hidden>
+      <section class="jp-card" id="now">
+        <div class="jp-head"><h2 class="jp-title">What happens if you do it now</h2><button type="button" class="share-btn" id="un-share"></button></div>
+        <div class="un-now">
+          <div class="un-clock"><div class="donut-svg" id="un-ring"></div><p id="un-ends"></p></div>
+          <div class="un-plan" id="un-plan"></div>
+        </div>
+      </section>
+      <div class="un-two">
+        <section class="jp-card" id="next">
+          <h2 class="jp-title">When do the next epochs begin?</h2>
+          <table class="un-table"><thead><tr><th>Epoch</th><th id="un-zone">Begins, your time</th><th>In</th></tr></thead><tbody id="un-rows"></tbody></table>
+          <p class="un-cal">All of them in your calendar: <a href={epochs.google} target="_blank" rel="noopener">Google</a><a href={epochs.apps}>Apple, Outlook</a></p>
+        </section>
+        <section class="jp-card" id="long">
+          <h2 class="jp-title">How long is a Solana epoch?</h2>
+          <p class="jp-say" data-words="epoch"></p>
+          <p class="un-unit">Hours that an epoch took, since May 2024</p>
+          <div id="un-chart"></div>
+        </section>
+      </div>
+      <div class="un-three">
+        <section class="jp-card"><h2 class="jp-title">What do I have to do?</h2><p class="jp-say" data-words="steps"></p></section>
+        <section class="jp-card" id="longer"><h2 class="jp-title">Can it take longer than one epoch?</h2><p class="jp-say" data-words="longer"></p><div id="un-left" hidden><p class="un-unit">Per cent of all stake that left at the end of an epoch</p><div id="un-flow"></div></div></section>
+        <section class="jp-card"><h2 class="jp-title">I changed my mind. Can I take it back?</h2><p class="jp-say" data-words="back"></p></section>
+      </div>
+      <section class="jp-card" id="flow" hidden>
+        <div class="jp-head"><h2 class="jp-title">How much stake moves in and out?</h2><button type="button" class="share-btn" id="un-share-flow"></button></div>
+        <div class="un-flow">
+          <div><div id="un-days"></div><p class="jp-say" data-words="flow"></p><ul class="mf-most" id="un-most"></ul></div>
+          <div><p class="un-unit">Moved in less moved out, million SOL by month</p><div id="un-months"></div></div>
+        </div>
+      </section>
+    </div>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+import { renderDonut } from '../lib/charts.js';
+import { OTHERS } from '../lib/ring-card.js';
+import { beginOf, doneAt, epochNow, pastEpochs } from '../lib/epochs.js';
+import { flowMonths, flowOf, flowOfDays } from '../lib/stake-flow.js';
+import { movedHtml, signedSol } from '../lib/stake-flow-card.js';
+import { columnChart } from '../lib/column-chart.js';
+import { monthText } from '../lib/history.js';
+import { lineChart } from '../lib/line-chart.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { loadIfAny } from '../lib/load.js';
+import { solShort } from '../lib/cards.js';
+import { slotsOf } from '../lib/words-html.js';
+import { wordsOf } from '../lib/words/unstake.js';
+import { dayName, five, hour, left, short, weekday, zone } from '../lib/local-time.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+
+const $ = (id) => document.getElementById(id), s = { sum: null, e: null, past: null, chart: null, flow: null, out: null, months: null };
+// ---------- the answer ----------
+function words() {
+  const slots = slotsOf(wordsOf('/unstake/', { summary: s.sum, flow: s.flow })), e = s.e, end = five(e.end);
+  slots.lead = `If you unstake now, your SOL is free <b>${dayName(end)}${/,/.test(dayName(end)) ? ',' : ''} at ${hour(end)}</b> your time, in ${left(e.end - Date.now(), true)}.`;
+  // the figures stand right above it
+  if (slots.flow) slots.flow = 'Stake that changes its validator is in both, so what counts is the difference. The chain keeps this record, not whose stake it was.';
+  document.querySelectorAll('[data-words]').forEach(x => { const html = slots[x.dataset.words]; if (html && x.innerHTML !== html && !x.contains(document.activeElement) && !x.querySelector('details[open]')) { x.innerHTML = html; x.hidden = false; } });
+}
+/** What one of three does to your stake in this epoch and the two after it: [heading, the answer, [[kind, words, how many epochs]]] */
+function plan() {
+  const e = s.e, end = five(e.end), next = five(beginOf(e, e.epoch + 2)), apy = s.sum.metrics.rewards?.median_apy_pct, lost = apy ? (apy * e.hours) / (365.25 * 24) : null;
+  const rows = [
+    ['You unstake', `Your SOL is free <b>${dayName(end)} at ${hour(end)}</b>`, [['earns', 'still earns', 1], ['free', 'free: take it out whenever you like', 2]]],
+    ['You stake', `The first reward comes <b>${short(next)}</b>`, [['waits', 'waits', 1], ['earns', 'earns', 1], ['earns', 'first reward, earns on', 1]]],
+    ['You change the validator', lost ? `It costs one epoch: <b>${lost.toFixed(3)} SOL</b> of every 100` : 'It costs one epoch without a reward', [['earns', 'earns with the old one', 1], ['waits', 'free: stake it again', 1], ['earns', 'earns with the new one', 1]]],
+  ];
+  const axis = `<div class="un-axis"><span>now</span><span>${short(end)}</span><span>${short(next)}</span></div>`;
+  $('un-plan').innerHTML = rows.map(([title, answer, parts]) => `<div class="un-row"><div class="un-what"><h3>${title}</h3><p>${answer}</p></div><div class="un-way">${axis}<ol class="un-lane">${parts.map(([kind, text, n]) => `<li class="is-${kind}" style="grid-column:span ${n}">${text}</li>`).join('')}</ol></div></div>`).join('');
+}
+function clock() {
+  const e = s.e, done = doneAt(e, Date.now()), t = e.end - Date.now();
+  $('un-ring').innerHTML = renderDonut([{ label: 'done', value: Math.max(done, 0.004), color: 'var(--line-1)', text: '' }, { label: 'left', value: 1 - done, color: OTHERS, text: '' }].map(x => ({ ...x, title: `Epoch ${e.epoch}: ${(100 * done).toFixed(1)}% done` })), { size: 200, ringR: 92, innerR: 74, mid: [left(t), 'until the epoch ends'] }).svg;
+  $('un-ends').innerHTML = `Epoch ${e.epoch} is <b>${(100 * done).toFixed(0)}%</b> done`;
+}
+function next() {
+  const e = s.e;
+  $('un-zone').textContent = `Begins, your time (${zone()})`;
+  $('un-rows').innerHTML = Array.from({ length: 8 }, (_, i) => { const n = e.epoch + 1 + i, t = five(beginOf(e, n)); return `<tr><td>${n}</td><td>${weekday(t).slice(0, 3)} ${short(t).replace(', ', ', <b>')}</b></td><td>${left(beginOf(e, n) - Date.now())}</td></tr>`; }).join('');
+}
+function past() {
+  if (!s.past?.length || s.chart) return;
+  const list = s.past, hours = (v) => `${v.toFixed(1)} hours`;
+  s.chart = lineChart($('un-chart'), { times: list.map(x => x.t), height: matchMedia('(max-width: 720px)').matches ? 190 : 262, area: true, title: 'Hours that an epoch took, since May 2024', fmt: (v) => String(Math.round(v)), series: [{ key: 'hours', name: 'An epoch', color: 'var(--line-1)', values: list.map(x => x.hours) }],
+    rows: (i) => [{ name: `Epoch ${list[i].epoch}`, text: hours(list[i].hours), color: 'var(--line-1)', strong: true }] });
+}
+/** What left at the end of every epoch, under the line above which stake has to wait. */
+function leaving() {
+  const flow = flowOf(s.flow);
+  if (!flow || s.out) return;
+  const list = flow.list, top = Math.max(...list.map(x => x.out));
+  $('un-left').hidden = false;
+  s.out = lineChart($('un-flow'), { times: list.map(x => x.t), height: matchMedia('(max-width: 720px)').matches ? 190 : 232, area: true, max: Math.max(10, Math.ceil(top + 1)), title: 'Per cent of all stake that left at the end of every epoch, and the limit', fmt: (v) => `${v}%`, limit: { v: flow.limit, text: `${flow.limit}%: what is over this waits` },
+    series: [{ key: 'out', name: 'Left', color: 'var(--line-1)', values: list.map(x => x.out) }], rows: (i) => [{ name: `Epoch ${list[i].epoch}`, text: `${list[i].out.toFixed(2)}%`, color: 'var(--line-1)', strong: true }, { name: 'That is', text: `${solShort(list[i].leaving)} SOL` }] });
+}
+/** What moved in and out in ninety days, and month by month what was left between them. */
+const monthOf = (m) => new Date(`${m}-01T00:00:00Z`), monthLong = (m) => `${monthOf(m).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} ${m.slice(0, 4)}`;
+function moves() {
+  const flow = flowOf(s.flow);
+  $('flow').hidden = !flow;
+  if (!flow || s.months) return;
+  const months = flowMonths(flow), small = matchMedia('(max-width: 720px)').matches, last = months.length - 1;
+  $('un-days').innerHTML = movedHtml(flowOfDays(flow, 90), 'in the last 90 days');
+  const net = (m) => m.coming - m.leaving, whole = months.filter(m => m.whole).sort((a, b) => net(b) - net(a)), most = (m, way) => `<li><b>${signedSol(net(m)).replace(' SOL', '')}</b><span>most ${way}, ${monthLong(m.month)}</span></li>`;
+  if (whole.length > 1) $('un-most').innerHTML = most(whole[0], 'in') + most(whole.at(-1), 'out');
+  s.months = columnChart($('un-months'), {
+    cols: months.map(m => ({ parts: [(m.coming - m.leaving) / 1e6], faint: !m.whole })), series: [{ name: 'More in than out', color: 'var(--line-3)', under: 'var(--text-muted)' }], fmt: (v) => String(Math.round(v * 10) / 10), title: 'Stake that moved in less stake that moved out, million SOL by month', height: small ? 200 : 238,
+    // every January with its year, and the months between at even steps
+    xticks: months.map((m, i) => [i, +m.month.slice(5) === 1 ? m.month.slice(0, 4) : monthText(monthOf(m.month).getTime())]).filter(([i]) => (+months[i].month.slice(5) - 1) % (small ? 6 : 3) === 0),
+    when: (i) => `${monthLong(months[i].month)}${months[i].whole ? '' : i === last ? ', so far' : ', a part of it'}`,
+    rows: (i) => [{ name: 'Moved in', text: `${solShort(months[i].coming)} SOL`, color: 'var(--line-3)' }, { name: 'Moved out', text: `${solShort(months[i].leaving)} SOL`, color: 'var(--text-muted)' }, { name: 'The difference', text: signedSol(months[i].coming - months[i].leaving), strong: true }],
+  });
+}
+function flowPicture() {
+  const flow = flowOf(s.flow), d = flowOfDays(flow, 90), months = flowMonths(flow), v = months.map(m => (m.coming - m.leaving) / 1e6), rest = d.coming - d.leaving;
+  return {
+    title: 'How much stake moves in and out?', subtitle: 'Solana mainnet, counted by the chain itself', file: 'sonda-stake-flow', footer: 'Stake that changes its validator is in both, so what counts is the difference',
+    text: `In the last 90 days ${solShort(d.leaving)} SOL moved out of stake on Solana and ${solShort(d.coming)} SOL moved in.\n\nMonth by month since May 2024:`, url: 'https://sonda.network/unstake/#flow',
+    draw(p, { w: W, pad }) {
+      p.text(signedSol(rest), pad, 292, { size: 76, weight: 700, face: 'display' }); p.text('in the last 90 days', pad, 336, { size: 27, fill: 'text-secondary' });
+      [['moved in', d.coming, 'line-3'], ['moved out', d.leaving, 'text-muted']].forEach(([text, sum, color], i) => { const y = 408 + i * 74; p.text(text, pad, y, { size: 25, fill: 'text-secondary' }); p.text(`${solShort(sum)} SOL`, 470, y, { size: 27, weight: 600, face: 'mono', align: 'right' }); p.box(pad, y + 14, 470 - pad, 14, 6, 'border'); p.box(pad, y + 14, ((470 - pad) * sum) / Math.max(d.coming, d.leaving), 14, 6, color); });
+      const x0 = 560, x1 = W - pad, y1 = 232, y0 = 514, top = Math.max(...v, 0), low = Math.min(...v, 0), y = (n) => y1 + ((y0 - y1) * (top - n)) / (top - low), step = (x1 - x0) / v.length;
+      p.text('In less out, million SOL by month', x0, 206, { size: 19, fill: 'text-muted' });
+      v.forEach((n, i) => p.box(x0 + i * step + 2, Math.min(y(n), y(0)), step - 4, Math.max(1.5, Math.abs(y(n) - y(0))), 3, n < 0 ? 'text-muted' : 'line-3', months[i].whole ? 1 : 0.55));
+      p.line([[x0, y(0)], [x1, y(0)]], 1.5, 'text-secondary');
+      const most = v.indexOf(low); p.text(low.toFixed(1), x0 + (most + 0.5) * step, y0 + 24, { size: 18, face: 'mono', fill: 'text-secondary', align: 'center' });
+      months.forEach((m, i) => { if (m.month.endsWith('-01')) p.text(m.month.slice(0, 4), x0 + (i + 0.5) * step, 584, { size: 18, fill: 'text-muted', align: 'center' }); });
+    },
+  };
+}
+
+function picture() {
+  const e = s.e, h = Math.round(e.hours), list = s.past || [];
+  return {
+    title: 'How long does it take to unstake SOL?', subtitle: 'It is free when the epoch ends', file: 'sonda-unstake', footer: 'Hours that an epoch took, counted from the chain',
+    text: `Unstaking SOL takes ${h} hours at most now, and ${Math.round(e.hours / 2)} on average. Until August 2026 it took up to two days.\n\nWhen yours would be free, in your time zone:`, url: 'https://sonda.network/unstake/',
+    draw(p, { w: W, pad }) {
+      p.text(`${h} hours`, pad, 300, { size: 104, weight: 700, face: 'display' });
+      p.text('at most', pad, 352, { size: 30, fill: 'text-secondary' });
+      p.text(`${Math.round(e.hours / 2)} on average`, pad, 396, { size: 30, fill: 'text-secondary' });
+      if (list.length < 10) return;
+      const x0 = 700, x1 = W - pad, y0 = 486, y1 = 236, top = Math.max(...list.map(v => v.hours)), t0 = list[0].t, t1 = list.at(-1).t, x = (t) => x0 + ((x1 - x0) * (t - t0)) / (t1 - t0), y = (v) => y0 - ((y0 - y1) * v) / top;
+      p.text('Hours that an epoch took', x0, 206, { size: 19, fill: 'text-muted' });
+      p.line([[x0, y0], [x1, y0]], 1.5, 'border'); p.line(list.map(v => [x(v.t), y(v.hours)]), 5, 'cluster-accent');
+      p.text(`${Math.round(top)}`, x0 - 12, y(top) + 8, { size: 20, fill: 'text-secondary', align: 'right' }); p.text(`${h}`, x1, y(list.at(-1).hours) - 16, { size: 24, weight: 700, align: 'right' });
+      p.text('May 2024', x0, y0 + 30, { size: 18, fill: 'text-muted' }); p.text('now', x1, y0 + 30, { size: 18, fill: 'text-muted', align: 'right' });
+    },
+  };
+}
+
+function draw() { if (s.e) { words(); clock(); plan(); next(); past(); leaving(); moves(); } }
+async function load() {
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const [sum, axis, flow] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), ...[s.past || 'series/axis', s.flow || 'stake_flow'].map(x => (typeof x === 'string' ? loadIfAny(`/epochs/mainnet-beta/${x}.json`).catch(() => null) : null))]);
+  if (sum) window.sondaUpdateStrip?.(sum);
+  const e = sum && epochNow(sum);
+  if (axis) s.past = pastEpochs(axis);
+  if (flow) s.flow = flow;
+  if (!e) { if (!s.e) { $('un-lead').textContent = sum?.metrics?.chain?.halted_since ? 'Solana stands still at the moment, so the epoch does not move. It goes on as soon as the network runs again.' : 'When the epoch ends is not known at the moment. Please come later.'; delete $('un-lead').dataset.words; } return; }
+  Object.assign(s, { sum, e });
+  $('un-body').hidden = false;
+  draw();
+}
+
+for (const id of ['un-share', 'un-share-flow']) $(id).innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('un-share-flow').addEventListener('click', () => { if (s.flow) openShare(flowPicture()); });
+$('un-share').addEventListener('click', () => { if (s.e) openShare(picture()); });
+bootstrapCluster();
+load();
+startAutoRefresh(load, { intervalMs: 60000 });
+setInterval(() => { if (!document.hidden) draw(); }, 20000);
+</script>

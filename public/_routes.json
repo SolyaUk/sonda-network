@@ -38,6 +38,8 @@
     "/clients.*",
     "/staking-rewards/",
     "/staking-rewards.*",
+    "/unstake/",
+    "/unstake.*",
     "/overview.*",
     "/missed-votes/",
     "/missed-votes.*",

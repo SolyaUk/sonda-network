@@ -5,14 +5,14 @@
 
 <div class="status-strip" id="status-strip" role="region" aria-label="State of the data">
   <div class="strip-inner">
-    <div class="strip-left">
+    <a class="strip-left" id="strip-left">
       <span class="strip-label">Epoch</span>
       <span class="strip-value mono" id="strip-epoch">--</span>
       <span class="strip-pct mono" id="strip-pct">--%</span>
       <div class="strip-bar-wrap">
         <div class="strip-bar-fill" id="strip-bar"></div>
       </div>
-    </div>
+    </a>
     <div class="strip-right">
       <span class="strip-cluster mono" id="strip-cluster">mainnet</span>
       <a class="strip-live" id="strip-live" data-state="live" href="/outages/">
@@ -43,6 +43,16 @@
 .status-strip.shrunk .strip-inner { font-size: 0.7rem; }
 
 .strip-left, .strip-right { display: flex; align-items: center; gap: 0.6rem; }
+.strip-left { color: inherit; text-decoration: none; }
+/* the cards of a long page (src/lib/section-nav.js), written by a script and so out of the scope of this component */
+:global(.strip-nav) { display: none; }
+@media (min-width: 1040px) {
+  .status-strip.shrunk :global(.strip-nav) { display: flex; align-items: center; gap: 0.15rem; height: 100%; min-width: 0; overflow: hidden; }
+}
+:global(.strip-nav a) { display: flex; align-items: center; height: 100%; padding: 0 0.55rem; font-size: 0.72rem; color: var(--text-muted); text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
+:global(.strip-nav a:hover) { color: var(--text-primary); }
+:global(.strip-nav a:focus-visible) { outline: 2px solid var(--cluster-accent); outline-offset: -2px; }
+:global(.strip-nav a[aria-current]) { color: var(--text-primary); border-bottom-color: var(--cluster-accent); }
 
 .strip-label { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; font-size: 0.65rem; font-weight: 500; }
 .strip-value { color: var(--text-primary); font-weight: 500; }
@@ -94,6 +104,8 @@
 
 <script>
 import { fetchSummary, getCluster } from '../lib/data.js';
+import { epochNow } from '../lib/epochs.js';
+import { five, left as leftText, short } from '../lib/local-time.js';
 import { clusterLabel } from '../lib/clusters.js';
 import { agoText, liveState } from '../lib/status.js';
 import { isPostQuantum, pqIcon, PQ_TIP } from '../lib/signatures.js';
@@ -165,6 +177,12 @@ setInterval(renderState, 5000);
   if (epochEl) epochEl.textContent = String(data.epoch);
   if (pctEl) pctEl.textContent = `${(data.epoch_completed_percent || 0).toFixed(1)}%`;
   if (barEl) (barEl as HTMLElement).style.width = `${data.epoch_completed_percent || 0}%`;
+  // when the epoch ends, on the clock of the reader; the community cluster has epochs of another length
+  const left = document.getElementById('strip-left'), end = data.cluster === 'alpenglow-community' ? null : epochNow(data)?.end;
+  if (left) {
+    if (end) left.setAttribute('data-tip', `Ends in ${leftText(end - Date.now())}: ${short(five(end))}, your time`); else left.removeAttribute('data-tip');
+    if (end && data.cluster === 'mainnet-beta') left.setAttribute('href', '/unstake/#next'); else left.removeAttribute('href');
+  }
   if (clusterEl) {
     const pq = isPostQuantum(data);
     clusterEl.textContent = clusterLabel(data.cluster);

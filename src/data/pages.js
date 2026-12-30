@@ -22,6 +22,7 @@ export const PAGE_GROUPS = [
     ['validators', '/validators/', 'All validators', 'Places, fees, checks, with filters'],
     ['compare', '/compare/', 'Compare', 'Up to four, side by side'],
     ['staking-rewards', '/staking-rewards/', 'Staking rewards', 'What reached the stakers'],
+    ['unstake', '/unstake/', 'Unstake', 'When your SOL is free again'],
     ['inflation-cut', '/inflation-cut/', 'Inflation cut', 'When it starts and who is ready'],
     ['post-quantum', '/post-quantum/', 'Post-quantum', 'Is it ready for quantum computers'],
   ]],

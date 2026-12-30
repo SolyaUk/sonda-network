@@ -72,6 +72,7 @@ const PAGES = {
   mcp: ['Ask your assistant about Solana', 'Live data of SONDA in Claude, ChatGPT and Cursor. Free, no key.', 'sonda.network/mcp'],
   data: ['Open data on Solana validators', 'JSON and CSV, no key, a new snapshot every one to two minutes.', 'sonda.network/data'],
   compare: ['Compare Solana validators', 'Up to four side by side: rewards, fees, votes and the risk they share.', 'sonda.network/compare'],
+  unstake: ['How long does it take to unstake SOL?', 'When the epoch ends. See the hour on your own clock.', 'sonda.network/unstake'],
   'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
   decentralization: ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', 'sonda.network/decentralization'],
   'solana-validators-2026': ['Solana validators in 2026', 'Who stayed where they were, who moved, who stopped and who is new.', 'sonda.network/solana-validators-2026'],
@@ -363,6 +364,12 @@ const DRAW = {
       + rows.map((r, k) => { const y = 208 + k * 74, best = r.indexOf(Math.max(...r)); return `<path d="M690 ${y - 24}H1200" stroke="rgba(255,255,255,.1)" stroke-width="2"/>${r.map((v, i) => `<rect x="${X[i]}" y="${y}" width="${(136 * v).toFixed(0)}" height="22" rx="6" fill="${i === best ? GOOD : 'rgba(196,193,212,.34)'}"/>${i === best ? `<g transform="translate(${X[i] + 136 * v - 16} ${y + 11})"><path d="M-6 0l4 5 8-9" fill="none" stroke="#0a0a0f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>` : ''}`).join('')}`; }).join(''));
   },
   // a coin cut into what reached the stakers, the commission and what was lost
+  // an epoch as the face of a clock, and the three things that wait for its end
+  unstake() {
+    const cx = 930, cy = 315, r = 196, w = 44, arc = (a, b) => { const p = (t) => [cx + r * Math.sin(t * 2 * Math.PI), cy - r * Math.cos(t * 2 * Math.PI)], [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${b - a > 0.5 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+    show(`<g fill="none" stroke-width="${w}"><path d="${arc(0.004, 0.62)}" stroke="#338ced"/><path d="${arc(0.632, 0.996)}" stroke="rgba(255,255,255,.16)"/></g><g stroke="rgba(255,255,255,.34)" stroke-width="4" stroke-linecap="round">${range(12, i => { const a = (i / 12) * 2 * Math.PI, p = (d) => `${(cx + d * Math.sin(a)).toFixed(1)} ${(cy - d * Math.cos(a)).toFixed(1)}`; return `<path d="M${p(i % 3 ? 148 : 140)}L${p(158)}"/>`; }).join('')}</g>
+      <g stroke="#f0ede8" stroke-linecap="round" fill="none"><path d="M${cx} ${cy}L${cx - 58} ${cy + 46}" stroke-width="13"/><path d="M${cx} ${cy}L${cx - 14} ${cy - 118}" stroke-width="8"/></g><circle cx="${cx}" cy="${cy}" r="13" fill="#f0ede8"/>`);
+  },
   'staking-rewards'() {
     const cx = 930, cy = 315, r = 190, w = 74, arc = (a, b) => { const p = (t) => [cx + r * Math.sin(t * 2 * Math.PI), cy - r * Math.cos(t * 2 * Math.PI)], [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${b - a > 0.5 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
     show(`<g fill="none" stroke-width="${w}"><path d="${arc(0.006, 0.925)}" stroke="#00a888"/><path d="${arc(0.935, 0.985)}" stroke="#e76624"/></g><g stroke="rgba(255,255,255,.13)" stroke-width="3" fill="none"><circle cx="${cx}" cy="${cy}" r="${r - w / 2 - 14}"/><circle cx="${cx}" cy="${cy}" r="${r + w / 2 + 14}"/></g>

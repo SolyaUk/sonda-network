@@ -60,3 +60,9 @@
 .sr-why li.is-sum { border-top: 1px solid var(--border); margin-top: 0.25rem; padding-top: 0.5rem; color: var(--text-primary); }
 @media (max-width: 1000px) { .sr, .sr.is-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sr .sr-chart { grid-column: 1 / -1; grid-row: 2; } }
 @media (max-width: 600px) { .sr, .sr.is-line { grid-template-columns: minmax(0, 1fr); } .sr .sr-chart { grid-row: auto; } }
+
+/* columns made of parts (src/lib/column-chart.js) */
+.cchart .cc-col { transition: opacity 0.12s; }
+.cchart .cc-col.is-faint { opacity: 0.5; }
+.cc-over { fill: color-mix(in srgb, var(--text-primary) 7%, transparent); }
+.cc-mark { stroke: var(--text-primary); stroke-width: 2; }

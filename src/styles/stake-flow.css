@@ -1,0 +1,18 @@
+/* What moved in and out, two bars under their difference (src/lib/stake-flow-card.js) */
+.mf-net { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7rem; margin: 0.45rem 0 0.7rem; }
+.mf-net b { font: 700 1.45rem/1.3 var(--font-mono); color: var(--text-primary); white-space: nowrap; }
+.mf-net span { font-size: 0.8rem; color: var(--text-secondary); }
+.mf-rows { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.mf-rows li { --c: var(--line-3); display: grid; grid-template-columns: 20px auto minmax(0, 1fr) 6.2rem; align-items: center; gap: 0 0.6rem; font-size: 0.84rem; color: var(--text-primary); }
+.mf-rows .is-out { --c: color-mix(in srgb, var(--text-muted) 80%, var(--text-secondary)); }
+.mf-rows li > span { min-width: 4.6rem; }
+.mf-rows li > svg { color: var(--c); }
+.mf-rows i { height: 12px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.mf-rows i b { display: block; height: 100%; border-radius: inherit; background: var(--c); }
+.mf-rows strong { font: 600 0.84rem var(--font-mono); text-align: right; white-space: nowrap; }
+.mf-most { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0.9rem 0 0; padding: 0; list-style: none; }
+.mf-most:empty { display: none; }
+.mf-most li { padding: 0.5rem 0.7rem; border-radius: 8px; background: color-mix(in srgb, var(--text-muted) 9%, var(--bg-card)); }
+.mf-most b { display: block; font: 700 1.02rem/1.4 var(--font-mono); color: var(--text-primary); }
+.mf-most span { display: block; font-size: 0.74rem; line-height: 1.4; color: var(--text-muted); }
+@media (forced-colors: active) { .mf-rows i, .mf-rows i b { forced-color-adjust: none; } }

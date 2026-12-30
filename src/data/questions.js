@@ -4,7 +4,7 @@
  */
 export const QUESTION_GROUPS = [
   ['The network', [
-    ['network_overview', 'Solana now', 'Validators, stake and its shares by country, city, host and client, and how many of them hold a third of it.', {}],
+    ['network_overview', 'Solana now', 'Validators, stake and its shares by country, city, host and client, how many of them hold a third of it, and when the epoch ends.', {}],
     ['what_if_it_fails', 'What if it fails', 'How much stake goes silent when a host, a city or a country fails, and whether Solana stops.', { hosting_providers: 'AWS' }],
     ['solana_outages', 'Outages', 'Whether Solana runs, every stop since 2020, and the hours when many validators went offline together.', {}],
     ['stake_history', 'History of the stake', 'Totals, countries, cities, hosts or clients month by month since May 2021.', { what: 'client', names: 'Firedancer', from: '2026-01' }],

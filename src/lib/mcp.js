@@ -27,6 +27,7 @@ import { agaveLines, behindMin, behindText, bestOf, entriesOf, firedancerLines, 
 import { ecef, PROOFS } from './ecef.js';
 import { endpointRows } from './endpoint-rows.js';
 import { departuresOf } from './departures.js';
+import { beginOf, epochNow } from './epochs.js';
 import { hideNames } from './names.js';
 import { failureOf } from './decentralization.js';
 import { outageOf, planOf } from './maintenance.js';
@@ -35,6 +36,7 @@ import { grouped, longDay } from './plain.js';
 import { countedByVotes, limitsOf, metricsOf, oldLimit } from './sfdp.js';
 import { byPlace, lastYear, LINE_SOL } from './survival.js';
 import { plainOf } from './upgrades.js';
+import { flowBetween, flowOf, flowOfDays, mostLeft } from './stake-flow.js';
 import { weekOf, weekPath } from './week.js';
 import { LISTED } from '../data/metrics-listed.js';
 
@@ -132,11 +134,11 @@ const TOOLS = [
   {
     name: 'network_overview',
     title: 'Solana network now',
-    description: 'Live state of the Solana validator network, for questions such as "how decentralized is Solana", "how many validators does it have" and "where is its stake". Returns the number of validators and the stake; the countries, cities, hosting providers and clients with the most stake, largest first (top sets how many rows of each); how many validators, providers, cities or countries hold a third of the stake; slot time, transactions per second and finality; and what staking paid a year over the last 30 epochs. Mainnet is read every one to two minutes.',
+    description: 'Live state of the Solana validator network, for questions such as "how decentralized is Solana", "how many validators does it have", "where is its stake", "when does the epoch end" and "how long does it take to unstake SOL". Returns the number of validators and the stake; the countries, cities, hosting providers and clients with the most stake, largest first (top sets how many rows of each); how many validators, providers, cities or countries hold a third of the stake; slot time, transactions per second and finality; when the epoch ends, which is when stake that is taken out now is free; and what staking paid a year over the last 30 epochs. Mainnet is read every one to two minutes.',
     inputSchema: { type: 'object', properties: { cluster: CLUSTER, top: LIMIT(8) } },
     async run({ top: n }, ctx) {
-      const [s, trends] = await Promise.all([summaryOf(ctx), ctx.read(`epochs/${ctx.cluster}/trends.json`, 600).catch(() => null)]);
-      const v = s.metrics.validators, now = v.decentralization?.current || {}, c = s.metrics.chain || {}, votes = s.metrics.votes?.now, pay = s.metrics.rewards, main = ctx.cluster === CLUSTERS[0];
+      const [s, trends, stakeFlow] = await Promise.all([summaryOf(ctx), ctx.read(`epochs/${ctx.cluster}/trends.json`, 600).catch(() => null), ctx.cluster === CLUSTERS[0] ? ctx.read('epochs/mainnet-beta/stake_flow.json', 3600).catch(() => null) : null]), flow = flowOf(stakeFlow), most = flow && mostLeft(flow), days = flow && flowOfDays(flow, 90);
+      const v = s.metrics.validators, now = v.decentralization?.current || {}, c = s.metrics.chain || {}, votes = s.metrics.votes?.now, pay = s.metrics.rewards, main = ctx.cluster === CLUSTERS[0], e = main ? epochNow(s) : null, iso = (t) => `${new Date(t).toISOString().slice(0, 16)}Z`;
       const third = (what) => now[`superminority_${what}_33`]?.value ?? null;
       const countries = top(v.stake_by_country, n, country), providers = top(v.stake_by_provider, n), clients = {};
       for (const [name, line] of Object.entries(trends?.by?.client || {})) if (line.stake_pct.at(-1)) clients[name] = line.stake_pct.at(-1);
@@ -147,6 +149,7 @@ const TOOLS = [
         how_many_hold_a_third_of_stake: { validators: third('validator'), hosting_providers: third('provider'), cities: now.nakamoto_city?.value ?? null, countries: third('country') },
         by_country: countries, by_city: top(v.stake_by_city, n, cityName), by_hosting_provider: providers, by_client: top(clients, n),
         staking_rewards_from_inflation: pay ? { a_year_with_the_middle_validator_pct: pay.median_apy_pct, a_year_without_commission_and_failures_pct: pay.possible_apy_pct, over_last_epochs: pay.epochs, note: 'Measured on the chain over past epochs, not a promise. MEV comes on top and is small.' } : undefined,
+        this_epoch: e ? { ends_about: iso(e.end), an_epoch_takes_hours: Math.round(e.hours * 10) / 10, sol_unstaked_now_is_free_about: iso(e.end), sol_staked_now_earns_from_about: iso(e.end), and_gets_its_first_reward_about: iso(beginOf(e, e.epoch + 2)), may_leave_at_the_end_of_one_epoch_pct_of_stake: flow?.limit, stake_that_moved_in_90_days: days ? { in_sol: days.coming, out_sol: days.leaving, note: 'The whole network. Stake that changes its validator is in both, so what counts is the difference.' } : undefined, most_that_left_at_once_since_may_2024: most ? { pct_of_stake: round(most.out, 2), sol: most.leaving, epoch: most.epoch, date: most.date } : undefined, note: 'An epoch is 432,000 slots. Until August 2026 it took two days, so guides that say unstaking takes two to three days are out of date.', page: page('/unstake/') } : undefined,
         finality: 'A block is final after one round of votes from 80% of the stake or two rounds from 60%.',
         final_in_one_round_pct: votes?.finality?.one_round_pct ?? null, status: c.status ?? null, slot_time_ms: c.slot_time_ms_typical ?? c.slot_time_ms ?? null, transactions_per_second: c.tps_non_vote ?? c.tps ?? null,
       };
@@ -468,11 +471,13 @@ const TOOLS = [
       const doc = await ctx.read(week ? `epochs/mainnet-beta/weeks/${week}.json` : 'epochs/mainnet-beta/week.json', 600).catch((e) => { if (week && e instanceof NoData) throw new BadInput(`There is no file for ${week}: finished weeks begin with 2026-W18.`); throw e; });
       const w = weekOf(doc);
       if (!w) throw new NoData('week');
+      const flow = flowBetween(flowOf(await ctx.read('epochs/mainnet-beta/stake_flow.json', 3600).catch(() => null)), w.meta.from_epoch, w.meta.to_epoch);
       const who = (x) => ({ name: x.name, vote_account: x.vote, stake_sol: x.stake_sol }), spot = (p) => (p ? `${p.provider}, ${inPlace(p.city, p.country_code)}` : null), some = (list, make) => list.slice(0, limit).map(make);
       const gains = (dim, name = (k) => k) => { const s = w.shares[dim] || {}, row = (r) => ({ name: name(r.name), stake_pct_before: r.stake_pct[0], stake_pct_after: r.stake_pct[1], points: r.change }); return { gained: (s.up || []).slice(0, 5).map(row), lost: (s.down || []).slice(0, 5).map(row) }; };
       return {
         answer: `From ${w.range}, ${many(w.came.length, 'validator')} came to Solana, ${w.left.length} left and ${w.moved.length} moved to another city or host; ${w.there ? `${w.there[1]} had stake and voted ${week ? 'at the end of the week' : 'today'}, ${w.there[0]} seven days before` : `${w.validators} ${week ? 'ran at the end of the week' : 'run now'}`}. ${w.raised.length ? `${many(w.raised.length, 'validator')} raised the commission.` : 'Nobody raised the commission.'}`,
         page: page(weekPath(week)), as_of: doc.meta.to, from: doc.meta.from, to: doc.meta.to, validators_before_and_after: w.there || doc.numbers.validators,
+        stake_that_moved: flow ? { in_sol: flow.coming, out_sol: flow.leaving, at_the_ends_of_epochs: flow.epochs, note: 'The whole network. Stake that changes its validator is in both.' } : undefined,
         came: some(w.came, x => ({ ...who(x), at: spot(x.place) })), left: some(w.left, x => ({ ...who(x), was_at: spot(x.place) })), moved: some(w.moved, x => ({ ...who(x), date: x.date, from: spot(x.from), to: spot(x.to) })),
         commission_changes: some([...w.raised, ...w.lowered], x => ({ ...who(x), date: x.date, from_pct: x.from, to_pct: x.to })), mev_commission_changes: { raised: w.mevRaised.length, lowered: w.mevLowered.length },
         stake_by_city: gains('city', cityName), stake_by_host: gains('provider'), stake_by_country: gains('country', country), stake_by_client: gains('client'),
