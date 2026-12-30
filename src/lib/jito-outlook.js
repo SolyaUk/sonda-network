@@ -103,7 +103,7 @@ export function outlookHtml(r, summary) {
       <p>${text}</p>
       ${reasons.length ? `<ul>${reasons.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       ${then.place ? '' : '<p class="jo-way" hidden></p>'}<p class="jo-leaves" hidden></p>${advice ? `<p class="jo-advice">${advice}</p>` : ''}
-      <p class="jo-note">${proof} Commissions, votes and BAM can still change. <a href="/jito-stake-pool/?id=${encodeURIComponent(r.vote_account)}">All places of the pool</a></p>
+      <p class="jo-note">${proof} Commissions, votes and BAM can still change. <a rel="nofollow" href="/jito-stake-pool/?id=${encodeURIComponent(r.vote_account)}">All places of the pool</a></p>
     </div>
     ${table}
   </div>`;

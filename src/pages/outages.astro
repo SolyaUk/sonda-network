@@ -112,7 +112,7 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
     </section>
 
     <section class="story h-card" id="test-stops" hidden>
-      <div class="story-header"><div class="h-name"><h2 class="story-title">Testnet, devnet and the community cluster</h2><span class="story-tag cluster-tag">Test clusters</span></div></div>
+      <div class="story-header"><div class="h-name"><h2 class="story-title">Is Solana devnet or testnet down?</h2><span class="story-tag cluster-tag">Test clusters</span></div></div>
       <p class="h-lead" id="ts-lead"></p>
       <ul class="ts-rows" id="ts-rows"></ul>
       <button type="button" class="h-more" id="ts-more" hidden></button>
@@ -155,6 +155,14 @@ function drawCard(cluster) {
   el.querySelector('.ou-bar i').style.width = `${Math.min(100, Math.max(0, full ?? 0)).toFixed(1)}%`;
   el.querySelector('.ou-bar u').style.left = halted ? `${RESTART_STAKE_PCT}%` : '';
   set('foot', halted ? (back == null ? `${RESTART_STAKE_PCT}% of stake starts it again` : `${Math.floor(back)}% of stake is back, ${RESTART_STAKE_PCT}% starts it again`) : `${limit}% stops finality`);
+}
+
+/** Whether the test clusters make blocks right now, the answer to the heading of their card; '' until their snapshots are here. */
+function testsNow() {
+  const all = [['testnet', 'testnet'], ['devnet', 'devnet'], ['alpenglow-community', 'the community cluster']].filter(([c]) => seen.has(c)).map(([c, name]) => ({ name, state: liveState(seen.get(c)).state, since: haltedFor(seen.get(c).metrics?.chain?.halted_since) }));
+  const said = (list) => `${list.slice(0, -1).map(x => x.name).join(', ')}${list.length > 1 ? ' and ' : ''}${list.at(-1).name}`, down = all.filter(x => x.state === 'halted'), runs = all.filter(x => x.state === 'live' || x.state === 'degraded');
+  if (down.length) return `Yes: ${down.map(x => `<b>${x.name}</b> ${x.since ? `has made no block for ${x.since}` : 'has stopped'}`).join(', ')}. `;
+  return runs.length ? `No, ${said(runs)} ${runs.length > 1 ? 'make' : 'makes'} blocks now. ` : '';
 }
 
 /** The first sentence: days without a stop, or that mainnet stands right now. */
@@ -208,7 +216,7 @@ async function drawSeen() {
   const lead = testLead(files), short = testRows(files, 6), more = document.getElementById('ts-more');
   document.getElementById('test-stops').hidden = !lead;
   if (!lead) return;
-  document.getElementById('ts-lead').innerHTML = lead;
+  document.getElementById('ts-lead').innerHTML = `<span id="ts-now">${testsNow()}</span>${lead}`;
   document.getElementById('ts-rows').innerHTML = allTests ? testRows(files).html : short.html;
   more.hidden = short.total <= 6;
   more.textContent = allTests ? 'Show the latest' : `Show all ${short.total}`;
@@ -218,7 +226,7 @@ async function drawSeen() {
 async function look(cluster) {
   try { seen.set(cluster, await fetchSummary(cluster)); } catch (e) { console.warn('[SONDA]', cluster, e); }
   drawCard(cluster);
-  if (cluster !== 'mainnet-beta') return;
+  if (cluster !== 'mainnet-beta') { const now = document.getElementById('ts-now'); if (now) now.innerHTML = testsNow(); return; }
   drawLead();
   if (seen.has(cluster)) w.sondaUpdateStrip?.(seen.get(cluster));
 }

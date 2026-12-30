@@ -148,7 +148,7 @@ const TOOLS = [
       return {
         answer: `On ${day(s.timestamp)}, ${many(v.total, 'validator')} in ${many(Object.keys(v.country_distribution).length, 'country', 'countries')} run Solana ${main ? 'mainnet' : ctx.cluster}. Most stake is in ${joined(top(v.stake_by_country, 3, inSentence).map(x => `${x.name} (${pct(x.stake_pct)})`))}. The largest hosting provider, ${providers[0]?.name}, has ${pct(providers[0]?.stake_pct)} of it. ${many(third('validator'), 'validator')} together hold a third.`,
         page: page('/', ctx.cluster), more_pages: main ? { how_decentralized_since_may_2024: page('/decentralization/'), clients_since_may_2024: page('/clients/'), staking_rewards: page('/staking-rewards/') } : undefined, as_of: s.timestamp, epoch: s.epoch,
-        validators: { connected: v.total, offline: v.offline }, stake_sol: Math.round((s.metrics.cluster_health?.total_active_stake || 0) / 1e9),
+        validators: { connected: v.total, offline: v.offline, no_fees_never_raised_no_outage_in_90_days: v.no_fees_steady ?? undefined }, stake_sol: Math.round((s.metrics.cluster_health?.total_active_stake || 0) / 1e9),
         how_many_hold_a_third_of_stake: { validators: third('validator'), hosting_providers: third('provider'), cities: now.nakamoto_city?.value ?? null, countries: third('country') },
         by_country: countries, by_city: top(v.stake_by_city, n, cityName), by_hosting_provider: providers, by_client: top(clients, n),
         staking_rewards_from_inflation: pay ? { a_year_with_the_middle_validator_pct: pay.median_apy_pct, a_year_without_commission_and_failures_pct: pay.possible_apy_pct, over_last_epochs: pay.epochs, note: 'Measured on the chain over past epochs, not a promise. MEV comes on top and is small.' } : undefined,

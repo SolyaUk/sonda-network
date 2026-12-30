@@ -44,5 +44,5 @@ export function upgradeStripHtml(r, summary, told = false) {
     <div class="us-squares" role="img" aria-label="${x.ready} of ${x.of} known">${u.queue.map(f => `<i class="${missing.has(f.id) ? 'is-no' : 'is-ok'}" data-tip="${esc(`${plainOf(f, u)[0]}${f.simds?.length ? `, ${simdText(f)}` : ''}\n${missing.has(f.id) ? 'Its software does not know it yet' : 'Its software knows it'}`)}"></i>`).join('')}</div>
     <p class="us-text">${text}${x.below && floor ? `. <span class="is-bad">Its version is older than the network supports: the oldest one is ${esc(FAMILY[x.family])} ${esc(floor)}</span>` : ''}</p>
     <a class="us-link" href="/upgrades/">What comes next &rarr;</a>${program ? `
-    <p class="us-program"><span>${esc(program)}</span><a class="us-link" href="/sfdp/?id=${encodeURIComponent(r.vote_account)}">All rules &rarr;</a></p>` : ''}`;
+    <p class="us-program"><span>${esc(program)}</span><a class="us-link" rel="nofollow" href="/sfdp/?id=${encodeURIComponent(r.vote_account)}">All rules &rarr;</a></p>` : ''}`;
 }

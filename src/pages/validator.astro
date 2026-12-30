@@ -383,7 +383,7 @@ function renderAhead(r) {
   const few = document.getElementById('v-few-votes'), x = votesNote(r, latestSummary);
   few.hidden = !x;
   few.className = `v-ahead${x && !x.low ? ' is-near' : ''}`;
-  few.innerHTML = x ? `<div class="va-two" aria-hidden="true"><b>${x.big}</b><span>${x.small}</span></div><p><b>${x.title}</b>${x.text} <a href="/sfdp/?id=${encodeURIComponent(r.vote_account)}">All rules &rarr;</a></p>` : '';
+  few.innerHTML = x ? `<div class="va-two" aria-hidden="true"><b>${x.big}</b><span>${x.small}</span></div><p><b>${x.title}</b>${x.text} <a rel="nofollow" href="/sfdp/?id=${encodeURIComponent(r.vote_account)}">All rules &rarr;</a></p>` : '';
 }
 async function renderNetwork(r, cluster) {
   const card = document.getElementById('v-network-card');
@@ -413,7 +413,7 @@ function renderProviderMark(r) {
 /** Which of the next upgrades its software knows; the queue is in the summary too. */
 function renderUpgrades(r) {
   const el = document.getElementById('v-upgrades'), html = upgradeStripHtml(r, latestSummary, !!todo?.some(x => x.kind === 'program'));
-  el.innerHTML = html && html + lastUpdatesHtml(updates, `<a class="us-more" href="/spare-server/?id=${encodeURIComponent(r.vote_account)}">What a spare server is for</a>`); el.hidden = !html;
+  el.innerHTML = html && html + lastUpdatesHtml(updates, `<a class="us-more" rel="nofollow" href="/spare-server/?id=${encodeURIComponent(r.vote_account)}">What a spare server is for</a>`); el.hidden = !html;
 }
 /** How it took its last releases, from a file of its own; only on mainnet. */
 let updates = [];
@@ -539,7 +539,7 @@ function connectionsHtml(r) {
   if (r.bam_node) add('vpill-bam', 'BAM', bamRegionCode(r.bam_region || r.bam_node) || '', `Connected to BAM of Jito, where separate nodes put blocks together\n${r.bam_node}`);
   else if (clusterHas('bam')) add('vpill-off', 'no BAM', '', 'Not connected to BAM of Jito');
   if (r.is_rakurai) add('vpill-rakurai', 'Rakurai');
-  if (r.sfdp_state === 'Approved') out.push(`<a class="vpill vpill-sfdp" href="/sfdp/?id=${encodeURIComponent(r.vote_account)}" data-tip="In the Solana Foundation Delegation Program: does it meet the rules?">SFDP</a>`);
+  if (r.sfdp_state === 'Approved') out.push(`<a class="vpill vpill-sfdp" rel="nofollow" href="/sfdp/?id=${encodeURIComponent(r.vote_account)}" data-tip="In the Solana Foundation Delegation Program: does it meet the rules?">SFDP</a>`);
   else if (r.sfdp_state) add('vpill-off', 'SFDP', r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2'), `Solana Foundation Delegation Program: ${r.sfdp_state.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}`);
   else if (clusterHas('sfdp')) add('vpill-off', 'not in SFDP', '', 'Not in the Solana Foundation Delegation Program');
   return out.join('');
@@ -603,7 +603,7 @@ function renderValidator(r, cluster, opts = {}) {
     : '<span class="v-status-pill v-status-active">Active</span>';
   const siteUrl = safeUrl(r.website);
   const website = siteUrl ? `<a class="v-website" href="${esc(siteUrl)}" target="_blank" rel="noopener noreferrer" data-tip="Website of the validator, opens in a new tab">Website${EXT_ICON}</a>` : '';
-  document.getElementById('v-head-side').innerHTML = statusPill + followButton(r, { wide: true }) + `<a class="v-compare" href="/compare/?ids=${encodeURIComponent(r.vote_account)}${cluster === 'mainnet-beta' ? '' : `&cluster=${encodeURIComponent(cluster)}`}">Compare</a>` + website;
+  document.getElementById('v-head-side').innerHTML = statusPill + followButton(r, { wide: true }) + `<a class="v-compare" rel="nofollow" href="/compare/?ids=${encodeURIComponent(r.vote_account)}${cluster === 'mainnet-beta' ? '' : `&cluster=${encodeURIComponent(cluster)}`}">Compare</a>` + website;
   headLine(r, cluster);
 
   document.getElementById('v-among').innerHTML = amongHtml(r, allRecordsForRank, cluster);
@@ -661,7 +661,7 @@ function renderPlace(r, cluster) {
 /** The three numbers that this validator would write into its vote account, SIMD-0674; about mainnet. */
 function registerHtml(g, cluster, r) {
   const at = cluster === 'mainnet-beta' && r.vote_account ? ecef(g.latitude, g.longitude) : null;
-  return at ? `<p class="vp-ecef">For <a href="/validator-location/?id=${encodeURIComponent(r.vote_account)}" data-tip="Validators will have to write their location on chain">SIMD-0674</a>: <span class="mono">${at.join(' ')}</span>${copyButtonHtml(at.join(' '), 'Copy the three numbers', 'the location')}</p>` : '';
+  return at ? `<p class="vp-ecef">For <a rel="nofollow" href="/validator-location/?id=${encodeURIComponent(r.vote_account)}" data-tip="Validators will have to write their location on chain">SIMD-0674</a>: <span class="mono">${at.join(' ')}</span>${copyButtonHtml(at.join(' '), 'Copy the three numbers', 'the location')}</p>` : '';
 }
 
 // geolocation.measured (analyzer 3.13.8): the node was pinged from many cities, and the answer to
