@@ -18,6 +18,7 @@ import { esc } from './ui.js';
 import { countryName, flagMark, providerMark } from './places.js';
 import { dayText } from './history.js';
 import { slugOf } from './validator-table.js';
+import { lacks, onTaller } from './one-screen.js';
 
 let file = null, old = null;
 /** Only mainnet: on testnet it is mostly the operators themselves who restart their nodes. */
@@ -125,18 +126,23 @@ export async function renderProviderOutages(el, { provider, cluster, summary, pe
   // the file is made at the start of an epoch: a city that everybody has left since then is not shown
   const places = (own?.places || []).filter(p => p.provider === provider && (!today || today.has(`${p.city}|${p.country_code}`))), events = eventsOf(data, provider);
   if (!places.length && !events.length) return false;
-  const known = places.filter(p => p.watched >= FEW), since = dayText(Date.parse(`${data?.since}T00:00:00Z`)), SHOWN = 4;
+  const known = places.filter(p => p.watched >= FEW), since = dayText(Date.parse(`${data?.since}T00:00:00Z`)), card = el.closest('.v-card') || el;
+  let few = 4;
   const moves = (p) => { const m = movedIn90(p); return m ? `<small class="wh-moved" data-tip="${esc(m.tip)}">${m.text}</small>` : ''; };
-  const rows = known.map(p => `<div class="ot-place"><span>${flagMark(p.country_code)}<span>${esc(p.city)}${moves(p)}</span></span><span><b>${duration(p.offline_90d_min)}</b> offline</span><span><b>${p.never_offline_90d}</b> of ${p.watched} never down</span></div>`).join('');
+  const row = (p) => `<div class="ot-place"><span>${flagMark(p.country_code)}<span>${esc(p.city)}${moves(p)}</span></span><span><b>${duration(p.offline_90d_min)}</b> offline</span><span><b>${p.never_offline_90d}</b> of ${p.watched} never down</span></div>`, PLACES = known.length > 7 ? 6 : 7, rows = known.length;
   const lead = events.length ? `Since ${since} several validators here went offline at the same time on <b>${plural(events.length, 'occasion')}</b>` : `Since ${since} its validators never went offline together`;
   const draw = (all) => {
     el.innerHTML = `<p class="h-lead">${lead}</p>
-      <div class="ot-cols${events.length && rows ? '' : ' is-one'}">${events.length ? `<div><div class="ot-list is-one">${eventsHtml(events, { summary, cluster, provider, people, limit: all ? 0 : SHOWN })}</div>
-      ${events.length > SHOWN ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${events.length}`}</button>` : ''}</div>` : ''}
-      ${rows ? `<div class="ot-places"><div class="ot-places-h" data-tip="Time offline of the median validator in the last 90 days\nCounted over all that were here for a month or longer in that time, also those that have left since">Median time offline, last 90 days</div>${rows}</div>` : ''}</div>
-      <details class="in-how"><summary>How it is counted</summary><p class="h-note in-note">${EVENTS_NOTE}${past ? PAST_NOTE : ''}</p></details><p class="h-note"><a href="/where/">Compare places for a node</a></p>`;
-    el.querySelector('.h-more')?.addEventListener('click', () => draw(!all));
+      <div class="ot-cols${events.length && rows ? '' : ' is-one'}">${events.length ? `<div><div class="ot-list is-one">${eventsHtml(events, { summary, cluster, provider, people, limit: all ? 0 : few })}</div>
+      ${events.length > few ? `<button type="button" class="h-more">${all ? 'Show the latest' : `Show all ${events.length}`}</button>` : ''}</div>` : ''}
+      ${rows ? `<div class="ot-places"><div class="ot-places-h" data-tip="Time offline of the median validator in the last 90 days\nCounted over all that were here for a month or longer in that time, also those that have left since">Median time offline, last 90 days</div>${known.slice(0, all ? undefined : PLACES).map(row).join('')}${known.length > PLACES ? `<button type="button" class="h-more">${all ? 'Show fewer cities' : `Show all ${known.length} cities`}</button>` : ''}</div>` : ''}</div>
+      <div class="ot-foot"><a href="/where/">Compare places for a node</a><details class="in-how"><summary>How it is counted</summary><p class="h-note in-note">${EVENTS_NOTE}${past ? PAST_NOTE : ''}</p></details></div>`;
+    el.querySelectorAll('.h-more').forEach(b => b.addEventListener('click', () => { if (all) fit(); else draw(true); }));
   };
-  draw(false);
+  // on a screen the latest ones, as many as it has room for with the rest of the card
+  const fit = () => { few = 4; draw(false); while (few > 2 && events.length > few - 1 && innerWidth >= 900 && lacks(card) > 0) { few--; draw(false); } };
+  fit();
+  requestAnimationFrame(fit);   // the card is shown only now and has its height
+  onTaller(fit);
   return true;
 }

@@ -74,7 +74,7 @@ import { worldMap } from '../lib/world-map.js';
 
 const $ = (id) => document.getElementById(id);
 const CONTINENTS = { EU: 'Europe', AS: 'Asia', NA: 'North America', SA: 'South America', OC: 'Oceania', AF: 'Africa' };
-const s = { data: null, rows: [], since: '', average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false, all: false, blocks: new Map() }, FIRST = 20;
+const s = { data: null, rows: [], since: '', average: null, summary: null, sort: 'risk', dir: 1, picks: new Set(), q: '', small: false, all: false, blocks: new Map() }, FIRST = 10;
 
 // column: key, title, direction of the first click, tooltip, value
 const COLUMNS = [
@@ -125,6 +125,8 @@ const movedHtml = (r) => { const m = movedIn90(r); return m ? `<small class="wh-
 /** The Foundation's program asks for a provider below a limit: who wants its stake has to know it before the price of the server. */
 const programTag = (provider) => { const x = overLimit(s.summary, provider); return x ? `<a href="/sfdp/#rules" class="note-tag" data-tip="${esc(overText(provider, x))}">Above the SFDP limit</a>` : ''; };
 
+const tagsOf = (provider) => { const x = noteTag(noteOf(s.notices, provider)) + programTag(provider); return x ? `<span class="wh-tags">${x}</span>` : ''; };
+
 function draw() {
   const list = shown(), top = 60;
   $('wh-head').innerHTML = `<tr>${COLUMNS.map(([key, title, dir, tip]) => `<th class="c-${key}${key === s.sort ? ' is-active' : ''}" aria-sort="${key === s.sort ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}" data-dir="${dir}" data-tip="${esc(tip)}">${title}<span aria-hidden="true">${key === s.sort ? (s.dir > 0 ? '\u2191' : '\u2193') : '\u2195'}</span></button></th>`).join('')}</tr>`;
@@ -133,7 +135,7 @@ function draw() {
     const few = r.watched < ENOUGH;
     const href = `/validators/?cluster=mainnet-beta&provider=${encodeURIComponent(r.provider)}&city=${encodeURIComponent(r.city)}`;
     return `<tr data-href="${esc(href)}">
-      ${cell('place', 'Place', `<a class="wh-place" href="${esc(href)}">${flagMark(r.country_code)}<span><b>${esc(r.city)}</b>${countryName(r.country_code) === r.city ? '' : `<small>${esc(countryName(r.country_code))}</small>`}${blocksHtml(r)}</span>${providerMark(r.provider, s.summary)}<span class="wh-prov">${esc(r.provider)}</span></a>${noteTag(noteOf(s.notices, r.provider))}${programTag(r.provider)}`)}
+      ${cell('place', 'Place', `<a class="wh-place" href="${esc(href)}">${flagMark(r.country_code)}<span><b>${esc(r.city)}</b>${countryName(r.country_code) === r.city ? '' : `<small>${esc(countryName(r.country_code))}</small>`}${blocksHtml(r)}</span>${providerMark(r.provider, s.summary)}<span class="wh-prov">${esc(r.provider)}</span></a>${tagsOf(r.provider)}`)}
       ${cell('risk', 'Shared risk', r.shared_fate_pct == null ? '<span class="wh-dim">too new</span>' : `<span class="wh-risk ${below(r) ? 'is-good' : 'is-warn'}"><b>${riskText(r.shared_fate_pct)}</b><span class="wh-track"><i style="width:${Math.min(100, Math.max(1, (100 * r.shared_fate_pct) / top)).toFixed(1)}%"></i>${s.average != null ? `<u style="left:${((100 * s.average) / top).toFixed(1)}%"></u>` : ''}</span></span>`)}
       ${cell('offline', 'Offline, 90 days', r.offline_90d_min == null ? '<span class="wh-dim">too new</span>' : `<b class="${!few && r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`)}
       ${cell('never', 'Never down', r.watched ? `<b>${r.never_offline_90d}</b> <span class="wh-dim">of ${r.watched}</span>` : '<span class="wh-dim">\u2014</span>')}

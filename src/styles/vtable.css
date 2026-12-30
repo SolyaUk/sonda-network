@@ -131,6 +131,30 @@ svg.vpin-unsure .vpin-ring { stroke: var(--accent-amber); stroke-width: 1.5; str
   .vtable td, .vtable th { padding-left: 0.55rem; padding-right: 0.55rem; }
 }
 
+/* one line of figures and two of marks in a row, so that seven or eight are seen at once on a laptop and not five */
+@media (min-width: 1001px) {
+  .vtable td { padding-top: 0.42rem; padding-bottom: 0.42rem; }
+  .vtable .c-pos .vlogo-wrap { width: 40px !important; height: 40px !important; }
+  .vtable .vpos-row { margin-top: 0.05rem; }
+}
+@media (min-width: 1001px) and (max-width: 1439px) {
+  .vtable td, .vtable th { padding-left: 0.6rem; padding-right: 0.6rem; }
+  .vtable .vstake { font-size: 0.88rem; white-space: nowrap; }
+  .vtable .vof { display: none; }
+  .vtable .vbadges { gap: 0.2rem; }
+  .vtable .vbadge { padding: 0.1rem 0.32rem; font-size: 0.6rem; letter-spacing: 0.02em; }
+  .vtable .vpool { gap: 0.2rem; padding: 0.06rem 0.36rem 0.06rem 0.24rem; font-size: 0.66rem; }
+}
+@media (min-width: 1201px) {
+  .vtable col.c-id { width: 17.5%; }
+  .vtable col.c-loc { width: 15%; }
+  .vtable col.c-perf { width: 29%; }
+  .vtable col.c-tags { width: 21%; }
+  .vtable .vfacts { grid-template-columns: 3.4rem 4rem 3.4rem 3.4rem minmax(2.2rem, 1fr); gap: 0.3rem 0.55rem; }
+}
+@media (min-width: 1201px) and (max-width: 1256px) { .vtable .vfacts { column-gap: 0.36rem; } }
+@media (min-width: 1440px) { .vtable col.c-perf { width: 27%; } .vtable col.c-tags { width: 23%; } }
+
 /* mobile cards */
 .vcards-wrap { display: none; flex-direction: column; gap: 0.6rem; }
 .vcard { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); padding: 0.75rem 0.85rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem 0.8rem; align-items: start; }
@@ -195,13 +219,12 @@ svg.vpin-unsure .vpin-ring { stroke: var(--accent-amber); stroke-width: 1.5; str
 /* network-infrastructure badges: outlined, in contrast to the tinted validator badges */
 .vbadge-net { color: var(--text-secondary); border-style: dashed; border-color: color-mix(in srgb, var(--cluster-accent) 55%, transparent); background: transparent; }
 .vbadge-net b { color: var(--text-primary); font-weight: 700; }
-.vbadges-group { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
 
 /* flag markers never clipped by their containers; sizes for the two big uses */
 svg.vpin.is-marker { width: 18px; height: 22px; }
 svg.vpin.is-big { width: 34px; height: 42px; }
 .v-loc-flag { overflow: visible !important; }
-.vcity, .dc-city-head, .vagg-row { overflow: visible; }
+.vcity, .vagg-row { overflow: visible; }
 
 /* performance bands: pale tints against the whole cluster (best fifth / worst fifth) */
 .vperf.is-good { background: color-mix(in srgb, var(--status-good) 11%, var(--bg-primary)); border-color: color-mix(in srgb, var(--status-good) 32%, var(--border)); }
@@ -294,7 +317,6 @@ svg.vpin.is-big { width: 34px; height: 42px; }
 /* the mark of the pool the penalty belongs to (SOL Strategies delegates by the StakeWiz score) */
 .vbadge-pen { align-items: center; }
 .vbadge-pen .plogo { width: 11px; height: 11px; }
-.p-pen { margin-top: 0.3rem; }
 
 /* list pages: what a cluster switch took away, and an empty result in words (src/lib/filters.js) */
 .filters-note { margin: 0 0 0.8rem; font-size: 0.82rem; color: var(--text-secondary); padding-left: 0.7rem; border-left: 2px solid var(--cluster-accent); }

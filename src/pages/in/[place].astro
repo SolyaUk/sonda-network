@@ -95,7 +95,7 @@ import { slotsOf } from '../../lib/words-html.js';
 import { openShare, SHARE_ICON } from '../../lib/share.js';
 
 const $ = (id) => document.getElementById(id), M = 'mainnet-beta', { cc, name, here } = $('pl').dataset;
-const s = { sum: null, cards: null, records: [], mine: [], line: null, places: [], shown: 25, chart: null, drawn: '' }, map = placeMap($('pl-map'));
+const s = { sum: null, cards: null, records: [], mine: [], line: null, places: [], shown: 10, chart: null, drawn: '' }, map = placeMap($('pl-map'));
 const place = (r) => r.geolocation?.metro || r.geolocation?.city || '', host = (r) => r.geolocation?.provider || r.geolocation?.asn_name || '';
 const stakeOf = (list) => list.reduce((a, r) => a + (r.activated_stake_lamports || 0), 0);
 // a city is named where there is more than one
@@ -150,7 +150,7 @@ function places() {
   $('pl-where').href = `/where/?q=${encodeURIComponent(name)}`;
   $('pl-places').innerHTML = rows.map(r => {
     const t = togetherIn(r), low = average != null && r.shared_fate_pct != null && r.shared_fate_pct < average;
-    return `<tr><td><a class="jp-name" href="/datacenter/?provider=${slugOf(r.provider)}&cluster=${M}">${providerMark(r.provider, s.sum)}<span>${esc(r.provider)}${town(r.city) ? `<small>${esc(r.city)}</small>` : ''}</span></a></td>
+    return `<tr><td><a class="jp-name" href="/datacenter/?provider=${slugOf(r.provider)}&cluster=${M}">${providerMark(r.provider, s.sum)}<span>${esc(r.provider)}${town(r.city) ? ` <small>${esc(r.city)}</small>` : ''}</span></a></td>
       <td data-label="Shared risk">${r.shared_fate_pct == null ? '<span class="pl-dim">too new</span>' : `<b class="${low ? 'is-good' : 'is-warn'}">${riskText(r.shared_fate_pct)}</b>`}</td>
       <td data-label="Offline, 90 days">${r.offline_90d_min == null ? '<span class="pl-dim">too new</span>' : `<b class="${r.offline_90d_min <= STEADY ? 'is-good' : ''}">${duration(r.offline_90d_min)}</b>`}</td>
       <td data-label="Down together">${!t ? '<span class="pl-dim">too new</span>' : `<b class="${t.events ? 'is-warn' : 'is-good'}">${t.events ? plural(t.events, 'time') : 'never'}</b> <span class="pl-dim">since ${t.long ? 'Dec 2024' : 'May 2026'}</span>`}</td>
@@ -162,7 +162,7 @@ function table() {
   const rows = s.mine.slice(0, s.shown);
   $('pl-all').href = `/validators/?cluster=${M}&country=${cc}`;
   $('pl-rows').innerHTML = rows.map((r, i) => `<tr data-href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=${M}"><td>${fmt(i + 1)}</td><td><a class="jp-name" href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=${M}">${logoHtml(r, 26)}<span>${esc(r.name || `${r.vote_account.slice(0, 4)}...${r.vote_account.slice(-4)}`)}</span></a></td>
-    <td data-label="Host">${esc(host(r))}${town(place(r)) ? `<small>${esc(place(r))}</small>` : ''}</td><td data-label="Stake">${fmtStakeSol(r.activated_stake_lamports || 0)} SOL</td><td data-label="Commission">${r.commission == null ? '\u2013' : pct(r.commission, 0)}</td>
+    <td data-label="Host">${esc(host(r))}${town(place(r)) ? ` <small>${esc(place(r))}</small>` : ''}</td><td data-label="Stake">${fmtStakeSol(r.activated_stake_lamports || 0)} SOL</td><td data-label="Commission">${r.commission == null ? '\u2013' : pct(r.commission, 0)}</td>
     <td data-label="Online, 90 days">${r.delinquent ? '<b class="is-bad">offline now</b>' : r.uptime?.online_90d_pct == null ? '\u2013' : pct(r.uptime.online_90d_pct, r.uptime.online_90d_pct > 99.9 && r.uptime.online_90d_pct < 100 ? 2 : 1)}</td></tr>`).join('');
   $('pl-more').hidden = s.shown >= s.mine.length;
   $('pl-more').textContent = `Show all ${fmt(s.mine.length)}`;

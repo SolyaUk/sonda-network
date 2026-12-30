@@ -24,7 +24,7 @@
 .pl-places td:first-child { font-family: var(--font-body); color: var(--text-primary); }
 .pl-places tbody tr { cursor: default; }
 .pl-places td:nth-child(2) { width: auto; font-family: var(--font-mono); }
-.pl-places .jp-name small, .pl-table td small { display: block; font-family: var(--font-body); font-size: 0.74rem; color: var(--text-muted); }
+.pl-places .jp-name small, .pl-table td small { font-family: var(--font-body); font-size: 0.76rem; color: var(--text-muted); margin-left: 0.55rem; }
 .pl b.is-good { color: var(--status-good); font-weight: 600; }
 .pl b.is-warn { color: var(--status-warning); font-weight: 600; }
 .pl b.is-bad { color: var(--status-critical); font-weight: 600; }

@@ -184,9 +184,9 @@ const clientNameHtml = (label) => esc(label).replace(/^(Harmonic|Mithril|Franken
 function feeFacts(r, ctx) {
   const fact = (v, name, tip) => `<span class="vperf vfee${ctx.avail?.fees && v > 10 ? ' is-poor' : ''}" data-tip="${tip}"><b>${pctPlain(v)}</b><i>${name}</i></span>`, out = [];
   const ahead = aheadOf(r, null);
-  if (r.commission != null) out.push(fact(ahead ? parseFloat(ahead.to) : Number(r.commission), 'of rewards', `Commission: the share of staking rewards that the validator keeps${ahead ? `\n${ahead.title}. ${ahead.text}` : ''}`));
+  if (r.commission != null) out.push(fact(ahead ? parseFloat(ahead.to) : Number(r.commission), '<span class="vof">of </span>rewards', `Commission: the share of staking rewards that the validator keeps${ahead ? `\n${ahead.title}. ${ahead.text}` : ''}`));
   if (ahead?.up) out.push(`<span class="vahead">${ahead.from} until epoch ${ahead.epoch}</span>`);
-  if (r.mev_commission != null) out.push(fact(r.mev_commission / 100, 'of MEV', 'Commission on MEV: the share of Jito tips that the validator keeps'));
+  if (r.mev_commission != null) out.push(fact(r.mev_commission / 100, '<span class="vof">of </span>MEV', 'Commission on MEV: the share of Jito tips that the validator keeps'));
   return out.join('');
 }
 

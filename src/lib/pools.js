@@ -31,7 +31,7 @@ export const POOLS = [
   { key: 'jito', id: 'jito', name: 'Jito', kind: 'JitoSOL steward', full: 'Jito (JitoSOL steward)', url: 'https://www.jito.network/stakenet/steward/', wide: true, member: 'has a place', out: 'not eligible', many: 'with a place' },
   { key: 'shinobi', id: 'xshin', name: 'xSHIN', kind: 'Frontier Pool', full: 'xSHIN (Shinobi Frontier Pool)', url: 'https://xshin.fi/', logo: 'xshin.png', member: 'in the pool', out: 'not in the pool', many: 'with a place' },
   { key: 'solstrategies', id: 'solstrategies', name: 'SOL Strategies', kind: 'StakeWiz', full: 'SOL Strategies (StakeWiz score)', url: 'https://stakewiz.com/', logo: 'solstrategies.png', member: 'has pool stake', out: 'no pool stake', many: 'with pool stake' },
-  { key: 'jpool_perf', id: 'jpool', name: 'JPool', kind: 'performance rank', full: 'JPool performance', url: 'https://jpool.one/', logo: 'jpool.svg', bare: true, member: 'receives performance stake', out: 'no performance stake', many: 'with performance stake' },
+  { key: 'jpool_perf', id: 'jpool', name: 'JPool', kind: 'performance rank', full: 'JPool performance', url: 'https://jpool.one/', logo: 'jpool.svg', bare: true, member: 'performance stake', out: 'no performance stake', many: 'with performance stake' },
   { key: 'jagpool', id: 'jagpool', name: 'JagPool', kind: 'APAC and LATAM', full: 'JagPool (Asia-Pacific and Latin America)', url: 'https://www.jagpool.xyz/', logo: 'jagpool.png', member: 'gets stake', out: 'no stake planned', many: 'with stake' },
 ];
 const BY_ID = new Map(POOLS.map(p => [p.id, p]));
@@ -228,7 +228,7 @@ export function poolInfo(r, pool, summary) {
     if (typeof e.score_30d === 'number') facts.push({ label: 'Average of 30 days', value: e.score_30d.toFixed(2), note: last == null ? '' : `the last share goes at ${last.toFixed(2)}`, tone: last == null ? '' : e.score_30d >= last ? 'good' : 'bad' });
     if (typeof e.score === 'number') facts.push({ label: 'StakeWiz score now', value: e.score.toFixed(2) });
     // the average of 30 days: its own rules, read on 29 December 2026
-    poolFacts.push(meta.places != null ? `${fmt(meta.places)} have pool stake, by the average of 30 days` : 'The pool takes the average of 30 days');
+    poolFacts.push(meta.places != null ? `${fmt(meta.places)} have stake, 30-day average` : 'The pool takes the average of 30 days');
   } else if (pool.key === 'jpool_perf') {
     if (typeof e.perf_stake_sol === 'number' && e.perf_stake_sol > 0) facts.push({ label: 'For performance', value: solText(e.perf_stake_sol) });
     if (e.rank != null) poolFacts.push('Ranked by expected yield, anew every epoch');

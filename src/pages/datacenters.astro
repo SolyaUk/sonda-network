@@ -396,7 +396,7 @@ function providerHref(e) { return `/datacenter/?provider=${e.slug || slugOf(e.pr
 // provider filtered by that country.
 function flagsRow(e, max = 12) {
   const shown = e.countries.slice(0, max);
-  return `<div class="p-flags-row">${shown.map(c => `<a class="p-flag-link" href="${esc(providerHref(e))}&country=${esc(c.cc)}" aria-label="${esc(`${e.provider} in ${inSentence(c.cc)}`)}">${circleFlagSvg(c.cc.toLowerCase(), { tip: e.net_only ? `${c.country}: ${c.nodes} network node${c.nodes === 1 ? '' : 's'}` : `${c.country}: ${c.count} validators here` })}</a>`).join('')}${e.countries.length > max ? `<span class="p-more">+${e.countries.length - max}</span>` : ''}</div>`;
+  return `<div class="p-flags-row">${shown.map(c => `<a class="p-flag-link" href="${esc(providerHref(e))}&country=${esc(c.cc)}" aria-label="${esc(`${e.provider} in ${inSentence(c.cc)}`)}">${circleFlagSvg(c.cc.toLowerCase(), { tip: e.net_only ? `${c.country}: ${c.nodes} network node${c.nodes === 1 ? '' : 's'}` : `${c.country}: ${c.count} validator${c.count === 1 ? '' : 's'} here` })}</a>`).join('')}${e.countries.length > max ? `<span class="p-more">+${e.countries.length - max}</span>` : ''}</div>`;
 }
 
 function renderRowP(e, pos, most) {

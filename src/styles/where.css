@@ -67,8 +67,8 @@
 .wh-place:hover b { text-decoration: underline; }
 .wh-prov { overflow-wrap: anywhere; }
 /* under the name of the provider, on a phone under the city */
-.c-place .note-tag { margin: 0.3rem 0 0 calc(50% + 20px + 0.825rem); }
-@media (max-width: 480px) { .c-place .note-tag { margin-left: calc(20px + 0.55rem); } }
+.wh-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0 0 calc(50% + 20px + 0.825rem); }
+@media (max-width: 480px) { .wh-tags { margin-left: calc(20px + 0.55rem); } }
 .wh-table .c-place { width: 30%; }
 .wh-table .c-risk { width: 15%; }
 .wh-risk { display: grid; grid-template-columns: 3.4rem minmax(40px, 1fr); gap: 0.5rem; align-items: center; }
@@ -84,6 +84,16 @@ tr:hover .wh-track { background: var(--bg-primary); }
 @media (max-width: 760px) {
   #wh-q { flex: 1 1 100%; }
   .wh-gap { display: none; }
+}
+/* a row of the table is two lines high: ten places are seen at once */
+@media (min-width: 1025px) {
+  .wh-table td { padding-top: 0.32rem; padding-bottom: 0.32rem; line-height: 1.4; }
+  .wh-table td.c-place { position: relative; }
+  .wh-table .wh-place b { line-height: 1.4; }
+  .wh-place small { line-height: 1.4; }
+  .c-place:has(.wh-tags) .wh-prov { align-self: start; line-height: 1.25; }
+  .wh-tags { position: absolute; left: calc(50% + 20px + 0.6rem); bottom: 0.22rem; margin: 0; }
+  .wh-tags .note-tag { padding: 0 0.35rem; font-size: 0.66rem; line-height: 1.45; }
 }
 /* cards, two in a row on tablets: below this width the names of a table row break into pieces */
 @media (max-width: 1024px) {

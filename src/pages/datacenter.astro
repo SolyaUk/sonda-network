@@ -96,7 +96,7 @@ import '../styles/timeline.css';
         <div id="dc-pools"></div>
       </section>
 
-      <section class="dc-vals">
+      <section class="dc-vals" id="dc-vals">
         <div class="dc-vals-head">
           <span class="v-card-tag">Validators</span>
           <h2 class="v-card-title is-who" id="dc-vals-title">Its validators</h2>
@@ -243,6 +243,7 @@ import { feedRows } from '../lib/timeline.js';
 import { departureLine } from '../lib/departures-view.js';
 import { providerPicture } from '../lib/places-table.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
+import { sectionNav } from '../lib/section-nav.js';
 import { providerTitle } from '../lib/cards.js';
 import { facesHtml, openFaces, restButton, thereOf } from '../lib/standing.js';
 
@@ -682,6 +683,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initFollow((vote) => allProviderRecords.find(r => r.vote_account === vote));
   initCities();
   openFaces(document.getElementById('dc-announced'));
+  sectionNav([...document.querySelectorAll('#dc-content > .v-card:not(#dc-stats), #dc-vals')]);
   bootstrapCluster();
   loadAndRender();
   // Cluster switch keeps the provider (its slug is cluster-independent); filters are
