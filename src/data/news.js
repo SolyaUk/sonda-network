@@ -3,7 +3,11 @@
  * the homepage. big: [title, what it is for, address, picture in public/og]; small: what else changed.
  */
 export const NEWS = [
-  { day: '2026-12-30', big: [], small: ['Did Solana lose half of its validators in 2026? The count of every year, on the page of the year', 'SOL Strategies chooses by the average of 30 days: where the last share goes, and how far every validator is from it', 'What blocks brought all validators, SOL a day, now for every epoch since May 2024', 'Work announced where the spare server of a validator stands is among the lines for its operator'] },
+  { day: '2026-12-30', big: [
+    ['When is my unstaked SOL free?', 'The hour on your clock, the next ten epochs, and what it costs to change the validator.', '/unstake/', 'unstake'],
+    ['The network at one look', 'The homepage as rings over lists: how few it takes, what runs on the nodes, who hosts them.', '/', 'home'],
+    ['Own dates for what a validator earned', 'A month, a year or any days between two of them, with a table for a spreadsheet and a picture.', '/validator/?id=HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC#v-income-card', 'validator-earnings'],
+  ], small: ['Every card on the site fits the screen of a laptop', 'Four validators side by side without a scroll', 'On a laptop the list of validators shows seven rows at once instead of five, the list of places for a node ten', 'The strip at the top says when the epoch ends', 'The list of a stake pool begins around its last place', 'What the program of the Foundation runs on, as one bar', 'Did Solana lose half of its validators in 2026? The count of every year, on the page of the year', 'SOL Strategies chooses by the average of 30 days: where the last share goes, and how far every validator is from it', 'What blocks brought all validators, SOL a day, now for every epoch since May 2024', 'How much stake moves in and out: in 90 days, month by month and in every week, and how far what leaves has stayed from the limit', 'A picture for everything that a validator earns, and the address of the server that it runs on next to its name', 'Work announced where the spare server of a validator stands is among the lines for its operator'] },
   { day: '2026-12-29', big: [
     ['Alerts', 'A Telegram channel for the network, a feed for every validator and calendars: what comes where.', '/alerts/', 'alerts'],
     ['Four more stake pools, each by its own rules', 'xSHIN, SOL Strategies, JPool and JagPool: who has a place, how close the line is, the answer for your validator.', '/xshin/', 'xshin'],

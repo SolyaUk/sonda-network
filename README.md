@@ -40,7 +40,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 
 - `/` overview: chain vitals, what stands out now, live infrastructure, software and connections of validators, the shared risk of the network, votes and finality (whose stake signs the certificates that make blocks final, by continent, country, provider and city; how many validators miss votes), decentralization metrics with the finality thresholds of Alpenglow (20% and 40% of stake), geographic distribution with a map of the stake and the change in 30 days, roadmap. Someone who follows validators (the star next to a name) sees here how they are doing and what has changed since the last visit. On the community cluster also the share and size of post-quantum transactions
 - `/validators` every vote account with stake, ordered by what it does for the network (five checks, shared risk, time online); filters with include and exclude, a map to pick continents and cities, ranges of stake, shared risk, commissions, age and missed votes, sorting, live refresh; on mainnet also ranks in five stake pools (Jito, xSHIN, SOL Strategies, JPool, JagPool) and who would lose a place at the next scoring of the Jito pool
-- `/validator?id=<vote account>` validator profile: what it does for the network, the places it has been in (on mainnet from archives back to 2021), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool, stake, missed vote rewards and fees epoch by epoch since May 2024
+- `/validator?id=<vote account>` validator profile: what it does for the network, the places it has been in (on mainnet from archives back to 2021), location, infrastructure, performance, missed votes and breaks in voting, pool ranks, the outlook for the Jito pool, stake, missed vote rewards and fees epoch by epoch since May 2024, its two servers, what it earned and paid in any stretch of days
 - `/datacenters` network providers with locations, hosted validators, infrastructure, performance, places in the pools and the change of their share of stake in 30 days
 - `/datacenter?provider=<slug>` one provider: its stake and validators since May 2024, who came and who left month by month, time offline next to the network, common outages, what it has announced on its status page, how the pools see it city by city, cities, networks, validators
 - `/where` places for a node, a provider in a city, compared: shared risk of a newcomer, time offline in 90 days, common outages, location scores of the pools
@@ -56,6 +56,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/jagpool` the validators of JagPool in Asia-Pacific and Latin America: rank, stake from the pool and what it is made of, proven place (mainnet)
 - `/compare` up to four validators side by side: what reaches their stakers, votes, shared risk, next to the validator in the middle; `?ids=` keeps the choice in the address, and the preview of such a link names them
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
+- `/unstake` when SOL that is unstaked now is free, on the clock of the reader: this epoch as a ring, what happens to stake that is taken out, added or moved, the next epochs, how long every epoch took and how much stake left at the end of it since May 2024, next to the limit of the stake program, and what moved in and out month by month
 - `/moving` whether it matters where a validator runs: vote rewards, blocks and stake after every move since May 2024, next to peers, and what followed another commission or an outage
 - `/map` the map of validators week by week since May 2024: cities by share of stake or by number of validators, a line of time over the shares of continents that plays by itself, the largest changes of a city, a list of cities; an address keeps the week and the part of the world
 - `/what-if` switch off hosting providers, cities, countries or client software on a map and see how much of the stake is left, whether finality gets slower or stops, and the fewest of each kind that would stop it; how close mainnet has come, day by day since May 2026; an address keeps what is off
@@ -65,7 +66,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/alerts` what SONDA tells by itself: the Telegram channel, a feed for every validator, calendars, and which message comes where
 - `/departures` hours in which many validators left one hosting provider at once: how many and with how much stake, minute by minute, where they went, whether the network felt it
 - `/validator-earnings` how much stake a validator needs: what an epoch brings next to the ticket that it costs, with a calculator and a look-up
-- `/week` what changed on mainnet in the last seven days: who came, left, moved or raised the commission, where the stake went. `/week/2026-W51/` is a finished week: the same page, the function in `functions/week/` gives it its words, title and address
+- `/week` what changed on mainnet in the last seven days: who came, left, moved or raised the commission, where the stake went and how much of it moved in and out. `/week/2026-W51/` is a finished week: the same page, the function in `functions/week/` gives it its words, title and address
 - `/solana-validators-2026` the year of mainnet in figures: who stayed, moved, stopped and came, where the stake went, clients, releases and outages. Drawn when the site is built from `src/data/year-2026.json`, which `node tools/year.mjs 2026` makes from the public files
 - `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting, who has less than the 95% that the Foundation's program asks for
 - `/who-hears-whom` pairs of validators that do not hear each other: the map, the hosts, every pair with the votes that were lost, a look at any validator and what its operator should check
@@ -115,7 +116,7 @@ src/
   layouts/      BaseLayout: document shell, theme init, shared UI init; only="mainnet" for a page about mainnet, only="all" for one that is the same for every cluster: it keeps the look of mainnet, and the cluster that a visitor has chosen stays as it was
   pages/        index, validators, validator, compare, datacenters, datacenter, where, in/<country>, map, join, history, week, solana-validators-2026, departures, moving,
                 outages, maintenance, what-if, endpoints, clients, decentralization, upgrades, inflation-cut, post-quantum, validator-location, sfdp, jito-stake-pool, xshin,
-                sol-strategies, jpool, jagpool, staking-rewards, validator-earnings, missed-votes, who-hears-whom, spare-server, alerts, methodology, data, api, mcp, changelog,
+                sol-strategies, jpool, jagpool, staking-rewards, unstake, validator-earnings, missed-votes, who-hears-whom, spare-server, alerts, methodology, data, api, mcp, changelog,
                 privacy, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
@@ -150,6 +151,8 @@ src/
                         the page, pool-reasons.js has the words of a pool for a place refused
     compare.js          what validators are compared by, the best figure of a row, the validator in the middle (/compare)
     rewards.js          what validators passed on to stakers: groups of them, where the reward of one went (/staking-rewards)
+    epochs.js           when this epoch ends, when the next ones begin, how long the past ones took (/unstake)
+    stake-flow.js       how much stake moves in and out at the end of an epoch (epochs/mainnet-beta/stake_flow.json); stake-flow-card.js draws the two bars
     income.js           what every epoch brought one validator and what it paid; costs.js has its servers and their prices
                         (data/server-prices.js), column-chart.js draws the epochs
     all-earnings.js     what all validators earn together, and what their blocks brought since May 2024 (/validator-earnings)
