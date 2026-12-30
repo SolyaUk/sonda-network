@@ -1369,7 +1369,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('follow-these').addEventListener('click', () => followAll(notFollowed()));
   linkDonuts();
 bootstrapCluster();
-  startAutoRefresh(refreshValidators, { intervalMs: 60000 });
+  startAutoRefresh(refreshValidators, { intervalMs: 120000 });
 
   // Pre-fill search from URL
   const q = params.get('q') || '';

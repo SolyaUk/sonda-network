@@ -68,7 +68,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/validator-earnings` how much stake a validator needs: what an epoch brings next to the ticket that it costs, with a calculator and a look-up
 - `/best-days` what the blocks brought all validators for a day since May 2024: a chart with a pin for each day that stood out, what happened then and its source, then and now, month by month
 - `/week` what changed on mainnet in the last seven days: who came, left, moved or raised the commission, where the stake went and how much of it moved in and out. `/week/2026-W51/` is a finished week: the same page, the function in `functions/week/` gives it its words, title and address
-- `/solana-validators-2026` the year of mainnet in figures: who stayed, moved, stopped and came, where the stake went, clients, releases and outages. Drawn when the site is built from `src/data/year-2026.json`, which `node tools/year.mjs 2026` makes from the public files
+- `/solana-validators-2026` the year of mainnet in figures: who stayed, moved, stopped and came, where the stake went, clients, releases and outages. Drawn when the site is built from `src/data/year-2026.json`, which `node tools/year.mjs 2026` makes from the public files. At its top a film of one minute, `public/film/year-2026.*`, named in `src/data/films.js`
 - `/missed-votes` votes that validators missed in this epoch and in the last one: how many missed none, a look at any validator with its breaks in voting, who has less than the 95% that the Foundation's program asks for
 - `/who-hears-whom` pairs of validators that do not hear each other: the map, the hosts, every pair with the votes that were lost, a look at any validator and what its operator should check
 - `/upgrades` what comes next on mainnet: the queue of features in plain words, how much of the stake is ready for each, which versions they need, the next release and how fast the last ones were taken; `/inflation-cut` and `/post-quantum` are pages of their own for the two that people ask about most
@@ -91,7 +91,7 @@ Every page works on four clusters: `mainnet-beta`, `testnet`, `devnet`, `alpengl
 - [Tailwind CSS v4](https://tailwindcss.com/) via `@tailwindcss/vite`
 - Cloudflare Pages, auto-deploy from this repository; `public/_headers` sets what a browser may keep
 - Cloudflare Pages Functions for the addresses in `public/_routes.json`; the rest of the site stays static. They write words and numbers into the HTML before it leaves the server, the same for people, for search engines and for programs that draw previews of links: a few sentences, answers, a table with the time of the data. The same words go out as `/<page>.md`, `.json` and `.csv` (`/overview.md`, `/validators.csv`). Without data everybody gets the static page. `/sitemap-live.xml` names the pages of all validators and providers for search engines
-- Fonts Inter, Space Grotesk and JetBrains Mono (SIL Open Font License) from [Fontsource](https://fontsource.org/), served with the site
+- Fonts Inter, Space Grotesk and JetBrains Mono (SIL Open Font License) from [Fontsource](https://fontsource.org/), served with the site; `src/fonts` holds the letters of Inter that names of cities need, cut out of its large file
 - Data fetched in the browser from Cloudflare R2 (`data.sonda.network`)
 
 ## Local development

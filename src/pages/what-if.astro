@@ -15,7 +15,7 @@ import '../styles/closest.css';
 import '../styles/what-if.css';
 ---
 
-<BaseLayout words="what-if" first={['current/~/network_summary', 'current/~/validators', 'epochs/mainnet-beta/trends']} ogImage="/og/what-if.jpg" title="What would it take to stop Solana? Try it live | SONDA" description="Switch off hosting providers, cities, countries or clients on a map of Solana and see at once if the network goes on, slows down or stops. Live stake.">
+<BaseLayout words="what-if" first={['current/~/network_summary', 'current/~/cards', 'epochs/mainnet-beta/trends']} ogImage="/og/what-if.jpg" title="What would it take to stop Solana? Try it live | SONDA" description="Switch off hosting providers, cities, countries or clients on a map of Solana and see at once if the network goes on, slows down or stops. Live stake.">
   <Header activePage="overview" part="what-if" />
   <StatusStrip />
   <ClusterBanner />
@@ -72,7 +72,7 @@ import '../styles/what-if.css';
 </BaseLayout>
 
 <script>
-import { bootstrapCluster, clientLabel, fetchSummary, fetchValidators, getCluster, providerLogoUrl } from '../lib/data.js';
+import { bootstrapCluster, clientLabel, fetchLight, fetchSummary, fetchValidators, getCluster, providerLogoUrl } from '../lib/data.js';
 import { loadIfAny } from '../lib/load.js';
 import { clusterLabel } from '../lib/clusters.js';
 import { clientColor, fmt, plural } from '../lib/formatters.js';
@@ -194,7 +194,7 @@ $('wi-share').addEventListener('click', () => {
 
 async function load() {
   s.cluster = getCluster();
-  const [vals, summary, trends, early, halts] = await Promise.all([fetchValidators(s.cluster), fetchSummary(s.cluster).catch(() => null), s.cluster === 'mainnet-beta' ? loadIfAny('/epochs/mainnet-beta/trends.json') : null, import('../data/past-2021.json').then(m => m.default).catch(() => null), s.cluster === 'mainnet-beta' ? loadIfAny('/epochs/mainnet-beta/halts.json') : null]);
+  const [vals, summary, trends, early, halts] = await Promise.all([fetchLight(s.cluster).then(x => x || fetchValidators(s.cluster)), fetchSummary(s.cluster).catch(() => null), s.cluster === 'mainnet-beta' ? loadIfAny('/epochs/mainnet-beta/trends.json') : null, import('../data/past-2021.json').then(m => m.default).catch(() => null), s.cluster === 'mainnet-beta' ? loadIfAny('/epochs/mainnet-beta/halts.json') : null]);
   if (summary) window.sondaUpdateStrip?.(summary);
   s.summary = summary; s.trends = trends; s.early = early; s.halts = halts;
   const records = vals.records.filter(r => (r.activated_stake_lamports || 0) > 0);

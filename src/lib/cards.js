@@ -1,3 +1,4 @@
+import { continentOf } from './countries.js';
 import { hideNames } from './names.js';
 
 /** Rows of current/<cluster>/cards.json, every validator in short, and how their figures read. */
@@ -5,6 +6,31 @@ export function readCards(cards) {
   const fields = cards?.fields || [];
   return hideNames((cards?.rows || []).map(row => { const r = {}; for (let i = 0; i < fields.length; i++) r[fields[i]] = row[i]; return r; }));
 }
+
+/**
+ * A row in the shape of a record of validators.json, for code that was written for records: who it is, where it stands, its stake,
+ * commissions and software; what it is connected to and how it did, when the file has these columns (hasMore). What a row does not
+ * know is not there. Seven times lighter than the records themselves.
+ */
+export function asRecord(x) {
+  const r = {
+    vote_account: x.vote, identity_pubkey: x.identity, name: x.name ?? null, name_hidden: x.name_hidden, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null, role: 'validator', delinquent: !!x.delinquent,
+    activated_stake_lamports: (x.stake_sol || 0) * 1e9, stake_percentage: x.stake_pct, commission: x.commission_pct, mev_commission: x.mev_commission_pct == null ? null : Math.round(x.mev_commission_pct * 100),
+    client_type: x.client, version: x.version, shared_fate: x.shared_fate_pct == null ? null : { pct: x.shared_fate_pct }, other_server: x.other_server ?? null,
+    checks: x.checks_failed == null ? null : { failed: x.checks_failed, passed: x.checks_passed }, uptime: x.online_90d_pct == null ? null : { online_90d_pct: x.online_90d_pct },
+    geolocation: x.city || x.country_code || x.provider ? { city: x.city, metro: x.metro, country_code: x.country_code, continent_code: continentOf(x.country_code), provider: x.provider, latitude: x.lat, longitude: x.lon, basis: x.basis } : null,
+  };
+  if (x.dz === undefined) return r;
+  const last = x.missed_votes_pct == null ? null : { admitted: x.admitted_last, missed_own_pct: x.missed_votes_pct };
+  return Object.assign(r, {
+    role: x.in_gossip ? 'validator' : 'validator-inactive', dz_connected: x.dz > 0, dz_multicast_publisher: x.dz === 2, bam_node: x.bam ? 'bam' : null, sfdp_state: x.sfdp, skip_rate: x.skip_pct, mainnet_pubkey: x.mainnet_pubkey ?? null,
+    uptime: r.uptime && { ...r.uptime, outages_90d: x.outages_90d, month: x.outages_90d != null }, commission_record: x.raised == null ? null : { last_raise: x.raised || null, mev_last_raise: null },
+    commission_ahead: x.commission_next_pct == null ? null : { from_pct: x.commission_from_pct, to_pct: x.commission_next_pct, from_epoch: x.commission_from_epoch },
+    votes: last || x.admitted != null ? { admitted: x.admitted, previous: last } : null,
+  });
+}
+/** Has the file what the homepage asks of every validator? */
+export const hasMore = (cards) => !!cards?.fields?.includes('dz');
 
 /** By vote account or identity. */
 export const findCard = (rows, id) => rows.find(x => x.vote === id || x.identity === id) || null;

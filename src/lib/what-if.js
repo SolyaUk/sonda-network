@@ -13,6 +13,7 @@ const known = (k) => !!k && !/^(unknown|unresolved|null|undefined|\?\?)\b/i.test
 const placeOf = (g) => ({ provider: g.provider || g.asn_name || null, city: g.city ? `${g.city}, ${g.country_code}` : null, country: g.country_code || null });
 /** Where a node of this validator waits right now (second_server, analyzer 3.38.0): the server that it does not run on, null when none is seen or it has moved only once ("maybe"), as the collector counts it. */
 function waitsAt(r) {
+  if (Array.isArray(r.other_server)) return placeOf({ provider: r.other_server[0], country_code: r.other_server[1], city: r.other_server[2] });   // out of cards.json
   const x = r.second_server, p = x?.waits?.in_gossip && x.kind !== 'maybe' ? (x.runs_on === 'second' ? x.main : x.second) : null;
   return p ? placeOf(p) : null;
 }

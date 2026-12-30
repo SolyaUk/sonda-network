@@ -294,6 +294,6 @@ async function load() {
 document.addEventListener('DOMContentLoaded', () => {
   bootstrapCluster(); initFollow(() => null);
   load().catch((e) => { console.warn('[SONDA] earnings:', e); if (/^Loading/.test($('ve-lead').textContent)) $('ve-lead').textContent = 'What validators earn could not be loaded, please come back later.'; });
-  startAutoRefresh(load, { intervalMs: 60000 });
+  startAutoRefresh(load, { intervalMs: 300000 });
 });
 </script>

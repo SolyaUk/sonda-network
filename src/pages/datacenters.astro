@@ -842,6 +842,6 @@ bootstrapCluster();
     if (search.value) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); }
     clearFilters();
   });
-  startAutoRefresh(refreshProviders, { intervalMs: 60000 });
+  startAutoRefresh(refreshProviders, { intervalMs: 300000 });
 });
 </script>

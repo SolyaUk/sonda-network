@@ -230,7 +230,7 @@ import Footer from '../components/Footer.astro';
 </style>
 
 <script>
-import { bootstrapCluster, getCluster, fetchValidators, fetchSummary, isValidatorRecord, isInGossip, R2_BASE } from '../lib/data.js';
+import { bootstrapCluster, getCluster, fetchLight, fetchValidators, fetchSummary, isValidatorRecord, isInGossip, R2_BASE } from '../lib/data.js';
 import { logoNote } from '../lib/sources.js';
 import { CLUSTERS, CLUSTER_SHORT, clusterInText, clusterClass } from '../lib/clusters.js';
 import { startAutoRefresh, preserveScroll, rowSignature } from '../lib/refresh.js';
@@ -472,7 +472,7 @@ async function loadValidator() {
       const linked = [];
       await Promise.all(otherClusters.map(async oc => {
         try {
-          const od = await fetchValidators(oc);
+          const od = await fetchLight(oc) || await fetchValidators(oc);
           const orecs = (od?.records || []).filter(isValidatorRecord);
           const found = orecs.find(x => x.vote_account === validatorId || x.identity_pubkey === validatorId);
           if (found) linked.push({ cluster: oc, record: found });

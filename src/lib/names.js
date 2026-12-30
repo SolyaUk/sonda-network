@@ -16,7 +16,7 @@ export function hideNames(records) {
   for (const r of records || []) {
     const rule = NOT_SHOWN.get(r.vote_account ?? r.vote);
     if (!rule) continue;
-    for (const key of ['name', 'website', 'details', 'logo', 'icon_url']) if (key in r) r[key] = null;
+    for (const key of ['name', 'website', 'details', 'logo', 'logo_v', 'icon_url']) if (key in r) r[key] = null;
     r.name_hidden = rule;
   }
   return records;

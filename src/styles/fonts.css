@@ -1,0 +1,12 @@
+/* Names of cities and validators need a few letters of the extended Latin set (Šiauliai, Kraków, Iași), and Fontsource gives them
+   in one file of 85 KB with a thousand others. The same letters alone take 15 KB; a later rule is asked first, so the large file
+   loads only for what is rarer. Made from inter-latin-ext-wght-normal.woff2 of @fontsource-variable/inter by
+   pyftsubset <file> --unicodes=U+0100-017F,U+0218-021B --layout-features=kern,mark,mkmk,ccmp,locl,calt --flavor=woff2 */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../fonts/inter-names.woff2) format('woff2-variations');
+  unicode-range: U+0100-017F, U+0218-021B;
+}

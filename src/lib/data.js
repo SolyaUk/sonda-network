@@ -5,6 +5,7 @@ import { jitoVerdict, setOutlook } from './jito-outlook.js';
 import { CLUSTERS, DEFAULT_CLUSTER, getCluster, onlyCluster } from './clusters.js';
 import { isFollowed } from './follow.js';
 import { dropOldIbrl } from './ibrl.js';
+import { asRecord, hasMore, readCards } from './cards.js';
 import { hideNames } from './names.js';
 import { filterRanges } from './ranges.js';
 import { compareForNetwork, hasNetworkValue, lowersRisk, markAverage, neverRaised, noOutage, onlineOf, riskOf, setNetworkLimits, takesNothing } from './network-value.js';
@@ -152,6 +153,15 @@ export async function fetchValidators(cluster = getCluster()) {
   markAverage(data?.records);
   readVotes(data?.records);
   return useMetro(data);
+}
+
+/** The same validators out of cards.json: enough for a page that needs their names, places, stake and software, and seven times lighter. more = only when the file has the columns of the homepage too. */
+export async function fetchLight(cluster = getCluster(), more = false) {
+  const file = await loadJson(`/current/${cluster}/cards.json`).catch(() => null);
+  if (!file?.rows || (more && !hasMore(file))) return null;
+  const records = readCards(file).map(asRecord);
+  markAverage(records); readVotes(records);
+  return useMetro({ timestamp: file.meta?.timestamp, epoch: file.meta?.epoch, records });
 }
 
 // Cached fetch with TTL — used for cross-cluster mainnet lookup on testnet

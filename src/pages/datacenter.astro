@@ -692,6 +692,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const slug = entry?.slug || providerParam;
     window.location.href = slug ? `/datacenter/?provider=${encodeURIComponent(slug)}&cluster=${getCluster()}` : `/datacenters/?cluster=${getCluster()}`;
   });
-  startAutoRefresh(refreshDatacenter, { intervalMs: 60000 });
+  startAutoRefresh(refreshDatacenter, { intervalMs: 120000 });
 });
 </script>
