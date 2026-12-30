@@ -31,6 +31,7 @@ import '../styles/maintenance.css';
       <section class="jp-card" id="planned">
         <div class="jp-head"><h2 class="jp-title">What is planned?</h2><span class="mt-zone">hours in UTC</span></div>
         <div class="mt-plan" id="mt-plan"></div>
+        <button type="button" class="mt-all" id="mt-far" hidden></button>
         <details class="an-more" id="mt-parts" hidden><summary></summary><ul class="an-rows"></ul></details>
       </section>
 
@@ -78,28 +79,30 @@ import { esc, safeUrl } from '../lib/ui.js';
 import { wordsOf } from '../lib/words/maintenance.js';
 import { slotsOf } from '../lib/words-html.js';
 
-const $ = (id) => document.getElementById(id), FEW = 6, MAIN = 'mainnet-beta', FACES = 5, s = { doc: null, summary: null, outages: null, before: null, all: false, cards: {} };
+const $ = (id) => document.getElementById(id), FEW = 6, ROWS = 8, MAIN = 'mainnet-beta', FACES = 5, s = { doc: null, summary: null, outages: null, before: null, all: false, far: false, cards: {} };
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), on = (n, cluster) => Number(n.validators?.[cluster]) || 0;
 const host = (name) => `<a class="mt-host" href="/datacenter/?provider=${encodeURIComponent(slug(name))}">${providerMark(name, s.summary)}<span>${esc(name)}</span></a>`;
 const title = (n) => { const url = safeUrl(n.url), t = plainTitle(n.title), tip = t === n.title ? '' : ` data-tip="${esc(n.title)}"`; return url ? `<a href="${esc(url)}" target="_blank" rel="noopener"${tip}>${esc(t)}</a>` : esc(t); };
-const cities = (n) => (n.cities || []).map(c => `<span class="mt-city">${flagMark(c.country_code)}${esc(c.city)}</span>`).join('');
-function faces(n, cluster, all) {
+/** The cities of a notice; few: only so many of them, the others under the pointer. */
+const cities = (n, few = 99) => { const all = n.cities || [], shown = all.length > few + 1 ? all.slice(0, few) : all, rest = all.slice(shown.length); return `${shown.map(c => `<span class="mt-city">${flagMark(c.country_code)}${esc(c.city)}</span>`).join('')}${rest.length ? `<span class="mt-city" data-tip="${esc(rest.map(c => c.city).join(', '))}">+${rest.length}</span>` : ''}`; };
+function faces(n, cluster, all, few) {
   const way = cluster === MAIN ? '' : `&cluster=${cluster}`, whole = `/datacenter/?provider=${encodeURIComponent(slug(n.provider))}${way}`;
-  return facesHtml(thereOf(n, s.cards[cluster] || []), { few: FACES, way, rest: (shown) => (all > shown ? `<a class="mt-rest" href="${esc(whole)}" data-tip="${esc(`All validators at ${n.provider}`)}">+${fmt(all - shown)}</a>` : '') });
+  return facesHtml(thereOf(n, s.cards[cluster] || []), { few, way, rest: (shown) => (all > shown ? `<a class="mt-rest" href="${esc(whole)}" data-tip="${esc(`All validators at ${n.provider}`)}">+${fmt(all - shown)}</a>` : '') });
 }
 /** The logos of those who stand there and "41 validators", with those on testnet below: the notice does not ask on which cluster a node runs. */
-const standing = (n) => { const a = on(n, MAIN), b = on(n, 'testnet'); return a || b ? `<span class="mt-many">${faces(n, a ? MAIN : 'testnet', a || b)}<span><b>${fmt(a || b)}</b> ${a === 1 || (!a && b === 1) ? 'validator' : 'validators'}${a ? '' : ' on testnet'}</span>${a && b ? `<small>${fmt(b)} on testnet</small>` : ''}</span>` : `<span class="mt-many is-none">${n.cities?.length ? 'no validators there' : ''}</span>`; };
+const standing = (n, few = FACES) => { const a = on(n, MAIN), b = on(n, 'testnet'); return a || b ? `<span class="mt-many">${faces(n, a ? MAIN : 'testnet', a || b, few)}<span><b>${fmt(a || b)}</b> ${a === 1 || (!a && b === 1) ? 'validator' : 'validators'}${a ? '' : ' on testnet'}</span>${a && b ? `<small>${fmt(b)} on testnet</small>` : ''}</span>` : `<span class="mt-many is-none">${n.cities?.length ? 'no validators there' : ''}</span>`; };
 
 function drawPlan(p, now) {
-  if (!p.ahead.length) { $('mt-plan').innerHTML = '<p class="mt-none">Nothing is announced for a whole site.</p>'; return; }
+  if (!p.ahead.length) { $('mt-far').hidden = true; $('mt-plan').innerHTML = '<p class="mt-none">Nothing is announced for a whole site.</p>'; return; }
   const span = spanOf(p.ahead, now), ticks = ticksOf(span, innerWidth < 700 ? 5 : 7), named = ticks.filter(t => t.left < 93);
   $('mt-plan').innerHTML = `<div class="mt-axis" aria-hidden="true"><div>${named.map((t, i) => `<span style="left:${t.left.toFixed(2)}%">${i ? `${new Date(t.t).getUTCDate()} ${monthText(t.t)}` : 'today'}</span>`).join('')}</div></div>
-    <ul class="mt-rows">${p.ahead.map(n => {
+    <ul class="mt-rows">${p.ahead.slice(0, s.far ? p.ahead.length : ROWS).map(n => {
       const at = placeOn(n, span);
-      return `<li class="mt-row">${host(n.provider)}<div class="mt-what">${title(n)}<small>${cities(n)}${n.by ? `<span>${esc(byText(n))}</span>` : ''}</small></div>
+      return `<li class="mt-row">${host(n.provider)}<div class="mt-what">${title(n)}<small>${cities(n, 2)}${n.by ? `<span>${esc(byText(n))}</span>` : ''}</small></div>
         <div class="mt-track" aria-hidden="true">${ticks.map(t => `<u style="left:${t.left.toFixed(2)}%"></u>`).join('')}${at ? `<i style="left:${at.left.toFixed(2)}%;width:${at.width.toFixed(2)}%" data-tip="${esc(`${n.title}\n${hoursOf(n, now)}`)}"></i>` : '<em>later</em>'}</div>
-        <div class="mt-when"><b>${soonText(n, now)}</b><small>${esc(hoursOf(n, now).replace(/ UTC$/, ''))}</small></div>${standing(n)}</li>`;
+        <div class="mt-when"><b>${soonText(n, now)}</b><small>${esc(hoursOf(n, now).replace(/ UTC$/, ''))}</small></div>${standing(n, 3)}</li>`;
     }).join('')}</ul>`;
+  $('mt-far').hidden = p.ahead.length <= ROWS; $('mt-far').textContent = s.far ? 'Show fewer' : `Show all ${p.ahead.length}`;
 }
 const line = (n, now, tail) => `<li class="an-row${n.kind === 'incident' ? ' is-incident' : ''}"><span class="an-when${tail == null ? ' is-now' : ''}">${tail == null ? `since ${hoursOf(n, now).replace(/^since /, '').split(',')[0]}` : tail.when}</span><span class="an-what">${host(n.provider)} ${title(n)}<small>${cities(n)}<span>${esc(tail == null ? untilText(n, now) : hoursOf(n, now))}</span>${n.by ? `<span>${esc(byText(n))}</span>` : ''}</small>${n.note ? `<span class="mt-note">${esc(n.note)}</span>` : ''}</span>${tail?.right ?? standing(n)}</li>`;
 
@@ -135,6 +138,7 @@ function draw() {
   drawWorth(); drawHosts(p); drawOver(p, now);
 }
 $('mt-all').addEventListener('click', () => { s.all = !s.all; draw(); });
+$('mt-far').addEventListener('click', () => { s.far = !s.far; draw(); });
 
 async function load() {
   window.sondaSetClusterBanner?.(MAIN);

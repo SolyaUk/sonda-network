@@ -8,7 +8,7 @@
 .mt-none { margin: 0; font-size: 0.9rem; color: var(--text-secondary); }
 
 /* the days ahead: one track for each notice, all on the same axis */
-.mt-plan { --cols: 8.6rem minmax(0, 15rem) minmax(0, 1fr) 11.8rem 9.2rem; }
+.mt-plan { --cols: 8.6rem minmax(0, 15rem) minmax(0, 1fr) 11.8rem 11.8rem; }
 .mt-axis { display: grid; grid-template-columns: var(--cols); gap: 1.1rem; height: 1.2rem; }
 .mt-axis div { grid-column: 3; position: relative; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
 .mt-axis span { position: absolute; top: 0; white-space: nowrap; }
@@ -17,10 +17,11 @@
 @media (min-width: 1001px) and (max-width: 1120px) { .mt-axis span:not(:nth-child(4n + 1)) { display: none; } }
 .mt-rows { list-style: none; margin: 0; padding: 0; }
 .mt-row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 0.3rem 1.1rem; border-top: 1px solid var(--border); font-size: 0.88rem; }
-.mt-what { min-width: 0; padding: 0.7rem 0; overflow-wrap: anywhere; color: var(--text-primary); }
+.mt-row { line-height: 1.32; }
+.mt-what { min-width: 0; padding: 0.4rem 0; overflow-wrap: anywhere; color: var(--text-primary); }
 .mt-what a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .mt-what a:hover { text-decoration-color: currentColor; }
-.mt-what small { display: flex; flex-wrap: wrap; align-items: center; margin-top: 0.2rem; font-size: 0.78rem; color: var(--text-secondary); }
+.mt-what small { display: flex; flex-wrap: wrap; align-items: center; margin-top: 0.12rem; font-size: 0.78rem; color: var(--text-secondary); }
 .mt-track { position: relative; align-self: stretch; min-height: 1.6rem; }
 .mt-track u { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--border); }
 .mt-track i { position: absolute; top: 50%; height: 14px; min-width: 9px; margin-top: -7px; border-radius: 4px; background: var(--line-4); }
@@ -29,6 +30,9 @@
 .mt-when small { font-size: 0.76rem; color: var(--text-secondary); }
 .mt-many { font-size: 0.8rem; text-align: right; color: var(--text-secondary); }
 .mt-many b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.mt-row .mt-many:has(.mt-faces) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 0.6rem; }
+.mt-row .mt-faces { margin: 0; }
+.mt-row .mt-many small { grid-column: 1 / -1; }
 .mt-many small { display: block; font-size: 0.74rem; color: var(--text-muted); }
 .mt-many.is-hit b { color: var(--status-warning); }
 .mt-many.is-none { color: var(--text-muted); }

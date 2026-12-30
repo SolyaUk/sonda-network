@@ -47,8 +47,6 @@ const KINDS = [['validator', 'validators'], ['provider', 'hosting providers'], [
           <p class="jp-say" data-words="fails"></p>
           <div class="dn-fails" id="dn-fails"></div>
           <p class="jp-hint"><a href="/what-if/">Switch off any of them and see what is left</a></p>
-          <h3 class="dn-h3">Has a hosting provider ever cut Solana off?</h3>
-          <p class="jp-say" data-words="happened"></p>
         </div>
       </section>
       <section class="jp-card" id="fewer">
@@ -141,7 +139,7 @@ function moved() {
 // ---------- how many there are ----------
 function count() {
   const t = s.whole || s.trends, v = s.sum.metrics.validators, now = v.country_distribution || {}, times = timesOf(t.dates);
-  const rows = [...new Set([...Object.keys(t.by.country), ...Object.keys(now)])].filter(cc => /^[A-Z]{2}$/.test(cc)).map(cc => ({ cc, was: t.by.country[cc]?.validators[0] || 0, now: now[cc] || 0 })).sort((a, b) => Math.max(b.was, b.now) - Math.max(a.was, a.now)).slice(0, innerWidth < 900 ? 8 : 15), top = Math.max(...rows.map(r => Math.max(r.was, r.now)), 1);
+  const rows = [...new Set([...Object.keys(t.by.country), ...Object.keys(now)])].filter(cc => /^[A-Z]{2}$/.test(cc)).map(cc => ({ cc, was: t.by.country[cc]?.validators[0] || 0, now: now[cc] || 0 })).sort((a, b) => Math.max(b.was, b.now) - Math.max(a.was, a.now)).slice(0, innerWidth < 900 ? 8 : 10), top = Math.max(...rows.map(r => Math.max(r.was, r.now)), 1);
   $('dn-cc').innerHTML = `<li class="is-head"><span></span><span></span><b>${monthText(times[0])} ${new Date(times[0]).getUTCFullYear()}</b><b>now</b></li>${rows.map(r => { const m = placeMark('country', r.cc, { cluster: M }); return `<li><a href="${esc(m.href)}">${m.marker}<span>${esc(m.label)}</span></a><div aria-hidden="true"><i class="is-was" style="width:${((100 * r.was) / top).toFixed(1)}%"></i><i style="width:${((100 * r.now) / top).toFixed(1)}%"></i></div><b class="is-was">${fmt(r.was)}</b><b>${fmt(r.now)}</b></li>`; }).join('')}`;
 }
 
@@ -166,7 +164,7 @@ function fails() {
     { ...lift(mark('country', country[0][0])), sub: 'largest country', pct: country[0][1] },
     { html: `${mark('provider', provider[0][0]).marker}${mark('provider', provider[1][0]).marker}`, name: `${provider[0][0]} and ${provider[1][0]}`, sub: 'both at once', pct: provider[0][1] + provider[1][1] }].filter(Boolean);
   const room = Math.max(60, Math.ceil(Math.max(...rows.map(r => r.pct)) / 10) * 10 + 5), at = (p) => `${((100 * p) / room).toFixed(2)}%`;
-  $('dn-fails').innerHTML = `<div class="dn-zone" aria-hidden="true"><span style="left:${at(SLOWER)}">${SLOWER}%</span><span style="left:${at(STOPS)}">${STOPS}%</span></div>${rows.map(r => { const k = failureOf(r.pct); return `<div class="dn-f is-${k}"><div class="dn-fw">${r.html}<span>${esc(r.name)}</span><small>${r.sub}</small></div><div class="dn-fb"><i style="width:${at(r.pct)}"></i><u style="left:${at(SLOWER)}"></u><u style="left:${at(STOPS)}"></u></div><p><b>${pct(r.pct)}</b> ${SAYS[k]}</p></div>`; }).join('')}`;
+  $('dn-fails').innerHTML = `<div class="dn-zone" aria-hidden="true"><span style="left:${at(SLOWER)}">${SLOWER}%</span><span style="left:${at(STOPS)}">${STOPS}%</span></div>${rows.map(r => { const k = failureOf(r.pct); return `<div class="dn-f is-${k}"><div class="dn-fw">${r.html}<span>${esc(r.name)}</span><small>${r.sub}</small><p><b>${pct(r.pct)}</b> ${SAYS[k]}</p></div><div class="dn-fb"><i style="width:${at(r.pct)}"></i><u style="left:${at(SLOWER)}"></u><u style="left:${at(STOPS)}"></u></div></div>`; }).join('')}`;
 }
 const lift = (m) => ({ html: m.marker, name: m.label });
 

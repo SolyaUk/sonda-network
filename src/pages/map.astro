@@ -75,7 +75,7 @@ import { wordsOf } from '../lib/words/map.js';
 import { slotsOf } from '../lib/words-html.js';
 import { continentMark } from '../lib/continent-mark.js';
 
-const $ = (id) => document.getElementById(id), M = 'mainnet-beta', WEEK = 105, ROWS = 12;   // milliseconds for a week when it plays
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', WEEK = 105, ROWS = 9;   // milliseconds for a week when it plays
 const PARTS = [['EU', 'Europe'], ['NA', 'North America'], ['AS', 'Asia'], ['', 'The rest']];
 const s = { cluster: M, map: null, t: 0, w: -1, view: 'world', by: 'pct', wm: null, frame: 0, all: false };
 const pct = (v) => (!v ? '0%' : v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`), end = () => s.map.dates.length - 1, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -105,7 +105,7 @@ function drawMap() {
 function drawFacts() {
   const w = s.w = Math.round(s.t), rows = s.map.cities.filter(c => c.n[w] > 0), km = s.map.half_km[w], day = longDate(Date.parse(s.map.dates[w]));
   $('mp-day').textContent = day;
-  const FACTS = [[fmt(s.map.validators[w]), 'validators'], [fmt(rows.length), 'cities'], [fmt(new Set(rows.map(c => c.cc)).size), 'countries'], ...(km ? [[`${fmt(Math.round(km / 10) * 10)} km`, 'around Frankfurt hold half of the stake']] : [])];
+  const FACTS = [[fmt(s.map.validators[w]), 'validators'], [fmt(rows.length), 'cities'], [fmt(new Set(rows.map(c => c.cc)).size), 'countries'], ...(km ? [[`${fmt(Math.round(km / 10) * 10)} km`, 'around Frankfurt: half the stake']] : [])];
   $('mp-facts').innerHTML = FACTS.map(([n, name]) => `<div><dd>${n}</dd><dt>${name}</dt></div>`).join('');
   $('mp-parts').innerHTML = PARTS.map(([k, name], i) => `<li style="--c:${i < 3 ? `var(--line-${i + 1})` : 'var(--text-muted)'}">${continentMark(k || 'world')}${name} <b>${pct(partOf(k, w))}</b></li>`).join('');
   $('mp-at').setAttribute('aria-valuetext', `${day}: ${FACTS.map(f => `${f[0]} ${f[1]}`).join(', ')}`);
@@ -161,7 +161,7 @@ function drawRows() {
   const shown = s.all ? rows : rows.slice(0, ROWS), cell = (v, cls = '') => `<span role="cell" class="${cls}">${v}</span>`;
   $('mp-rows').classList.toggle('no-year', year < 0);
   $('mp-rows').innerHTML = `<div role="row" class="mp-row is-head"><span role="columnheader">City</span><span role="columnheader" class="is-n">Validators</span><span role="columnheader" class="is-n">Stake</span>${year >= 0 ? '<span role="columnheader" class="is-n is-year">A year ago</span>' : ''}<span role="columnheader" class="is-n is-first">${first}</span><span role="columnheader" class="mp-line">Since ${first}</span></div>`
-    + shown.map(r => { const c = of.get(r.key), top = Math.max(...c.pct, 0.1); return `<div role="row" class="mp-row"><span role="cell" class="mp-city">${flagMark(r.cc)}<span><a href="/validators/?cluster=${s.cluster}&city=${encodeURIComponent(r.city)}">${esc(r.city)}</a><small><a href="${esc(countryHref(r.cc, s.cluster))}">${esc(countryName(r.cc))}</a></small></span></span>${cell(fmt(r.count), 'is-n')}${cell(`<b>${pct(r.pct)}</b>`, 'is-n')}${year >= 0 ? cell(pct(c.pct[year]), 'is-n is-year') : ''}${cell(pct(c.pct[0]), 'is-n is-first')}<span role="cell" class="mp-line" aria-label="At most ${pct(top)}">${spark(c.pct, top)}</span></div>`; }).join('');
+    + shown.map(r => { const c = of.get(r.key), top = Math.max(...c.pct, 0.1); return `<div role="row" class="mp-row"><span role="cell" class="mp-city">${flagMark(r.cc)}<span><a href="/validators/?cluster=${s.cluster}&city=${encodeURIComponent(r.city)}">${esc(r.city)}</a> <small><a href="${esc(countryHref(r.cc, s.cluster))}">${esc(countryName(r.cc))}</a></small></span></span>${cell(fmt(r.count), 'is-n')}${cell(`<b>${pct(r.pct)}</b>`, 'is-n')}${year >= 0 ? cell(pct(c.pct[year]), 'is-n is-year') : ''}${cell(pct(c.pct[0]), 'is-n is-first')}<span role="cell" class="mp-line" aria-label="At most ${pct(top)}">${spark(c.pct, top)}</span></div>`; }).join('');
   $('mp-more').hidden = rows.length <= ROWS; $('mp-more').textContent = s.all ? 'Show fewer' : `Show all ${rows.length} cities`;
 }
 function words() {

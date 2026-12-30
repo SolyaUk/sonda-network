@@ -12,6 +12,7 @@ import '../styles/page.css';
 import '../styles/history.css';
 import '../styles/jito-stake-pool.css';
 import '../styles/year.css';
+import '../styles/stake-flow.css';
 import '../styles/week.css';
 ---
 
@@ -27,10 +28,13 @@ import '../styles/week.css';
     <nav class="wk-nav" id="wk-nav" aria-label="Other weeks" hidden></nav>
 
     <div class="jp-body" id="wk-body" hidden>
-      <section class="jp-card" id="weeks">
-        <div class="jp-head"><h2 class="jp-title">Week by week</h2><ul class="wk-key" aria-hidden="true"><li class="is-in">came</li><li class="is-out">left</li></ul></div>
-        <div class="wk-weeks" id="wk-weeks"></div>
-      </section>
+      <div class="wk-top">
+        <section class="jp-card" id="weeks">
+          <div class="jp-head"><h2 class="jp-title">Week by week</h2><ul class="wk-key" aria-hidden="true"><li class="is-in">came</li><li class="is-out">left</li></ul></div>
+          <div class="wk-weeks" id="wk-weeks"></div>
+        </section>
+        <section class="jp-card wk-flow" id="flow" hidden></section>
+      </div>
 
       <section class="jp-card" id="stake">
         <h2 class="jp-title">Where the stake went</h2>
@@ -39,8 +43,8 @@ import '../styles/week.css';
       </section>
 
       <div class="wk-two">
-        <section class="jp-card" id="came"><h2 class="jp-title" id="wk-came-h">Who came</h2><ul class="wk-people" id="wk-came"></ul></section>
-        <section class="jp-card" id="left"><h2 class="jp-title" id="wk-left-h">Who left</h2><ul class="wk-people" id="wk-left"></ul></section>
+        <section class="jp-card" id="came"><h2 class="jp-title" id="wk-came-h">Who came</h2><ul class="wk-people" id="wk-came"></ul><button type="button" class="h-more" id="wk-came-more" hidden></button></section>
+        <section class="jp-card" id="left"><h2 class="jp-title" id="wk-left-h">Who left</h2><ul class="wk-people" id="wk-left"></ul><button type="button" class="h-more" id="wk-left-more" hidden></button></section>
       </div>
 
       <section class="jp-card" id="moves">
@@ -81,9 +85,11 @@ import { shortKey, solShort } from '../lib/cards.js';
 import { countryHref, countryName, flagMark, providerMark } from '../lib/places.js';
 import { movesHtml } from '../lib/moves-list.js';
 import { eventsHtml } from '../lib/outages.js';
+import { flowBetween, flowOf } from '../lib/stake-flow.js';
+import { movedHtml } from '../lib/stake-flow-card.js';
 import { steep, WEEK_ID, weekOf, weekPath, weekRange } from '../lib/week.js';
 
-const M = 'mainnet-beta', $ = (id) => document.getElementById(id), SHOWN = 12;
+const M = 'mainnet-beta', $ = (id) => document.getElementById(id), SHOWN = 8, PEOPLE = 10;
 const asked = location.pathname.split('/').find(x => WEEK_ID.test(x)) || null;
 const record = (x) => ({ vote_account: x.vote, identity_pubkey: x.identity, name: x.name, logo: x.logo_v ? `assets/validators/${x.vote}.png?v=${x.logo_v}` : null });
 const nameOf = (x) => x.name || shortKey(x.identity || x.vote), pct = (v) => `${Number(v.toFixed(2))}%`;
@@ -104,6 +110,13 @@ function drawShares(w) {
     const s = w.shares[dim] || {}, rows = [...(s.up || []).slice(0, 4), ...(s.down || []).slice(0, 4).reverse()].filter(r => !/^(unknown|null)/i.test(r.name)), top = Math.max(...rows.map(r => Math.abs(r.change)), 0.1);
     return `<div><h3 class="yr-h3">${title}</h3>${rows.length ? `<ul>${rows.map(r => { const [icon, name, href] = mark(r.name); return `<li><a href="${esc(href)}"><span class="yr-name">${icon}<span>${esc(name)}</span></span><span class="yr-by" aria-hidden="true"><i class="${r.change > 0 ? 'is-up' : 'is-down'}" style="width:${((50 * Math.abs(r.change)) / top).toFixed(1)}%"></i></span><b>${points(r.change)}</b><small>${pct(Number(r.stake_pct[0].toFixed(1)))} to ${pct(Number(r.stake_pct[1].toFixed(1)))}</small></a></li>`; }).join('')}</ul>` : '<p class="jp-hint">No change worth a line.</p>'}</div>`;
   }).join('');
+}
+
+/** What moved in and out at the ends of the epochs of this week. */
+function drawFlow(w, doc) {
+  const f = flowBetween(flowOf(doc), w.meta.from_epoch, w.meta.to_epoch);
+  $('flow').hidden = !f;
+  if (f) $('flow').innerHTML = `<h2 class="jp-title">How much stake moved</h2>${movedHtml(f, `at the ends of ${plural(f.epochs, 'epoch')}`)}<p class="jp-hint">Stake that changes its validator is in both.</p>`;
 }
 
 /** A column for every finished week, each leads to its page. */
@@ -133,8 +146,12 @@ function draw(w) {
   drawShares(w);
   $('wk-came-h').textContent = `${w.came.length || 'Nobody'} came`;
   $('wk-left-h').textContent = `${w.left.length || 'Nobody'} left`;
-  $('wk-came').innerHTML = w.came.map(x => personHtml(x, placeHtml(x.place))).join('') || NOBODY('No new validator has got stake.');
-  $('wk-left').innerHTML = w.left.map(x => personHtml(x, placeHtml(x.place))).join('') || NOBODY('Everybody who voted at the beginning still votes.');
+  for (const [id, list, none] of [['wk-came', w.came, 'No new validator has got stake.'], ['wk-left', w.left, 'Everybody who voted at the beginning still votes.']]) {
+    let open = false;
+    const more = $(`${id}-more`), show = () => { $(id).innerHTML = list.slice(0, open ? list.length : PEOPLE).map(x => personHtml(x, placeHtml(x.place))).join('') || NOBODY(none); more.hidden = list.length <= PEOPLE; more.textContent = open ? 'Show fewer' : `Show all ${list.length}`; };
+    more.onclick = () => { open = !open; show(); };
+    show();
+  }
 
   const people = new Map(w.moved.map(m => [m.vote, record(m)])), moves = w.moved.map(m => ({ epoch: m.epoch, time: Date.parse(m.date), vote: m.vote, identity: m.identity, a: m.from, b: m.to, stake: m.stake_pct }));
   let all = false;
@@ -147,7 +164,7 @@ function draw(w) {
 
   const feeRow = (c) => personHtml(c, `<span class="wk-fee ${c.to > c.from ? 'is-raise' : 'is-cut'}"><small>${pct(c.from)}</small><i>&rarr;</i>${pct(c.to)}</span>`), byStake = (list) => [...list].sort((a, b) => b.stake_sol - a.stake_sol);
   const feeList = (list, limit) => (list.length ? `${byStake(list).slice(0, limit).map(feeRow).join('')}${list.length > limit ? `<li class="is-none">and ${list.length - limit} more</li>` : ''}` : '');
-  const feeCol = (title, raised, lowered, none) => `<div><h3 class="yr-h3">${title}</h3><p class="jp-say">${raised.length || lowered.length ? `${raised.length || 'Nobody'} raised it, ${lowered.length || 'nobody'} lowered it.` : none}</p><ul class="wk-people is-fees">${feeList(raised, 8)}${feeList(lowered, 8)}</ul></div>`;
+  const feeCol = (title, raised, lowered, none) => `<div><h3 class="yr-h3">${title}</h3><p class="jp-say">${raised.length || lowered.length ? `${raised.length || 'Nobody'} raised it, ${lowered.length || 'nobody'} lowered it.` : none}</p><ul class="wk-people is-fees">${feeList(raised, 7)}${feeList(lowered, Math.max(3, 9 - Math.min(7, raised.length)))}</ul></div>`;
   $('wk-fees').innerHTML = feeCol('On staking rewards', w.raised, w.lowered, 'Nobody changed it.') + feeCol('On MEV', w.mevRaised, w.mevLowered, 'Nobody changed it.');
 
   const rules = w.opened.map(g => `<li><span class="wk-rule">${esc(g.title)}${g.simds?.length ? `<small>${g.simds.map(n => `SIMD-${esc(n)}`).join(', ')}</small>` : ''}</span><b>${g.ready_pct == null ? '' : pct(Number(g.ready_pct.toFixed(1)))}</b></li>`).join('');
@@ -158,11 +175,11 @@ function draw(w) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   bootstrapCluster();
-  const [doc, index, sum] = await Promise.all([loadIfAny(asked ? `/epochs/${M}/weeks/${asked}.json` : `/epochs/${M}/week.json`), loadIfAny(`/epochs/${M}/weeks/index.json`), fetchSummary(M).catch(() => null)]);
+  const [doc, index, sum] = await Promise.all([loadIfAny(asked ? `/epochs/${M}/weeks/${asked}.json` : `/epochs/${M}/week.json`), loadIfAny(`/epochs/${M}/weeks/index.json`), fetchSummary(M).catch(() => null)]), flow = loadIfAny(`/epochs/${M}/stake_flow.json`).catch(() => null);
   summary = sum;
   if (sum && window.sondaUpdateStrip) window.sondaUpdateStrip(sum);
   const w = weekOf(doc);
   if (index) { drawNav(index); drawWeeks(index); }
-  if (w) draw(w); else if (/^Loading/.test($('wk-lead').textContent)) $('wk-lead').innerHTML = asked ? `There is no page for this week. <a href="/week/">See the last seven days</a>` : 'The figures of this week are not available right now.';
+  if (w) { draw(w); drawFlow(w, await flow); } else if (/^Loading/.test($('wk-lead').textContent)) $('wk-lead').innerHTML = asked ? `There is no page for this week. <a href="/week/">See the last seven days</a>` : 'The figures of this week are not available right now.';
 });
 </script>

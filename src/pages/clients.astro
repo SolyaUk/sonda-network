@@ -11,6 +11,7 @@ import '../styles/chart.css';
 import '../styles/share.css';
 import '../styles/history.css';
 import '../styles/jito-stake-pool.css';
+import '../styles/cards.css';
 import '../styles/clients.css';
 ---
 
@@ -31,24 +32,27 @@ import '../styles/clients.css';
         <p class="cl-note" id="cl-note"></p>
       </section>
       <section class="cl-two">
-        <div class="jp-card" id="now">
+        <div class="jp-card donut-block" id="now">
           <h2 class="jp-title">What they run now</h2>
-          <ul class="cl-now" id="cl-now"></ul>
-        </div>
-        <div class="cl-col">
-          <div class="jp-card" id="firedancer">
-            <h2 class="jp-title">How much of Solana runs Firedancer?</h2>
-            <p class="jp-say" data-words="firedancer"></p>
-            <div class="cl-key"><span><i class="is-fd"></i>Firedancer and what is built on it</span><span><i class="is-both"></i>Frankendancer</span></div>
-            <div id="cl-fd"></div>
-          </div>
-          <div class="jp-card" id="why">
-            <h2 class="jp-title">Why does it matter?</h2>
-            <div id="cl-code"></div>
-            <p class="jp-say cl-why" data-words="why"></p>
-            <p class="jp-hint"><a href="/what-if/?off=code:agave">Switch off everything on Agave code and see what is left</a></p>
+          <div class="cl-ringed">
+            <div><div class="donut-svg" id="cl-ring"></div><ul class="cl-codes" id="cl-codes"></ul></div>
+            <div><p class="cl-head" aria-hidden="true"><span>validators</span><span>30 days</span><span>stake</span></p><ul class="cl-now" id="cl-now"></ul></div>
           </div>
         </div>
+        <div class="jp-card" id="firedancer">
+          <h2 class="jp-title">How much of Solana runs Firedancer?</h2>
+          <p class="jp-say" data-words="firedancer"></p>
+          <div class="cl-key"><span><i class="is-fd"></i>Firedancer and what is built on it</span><span><i class="is-both"></i>Frankendancer</span></div>
+          <div id="cl-fd"></div>
+        </div>
+      </section>
+      <section class="jp-card cl-why" id="why">
+        <div>
+          <h2 class="jp-title">Why does it matter?</h2>
+          <p class="jp-say" data-words="why"></p>
+          <p class="jp-hint"><a href="/what-if/?off=code:agave">Switch off everything on Agave code and see what is left</a></p>
+        </div>
+        <div id="cl-code"></div>
       </section>
     </div>
     <Words />
@@ -60,6 +64,7 @@ import '../styles/clients.css';
 import { bootstrapCluster, fetchSummary } from '../lib/data.js';
 import { fetchPast, fetchTrends, firstOf, forgetHistory, joinPast, longDate, points, timesOf } from '../lib/history.js';
 import { clientColor, fmt, plural } from '../lib/formatters.js';
+import { linkDonuts, renderRings } from '../lib/charts.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
 import { codeOf, CODES, codeShare, stacked } from '../lib/clients.js';
@@ -72,6 +77,8 @@ import { slotsOf } from '../lib/words-html.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 
 const $ = (id) => document.getElementById(id), M = 'mainnet-beta';
+/** The ring of whose code a client goes back to. */
+const TONE = { agave: 'color-mix(in srgb, var(--text-muted) 75%, transparent)', firedancer: '#f97316', both: '#e879f9', own: 'var(--line-4)' };
 const s = { sum: null, trends: null, past: null, whole: null, by: 'stake_pct', drawn: null, charts: [] };
 const pct = (v) => (v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`), all = () => s.whole || s.trends;
 const first = () => new Date(`${all().dates[0]}T00:00:00Z`), since = () => `${first().toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} ${first().getUTCFullYear()}`;
@@ -115,11 +122,17 @@ function night() {
 }
 
 function now() {
-  const t = all(), n = t.epochs.length - 1, back = firstOf(timesOf(t.dates), 30), rows = Object.entries(t.by.client).map(([name, x]) => ({ name, pct: x.stake_pct[n] || 0, validators: x.validators[n] || 0, was: x.stake_pct[back] || 0 })).filter(r => r.validators > 0).sort((a, b) => b.pct - a.pct), top = Math.max(...rows.map(r => r.pct), 1), left = 100 - rows.reduce((a, r) => a + r.pct, 0);   // the file names only clients that had a part worth a line
+  const t = all(), n = t.epochs.length - 1, back = firstOf(timesOf(t.dates), 30), rows = Object.entries(t.by.client).map(([name, x]) => ({ name, pct: x.stake_pct[n] || 0, validators: x.validators[n] || 0, was: x.stake_pct[back] || 0 })).filter(r => r.validators > 0).sort((a, b) => b.pct - a.pct), left = 100 - rows.reduce((a, r) => a + r.pct, 0);   // the file names only clients that had a part worth a line
+  const named = (r) => (r.name === 'Unknown' ? 'Not known' : r.name), code = (r) => CODES[codeOf(r.name)] || '', change = (r) => Math.round(10 * r.pct) / 10 - Math.round(10 * r.was) / 10;
   $('cl-now').innerHTML = rows.map(r => {
-    const inner = `<i style="background:${clientColor(r.name)}"></i><span>${esc(r.name === 'Unknown' ? 'Not known' : r.name)}</span>`, d = Math.round(10 * r.pct) / 10 - Math.round(10 * r.was) / 10;
-    return `<li>${r.name === 'Unknown' ? `<span class="cl-name">${inner}</span>` : `<a class="cl-name" href="/validators/?cluster=${M}&client=${encodeURIComponent(r.name)}">${inner}</a>`}<b>${pct(r.pct)}</b><div aria-hidden="true"><i style="width:${((100 * r.pct) / top).toFixed(1)}%;background:${clientColor(r.name)}"></i></div><small>${plural(r.validators, 'validator')}${CODES[codeOf(r.name)] ? `, ${CODES[codeOf(r.name)]}` : ''}</small><small data-tip="Share of stake: ${r.was.toFixed(1)}% 30 days ago, ${r.pct.toFixed(1)}% now">${Math.abs(d) < 0.05 ? 'as 30 days ago' : `${points(d)} in 30 days`}</small></li>`;
-  }).join('') + (left >= 0.05 ? `<li class="cl-rest"><span class="cl-name"><span>Others</span></span><b>${pct(left)}</b><small>together</small></li>` : '');
+    const inner = `<i style="background:${clientColor(r.name)}"></i><span>${esc(named(r))}</span>`, d = change(r);
+    return `<li data-ring="${esc(r.name)}">${r.name === 'Unknown' ? `<span class="cl-name">${inner}</span>` : `<a class="cl-name" href="/validators/?cluster=${M}&client=${encodeURIComponent(r.name)}">${inner}</a>`}<small>${fmt(r.validators)}</small><small data-tip="Share of stake: ${r.was.toFixed(1)}% 30 days ago, ${r.pct.toFixed(1)}% now">${Math.abs(d) < 0.05 ? '0' : points(d)}</small><b>${pct(r.pct)}</b></li>`;
+  }).join('') + (left >= 0.05 ? `<li class="cl-rest"><span class="cl-name"><i></i><span>Others</span></span><small></small><small></small><b>${pct(left)}</b></li>` : '');
+  // the clients outside, those of one code beside each other, and whose code it is inside
+  const sums = Object.keys(TONE).map(k => ({ k, v: rows.filter(r => codeOf(r.name) === k).reduce((a, r) => a + r.pct, 0) })).filter(x => x.v >= 0.05).sort((a, b) => b.v - a.v), place = (r) => { const i = sums.findIndex(x => x.k === codeOf(r.name)); return i < 0 ? 9 : i; };
+  $('cl-ring').innerHTML = renderRings([[...rows].sort((a, b) => place(a) - place(b) || b.pct - a.pct).map(r => ({ key: r.name, label: named(r), value: r.pct, color: clientColor(r.name), text: pct(r.pct), title: `${named(r)}: ${pct(r.pct)} of the stake\n${plural(r.validators, 'validator')}${code(r) ? `, ${code(r)}` : ''}` })),
+    sums.map(x => ({ key: `code ${x.k}`, label: CODES[x.k], value: x.v, color: TONE[x.k], text: pct(x.v), title: `${CODES[x.k]}: ${pct(x.v)} of the stake` }))], { size: 200, w: 17, gap: 4, mid: sums[0] ? [pct(sums[0].v), `runs ${CODES[sums[0].k]}`] : null });
+  $('cl-codes').innerHTML = sums.map(x => `<li data-ring="code ${x.k}"><i style="background:${TONE[x.k]}"></i>${esc(CODES[x.k])} <b>${pct(x.v)}</b></li>`).join('');
 }
 
 function firedancer() {
@@ -171,6 +184,7 @@ async function load() {
 
 
 bootstrapCluster();
+linkDonuts();
 load();
 startAutoRefresh(load, { intervalMs: 300000 });
 </script>

@@ -38,13 +38,13 @@ import { ANSWER, CRITERIA } from '../lib/sfdp.js';
           <p class="jp-hint jp-how">Every validator of the program. Choose one to see it against each rule.</p>
           <div class="jp-seats" id="sf-seats"></div>
           <div class="jp-key" id="sf-key"></div>
-          <div class="sf-runs" id="sf-runs"></div>
         </div>
       </section>
+      <section class="jp-card sf-runs" id="runs"><h2 class="jp-title">What they run</h2><div id="sf-runs"></div></section>
       <section class="jp-card" id="rules">
         <h2 class="jp-title">What does the program ask for?</h2>
         <div class="sf-rules" id="sf-rules" data-words="rules"></div>
-        <p class="sf-note">The Foundation counts datacenters by the list of validators.app, so a share near a limit may look different to it than to SONDA. Members who came before a limit was reached may stay.</p>
+        <p class="sf-note">The Foundation counts datacenters by the list of validators.app, so near a limit its figure may differ from ours. Who came before a limit was reached may stay.</p>
       </section>
       <section class="jp-card" id="late">
         <h2 class="jp-title" data-words="late-title">Does the Foundation really take its stake back?</h2>
@@ -88,7 +88,7 @@ import { suggest } from '../lib/suggest.js';
 import { setTipCard } from '../lib/tooltip.js';
 import { openShare, SHARE_ICON } from '../lib/share.js';
 
-const $ = (id) => document.getElementById(id), M = 'mainnet-beta', STEP = 20;
+const $ = (id) => document.getElementById(id), M = 'mainnet-beta', STEP = 10;
 let LIMIT = limitsOf();   // with the summary come the limits that the collector has read
 const s = { sum: null, all: [], rows: [], needs: [], shares: null, middle: null, id: new URLSearchParams(location.search).get('id'), tab: 'late', more: false };
 // what the checks of a validator come to: the word in the lists and its tone
@@ -144,7 +144,7 @@ function valueText(c, r) {
     case 'site': return known(r.geolocation ? c.value : null, v => `${esc(r.geolocation.provider)} in ${esc(r.geolocation.metro || r.geolocation.city)} holds ${pct(v)}`);
     case 'others': return known(c.value, v => `${fmtCompact(v)} SOL`);
     case 'testnet': return !c.value ? 'not seen from outside' : testnetText(c.value);
-    default: return 'only the operator and the Foundation can see this';
+    default: return 'not seen from outside';
   }
 }
 const MARKS = { ok: ['M4 10.5l4 4 8-9', 'passes'], no: ['M5 5l10 10M15 5L5 15', 'does not pass'], over: ['M10 4v7.5M10 15.6v.2', 'look at it'], un: ['M5 10h10', 'not seen from outside'] };
@@ -216,18 +216,18 @@ const readyCount = (k) => s.rows.filter(x => x.soft === k).length, readyKinds = 
 /** How many still run something older than the newest version that is asked for. */
 const late = () => readyCount('update') + readyCount('now');
 function seats() {
-  const next = s.needs[1], runs = versionsRun(s.rows.map(x => x.r), s.needs), most = Math.max(...runs.map(x => x.count));
+  const next = s.needs[1], runs = versionsRun(s.rows.map(x => x.r), s.needs);
   $('sf-seats-title').textContent = next ? `Ready for epoch ${next.epoch}` : 'Whose software is new enough';
   $('sf-seats').innerHTML = `<div class="jp-rows" role="img" aria-label="${readyKinds().map(k => `${readyCount(k)} ${READY[k][0]}`).join(', ')}">${inOrder().map(x => `<i class="jp-seat is-${READY[x.soft][1]}" data-vote="${esc(x.r.vote_account)}">${matchMedia('(min-width: 701px)').matches ? logoHtml(x.r, 26) : ''}</i>`).join('')}</div>`;
   $('sf-key').innerHTML = readyKinds().map(k => `<span><i class="jp-seat is-${READY[k][1]}"></i>${READY[k][0]} <b>${fmt(readyCount(k))}</b></span>`).join('');
-  $('sf-runs').innerHTML = `<h3>What they run</h3>${runs.map(x => `<div class="sf-run is-${x.tone}"><span>${esc(x.text)}</span><i><u style="width:${Math.max(1, (100 * x.count) / most).toFixed(1)}%"></u></i><b>${fmt(x.count)}</b></div>`).join('')}`;
+  $('sf-runs').innerHTML = `<div class="sf-stack" aria-hidden="true">${runs.map(x => `<i class="is-${x.tone}" style="flex-grow:${x.count}" data-tip="${esc(`${x.text}: ${fmt(x.count)}`)}"></i>`).join('')}</div><div class="sf-keys">${runs.map(x => `<div class="sf-run is-${x.tone}"><i></i><span>${esc(x.text)}</span><b>${fmt(x.count)}</b></div>`).join('')}</div>`;
   const by = new Map(s.rows.map(x => [x.r.vote_account, x]));
   $('sf-seats').querySelectorAll('.jp-seat').forEach(e => { const x = by.get(e.dataset.vote); setTipCard(e, () => `<span class="tc"><span class="tc-line">${logoHtml(x.r, 22)}<span>${esc(nameOf(x.r))}</span></span><span class="tc-foot">${esc(clientLabel(x.r) || '')} ${esc(x.r.version || '')}, <b>${WORD[x.v]}</b></span></span>`); });
 }
 function rules() {
   const [need, ...later] = s.needs, missed = (key) => { const seen = s.rows.map(x => x.list.find(c => c.key === key)?.state); return seen.every(v => v == null) ? null : seen.filter(v => v === false || (v === 'over' && !(key === 'testnet' && judged))).length; }, judged = s.rows.some(x => x.r.sfdp?.official);
   const rows = [['software', need], ...later.map(n => ['next', n]), ...['votes', 'metrics', 'commission', 'mev', 'provider', 'site', 'others', 'testnet', 'answers'].map(k => [k])];
-  $('sf-rules').innerHTML = `<table class="sf-rule-table"><thead><tr><th>Rule</th><th>What the program asks for</th><th>Since</th><th>Do not meet it now</th></tr></thead><tbody>${rows.map(([k, n]) => { const [name, limit, from] = ruleText(k, n), m = missed(k); return `<tr${from === 'in force' ? '' : ' class="is-soon"'}><th scope="row">${name}</th><td>${limit}</td><td data-label="Since">${from}</td><td data-label="Do not meet it now">${m == null ? `<span class="sf-unseen">${k === 'metrics' ? `${fmt(LISTED.count.mainnet)} by the Foundation's list of ${longDate(Date.parse(LISTED.as_of)).replace(/ \d{4}$/, '')}` : k === 'answers' ? 'only the operator and the Foundation can see this' : 'not seen from outside'}</span>` : m ? `<b class="is-bad">${fmt(m)}</b> of ${fmt(s.rows.length)}` : '<b>0</b>'}</td></tr>`; }).join('')}</tbody></table>`;
+  $('sf-rules').innerHTML = `<table class="sf-rule-table"><thead><tr><th>Rule</th><th>What the program asks for</th><th>Since</th><th>Do not meet it now</th></tr></thead><tbody>${rows.map(([k, n]) => { const [name, limit, from] = ruleText(k, n), m = missed(k); return `<tr${from === 'in force' ? '' : ' class="is-soon"'}><th scope="row">${name}</th><td>${limit}</td><td data-label="Since">${from}</td><td data-label="Do not meet it now">${m == null ? `<span class="sf-unseen">${k === 'metrics' ? `${fmt(LISTED.count.mainnet)} by the Foundation's list of ${longDate(Date.parse(LISTED.as_of)).replace(/ \d{4}$/, '')}` : 'not seen from outside'}</span>` : m ? `<b class="is-bad">${fmt(m)}</b> of ${fmt(s.rows.length)}` : '<b>0</b>'}</td></tr>`; }).join('')}</tbody></table>`;
 }
 const votesCell = (c) => (c?.stands?.state === 'lost' ? `<b class="is-bad" data-tip="It has already missed ${pct(c.stands.lost)} of the votes of epoch ${c.stands.epoch}, which is not over yet">${c.stands.lost >= 99.95 ? 'none' : `at most ${votesText(c.value)}`}</b>` : votesText(c?.value));
 /** The last epochs as the Foundation has judged them: a small chart for each thing that costs the stake, now or from January. */

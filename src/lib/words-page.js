@@ -95,7 +95,7 @@ export async function weekAnswer(ctx) {
   if (shell.status !== 200) return shell;
   try {
     const text = await kept(`week-${id[1]}.page`, async () => {
-      const w = weekPage({ week: await ask(env, `epochs/mainnet-beta/weeks/${id[1]}`) }, id[1]);
+      const [week, flow] = await Promise.all([ask(env, `epochs/mainnet-beta/weeks/${id[1]}`), ask(env, 'epochs/mainnet-beta/stake_flow').catch(() => null)]), w = weekPage({ week, flow }, id[1]);
       return w ? JSON.stringify({ title: w.title, slots: slotsOf({ ...w, file: null, page: address, at: new Date(w.at).toISOString() }) }) : null;
     }, ctx);
     const { title, slots } = JSON.parse(text), set = (name, value) => ({ element(e) { e.setAttribute(name, value); } }), about = bareText(slots.lead);

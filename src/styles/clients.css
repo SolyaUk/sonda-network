@@ -2,20 +2,28 @@
 .cl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .cl-note { margin: 0.6rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-muted); }
 .cl-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9rem; align-items: stretch; }
-.cl-col { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
-.cl-col > :last-child { flex: 1; }
 
+.cl-ringed { display: grid; grid-template-columns: 10.6rem minmax(0, 1fr); gap: 1.4rem 1.2rem; align-items: center; }
+.cl-ringed .donut-svg { width: 10.6rem; height: 10.6rem; }
+.cl-ringed .ring-mid { inset: 26%; }
+.cl-ringed .ring-mid b { font-size: 1.15rem; }
+.cl-codes { list-style: none; display: grid; gap: 0.25rem; width: fit-content; margin: 0.9rem auto 0; padding: 0; font-size: 0.78rem; color: var(--text-secondary); }
+.cl-codes i { display: inline-block; width: 9px; height: 9px; margin-right: 0.45rem; border-radius: 3px; }
+.cl-codes b { margin-left: 0.3rem; font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.cl-codes li.is-lit { color: var(--text-primary); }
+.cl-head, .cl-now li { display: grid; grid-template-columns: minmax(0, 1fr) 2.2rem 2.9rem 3.1rem; gap: 0 0.45rem; align-items: center; }
+.cl-head { margin: 0 0 0.3rem; font-size: 0.72rem; text-align: right; color: var(--text-muted); }
+.cl-head span:first-child { grid-column: 1 / 3; }
 .cl-now { list-style: none; margin: 0; padding: 0; }
-.cl-now li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 1rem; padding: 0.72rem 0 0.78rem; border-top: 1px solid var(--border); }
-.cl-now li:first-child { border-top: 0; padding-top: 0; }
-.cl-name { display: flex; align-items: center; gap: 0.55rem; min-width: 0; font-size: 0.94rem; font-weight: 500; color: var(--text-primary); text-decoration: none; }
-.cl-name i { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+.cl-now li { padding: 0.32rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; }
+.cl-now li.is-lit { background: var(--bg-card-hover); }
+.cl-name { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-weight: 500; color: var(--text-primary); text-decoration: none; }
+.cl-name i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.cl-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.cl-name:hover span { text-decoration: underline; }
-.cl-now b { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 600; text-align: right; color: var(--text-primary); }
-.cl-now div { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--text-muted) 14%, transparent); overflow: hidden; }
-.cl-now div i { display: block; height: 100%; min-width: 2px; border-radius: 4px; }
-.cl-now small { font-size: 0.77rem; color: var(--text-muted); }
-.cl-now small:last-child { text-align: right; white-space: nowrap; }
+.cl-now :is(b, small) { font-family: var(--font-mono); font-size: 0.8rem; text-align: right; white-space: nowrap; }
+.cl-now b { font-weight: 600; color: var(--text-primary); }
+.cl-now small { color: var(--text-muted); }
 
 .cl-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0 0 0.7rem; font-size: 0.8rem; color: var(--text-secondary); }
 .cl-key span { display: inline-flex; align-items: center; gap: 0.45rem; }
@@ -35,8 +43,10 @@ a.cl-name:hover span { text-decoration: underline; }
 .is-stop .cl-fb i { background: var(--status-critical); }
 .cl-fb u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text-secondary); }
 .cl-f small { display: block; margin-top: 0.35rem; font-size: 0.79rem; color: var(--text-secondary); }
-.jp-say.cl-why { margin: 0.2rem 0 0; }
+.cl-why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 2.4rem; }
 
 @media (max-width: 1000px) { .cl-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .cl-why { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .cl-ringed { grid-template-columns: minmax(0, 1fr); } .cl-ringed .donut-svg { margin: 0 auto; } }
 @media (max-width: 480px) { .cl-tools { gap: 0.4rem; } .cl-tools .seg button { padding-left: 0.55rem; padding-right: 0.55rem; } }
-@media (forced-colors: active) { .cl-name i, .cl-now div, .cl-now div i, .cl-key i, .cl-fb, .cl-fb i, .cl-fb u { forced-color-adjust: none; } }
+@media (forced-colors: active) { .cl-name i, .cl-codes i, .cl-key i, .cl-fb, .cl-fb i, .cl-fb u { forced-color-adjust: none; } }
