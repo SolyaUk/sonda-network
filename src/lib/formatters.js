@@ -1,5 +1,6 @@
 // src/lib/formatters.js
 import { grouped } from './plain.js';
+import { said } from './said-name.js';
 
 export function fmt(n) {
   if (n == null || Number.isNaN(n)) return '--';
@@ -28,6 +29,8 @@ export function flag(cc) {
 
 /** A validator without a name goes by its identity. */
 export const nameOf = (r) => r.name || shortenIdentity(r.identity_pubkey || r.vote_account, 6, 6);
+/** The same for a heading or a sentence, without what some put after a bar. */
+export const saidName = (r) => said(nameOf(r));
 
 export function shortenIdentity(pubkey, before = 4, after = 4) {
   if (!pubkey) return '';

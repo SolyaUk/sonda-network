@@ -9,7 +9,7 @@ import { eventsOf, feedUrl } from './events.js';
 import { loadIfAny } from './load.js';
 import { plural } from './formatters.js';
 import { onTaller, roomFor } from './one-screen.js';
-import { nameOf } from './share.js';
+import { saidName } from './share.js';
 import { copyButtonHtml, esc } from './ui.js';
 import { fetchSeries } from './validator-epochs.js';
 
@@ -94,6 +94,6 @@ export async function renderTimeline(el, r) {
   };
   onTaller(fit);
   fit();
-  el.shared = { events, name: nameOf(r) };
+  el.shared = { events, name: saidName(r) };
   return true;
 }

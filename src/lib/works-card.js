@@ -15,7 +15,7 @@ import { breakSeconds, clock, fmtMissed, lasted, missedPct, NOT_ADMITTED_TIP, no
 import { fmtIbrl, IBRL_POOR, ibrlAbout, LINE_MS, measuredBy, SCHEDULE_MS } from './ibrl.js';
 import { checkLimits } from './network-value.js';
 import { countryName, flagMark } from './places.js';
-import { nameOf } from './share.js';
+import { saidName } from './share.js';
 import { ticketOf, ticketPrice, ticketSquares } from './ticket.js';
 import { earningsOf, solText } from './earnings.js';
 import { aboutSol, heardLine } from './unheard.js';
@@ -157,14 +157,14 @@ export function renderWorks(el, r, records, summary, cluster = '') {
   el.innerHTML = !blocks && !votes ? '' : `<div class="nv is-works">
     ${blocks ? `<div class="nv-block"><div class="nv-label">${blocks.label}</div>${big(blocks)}<p>${blocks.say}</p>${slotHtml(blocks) || `<ul class="nv-rows">${blocks.rows.map(x => row(x)).join('')}</ul>`}${ticket}</div>` : ''}
     ${votes ? `<div class="nv-block"><div class="nv-label">${votes.label}</div>${big(votes)}<p>${votes.say}</p>${votes.rows.length ? `<ul class="nv-rows">${votes.rows.map(x => row(x)).join('')}</ul>` : ''}${votes.heard}${breaksHtml(votes.breaks)}</div>` : ''}
-    ${signs ? signsHtml(signs, nameOf(r)) : ''}</div>`;
+    ${signs ? signsHtml(signs, saidName(r)) : ''}</div>`;
   el.shared = { blocks, votes, signs };
   return !!(blocks || votes);
 }
 
 /** The same as a picture for openShare(). */
 export function worksPicture(el, r, cluster) {
-  const { blocks, votes, signs } = el.shared, name = nameOf(r), says = [];
+  const { blocks, votes, signs } = el.shared, name = saidName(r), says = [];
   if (blocks?.unit === 'IBRL score') says.push(`IBRL score ${blocks.big}`); else if (blocks?.unit) says.push(`${blocks.big} of leader slots skipped`);
   if (votes?.unit) says.push(`${votes.big} of votes missed`);
   if (signs?.pct != null) says.push(`its vote is in ${signs.big} of the certificates of final blocks`);

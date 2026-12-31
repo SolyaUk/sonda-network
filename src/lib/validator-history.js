@@ -14,7 +14,7 @@ import { plural } from './formatters.js';
 import { esc } from './ui.js';
 import { countryName, flagMark, providerMark } from './places.js';
 import { dayText, fetchMoves, timesOf } from './history.js';
-import { flagImage, loadImage, nameOf } from './share.js';
+import { flagImage, loadImage, saidName } from './share.js';
 import { CLUSTER_SHORT } from './clusters.js';
 import { setTipCard } from './tooltip.js';
 import { fetchSeries } from './validator-epochs.js';
@@ -229,7 +229,7 @@ export async function renderValidatorHistory(el, record, cluster, summary, recor
 
 /** The same as a picture for openShare(): the strip with its years, the latest stays and, next to them, its way over the map. */
 export function historyPicture(el, record) {
-  const { rows, color, long, countries, summary, strip, cluster, places, way } = el.shared, shown = rows.slice(0, SHOWN), now = rows[0], name = nameOf(record);
+  const { rows, color, long, countries, summary, strip, cluster, places, way } = el.shared, shown = rows.slice(0, SHOWN), now = rows[0], name = saidName(record);
   const oldest = strip.find(s => s.t0 != null), first = oldest?.t0, last = strip[strip.length - 1].t1, since = !first ? '' : oldest.rough ? String(new Date(first).getUTCFullYear()) : monthYear(first);
   const where = cluster === 'mainnet-beta' ? '' : ` on ${CLUSTER_SHORT[cluster] || cluster}`;
   const place = now.city || countryName(now.country_code), all = `${plural(rows.length, 'stay')} in ${plural(countries, 'country', 'countries')}`;

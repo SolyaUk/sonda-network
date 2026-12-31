@@ -258,7 +258,7 @@ import { otherServer, renderSecond } from '../lib/second-server.js';
 import { fetchNotices, hoursOf, plainTitle, workTag, worksAt } from '../lib/notices.js';
 import { aheadOf } from '../lib/commission-ahead.js';
 import { networkPicture, renderNetworkCard } from '../lib/network-card.js';
-import { nameOf, openShare, SHARE_ICON } from '../lib/share.js';
+import { nameOf, openShare, saidName, SHARE_ICON } from '../lib/share.js';
 import { sectionNav } from '../lib/section-nav.js';
 import { readCards, validatorTitle } from '../lib/cards.js';
 import { dayText } from '../lib/history.js';
@@ -324,7 +324,7 @@ async function renderHistoryCard(r, cluster) {
   if (historyFor === key) return;
   historyFor = key;
   const card = document.getElementById('v-history-card'), el = document.getElementById('v-history'), map = document.getElementById('v-now-map');
-  document.getElementById('v-now-title').innerHTML = `${logoHtml(r, 30)}<span>${esc(`Where ${nameOf(r)} ${isInGossip(r) ? 'stands' : 'was'}`)}</span>`;
+  document.getElementById('v-now-title').innerHTML = `${logoHtml(r, 30)}<span>${esc(`Where ${saidName(r)} ${isInGossip(r) ? 'stands' : 'was'}`)}</span>`;
   await summaryReady;
   card.style.display = 'block';   // the map needs a width to be drawn
   const shown = await renderValidatorHistory(el, r, cluster, latestSummary, allRecordsForRank).catch((e) => console.warn('[SONDA] places:', e));
@@ -366,7 +366,7 @@ async function renderTimelineCard(r, cluster) {
   card.style.display = 'block';   // how many events fit is measured
   const shown = cluster === 'mainnet-beta' && r.vote_account && await renderTimeline(document.getElementById('v-timeline'), r).catch((e) => console.warn('[SONDA] events:', e));
   card.style.display = shown ? 'block' : 'none';
-  if (shown) document.getElementById('v-timeline-title').innerHTML = `${logoHtml(r, 30)}<span>${esc(`What has happened to ${nameOf(r)}`)}</span>`;
+  if (shown) document.getElementById('v-timeline-title').innerHTML = `${logoHtml(r, 30)}<span>${esc(`What has happened to ${saidName(r)}`)}</span>`;
 }
 /** A commission that has been changed and is not paid yet. */
 const TO_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
@@ -395,10 +395,10 @@ async function renderNetwork(r, cluster) {
 // These cards get shared: they carry the name and the logo, and a button that makes a
 // picture of them for a post.
 function nameCard(id, r, cluster, title, picture) {
-  const name = nameOf(r), button = document.getElementById(`share-${id}`), body = document.getElementById(`v-${id}`);
+  const name = saidName(r), button = document.getElementById(`share-${id}`), body = document.getElementById(`v-${id}`);
   document.getElementById(`v-${id}-title`).innerHTML = `${logoHtml(r, 30)}<span>${esc(title(name))}</span>`;
   button.innerHTML = `${SHARE_ICON}Share`;
-  button.onclick = () => openShare({ ...picture(body, r), embed: { id: r.vote_account || r.identity_pubkey, cluster, name }, url: `https://sonda.network/validator/?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}`, file: `sonda-${name.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'validator'}-${id}` });
+  button.onclick = () => openShare({ ...picture(body, r), embed: { id: r.vote_account || r.identity_pubkey, cluster, name: nameOf(r) }, url: `https://sonda.network/validator/?id=${r.vote_account || r.identity_pubkey}&cluster=${cluster}`, file: `sonda-${name.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'validator'}-${id}` });
 }
 
 // What makes the profile redraw on refresh: the row itself plus the figures that move.

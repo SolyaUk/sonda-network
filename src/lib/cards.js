@@ -1,5 +1,6 @@
 import { continentOf } from './countries.js';
 import { hideNames } from './names.js';
+import { said } from './said-name.js';
 
 /** Rows of current/<cluster>/cards.json, every validator in short, and how their figures read. */
 export function readCards(cards) {
@@ -52,6 +53,6 @@ const KIND = { testnet: 'Solana testnet', devnet: 'Solana devnet', 'alpenglow-co
 /** Title of the page of a validator, for the tab, search engines and previews of links. */
 export function validatorTitle({ name, key, provider, ...where }, cluster) {
   const city = townOf(where);
-  return `${name || shortKey(key)}: ${KIND[cluster] || 'Solana'} validator${city ? ` in ${city}${provider ? `, ${provider}` : ''}` : provider ? ` at ${provider}` : ''} | SONDA`;
+  return `${said(name) || shortKey(key)}: ${KIND[cluster] || 'Solana'} validator${city ? ` in ${city}${provider ? `, ${provider}` : ''}` : provider ? ` at ${provider}` : ''} | SONDA`;
 }
 export const providerTitle = (name) => `${name}: Solana validators, stake, cities, outages | SONDA`;

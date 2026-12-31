@@ -1,6 +1,6 @@
 /** The pools of a validator as a picture for openShare(): a row for every pool that ranks it. */
 import { fmt } from './formatters.js';
-import { loadImage, nameOf } from './share.js';
+import { loadImage, saidName } from './share.js';
 
 const UNSTAKED = 1.5;   // SOL: a pool that has left still keeps one on the stake account
 const solText = (v) => `${fmt(Math.round(v))} SOL`;
@@ -12,7 +12,7 @@ export function poolsPicture(el, r) {
   return {
     record: r, footer: '',
     subtitle: staked.length ? `${sum} from ${staked.length} of the ${pools.length} performance pools that rank it` : 'Its ranks in performance pools',
-    text: `${nameOf(r)}: ${places.length ? places.join(', ') : 'its ranks in performance pools'}${staked.length ? `. ${sum} of pool stake` : ''}`,
+    text: `${saidName(r)}: ${places.length ? places.join(', ') : 'its ranks in performance pools'}${staked.length ? `. ${sum} of pool stake` : ''}`,
     async draw(p, { w, h, pad }) {
       const top = 176, row = Math.min(130, (h - top - 36) / pools.length), theme = document.documentElement.dataset.theme;
       const logos = await Promise.all(pools.map(({ pool }) => loadImage(`/pools/${pool.wide ? `jito-${theme}.png` : pool.logo}`)));

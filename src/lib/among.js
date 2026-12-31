@@ -10,7 +10,7 @@ import { fmtStakeShort, isValidatorRecord } from './data.js';
 import { ageInfo, computePerfBands, creditsFollowStake, perfBandClass } from './validator-table.js';
 import { fmtMissed, missedTip, votesOf } from './votes.js';
 import { clusterInText } from './clusters.js';
-import { nameOf } from './share.js';
+import { saidName } from './share.js';
 
 // a bar holds the values up to its number, the number included
 const FEES = [[0, '0%'], [4.999, 'up to 5%'], [5, '5%'], [9.999, '5 to 10%'], [10, '10%'], [99.98, 'above 10%'], [100, '100%']];
@@ -70,5 +70,5 @@ export function amongHtml(r, records, cluster) {
     const years = known(x => x.age_epochs);
     add('age', 'age', 'Age', age.value, age.never ? 'epochs voted, no vote credits yet' : age.exact ? `epochs voted${age.first != null ? `, first in epoch ${age.first}` : ''}` : 'epochs or more, earlier history not available', { bars: years.length ? barsHtml(years, ages(years), r.age_epochs) : '', labelTip: age.tip });
   }
-  return `<div class="vm-row" data-n="${out.length}">${out.join('')}</div><p class="vm-note">The charts count all ${fmt(all.length)} validators of ${clusterInText(cluster)}, the bright bar is the one with ${esc(nameOf(r))}.</p>`;
+  return `<div class="vm-row" data-n="${out.length}">${out.join('')}</div><p class="vm-note">The charts count all ${fmt(all.length)} validators of ${clusterInText(cluster)}, the bright bar is the one with ${esc(saidName(r))}.</p>`;
 }

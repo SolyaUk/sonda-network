@@ -11,7 +11,7 @@ import { esc } from './ui.js';
 import { countryName, inSentence } from './places.js';
 import { dayText, fetchMoves } from './history.js';
 import { oldEpochTime } from './validator-history.js';
-import { nameOf } from './share.js';
+import { saidName } from './share.js';
 import { CLUSTER_SHORT } from './clusters.js';
 import { checkLimits, checksOf, minutesText, onlineOf, onlineText, riskAverage, riskText } from './network-value.js';
 
@@ -163,7 +163,7 @@ export async function renderNetworkCard(el, r, cluster) {
 /** The same as a picture for openShare(). */
 export function networkPicture(el, r) {
   const { cluster, moves, outages } = el.shared, s = r.shared_fate, u = r.uptime, net = riskAverage(r), c = commissionFacts(r, cluster, moves), checks = checksOf(r);
-  const good = s && net != null && s.pct < net, name = nameOf(r), parts = [];
+  const good = s && net != null && s.pct < net, name = saidName(r), parts = [];
   if (s && net != null) parts.push(`shares its provider or country with ${riskText(s.pct)} of stake (network average ${riskText(net)})`);
   if (u) parts.push(`online ${onlineText(u.online_90d_pct)} of the last 90 days`);
   if (c && !c.raise) parts.push('never raised its commission');
