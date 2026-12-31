@@ -104,7 +104,9 @@
 .uh-rows a > span:last-child { min-width: 0; }
 .uh-rows b { display: block; font-size: 0.84rem; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
 .uh-rows a:hover b { text-decoration: underline; }
-.uh-rows small { display: block; font-size: 0.72rem; color: var(--text-muted); }
+.uh-rows small { display: block; font-size: 0.72rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uh-fold > summary { width: fit-content; padding: 0.3rem 0; font-size: 0.8rem; color: var(--accent-ink); cursor: pointer; }
+.uh-fold > .uh-rows { margin-top: 0.2rem; }
 .uh-rows em { flex-shrink: 0; margin-left: auto; font-style: normal; font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); cursor: help; }
 .uh-rows em.is-all { color: var(--critical-ink); }
 .uh-gone { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: var(--bg-card-hover); }

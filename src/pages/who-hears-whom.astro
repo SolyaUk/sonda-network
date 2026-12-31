@@ -113,7 +113,7 @@ import { between, couples, overTime, pairsOf, partnersOf, sideText, sinceText } 
 import { codeOf } from '../lib/clients.js';
 import { lineChart } from '../lib/line-chart.js';
 import { solText } from '../lib/earnings.js';
-import { aboutSol, drawLost, lostText, pairText, rowsHtml, waysOf } from '../lib/unheard.js';
+import { aboutSol, drawLost, lostText, pairText, rowsHtml, sinceSentence, waysOf } from '../lib/unheard.js';
 import { mapPicture, mapPictureNames, pairMap } from '../lib/world-map.js';
 import { wordsOf } from '../lib/words/who-hears-whom.js';
 import { slotsOf } from '../lib/words-html.js';
@@ -145,6 +145,7 @@ function drawn() {
   };
   for (const x of s.list) {
     const a = put(s.at.get(x.a)), b = put(s.at.get(x.b));
+    x.ends = [a, b].filter(Boolean); // one of the two may stand nobody knows where: no line then, but its city is still on the map
     if (!a || !b) continue;
     const key = [a, b].sort().join('~'), l = lines.get(key) || { key, a: key.split('~')[0], b: key.split('~')[1], count: 0 };
     l.count++; lines.set(key, l); x.line = key;
@@ -163,9 +164,9 @@ function map() {
   light();
 }
 // what is picked: the key of a line, "place:<key of a city>" or "host:<one>|<other>"
-const isPicked = (x) => (s.pick.startsWith('host:') ? [host(s.at.get(x.a)), host(s.at.get(x.b))].sort().join('|') === s.pick.slice(5) : s.pick.startsWith('place:') ? !!x.line && x.line.split('~').includes(s.pick.slice(6)) : x.line === s.pick);
+const isPicked = (x) => (s.pick.startsWith('host:') ? [host(s.at.get(x.a)), host(s.at.get(x.b))].sort().join('|') === s.pick.slice(5) : s.pick.startsWith('place:') ? !!x.ends?.includes(s.pick.slice(6)) : x.line === s.pick);
 function light() {
-  const lit = new Set(s.pick ? s.list.filter(isPicked).map(x => x.line) : []), cities = new Set([...lit].flatMap(k => k?.split('~') || []));
+  const picked = s.pick ? s.list.filter(isPicked) : [], lit = new Set(picked.map(x => x.line)), cities = new Set(picked.flatMap(x => x.ends || []));
   document.querySelectorAll('#uh-map .wm-lost').forEach(g => { g.classList.toggle('is-off', !!s.pick && !lit.has(g.dataset.pair)); g.classList.toggle('is-on', !!s.pick && lit.has(g.dataset.pair)); });
   document.querySelectorAll('#uh-map [data-place]').forEach(g => g.classList.toggle('is-off', !!s.pick && !cities.has(g.dataset.place)));
 }
@@ -206,8 +207,8 @@ function answer() {
   const part = (list, big, text, what) => (list.length ? `<div class="uh-part"><h3>${big}</h3><p>${text}</p>${rowsHtml(list.slice(0, 10), list.length - 10, s.cluster, what, codeOf(r.client_type) !== 'firedancer')}</div>` : '');
   const none = r.delinquent ? 'It does not vote now, so there is nothing to hear.' : x?.heard ? `Every leader of ${when()} had its votes${x.turns ? ', and its own blocks had the votes of everybody' : ''}.` : 'No loss on the way was found. Its votes could not all be counted in this epoch.';
   el.innerHTML = head + (out.length || back.length
-    ? (first ? `<p class="uh-first">${LOOK}<span>${esc(first)}</span></p>` : '') + part(out, `${plural(out.length, 'leader')} ${out.length === 1 ? 'does' : 'do'} not hear it`, `${x?.out ? `It loses ${lostText(x.out.lost_pct)} of its votes there${cost(x.out.cost_sol)}.` : 'Its votes are missing in their blocks.'}`, 'Its votes that this leader does not have')
-      + part(back, `It does not hear ${plural(back.length, 'validator')}`, `${x?.back ? `Its blocks lack ${lostText(x.back.pct)} of all votes${cost(x.back.cost_sol)}.` : 'Their votes are missing in its blocks.'}`, 'Votes of this validator that its blocks do not have')
+    ? (first ? `<p class="uh-first">${LOOK}<span>${esc(first)}</span></p>` : '') + part(out, `${plural(out.length, 'leader')} ${out.length === 1 ? 'does' : 'do'} not hear it`, `${x?.out ? `It loses ${lostText(x.out.lost_pct)} of its votes there${cost(x.out.cost_sol)}.${sinceSentence(out)}` : 'Its votes are missing in their blocks.'}`, 'Its votes that this leader does not have')
+      + part(back, `It does not hear ${plural(back.length, 'validator')}`, `${x?.back ? `Its blocks lack ${lostText(x.back.pct)} of all votes${cost(x.back.cost_sol)}.${sinceSentence(back)}` : 'Their votes are missing in its blocks.'}`, 'Votes of this validator that its blocks do not have')
     : `<div class="jp-verdict ${x?.heard && !r.delinquent ? 'is-keeps' : ''}">${x?.heard && !r.delinquent ? 'Everybody hears it' : 'Nothing found'}</div><p>${none}</p>`);
 }
 function address() { const u = new URL(location.href); if (s.id) u.searchParams.set('id', s.id); else u.searchParams.delete('id'); history.replaceState(history.state, '', u); }

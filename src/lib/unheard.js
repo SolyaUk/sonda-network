@@ -25,7 +25,7 @@ import { logoHtml, validatorHref } from './validator-table.js';
 import { arcOf, mapPicture, mapPictureNames, pairMap, project } from './world-map.js';
 import { countryName } from './places.js';
 import { solText } from './earnings.js';
-import { nameOf } from './share.js';
+import { nameOf, saidName } from './share.js';
 import { sideText, sinceText } from './pairs.js';
 import { codeOf } from './clients.js';
 import { BOTH, CHECKS, DOCS, FIREDANCER, LEVEL, LOG, LOG_ALL, logOf, RESTART, WHOSE } from '../data/lost-votes.js';
@@ -69,12 +69,23 @@ export const logHtml = () => `<button type="button" class="uh-copy" data-copy="$
 
 /** One side of the card: [{ r, vote, lost, of }], with the record of the other one where it is known. */
 const ends = (list, at) => (list || []).map(x => ({ ...x, r: at.get(x.vote) || null }));
-export function rowsHtml(list, more, cluster, what, log = false) {
-  return `<ul class="uh-rows">${list.map(x => {
-    const g = x.r?.geolocation || {}, name = x.r ? nameOf(x.r) : `${x.vote.slice(0, 6)}\u2026${x.vote.slice(-4)}`, where = [g.city, g.provider, sinceText(x)].filter(Boolean).join(', ');
-    return `<li><a href="${x.r ? validatorHref(x.r, cluster) : `/validator/?id=${encodeURIComponent(x.vote)}&cluster=${encodeURIComponent(cluster)}`}">${x.r ? logoHtml(x.r, 26) : '<i class="uh-gone"></i>'}<span><b>${esc(name)}</b>${where ? `<small>${esc(where)}</small>` : ''}</span></a><em class="${x.lost >= x.of ? 'is-all' : ''}" data-tip="${esc(`${what}: ${fmt(x.lost)} of ${fmt(x.of)} since the first one that was lost`)}">${pairText(x)}</em>${log && x.r?.identity_pubkey ? copyButtonHtml(logOf(x.r.identity_pubkey), 'Copy the command that looks for it in the log of this validator', 'the command') : ''}</li>`;
-  }).join('')}</ul>${more > 0 ? `<p class="wk-dim">And ${fmt(more)} more</p>` : ''}`;
+/** Rows of pairs; when there are more than `few`, the rest is folded. How long it has been so is in the words above them and in the tip of each number. */
+export function rowsHtml(list, more, cluster, what, log = false, few = list.length) {
+  const rows = list.map(x => {
+    const g = x.r?.geolocation || {}, name = x.r ? nameOf(x.r) : `${x.vote.slice(0, 6)}\u2026${x.vote.slice(-4)}`, where = [g.city, g.provider].filter(Boolean).join(', '), since = sinceText(x);
+    return `<li><a href="${x.r ? validatorHref(x.r, cluster) : `/validator/?id=${encodeURIComponent(x.vote)}&cluster=${encodeURIComponent(cluster)}`}">${x.r ? logoHtml(x.r, 26) : '<i class="uh-gone"></i>'}<span><b>${esc(name)}</b>${where ? `<small>${esc(where)}</small>` : ''}</span></a><em class="${x.lost >= x.of ? 'is-all' : ''}" data-tip="${esc(`${what}: ${fmt(x.lost)} of ${fmt(x.of)} since the first one that was lost${since ? `\n${since[0].toUpperCase()}${since.slice(1)}` : ''}`)}">${pairText(x)}</em>${log && x.r?.identity_pubkey ? copyButtonHtml(logOf(x.r.identity_pubkey), 'Copy the command that looks for it in the log of this validator', 'the command') : ''}</li>`;
+  }), shown = rows.length > few + 1 ? few : rows.length, rest = rows.slice(shown), tail = more > 0 ? `<p class="wk-dim">And ${fmt(more)} more</p>` : '';
+  return `<ul class="uh-rows">${rows.slice(0, shown).join('')}</ul>${rest.length ? `<details class="uh-fold"><summary>${fmt(rest.length + Math.max(0, more))} more</summary><ul class="uh-rows">${rest.join('')}</ul>${tail}</details>` : tail}`;
 }
+/** ", since epoch 1128", ", the first of them at least since epoch 1125", ", all of them since epoch 1128"; '' while nothing is known. */
+export function sinceWords(list) {
+  const known = list.filter(x => x.since_epoch != null);
+  if (!known.length) return '';
+  const first = known.reduce((a, b) => (b.since_epoch < a.since_epoch || (b.since_epoch === a.since_epoch && b.since_exact === false) ? b : a)), same = known.length === list.length && known.every(x => x.since_epoch === first.since_epoch && (x.since_exact === false) === (first.since_exact === false));
+  return `,${list.length === 1 ? '' : same ? ` ${list.length === 2 ? 'both' : 'all'} of them` : ' the first of them'} ${sinceText(first)}`;
+}
+/** The same as a sentence of its own, with a space before it. */
+export const sinceSentence = (list) => { const s = sinceWords(list).slice(1).trim(); return s && ` ${s[0].toUpperCase()}${s.slice(1)}.`; };
 
 /** Where its operator should look first, by the counts on its record; '' without them. */
 export function firstLook(x) {
@@ -119,14 +130,14 @@ export function renderUnheard(el, r, records, cluster) {
   const at = new Map(records.map(q => [q.vote_account, q])), out = ends(x.out?.by, at), back = ends(x.back?.whose, at), [places, lines] = onMap(r, out, back), main = cluster === 'mainnet-beta';
   const when = x.full ? `epoch ${x.epoch}` : `epoch ${x.epoch}, so far`, cost = (v) => (main && v != null ? ` It costs ${aboutSol(v)} in every epoch.` : '');
   const blocks = [
-    x.out && { label: `Its votes, ${when}`, big: lostText(x.out.lost_pct), unit: 'lost on the way', say: `<b>${plural(x.out.leaders, 'leader')}</b> ${x.out.leaders === 1 ? 'does' : 'do'} not hear this validator. A vote is paid only when the leader of the slot has it, so these are lost.${cost(x.out.cost_sol)}`, list: out, more: x.out.leaders - out.length, what: 'Its votes that this leader does not have' },
-    x.back && { label: `Its blocks, ${when}`, big: lostText(x.back.pct), unit: 'of votes missing', say: `It does not hear <b>${plural(x.back.validators, 'validator')}</b>. A leader is paid for every vote in its block.${cost(x.back.cost_sol)}`, list: back, more: x.back.validators - back.length, what: 'Votes of this validator that its blocks do not have' },
+    x.out && { label: `Its votes, ${when}`, big: lostText(x.out.lost_pct), unit: 'lost on the way', say: `<b>${plural(x.out.leaders, 'leader')}</b> ${x.out.leaders === 1 ? 'does' : 'do'} not hear this validator${sinceWords(out)}. A vote is paid only when the leader of the slot has it, so these are lost.${cost(x.out.cost_sol)}`, list: out, more: x.out.leaders - out.length, what: 'Its votes that this leader does not have' },
+    x.back && { label: `Its blocks, ${when}`, big: lostText(x.back.pct), unit: 'of votes missing', say: `It does not hear <b>${plural(x.back.validators, 'validator')}</b>${sinceWords(back)}. A leader is paid for every vote in its block.${cost(x.back.cost_sol)}`, list: back, more: x.back.validators - back.length, what: 'Votes of this validator that its blocks do not have' },
   ].filter(Boolean);
   const first = firstLook(x), agave = codeOf(r.client_type) !== 'firedancer', look = !agave ? `<li><b>Look into the logs</b> ${FIREDANCER} An operator who runs Agave or a client built on it finds more in the log there.</li>`
     : `<li><b>Its log says why</b> ${x.out ? 'This validator tries to reach every leader once a second, and writes a line when that fails.' : 'Each of them tries to reach this validator once a second, and writes a line in its own log when that fails.'} ${logHtml()}</li>`;
   const now = x.now && `In epoch ${x.now.epoch} so far: ${x.now.leaders || x.now.validators ? [x.now.leaders && `${plural(x.now.leaders, 'leader')} ${x.now.leaders === 1 ? 'does' : 'do'} not hear it`, x.now.validators && `it does not hear ${plural(x.now.validators, 'validator')}`].filter(Boolean).join(', ') : `every leader hears it${x.now.turns ? ', and it hears everybody' : ''}`}.`;
-  el.innerHTML = `${lines.length ? `<div class="vh-map uh-map">${pairMap(places, lines, el.clientWidth && el.clientWidth < 620 ? { w: 400, h: 230, count: 6 } : { w: 1080, h: window.innerHeight < 800 ? 190 : 250 })}</div>` : ''}
-    <div class="nv uh">${blocks.map(b => `<div class="nv-block"><div class="nv-label">${b.label}</div><div class="nv-big is-bad">${b.big}<small>${b.unit}</small></div><p>${b.say}</p>${rowsHtml(b.list, b.more, cluster, b.what, agave)}</div>`).join('')}
+  el.innerHTML = `${lines.length ? `<div class="vh-map uh-map">${pairMap(places, lines, el.clientWidth && el.clientWidth < 620 ? { w: 400, h: 230, count: 6 } : { w: 1080, h: window.innerHeight >= 800 ? 250 : out.length > 2 || back.length > 2 ? 160 : 190 })}</div>` : ''}
+    <div class="nv uh">${blocks.map(b => `<div class="nv-block"><div class="nv-label">${b.label}</div><div class="nv-big is-bad">${b.big}<small>${b.unit}</small></div><p>${b.say}</p>${rowsHtml(b.list, b.more, cluster, b.what, agave, 3)}</div>`).join('')}
     <div class="nv-block uh-help"><div class="nv-label">How to find the reason</div><ol>${first ? `<li><b>Where to look first</b> ${esc(first)}</li>` : checksHtml([WHOSE])}${look}</ol><details class="uh-more"><summary>${WORDS[MORE]} more to check</summary><ol style="counter-reset: uh 2">${checksHtml()}</ol></details><p>${BOTH} <a href="${DOCS}" target="_blank" rel="noopener">The ports of a validator</a></p></div></div>${now ? `<p class="uh-now">${now} <a href="/who-hears-whom/?cluster=${encodeURIComponent(cluster)}">All pairs of the network</a></p>` : ''}`;
   el.shared = { x, blocks, places, lines };
   return true;
@@ -148,7 +159,7 @@ export function drawLost(p, { X, Y }, places, lines, thin = 1) {
 
 /** The same as a picture for openShare(): cities, but no names of other validators. */
 export function unheardPicture(el, r, cluster) {
-  const { x, blocks, places, lines } = el.shared, name = nameOf(r), says = [x.out && `${plural(x.out.leaders, 'leader')} ${x.out.leaders === 1 ? 'does' : 'do'} not hear it`, x.back && `it does not hear ${plural(x.back.validators, 'validator')}`].filter(Boolean);
+  const { x, blocks, places, lines } = el.shared, name = saidName(r), says = [x.out && `${plural(x.out.leaders, 'leader')} ${x.out.leaders === 1 ? 'does' : 'do'} not hear it`, x.back && `it does not hear ${plural(x.back.validators, 'validator')}`].filter(Boolean);
   return {
     record: r, subtitle: 'Servers that do not hear each other', footer: '', text: `${name}${cluster === 'mainnet-beta' ? '' : ` on ${CLUSTER_SHORT[cluster] || cluster}`}: ${says.join(', ')}`,
     async draw(p, pic) {
