@@ -92,6 +92,15 @@ function faces(n, cluster, all, few) {
 /** The logos of those who stand there and "41 validators", with those on testnet below: the notice does not ask on which cluster a node runs. */
 const standing = (n, few = FACES) => { const a = on(n, MAIN), b = on(n, 'testnet'); return a || b ? `<span class="mt-many">${faces(n, a ? MAIN : 'testnet', a || b, few)}<span><b>${fmt(a || b)}</b> ${a === 1 || (!a && b === 1) ? 'validator' : 'validators'}${a ? '' : ' on testnet'}</span>${a && b ? `<small>${fmt(b)} on testnet</small>` : ''}</span>` : `<span class="mt-many is-none">${n.cities?.length ? 'no validators there' : ''}</span>`; };
 
+/** As many days above the plan as it has room for: every second or third of them where it is narrow. */
+function thinAxis() {
+  const axis = $('mt-plan').querySelector('.mt-axis div'), days = [...(axis?.children || [])];
+  if (days.length < 2 || !axis.clientWidth) return;
+  const each = Math.ceil(4600 / (axis.clientWidth * (parseFloat(days[1].style.left) - parseFloat(days[0].style.left))));
+  days.forEach((d, i) => { d.hidden = i % each > 0; });
+}
+addEventListener('resize', thinAxis);
+
 function drawPlan(p, now) {
   if (!p.ahead.length) { $('mt-far').hidden = true; $('mt-plan').innerHTML = '<p class="mt-none">Nothing is announced for a whole site.</p>'; return; }
   const span = spanOf(p.ahead, now), ticks = ticksOf(span, innerWidth < 700 ? 5 : 7), named = ticks.filter(t => t.left < 93);
@@ -102,6 +111,7 @@ function drawPlan(p, now) {
         <div class="mt-track" aria-hidden="true">${ticks.map(t => `<u style="left:${t.left.toFixed(2)}%"></u>`).join('')}${at ? `<i style="left:${at.left.toFixed(2)}%;width:${at.width.toFixed(2)}%" data-tip="${esc(`${n.title}\n${hoursOf(n, now)}`)}"></i>` : '<em>later</em>'}</div>
         <div class="mt-when"><b>${soonText(n, now)}</b><small>${esc(hoursOf(n, now).replace(/ UTC$/, ''))}</small></div>${standing(n, 3)}</li>`;
     }).join('')}</ul>`;
+  thinAxis();
   $('mt-far').hidden = p.ahead.length <= ROWS; $('mt-far').textContent = s.far ? 'Show fewer' : `Show all ${p.ahead.length}`;
 }
 const line = (n, now, tail) => `<li class="an-row${n.kind === 'incident' ? ' is-incident' : ''}"><span class="an-when${tail == null ? ' is-now' : ''}">${tail == null ? `since ${hoursOf(n, now).replace(/^since /, '').split(',')[0]}` : tail.when}</span><span class="an-what">${host(n.provider)} ${title(n)}<small>${cities(n)}<span>${esc(tail == null ? untilText(n, now) : hoursOf(n, now))}</span>${n.by ? `<span>${esc(byText(n))}</span>` : ''}</small>${n.note ? `<span class="mt-note">${esc(n.note)}</span>` : ''}</span>${tail?.right ?? standing(n)}</li>`;
