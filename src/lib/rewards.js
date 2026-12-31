@@ -29,14 +29,16 @@ export function solAmount(v) {
 /**
  * Where the possible reward of one validator went in the epochs of metrics.rewards, from its own
  * file (series/<vote>.json): { kept, fee, missed } in percent, null when the file does not cover them.
+ * out = the epochs in which it had stake and did not vote once: nobody was paid for them, so they count as nothing.
  */
 export function wentOf(series, rewards) {
   const a = rewards.from_epoch - series.from_epoch, b = rewards.to_epoch - series.from_epoch;
-  let n = 0, earned = 0, kept = 0;
+  let n = 0, earned = 0, kept = 0, out = 0;
   for (let i = Math.max(0, a); i <= b; i++) {
     const p = series.performance_pct?.[i], c = series.commission_pct?.[i];
+    if (p == null && series.stake_sol?.[i] > 0) { n++; out++; continue; }
     if (p == null || c == null) continue;
     n++; earned += p; kept += (p * (100 - c)) / 100;
   }
-  return n < 3 ? null : { kept: kept / n, fee: (earned - kept) / n, missed: 100 - earned / n, epochs: n };
+  return n < 3 ? null : { kept: kept / n, fee: (earned - kept) / n, missed: 100 - earned / n, epochs: n, out };
 }

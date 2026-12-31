@@ -112,6 +112,11 @@ function cutHtml(went) {
   return `<p class="rw-cap">Of every 100 SOL its stake could earn</p><div class="rw-cut" role="img" aria-label="${esc(parts.map(([, v, t]) => `${v.toFixed(1)} ${t}`).join(', '))}">${parts.map(([k, v]) => `<i class="is-${k}" style="width:${v.toFixed(2)}%"></i>`).join('')}</div>
     <ul class="rw-key">${parts.map(([k, v, t]) => `<li><i class="is-${k}"></i><b>${v < 0.1 ? v.toFixed(2) : v.toFixed(1)}</b> ${t}</li>`).join('')}</ul>`;
 }
+/** What it paid: a year in percent, and of 100 possible SOL. By its own file where it did not vote for whole epochs, the small file leaves these out. */
+function paid(x) {
+  const file = s.series.get(x.vote), went = file && wentOf(file, s.w);
+  return went?.out ? { went, apy: (went.kept * s.w.possible_apy_pct) / 100, kept: went.kept } : { went, apy: x.apy_pct, kept: x.kept_pct };
+}
 function answer() {
   const w = s.w, x = chosen(), el = $('rw-answer'), sol = s.sol, most = yearly(sol, w.possible_apy_pct), amount = `${solAmount(sol)} SOL`;
   if (!x) {
@@ -121,9 +126,9 @@ function answer() {
   const change = s.ahead.find(r => r.vote_account === x.vote), next = change && aheadOf(change, s.sum);
   const who = `<div class="jp-who">${face(x, 44)}<div><a href="${href(x)}">${esc(cardName(x))}</a><small>${solShort(x.stake_sol)} SOL of stake, commission ${next ? next.from : x.commission_pct == null ? 'not known' : pctShort(x.commission_pct)} now</small></div></div>`;
   if (x.apy_pct == null) { el.innerHTML = `${who}<p>It has voted for less than three epochs, so there is nothing to count yet.</p>`; return; }
-  const file = s.series.get(x.vote), went = file && wentOf(file, w), usual = went && 100 * went.fee / (went.fee + went.kept || 1);
-  el.innerHTML = `${who}${next ? `<p class="rw-next${next.up ? ' is-up' : ''}"><b>${next.title}.</b> ${next.text}</p>` : ''}<div class="rw-big"><b>${solAmount(yearly(sol, x.apy_pct))} SOL</b><span>a year for ${amount} at the pace of the last ${w.epochs} epochs</span></div>
-    ${went ? cutHtml(went) : ''}<p>That is <b>${x.apy_pct.toFixed(2)}%</b> a year; the most it could be is <b>${w.possible_apy_pct.toFixed(2)}%</b>.${!next && usual != null && x.commission_pct != null && Math.abs(usual - x.commission_pct) >= 1 ? ` Its commission has changed: it was ${usual.toFixed(1)}% on average over these epochs and is <b>${pctShort(x.commission_pct)}</b> now.` : ''}</p>`;
+  const { went, apy } = paid(x), usual = went && 100 * went.fee / (went.fee + went.kept || 1);
+  el.innerHTML = `${who}${next ? `<p class="rw-next${next.up ? ' is-up' : ''}"><b>${next.title}.</b> ${next.text}</p>` : ''}<div class="rw-big"><b>${solAmount(yearly(sol, apy))} SOL</b><span>a year for ${amount} at the pace of the last ${w.epochs} epochs</span></div>
+    ${went ? cutHtml(went) : ''}<p>That is <b>${apy.toFixed(2)}%</b> a year; the most it could be is <b>${w.possible_apy_pct.toFixed(2)}%</b>.${went?.out ? ` In <b>${went.out}</b> of these epochs it did not vote at all, and its stakers got nothing.` : ''}${!next && usual != null && x.commission_pct != null && Math.abs(usual - x.commission_pct) >= 1 ? ` Its commission has changed: it was ${usual.toFixed(1)}% on average over these epochs and is <b>${pctShort(x.commission_pct)}</b> now.` : ''}</p>`;
 }
 async function detail() {
   const x = chosen();
@@ -181,14 +186,14 @@ function table() {
 }
 
 function picture() {
-  const w = s.w, x = chosen(), apy = x?.apy_pct ?? w.median_apy_pct, list = bandsOf(s.rows, s.w), top = Math.max(...list.map(b => b.stake_pct), 1);
+  const w = s.w, x = chosen()?.apy_pct != null ? chosen() : null, own = x && paid(x), apy = own?.apy ?? w.median_apy_pct, list = bandsOf(s.rows, s.w), top = Math.max(...list.map(b => b.stake_pct), 1);
   return {
     title: x ? cardName(x) : 'What do Solana stakers really get?', subtitle: x ? `What its stakers got over the last ${w.epochs} epochs` : `Paid over the last ${w.epochs} epochs, measured on chain`, file: 'sonda-staking-rewards', footer: 'The past, not a promise. MEV comes on top and is small',
     text: x ? `${cardName(x)} paid its stakers ${apy.toFixed(2)}% a year over the last ${w.epochs} epochs. The most a validator could pay was ${w.possible_apy_pct.toFixed(2)}%.` : `Staking SOL paid ${apy.toFixed(2)}% a year with the validator in the middle and ${w.possible_apy_pct.toFixed(2)}% at most, by the last ${w.epochs} epochs.`, url: `https://sonda.network/staking-rewards/${x ? `?id=${x.vote}` : ''}`,
     draw(p, { w: W, pad }) {
       const n = p.text(`${apy.toFixed(2)}%`, pad, 300, { size: 104, weight: 700, face: 'display' });
       p.text('a year', pad + n + 20, 296, { size: 30, fill: 'text-secondary' });
-      p.text(`${(x ? x.kept_pct : w.median_kept_pct).toFixed(1)} of 100 possible SOL reached the stakers`, pad, 352, { size: 24, fill: 'text-secondary', max: 580 });
+      p.text(`${(own ? own.kept : w.median_kept_pct).toFixed(1)} of 100 possible SOL reached the stakers`, pad, 352, { size: 24, fill: 'text-secondary', max: 580 });
       p.text(x ? `the most it could be: ${w.possible_apy_pct.toFixed(2)}%` : `with the validator in the middle, ${w.possible_apy_pct.toFixed(2)}% at most`, pad, 392, { size: 24, fill: 'text-secondary', max: 580 });
       p.text('All stake, by how many of 100 SOL were passed on', 690, 218, { size: 19, fill: 'text-muted' });
       list.forEach((b, i) => { const y = 262 + i * 47; p.text(b.name, 690, y, { size: 20, fill: 'text-secondary' }); p.box(850, y - 16, Math.max(3, (190 * b.stake_pct) / top), 19, 4, b.key === 'none' ? 'text-muted' : 'cluster-accent'); p.text(b.stake_pct > 0 && b.stake_pct < 0.05 ? '<0.1%' : `${b.stake_pct.toFixed(1)}%`, W - pad, y, { size: 20, weight: 600, face: 'mono', align: 'right' }); });
