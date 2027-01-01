@@ -26,7 +26,7 @@ export function weekPage({ week: doc, flow }, id = null) {
   if (w.opened.length) asks.push(['What is new in the protocol?', [`${w.opened.length === 1 ? 'One new rule' : `${up(word(w.opened.length))} new rules`} went live on mainnet: ${list(w.opened.slice(0, 6).map(g => `${g.title}${g.simds?.length ? ` (SIMD-${g.simds.join(', SIMD-')})` : ''}`))}.`]]);
   const events = weekEvents(w);
   return {
-    title: id ? `Solana validators, ${w.range}` : 'Solana validators this week', about: `Who came, who left, who moved and who raised the commission, ${w.range.replace(/ \d{4}$/, '')}.`, at: `${w.meta.to}T00:00:00Z`, epoch: w.meta.to_epoch, lead, asks,
+    title: id ? `Solana validator news, ${w.range}` : 'Solana validator news this week', about: `Who came, who left, who moved and who raised the commission, ${w.range.replace(/ \d{4}$/, '')}.`, at: `${w.meta.to}T00:00:00Z`, epoch: w.meta.to_epoch, lead, asks,
     table: { name: 'Everything that happened', columns: [['date', 'Date'], ['what', 'What'], C.name, ['from', 'From'], ['to', 'To'], C.stake], rows: events.slice(0, 100).map(e => ({ ...e, name: e.name || shortKey(e.vote_account), href: `/validator/?id=${e.vote_account}` })), all: events.map(e => ({ ...e, name: e.name || shortKey(e.vote_account) })) },
   };
 }

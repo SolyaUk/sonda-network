@@ -3,6 +3,8 @@ import { comingUp } from '../calendar.js';
 import { day, link, NOW, speaker } from './base.js';
 
 export const CHANNEL = 'https://t.me/sonda_network_events';
+/** The first question of the page, in the word that operators use. */
+export const DELINQUENT = 'Can I get an alert when my validator goes delinquent?';
 /** [what happens, telegram, the feed of one validator, a calendar] */
 export const MESSAGES = [
   ['A cluster stops making blocks, or starts again', 1, 0, 0],
@@ -35,7 +37,7 @@ function alerts({ summary: s, events, calendar }) {
     title: 'Solana validator alerts',
     lead: ['SONDA watches the four clusters of Solana all day and writes by itself when something happens. It is free and needs no account.'],
     asks: [
-      ['Is this enough to watch my own node?', ['No. SONDA sees a validator from outside, as the network does. A disk that fills up or a drive that is about to fail it cannot see.', `Let a watchdog of your own wake you, for example ${link('agave-watchtower', 'https://docs.anza.xyz/operations/best-practices/monitoring')}: it comes with Agave, writes to Telegram, Discord or Slack, and has to run on another machine than the validator.`], 'enough'],
+      [DELINQUENT, [`Yes: let a watchdog of your own wake you. ${link('agave-watchtower', 'https://docs.anza.xyz/operations/best-practices/monitoring')} comes with Agave, writes to Telegram, Discord or Slack, and has to run on another machine than the validator.`, 'SONDA sees a validator from outside, as the network does: its page says within a few minutes that it is offline, but its feed is written once a day, and a disk that fills up SONDA cannot see at all.'], 'enough'],
       ['What has just happened?', [last?.date_published ? `The last message, on [[${day(Date.parse(last.date_published))}]]: ${last.title}.` : '', next ? `The next planned day is [[${day(next.t)}]]: ${next.title}.` : ''].filter(Boolean), 'now'],
       ['How soon will I know?', [`The ${link('Telegram channel', CHANNEL)} writes within a few minutes. It does not write about every blink: an outage at a host has to last three minutes, a halt of a cluster ten. And there are never more than 12 messages a day.`, 'The feed of a validator is written once an epoch, about once a day: read it as its diary, not as an alarm. What its operator should do today stands on the page of the validator and is renewed every five minutes.', 'A calendar knows a date days or weeks ahead, and moves it when it is moved; Google looks for changes about once a day.'], 'soon'],
       ['Does anybody see what I follow?', ['No. A feed or a calendar is a public file, the same for everybody who takes it. The validators that you mark with a star stay in your browser.'], 'private'],

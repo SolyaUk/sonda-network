@@ -41,7 +41,7 @@ export const HEADINGS = {
   '/best-days/': 'What were the best days for Solana validators?',
   '/validator-location/': 'Registering the location of a Solana validator',
   '/validators/': 'Solana validators',
-  '/week/': 'Solana validators this week',
+  '/week/': 'Solana validator news this week',
   '/what-if/': 'What would it take to stop Solana?',
   '/where/': 'Where to run a Solana node',
   '/who-hears-whom/': 'Which validators do not hear each other?',

@@ -16,14 +16,14 @@ import '../styles/stake-flow.css';
 import '../styles/week.css';
 ---
 
-<BaseLayout only="mainnet" words="week" ogImage="/og/week.jpg" title="Solana validators this week: moves, fees, outages | SONDA" description="Which Solana validators came, left, moved or raised their commission in the last seven days, where the stake went, what failed. Every week since April 2026.">
+<BaseLayout only="mainnet" words="week" ogImage="/og/week.jpg" title="Solana validator news this week: moves, fees, outages | SONDA" description="Which Solana validators came, left, moved or raised their commission in the last seven days, where the stake went, what failed. Every week since April 2026.">
   <Header activePage="history" part="week" />
   <StatusStrip />
   <ClusterBanner />
 
   <main class="page-main jp wk">
     <a href="/history/" class="back-link">&larr; History</a>
-    <section class="page-hero"><h1 class="page-title" id="wk-h1">Solana validators this week</h1><About path="/week/" /></section>
+    <section class="page-hero"><h1 class="page-title" id="wk-h1">Solana validator news this week</h1><About path="/week/" /></section>
     <p class="jp-lead" id="wk-lead" data-words="lead">Loading the week…</p>
     <nav class="wk-nav" id="wk-nav" aria-label="Other weeks" hidden></nav>
 
@@ -140,7 +140,7 @@ function drawNav(index) {
 
 function draw(w) {
   const lead = document.querySelector('#wk-lead');
-  $('wk-h1').textContent = asked ? `Solana validators, ${w.range}` : 'Solana validators this week';
+  $('wk-h1').textContent = asked ? `Solana validator news, ${w.range}` : 'Solana validator news this week';
   // the words of the server stand; without them the page says the main thing itself
   if (/^Loading/.test(lead.textContent)) lead.innerHTML = `In the week from ${w.range}, <b>${w.came.length}</b> ${w.came.length === 1 ? 'validator' : 'validators'} came to Solana, <b>${w.left.length}</b> left and <b>${w.moved.length}</b> moved, and <b>${fmt(w.validators)}</b> ${asked ? 'ran at its end' : 'run now'}.`;
   drawShares(w);

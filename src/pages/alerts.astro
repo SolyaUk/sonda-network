@@ -8,7 +8,7 @@ import Footer from '../components/Footer.astro';
 import Words from '../components/Words.astro';
 import { CALENDARS, EPOCHS_ICS, linksOf } from '../lib/calendar.js';
 import { NETWORK_FEED } from '../lib/events.js';
-import { CHANNEL, MESSAGES } from '../lib/words/alerts.js';
+import { CHANNEL, DELINQUENT, MESSAGES } from '../lib/words/alerts.js';
 import '../styles/page.css';
 import '../styles/suggest.css';
 import '../styles/card-picker.css';
@@ -29,7 +29,7 @@ const tick = 'M5 12.5l4.5 4.5L19 7.5', HALF = Math.ceil(MESSAGES.length / 2);
     <section class="page-hero"><h1 class="page-title">Solana validator alerts</h1><About path="/alerts/" /></section>
     <p class="jp-lead" id="al-lead" data-words="lead">SONDA watches the four clusters of Solana all day and writes by itself when something happens. It is free and needs no account.</p>
 
-    <section class="jp-card al-first" id="enough"><h2 class="jp-title">Is this enough to watch my own node?</h2><p class="jp-say" data-words="enough"></p></section>
+    <section class="jp-card al-first" id="enough"><h2 class="jp-title">{DELINQUENT}</h2><p class="jp-say" data-words="enough"></p></section>
     <div class="al-ways">
       <section class="jp-card al-way" id="network">
         <div class="al-top"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg><div><h2 class="jp-title">The whole network</h2><small>within a few minutes</small></div></div>
