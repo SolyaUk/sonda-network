@@ -74,6 +74,7 @@ const PAGES = {
   data: ['Open data on Solana validators', 'JSON and CSV, no key, a new snapshot every one to two minutes.', 'sonda.network/data'],
   compare: ['Compare Solana validators', 'Up to four side by side: rewards, fees, votes and the risk they share.', 'sonda.network/compare'],
   'best-days': ['The best days of validators', 'What the blocks of Solana brought since May 2024, and what happened then.', 'sonda.network/best-days'],
+  'zero-commission': ['Solana validators with 0% commission', 'Who takes nothing from its stakers, where they run, and who never raised a fee.', 'sonda.network/zero-commission'],
   unstake: ['How long does it take to unstake SOL?', 'When the epoch ends. See the hour on your own clock.', 'sonda.network/unstake'],
   'staking-rewards': ['What do Solana stakers really get?', 'What every validator passed on to its stakers, measured on chain.', 'sonda.network/staking-rewards'],
   decentralization: ['How decentralized is Solana?', 'Who holds a third of the stake, and where its middle has moved since May 2024.', 'sonda.network/decentralization'],
@@ -391,6 +392,12 @@ const DRAW = {
     const cx = 930, cy = 315, r = 190, w = 74, arc = (a, b) => { const p = (t) => [cx + r * Math.sin(t * 2 * Math.PI), cy - r * Math.cos(t * 2 * Math.PI)], [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${b - a > 0.5 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
     show(`<g fill="none" stroke-width="${w}"><path d="${arc(0.006, 0.925)}" stroke="#00a888"/><path d="${arc(0.935, 0.985)}" stroke="#e76624"/></g><g stroke="rgba(255,255,255,.13)" stroke-width="3" fill="none"><circle cx="${cx}" cy="${cy}" r="${r - w / 2 - 14}"/><circle cx="${cx}" cy="${cy}" r="${r + w / 2 + 14}"/></g>
       <text x="${cx}" y="${cy + 26}" text-anchor="middle" font-family="SG" font-size="76" font-weight="700" fill="#f0ede8">SOL</text>`);
+  },
+  // the part of all validators that takes nothing
+  'zero-commission'() {
+    const cx = 930, cy = 315, r = 190, w = 74, arc = (a, b) => { const p = (t) => [cx + r * Math.sin(t * 2 * Math.PI), cy - r * Math.cos(t * 2 * Math.PI)], [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${b - a > 0.5 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+    show(`<g fill="none" stroke-width="${w}"><path d="${arc(0.006, 0.276)}" stroke="#00a888"/><path d="${arc(0.286, 0.994)}" stroke="rgba(255,255,255,.16)"/></g><g stroke="rgba(255,255,255,.13)" stroke-width="3" fill="none"><circle cx="${cx}" cy="${cy}" r="${r - w / 2 - 14}"/><circle cx="${cx}" cy="${cy}" r="${r + w / 2 + 14}"/></g>
+      <text x="${cx}" y="${cy + 33}" text-anchor="middle" font-family="SG" font-size="96" font-weight="700" fill="#f0ede8">0%</text>`);
   },
   // rows of a table: a dot for a proven place, bars of what the stake is for
   jagpool() {

@@ -17,6 +17,7 @@ export const TABLES = [
   ['clients', 'Clients by stake; in CSV every epoch since May 2024'],
   ['compare', 'What stakers got from large and small validators with the same commission'],
   ['staking-rewards', 'What every validator passed on to its stakers'],
+  ['zero-commission', 'Validators that take nothing from their stakers, and which of them never raised a fee'],
   ['unstake', 'When the next ten epochs begin: the hours at which SOL that was unstaked is free'],
   ['best-days', 'What the blocks of every epoch since May 2024 brought all validators for a day, and what happened on the days that stood out'],
   ['missed-votes', 'Share of its votes that every validator missed in the last full epoch'],

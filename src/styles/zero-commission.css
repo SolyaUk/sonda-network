@@ -1,0 +1,70 @@
+/* /zero-commission: who takes nothing, as a ring, and two lists of them (rows from src/lib/zero-commission.js) */
+.zc-ring { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1.6rem; align-items: center; margin-top: 0.6rem; }
+.zc-ring .donut-svg { position: relative; width: 190px; height: 190px; }
+.zc-ring .ring-mid span { max-width: 6rem; }
+#zc-groups { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; font-size: 0.86rem; color: var(--text-secondary); }
+#zc-groups li { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0; border-bottom: 1px solid var(--border); }
+#zc-groups li:last-child { border-bottom: 0; }
+#zc-groups i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+#zc-groups b { margin-left: auto; font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.zc-pick { display: flex; flex-direction: column; gap: 0.85rem; margin: 0.7rem 0 0.9rem; padding: 0; list-style: none; }
+.zc-pick li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 0.8rem; align-items: start; }
+.zc-pick svg { box-sizing: content-box; padding: 0.5rem; border-radius: 10px; color: var(--line-3); background: color-mix(in srgb, var(--line-3) 14%, transparent); }
+.zc-pick p { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--text-secondary); }
+.zc-pick p > b { display: block; font-weight: 600; color: var(--text-primary); }
+.zc-pick [data-words] b { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+.zc-pick p a { color: var(--cluster-accent); }
+.zc-link { display: inline-block; font-size: 0.84rem; color: var(--cluster-accent); }
+.zc-list { margin-top: 0.9rem; }
+.zc-count { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted); }
+.zc-table { table-layout: fixed; }
+.zc-table th:first-child, .zc-table td:first-child { width: 30%; color: var(--text-primary); }
+.zc-table th:nth-child(2), .zc-table td:nth-child(2) { width: 20%; }
+.zc-table th:nth-child(3), .zc-table th:nth-child(5) { width: 11.5%; }
+.zc-table th:nth-child(4) { width: 12.5%; }
+.zc-table th { white-space: nowrap; }
+.zc-table td.zc-who, .zc-table td.zc-where { font-family: var(--font-body); white-space: normal; }
+.zc-table td.zc-where { font-size: 0.84rem; }
+.zc-table td small { display: block; font-family: var(--font-body); font-size: 0.72rem; color: var(--text-muted); white-space: normal; }
+.zc-who small { margin: -0.1rem 0 0.1rem calc(26px + 0.6rem); }
+.zc-who small.is-off { color: var(--status-critical); }
+.zc-flag { display: inline-block; width: 1.55rem; }
+.zc-fate b { display: inline-block; width: 3rem; font-weight: 600; }
+.zc-fate > span { display: inline-block; width: calc(100% - 3.6rem); height: 7px; border-radius: 3.5px; background: color-mix(in srgb, var(--text-muted) 20%, transparent); overflow: hidden; vertical-align: 1px; }
+.zc-fate i { display: block; height: 100%; min-width: 2px; border-radius: 3.5px; background: var(--status-warning); }
+.zc-table tr.is-late { display: none; }
+.zc-note { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.zc-luck { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 1rem 2.4rem; align-items: center; margin-top: 0.9rem; }
+.zc-rounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1.2rem; }
+.zc-rounds figure { margin: 0; }
+.zc-rounds figcaption { margin-bottom: 0.3rem; font-size: 0.84rem; font-weight: 600; text-align: center; color: var(--text-primary); }
+.zc-rounds svg { display: block; width: 100%; max-width: 360px; margin: 0 auto; overflow: visible; }
+.zc-rounds path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.zc-rounds circle { fill: currentColor; stroke: var(--bg-card); stroke-width: 2; }
+.zc-rounds text { font-family: var(--font-mono); font-size: 14px; font-weight: 600; fill: var(--text-primary); }
+.zc-rounds text.is-when { font-family: var(--font-body); font-size: 12px; font-weight: 400; fill: var(--text-muted); }
+.zc-rounds .is-most { color: var(--line-3); }
+.zc-rounds .is-least { color: var(--line-4); }
+.zc-rounds .is-all { color: var(--text-muted); }
+.zc-rounds path.is-all { stroke-width: 1.5; stroke-dasharray: 4 5; }
+.zc-rounds ul { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.2rem; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; }
+.zc-rounds li { display: inline-flex; align-items: center; gap: 0.45rem; }
+.zc-rounds li i { width: 18px; height: 3px; border-radius: 2px; background: currentColor; }
+.zc-rounds li.is-all i { height: 0; border-top: 2px dashed currentColor; background: none; }
+.zc-rounds li span { color: var(--text-secondary); }
+.zc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; margin-top: 0.9rem; }
+@media (max-width: 1000px) { .zc-two, .zc-luck { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .zc-rounds { grid-template-columns: minmax(0, 1fr); gap: 1rem; } }
+@media (max-width: 760px) {
+  .zc-table th:first-child, .zc-table td:first-child, .zc-table td:nth-child(2) { width: auto; }
+  /* stronger than the rule of words.css for a slot with words in it */
+  html[data-cluster] .jp .zc-table tbody[data-words]:not([hidden]) { display: block; }
+  .jp-table.zc-table tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .jp-table.zc-table tbody tr.is-late { display: none; }
+  .jp-table.zc-table .zc-who { grid-column: 1 / -1; }
+  .jp-table.zc-table .zc-where { grid-column: 1 / 3; }
+  .jp-table.zc-table td:nth-child(3) { grid-column: 3; }
+  .zc-fate > span { display: block; width: 100%; margin-top: 0.25rem; }
+}
+@media (max-width: 420px) { .zc-ring { grid-template-columns: minmax(0, 1fr); justify-items: center; } #zc-groups { width: 100%; } }
+@media (forced-colors: active) { #zc-groups i, .zc-fate > span, .zc-fate i, .zc-rounds li, .zc-rounds li i { forced-color-adjust: none; } .zc-rounds li span { forced-color-adjust: auto; } }

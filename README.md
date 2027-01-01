@@ -56,6 +56,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/jagpool` the validators of JagPool in Asia-Pacific and Latin America: rank, stake from the pool and what it is made of, proven place (mainnet)
 - `/compare` up to four validators side by side: what reaches their stakers, votes, shared risk, next to the validator in the middle; `?ids=` keeps the choice in the address, and the preview of such a link names them
 - `/staking-rewards` what stakers really got: how much of the possible reward of the last 30 epochs each validator passed on, a calculator for an amount and a validator
+- `/zero-commission` validators that take nothing from their stakers, neither of the rewards nor of MEV: what all validators take as a ring, those that never raised a fee and had no outage in 90 days, and the others, each with its place, what it paid, its missed votes and the stake that goes dark together with it
 - `/unstake` when SOL that is unstaked now is free, on the clock of the reader: this epoch as a ring, what happens to stake that is taken out, added or moved, the next epochs, how long every epoch took and how much stake left at the end of it since May 2024, next to the limit of the stake program, and what moved in and out month by month
 - `/moving` whether it matters where a validator runs: vote rewards, blocks and stake after every move since May 2024, next to peers, and what followed another commission or an outage
 - `/map` the map of validators week by week since May 2024: cities by share of stake or by number of validators, a line of time over the shares of continents that plays by itself, the largest changes of a city, a list of cities; an address keeps the week and the part of the world
@@ -118,7 +119,7 @@ src/
   layouts/      BaseLayout: document shell, theme init, shared UI init; only="mainnet" for a page about mainnet, only="all" for one that is the same for every cluster: it keeps the look of mainnet, and the cluster that a visitor has chosen stays as it was
   pages/        index, validators, validator, compare, datacenters, datacenter, where, in/<country>, map, join, history, week, solana-validators-2026, departures, moving,
                 outages, maintenance, what-if, endpoints, clients, decentralization, upgrades, roadmap, inflation-cut, post-quantum, validator-location, sfdp, jito-stake-pool, xshin,
-                sol-strategies, jpool, jagpool, staking-rewards, unstake, validator-earnings, best-days, missed-votes, who-hears-whom, spare-server, alerts, methodology, data, api, mcp, changelog,
+                sol-strategies, jpool, jagpool, staking-rewards, zero-commission, unstake, validator-earnings, best-days, missed-votes, who-hears-whom, spare-server, alerts, methodology, data, api, mcp, changelog,
                 privacy, 404;
                 embed shows how to put the card of a validator on another site, embed/validator is the card
   data/         mainnet-outages.js: every stop of mainnet since 2020, kept by hand; a new one goes on top
@@ -153,6 +154,7 @@ src/
                         the page, pool-reasons.js has the words of a pool for a place refused
     compare.js          what validators are compared by, the best figure of a row, the validator in the middle (/compare)
     rewards.js          what validators passed on to stakers: groups of them, where the reward of one went (/staking-rewards)
+    zero-commission.js  who takes nothing, in which order, and a row of the tables (/zero-commission)
     epochs.js           when this epoch ends, when the next ones begin, how long the past ones took (/unstake)
     stake-flow.js       how much stake moves in and out at the end of an epoch (epochs/mainnet-beta/stake_flow.json); stake-flow-card.js draws the two bars
     income.js           what every epoch brought one validator and what it paid; costs.js has its servers and their prices

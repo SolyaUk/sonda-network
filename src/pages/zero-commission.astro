@@ -1,0 +1,173 @@
+---
+import About from '../components/About.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import StatusStrip from '../components/StatusStrip.astro';
+import ClusterBanner from '../components/ClusterBanner.astro';
+import Footer from '../components/Footer.astro';
+import Words from '../components/Words.astro';
+import '../styles/page.css';
+import '../styles/chart.css';
+import '../styles/share.css';
+import '../styles/jito-stake-pool.css';
+import { LUCK } from '../data/luck.js';
+import '../styles/zero-commission.css';
+
+/** The heads of both tables: [key to sort by, name, what it means]. The rows come from the server, a function writes them into the page. */
+/** How high a yearly payout stands in the two small drawings: one scale for both. */
+const y = (v) => (12 + (126 * (7 - v)) / 3.1).toFixed(1);
+const HEAD = [['', 'Validator', ''], ['', 'Where', ''], ['paid', 'Paid a year', 'What its stakers got over the last 30 epochs, as a year'], ['missed', 'Missed votes', 'In this epoch'], ['stake', 'Stake, SOL', ''],
+  ['fate', 'Goes dark with it', 'The stake at its host or in its country, whichever is larger: what one failure would take down together with it']];
+const TABLES = [['steady', 'No fees, never raised, no outage in 90 days'], ['others', 'The others without fees']];
+---
+
+<BaseLayout only="mainnet" words="zero-commission" ogImage="/og/zero-commission.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/cards']} title="Solana validators with 0% commission, checked daily | SONDA" description="Every Solana validator that takes nothing from its stakers, neither of the rewards nor of MEV: where it runs, what it paid, how many votes it missed, and which of them have never raised a fee.">
+  <Header activePage="validators" part="zero-commission" />
+  <StatusStrip />
+  <ClusterBanner />
+
+  <main class="page-main jp zc">
+    <a href="/validators/" class="back-link">&larr; All validators</a>
+    <section class="page-hero"><h1 class="page-title">Solana validators with 0% commission</h1><About path="/zero-commission/" /></section>
+    <p class="jp-lead" id="zc-lead" data-words="lead">Loading the validators…</p>
+
+    <section class="jp-top" id="zc-top">
+      <div class="jp-card zc-share donut-block" id="fees">
+        <div class="jp-head"><h2 class="jp-title">What do validators take?</h2><button type="button" class="share-btn" id="zc-share"></button></div>
+        <div class="zc-ring"><div class="donut-svg" id="zc-ring"></div><ul id="zc-groups"></ul></div>
+      </div>
+      <div class="jp-card" id="pick">
+        <h2 class="jp-title">How do I pick one of them?</h2>
+        <ul class="zc-pick">
+          <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><p><b>Where it stands</b><span>If its host or its country fails, all the stake there stops at once. The lists begin with those that the least goes dark with.</span></p></li>
+          <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V11M10 19V6M16 19v-9M3 21h18"/><path d="M20.5 3.5l-1 3M20.5 3.5l-3-.5"/></svg><p><b>What it paid</b><span><span data-words="best">The most there is</span> a year is the most there is now. Less means missed votes, or a commission until lately. <a href="#luck">Other lists show 6%?</a></span></p></li>
+          <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><p><b>How long it has been so</b><span>Those of the first list have never raised a fee. Of the others, some have.</span></p></li>
+        </ul>
+        <a class="zc-link" href="/compare/">Compare up to four of them side by side</a>
+      </div>
+    </section>
+
+    {TABLES.map(([id, name]) => (
+      <section class="jp-card zc-list" id={id}>
+        <div class="jp-head"><h2 class="jp-title">{name}</h2><span class="zc-count" data-words={`${id}-count`}></span></div>
+        <table class="jp-table zc-table jp-by">
+          <thead><tr>{HEAD.map(([key, title, tip]) => <th aria-sort={key ? (key === 'fate' ? 'ascending' : 'none') : undefined} data-tip={tip || undefined}>{key ? <button type="button" data-sort={key}>{title}</button> : title}</th>)}</tr></thead>
+          <tbody data-words={id}></tbody>
+        </table>
+        <button type="button" class="h-more" data-more={id} hidden></button>
+      </section>
+    ))}
+    <p class="zc-note">Before: since May 2024, when the record of commissions begins. All of this is the past, not a promise, and no advice on whom to stake with. <a href="/methodology/#rewards">How it is counted</a></p>
+
+    <section class="jp-card zc-luck" id="luck">
+      <div>
+        <h2 class="jp-title">Why do other lists show 6% for some of them?</h2>
+        <p class="jp-say" data-words="luck"></p>
+        <p class="zc-note">All that took nothing from {LUCK.from} to {LUCK.to}, without those that share the fees of their blocks: they do pay more. Data: <a href={LUCK.source} target="_blank" rel="noopener">Trillium</a></p>
+      </div>
+      <div class="zc-rounds">
+        {LUCK.rounds.map(r => (
+          <figure>
+            <figcaption>{r.name}</figcaption>
+            <svg viewBox="0 0 300 168" role="img" aria-label={`The ${LUCK.group} that paid the most: ${r.most[0].toFixed(1)}% a year ${r.now}, ${r.most[1].toFixed(1)}% ${r.next}. The ${LUCK.group} that paid the least: ${r.least[0].toFixed(1)}%, then ${r.least[1].toFixed(1)}%.`}>
+              <path class="is-all" d={`M62 ${y(r.all[0])}L238 ${y(r.all[1])}`} />
+              {['most', 'least'].map(k => <g class={`is-${k}`}><path d={`M62 ${y(r[k][0])}L238 ${y(r[k][1])}`} /><circle cx="62" cy={y(r[k][0])} r="4.5" /><circle cx="238" cy={y(r[k][1])} r="4.5" /><text x="50" y={+y(r[k][0]) + 4.5} text-anchor="end">{r[k][0].toFixed(1)}%</text></g>)}
+              <text x="250" y={+y((r.most[1] + r.least[1]) / 2) + 4.5}>{r.most[1].toFixed(1)}%</text>
+              <text class="is-when" x="62" y="163" text-anchor="middle">{r.now}</text><text class="is-when" x="238" y="163" text-anchor="middle">{r.next}</text>
+            </svg>
+          </figure>
+        ))}
+        <ul><li class="is-most"><i></i><span>the {LUCK.group} that paid the most</span></li><li class="is-least"><i></i><span>the {LUCK.group} that paid the least</span></li><li class="is-all"><i></i><span>all of them</span></li></ul>
+      </div>
+    </section>
+
+    <section class="zc-two">
+      <div class="jp-card"><h2 class="jp-title">Will it stay at 0%?</h2><p class="jp-say" data-words="stay"></p></div>
+      <div class="jp-card"><h2 class="jp-title">What does a validator live on that takes nothing?</h2><p class="jp-say" data-words="live"></p></div>
+    </section>
+    <Words />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+import { bootstrapCluster, fetchSummary } from '../lib/data.js';
+import { face } from '../lib/card-picker.js';
+import { renderDonut } from '../lib/charts.js';
+import { fmt } from '../lib/formatters.js';
+import { loadIfAny } from '../lib/load.js';
+import { startAutoRefresh } from '../lib/refresh.js';
+import { openShare, SHARE_ICON } from '../lib/share.js';
+import { slotsOf } from '../lib/words-html.js';
+import { FEW, wordsOf } from '../lib/words/zero-commission.js';
+import { rowsHtml, SORTS, withoutFees } from '../lib/zero-commission.js';
+
+const $ = (id) => document.getElementById(id), LISTS = ['steady', 'others'];
+const COLOR = { none: 'var(--line-3)', mev: 'color-mix(in srgb, var(--line-3) 55%, var(--bg-card))', low: 'var(--line-1)', mid: 'color-mix(in srgb, var(--line-1) 55%, var(--bg-card))', high: 'var(--status-warning)', all: 'var(--text-muted)' };
+/** The same on a picture: a colour and how strong it is. */
+const TONE = { none: ['line-3', 1], mev: ['line-3', 0.5], low: ['line-1', 1], mid: ['line-1', 0.5], high: ['status-warning', 1], all: ['text-muted', 0.8] };
+const s = { z: null, best: null, open: new Set(), by: { steady: ['fate', true], others: ['fate', true] } };
+
+/** The rows of a list in the order that was asked for; who has no figure stands at the end. */
+function sorted(id) {
+  const [key, up] = s.by[id], [of] = SORTS[key], list = s.z[id];
+  if (key === 'fate' && up) return list;
+  const v = (r) => of(r) ?? (up ? Infinity : -Infinity);
+  return [...list].sort((a, b) => (up ? v(a) - v(b) : v(b) - v(a)));
+}
+function table(id) {
+  const box = $(id), list = sorted(id), more = box.querySelector('[data-more]');
+  box.querySelector('tbody').innerHTML = rowsHtml(list, s.open.has(id) ? Infinity : FEW[id], (r) => face(r, 26));
+  box.querySelectorAll('th[aria-sort]').forEach(th => { const [key, up] = s.by[id]; th.setAttribute('aria-sort', th.firstElementChild.dataset.sort === key ? (up ? 'ascending' : 'descending') : 'none'); });
+  more.hidden = list.length <= FEW[id] || s.open.has(id); more.textContent = `Show all ${fmt(list.length)}`;
+}
+function ring() {
+  const g = s.z.groups, items = g.map(([key, label, n]) => ({ key, label, value: n, color: COLOR[key], title: `${label}: ${fmt(n)} validators` }));
+  $('zc-ring').innerHTML = renderDonut(items, { size: 190, ringR: 82, innerR: 61, mid: [fmt(g[0][2]), `of ${fmt(s.z.of)} take nothing`] }).svg;
+  $('zc-groups').innerHTML = items.map(it => `<li data-ring="${it.key}"><i style="background:${it.color}"></i><span>${it.label}</span><b>${fmt(it.value)}</b></li>`).join('');
+}
+function picture() {
+  const z = s.z, g = z.groups;
+  return {
+    title: `${fmt(z.list.length)} of ${fmt(z.of)} Solana validators take nothing`, subtitle: 'Neither of the staking rewards nor of MEV', file: 'sonda-zero-commission', url: 'https://sonda.network/zero-commission/', footer: 'Commission of every validator, read from the chain',
+    text: `${fmt(z.list.length)} of ${fmt(z.of)} Solana validators take nothing from their stakers. ${fmt(z.steady.length)} of them have never raised a fee and had no outage in 90 days:`,
+    draw(p, { w, pad }) {
+      // the ring of the page, then who of them has always been like this, then the list
+      const c = pad + 142, m = 392, r = 118, all = g.reduce((a, x) => a + x[2], 0), ctx = p.ctx; let from = -Math.PI / 2;
+      for (const [key, , n] of g) {
+        const turn = (2 * Math.PI * n) / all, [tone, alpha] = TONE[key];
+        ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = p.color(tone); ctx.lineWidth = 46; ctx.beginPath(); ctx.arc(c, m, r, from + 0.012, from + Math.max(0.02, turn - 0.012)); ctx.stroke(); ctx.restore(); from += turn;
+      }
+      p.text(fmt(z.list.length), c, m + 10, { size: 58, weight: 700, face: 'display', align: 'center' }); p.text(`of ${fmt(z.of)}`, c, m + 42, { size: 21, fill: 'text-secondary', align: 'center' });
+      p.text(String(z.steady.length), 392, 372, { size: 88, weight: 700, face: 'display' });
+      ['have never raised a fee', 'and had no outage', 'in 90 days'].forEach((s, i) => p.text(s, 394, 412 + i * 31, { size: 23, fill: 'text-secondary' }));
+      p.text('What validators take', 720, 240, { size: 19, fill: 'text-muted' });
+      g.forEach(([key, label, n], i) => { const y = 284 + i * 47, [tone, alpha] = TONE[key]; p.box(720, y - 15, 17, 17, 4, tone, alpha); p.text(label, 752, y, { size: 22, fill: 'text-secondary' }); p.text(fmt(n), w - pad, y, { size: 22, weight: 600, face: 'mono', align: 'right' }); });
+    },
+  };
+}
+async function load() {
+  window.sondaSetClusterBanner?.('mainnet-beta');
+  const [sum, cards] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/current/mainnet-beta/cards.json').catch(() => null)]), z = withoutFees(cards);
+  if (sum) window.sondaUpdateStrip?.(sum);
+  if (!sum || !z) { if (!s.z && !document.querySelector('#steady tbody tr')) { $('zc-lead').textContent = 'The list is not available at the moment. Please come later.'; document.querySelectorAll('.zc-list, #zc-top').forEach(e => { e.hidden = true; }); } return; }
+  s.z = z;
+  document.querySelectorAll('.zc-list, #zc-top').forEach(e => { e.hidden = false; });
+  const slots = slotsOf(wordsOf('/zero-commission/', { summary: sum, cards }));
+  document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !LISTS.includes(e.dataset.words) && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
+  ring(); LISTS.forEach(table);
+}
+
+document.querySelector('main').addEventListener('click', (e) => {
+  const sort = e.target.closest('[data-sort]'), more = e.target.closest('[data-more]'), row = e.target.closest('.zc-table tbody tr'), id = e.target.closest('.zc-list')?.id;
+  if (!s.z) return;
+  if (sort) { const was = s.by[id], key = sort.dataset.sort; s.by[id] = [key, was[0] === key ? !was[1] : SORTS[key][1]]; table(id); }
+  else if (more) { s.open.add(id); table(id); }
+  else if (row && !e.target.closest('a')) location.href = row.querySelector('a').href;
+});
+$('zc-share').innerHTML = `${SHARE_ICON}<span>Share</span>`;
+$('zc-share').addEventListener('click', () => { if (s.z) openShare(picture()); });
+bootstrapCluster();
+load();
+startAutoRefresh(load, { intervalMs: 300000 });
+</script>

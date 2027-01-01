@@ -108,3 +108,19 @@ html[data-theme='light'] .jp-of .on-dark, html:not([data-theme='light']) .jp-of 
   .jp-table .jp-way:empty { display: none; }
 }
 @media (forced-colors: active) { .jp-seat { forced-color-adjust: none; } }
+
+/* a table with buttons for heads: the rows stand in the order of the one that was pressed. On a phone these heads are chips above the rows */
+.jp-by th { white-space: nowrap; }
+.jp-by th button { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+.jp-by th button::after { content: ''; display: inline-block; width: 0; height: 0; margin-left: 0.35rem; border: 4px solid transparent; vertical-align: 2px; opacity: 0.45; border-bottom-color: currentColor; }
+.jp-by th:is([aria-sort="ascending"], [aria-sort="descending"]) button { color: var(--text-primary); }
+.jp-by th[aria-sort="ascending"] button::after { opacity: 1; }
+.jp-by th[aria-sort="descending"] button::after { opacity: 1; border-bottom-color: transparent; border-top-color: currentColor; vertical-align: -2px; }
+@media (max-width: 760px) {
+  .jp-table.jp-by thead { display: block; }
+  .jp-table.jp-by thead tr { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.2rem 0 0.5rem; }
+  .jp-table.jp-by th { display: none; }
+  .jp-table.jp-by th[aria-sort] { display: block; width: auto; padding: 0; border: 0; }
+  .jp-table.jp-by th button { min-height: 32px; padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 999px; font-family: var(--font-body); font-size: 0.78rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .jp-table.jp-by th:is([aria-sort="ascending"], [aria-sort="descending"]) button { border-color: var(--cluster-accent); }
+}

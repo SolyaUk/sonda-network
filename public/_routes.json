@@ -42,6 +42,8 @@
     "/staking-rewards.*",
     "/unstake/",
     "/unstake.*",
+    "/zero-commission/",
+    "/zero-commission.*",
     "/overview.*",
     "/missed-votes/",
     "/missed-votes.*",

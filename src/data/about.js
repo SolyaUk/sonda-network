@@ -39,6 +39,7 @@ export const UNTIL = {
   '/sol-strategies/': 'Equal shares for the validators with the best Wiz Score of stakewiz.com.',
   '/jpool/': 'Some of its places go to the highest yield. See how far yours is.',
   '/jagpool/': 'Where they stand, and how they rank in their groups.',
+  '/zero-commission/': 'They take nothing from their stakers, neither of the rewards nor of MEV.',
   '/week/': 'Who came, who left, who moved and who raised the commission.',
   '/moving/': 'What changed for validators that moved: votes, blocks and stake.',
   '/departures/': 'Which hosts, when, how many validators, and where they went.',
