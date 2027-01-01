@@ -43,6 +43,7 @@ import { plainOf } from './upgrades.js';
 import { flowBetween, flowOf, flowOfDays, mostLeft } from './stake-flow.js';
 import { weekOf, weekPath } from './week.js';
 import { LISTED } from '../data/metrics-listed.js';
+import { parted } from './past-lines.js';
 
 const SITE = 'https://sonda.network', DATA = 'https://data.sonda.network';
 const MODERN = '2026-07-28', LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26'];
@@ -454,7 +455,7 @@ const TOOLS = [
       required: ['what'],
     },
     async run({ what, names, from, step }, ctx) {
-      const now = await ctx.read('epochs/mainnet-beta/trends.json', 600), early = !from || from < now.dates[0].slice(0, 7) ? await ctx.read('epochs/mainnet-beta/past.json', 3600) : null;
+      const now = await ctx.read('epochs/mainnet-beta/trends.json', 600), early = !from || from < now.dates[0].slice(0, 7) ? parted(await ctx.read('epochs/mainnet-beta/past.json', 3600)) : null;
       // the years before the chain remembers are kept with the site, one epoch of every month
       const old = early && what !== 'city' && what !== 'client' && (!from || from < early.dates[0].slice(0, 7)) ? records21 : null;
       const files = [old, early, now].filter(Boolean), points = pointsOf(files, step, from), at = (line) => points.map(([f, i]) => line(files[f])?.[i] ?? null);
@@ -468,7 +469,7 @@ const TOOLS = [
       const chosen = names?.length ? names.map(n => (dim === 'country' ? keys.find(k => isCountry(k, n)) : keys.find(k => plain(show(k)) === plain(n)) || keys.find(k => plain(show(k)).includes(plain(n))))).filter(Boolean) : keys.slice(0, 5);
       if (!chosen.length) throw new BadInput(`None of ${names.join(', ')} is known here. The largest now: ${keys.slice(0, 10).map(show).join(', ')}.`);
       const series = chosen.map(k => ({ name: show(k), stake_pct: at(f => f.by[dim][k]?.stake_pct) })), first = series[0], blur = dim === 'client' && early?.meta?.unsure, when = (e) => day(early.dates[early.epochs.indexOf(e)]);
-      return { answer: `${first.name}: ${pct(first.stake_pct[0] ?? 0)} of Solana stake on ${day(dates[0])}, ${pct(first.stake_pct.at(-1) ?? 0)} on ${day(dates.at(-1))}.`, page: page(dim === 'client' ? '/clients/' : '/history/'), ...base, series, note: blur ? `From ${when(blur.from_epoch)} to ${when(blur.to_epoch)} the chain does not tell Jito from JitoBAM, so the shares of the two are null.` : records || undefined };
+      return { answer: `${first.name}: ${pct(first.stake_pct[0] ?? 0)} of Solana stake on ${day(dates[0])}, ${pct(first.stake_pct.at(-1) ?? 0)} on ${day(dates.at(-1))}.`, page: page(dim === 'client' ? '/clients/' : '/history/'), ...base, series, note: blur ? `From ${when(blur.from_epoch)} to ${when(blur.to_epoch)} the chain does not tell Jito from JitoBAM: for those weeks the two are apart by the list of who was connected to BAM that Trillium kept (CC BY 4.0).` : records || undefined };
     },
   },
   {

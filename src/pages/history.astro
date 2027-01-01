@@ -211,29 +211,29 @@ function drawTrend() {
   $('h-list-more').textContent = s.all ? 'Show the largest' : `Show all ${sorted.length}`;
 
   s.chart?.destroy();
-  const drawn = v.rows.filter(r => r.color || r.key === s.focus);
+  // on 21 October 2026, the night of Alpenglow, BAM was off almost everywhere and nobody ran Firedancer: one epoch, and the lines pass it by
+  const drawn = v.rows.filter(r => r.color || r.key === s.focus), night = s.dim === 'client' && s.cluster === 'mainnet-beta' ? [v.epochs.indexOf(ALPENGLOW[s.cluster])].filter(i => i > 0 && i < v.epochs.length - 1) : [];
   s.chart = lineChart($('h-chart'), {
     times: v.times, height: window.innerWidth < 640 ? 260 : 380, fmt: (x) => `${Number(x.toFixed(1))}%`,
     title: `${DIMS[s.dim][1]} from ${since} to ${dayText(v.times[v.times.length - 1])}`,
-    when: (i) => `${dayText(v.times[i])}, epoch ${v.epochs[i]}`,
-    series: drawn.map(r => ({ key: r.key, name: mark(r.key).label, color: r.color || 'var(--text-primary)', values: r.values, strong: r.key === s.focus, muted: !!s.focus && !!f && r.key !== s.focus })),
-    // on 21 October 2026, the night of Alpenglow, BAM was off for half a day almost everywhere: the line of Jito jumps
+    when: (i) => `${dayText(v.times[i])}, epoch ${v.epochs[i]}${night.includes(i) ? ', the night of Alpenglow' : ''}`,
+    series: drawn.map(r => ({ key: r.key, name: mark(r.key).label, color: r.color || 'var(--text-primary)', values: r.values, pass: night, strong: r.key === s.focus, muted: !!s.focus && !!f && r.key !== s.focus })),
     marks: [...(since2021() ? [{ t: HETZNER, text: window.innerWidth < 640 ? 'Hetzner' : 'Hetzner cuts Solana off', left: true }, { t: Date.parse(s.whole.dates[0]), text: 'from the chain', low: true }] : []), ...(data() === s.whole && s.whole ? [{ t: Date.parse(s.trends.dates[0]), text: 'our own snapshots' }] : []), ...(s.dim === 'client' && ALPENGLOW[s.cluster] ? [{ t: v.times[v.epochs.indexOf(ALPENGLOW[s.cluster])], text: 'Alpenglow', low: true }] : [])],
   });
-  s.trend = { v, drawn, since };
-  const old = since2021(), u = data() === s.whole && s.dim === 'client' ? s.whole.unsure : null, at = u && [u.from_epoch, u.to_epoch].map(e => v.times[v.epochs.indexOf(e)]), sum = u && u.together_pct;
-  $('h-trend-note').hidden = !u && !old;
+  s.trend = { v, drawn, since, night };
+  const old = since2021(), u = data() === s.whole && s.dim === 'client' ? s.whole.unsure : null, at = u && [u.from_epoch, u.to_epoch].map(e => v.times[v.epochs.indexOf(e)]);
+  $('h-trend-note').hidden = !u && !old && !night.length;
   if (old) $('h-trend-note').textContent = `Until May 2024 the data is from public records of the Solana Foundation and Marinade Finance. The provider is certain there, the country is right for about nine tenths of the stake${s.dim === 'city' ? ', the city for about eight: take it as a rough picture' : ''}.`;
-  if (u) $('h-trend-note').textContent = `From ${dayText(at[0])} to ${dayText(at[1])} the client of Jito said that it ran BAM even where it did not, so the two have no line there. Together they had ${Math.round(Math.min(...sum))} to ${Math.round(Math.max(...sum))}% of stake.`;
+  if (u || night.length) $('h-trend-note').textContent = [u && `From ${dayText(at[0])} to ${dayText(at[1])} Jito and JitoBAM are told apart by who was connected to BAM, as Trillium wrote it down: the client itself said BAM everywhere.`, night.length && `The lines pass by ${dayText(v.times[night[0]])}, the night of the change to Alpenglow, when BAM and Firedancer were off for one epoch: point there to see it.`].filter(Boolean).join(' ');
 }
 
 /** The chart as a picture to share: the lines with their names, the largest first. */
 function shareTrend() {
-  const { v, drawn, since } = s.trend, now = drawn.sort((a, b) => b.now - a.now).slice(0, 9), top = now[0], first = mark(top.key).label, main = s.cluster === 'mainnet-beta', what = { provider: 'hosting providers', country: 'countries', city: 'cities', client: 'clients' }[s.dim];
+  const { v, drawn, since, night } = s.trend, now = drawn.sort((a, b) => b.now - a.now).slice(0, 9), top = now[0], first = mark(top.key).label, main = s.cluster === 'mainnet-beta', what = { provider: 'hosting providers', country: 'countries', city: 'cities', client: 'clients' }[s.dim];
   openShare({
     title: DIMS[s.dim][1], subtitle: `Share of ${main ? "Solana's" : 'the'} stake since ${since}. ${first}: ${pct(top.now)}, was ${pct(top.was)}`, file: `solana-stake-by-${s.dim}`, url: location.href.split('#')[0],
     text: `Who holds the stake of ${main ? 'Solana' : `Solana's ${s.cluster}`}, by ${what}: ${now.slice(0, 3).map(r => `${mark(r.key).label} ${pct(r.now)}`).join(', ')}. Every epoch since ${since}:`,
-    draw: (p, { w, pad }) => paintLines(p, { times: v.times, series: now.map(r => ({ name: mark(r.key).label, color: r.color || 'text-primary', values: r.values })), fmt: (x) => `${Number(x.toFixed(1))}%`, last: pct, ends: 300, upright: since2021() ? [{ t: HETZNER, text: 'Hetzner cuts Solana off' }] : [] }, { x: pad - 10, y: 196, w: w - 2 * pad + 10, h: 420 }),
+    draw: (p, { w, pad }) => paintLines(p, { times: v.times, series: now.map(r => ({ name: mark(r.key).label, color: r.color || 'text-primary', values: r.values, pass: night })), fmt: (x) => `${Number(x.toFixed(1))}%`, last: pct, ends: 300, upright: since2021() ? [{ t: HETZNER, text: 'Hetzner cuts Solana off' }] : [] }, { x: pad - 10, y: 196, w: w - 2 * pad + 10, h: 420 }),
   });
 }
 

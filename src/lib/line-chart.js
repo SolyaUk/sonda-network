@@ -3,8 +3,9 @@
  * every line at that moment. Pointer, touch and arrow keys. Colours come from CSS variables,
  * so a change of theme needs no redraw; a change of width draws it again.
  *
- * lineChart(el, { times, series: [{ key, name, color, values, muted, strong, dashed, dots }], fmt, title, height })
+ * lineChart(el, { times, series: [{ key, name, color, values, muted, strong, dashed, dots, pass }], fmt, title, height })
  * returns { destroy, point }. values may hold null: the line is interrupted there.
+ * pass = numbers of points that the line passes by: their values stand in the tooltip only.
  * Also: cap (values above it are drawn at the top with a mark), floor of the axis from 0 on,
  * area (the space under the first line is tinted), marks [{ t, text, low, foot, left }] (upright lines with a
  * word, low = one row further down, foot = at the base line, left = before the line), ticks [i] (small marks on the base line), rows(i) (rows of the tooltip in place of
@@ -53,10 +54,11 @@ export function timeTicks(t0, t1, room) {
   return out.filter((_, i) => (i - year) % every === 0);
 }
 
-/** Path of one line; a gap in the values lifts the pen. */
-export function linePath(xs, values, y) {
+/** Path of one line; a gap in the values lifts the pen, a point to pass by does not. */
+export function linePath(xs, values, y, pass = []) {
   let d = '', pen = false;
   values.forEach((v, i) => {
+    if (pass.includes(i)) return;
     if (v == null) { pen = false; return; }
     d += `${pen ? 'L' : 'M'}${xs[i].toFixed(1)} ${y(v).toFixed(1)}`;
     pen = true;
@@ -93,7 +95,7 @@ export function lineChart(el, opts) {
     const order = [...series].sort((a, b) => (a.strong ? 1 : 0) - (b.strong ? 1 : 0) || (b.muted ? 1 : 0) - (a.muted ? 1 : 0));
     const lines = order.map(s => {
       const last = s.values[s.values.length - 1];
-      return `<g class="lc-line${s.muted ? ' is-muted' : ''}${s.strong ? ' is-strong' : ''}${s.dashed ? ' is-dashed' : ''}" style="--c:${s.color}"><path d="${linePath(xs, s.values, y)}"/>${cap < Infinity ? s.values.map((v, i) => (v > yMax ? `<path class="lc-over" d="M${(xs[i] - 3.5).toFixed(1)} ${pad.t + 1}l3.5 -6 3.5 6z"/>` : '')).join('') : ''}${last != null ? `<circle cx="${xs[xs.length - 1].toFixed(1)}" cy="${y(last).toFixed(1)}" r="3"/>` : ''}${s.dots ? s.values.map((v, i) => (v != null && i > 0 && s.values[i - 1] != null ? `<circle cx="${xs[i].toFixed(1)}" cy="${y(v).toFixed(1)}" r="4"/>` : '')).join('') : ''}</g>`;
+      return `<g class="lc-line${s.muted ? ' is-muted' : ''}${s.strong ? ' is-strong' : ''}${s.dashed ? ' is-dashed' : ''}" style="--c:${s.color}"><path d="${linePath(xs, s.values, y, s.pass)}"/>${cap < Infinity ? s.values.map((v, i) => (v > yMax ? `<path class="lc-over" d="M${(xs[i] - 3.5).toFixed(1)} ${pad.t + 1}l3.5 -6 3.5 6z"/>` : '')).join('') : ''}${last != null ? `<circle cx="${xs[xs.length - 1].toFixed(1)}" cy="${y(last).toFixed(1)}" r="3"/>` : ''}${s.dots ? s.values.map((v, i) => (v != null && i > 0 && s.values[i - 1] != null ? `<circle cx="${xs[i].toFixed(1)}" cy="${y(v).toFixed(1)}" r="4"/>` : '')).join('') : ''}</g>`;
     });
     // the space under the first line, run by run
     let area = '';
@@ -215,7 +217,7 @@ export function paintLine(p, { times, values, color, fmt, marks = [], xticks = n
 /** Several lines on one axis; ends = room on the right for their names with the last values. series: [{ name, color, values }] */
 export function paintLines(p, { times, series, fmt, last = fmt, upright = [], ends = 280 }, { x, y, w: whole, h }) {
   const w = whole - ends, { ctx } = p, { X, Y } = axes(p, { times, top: Math.max(...series.flatMap(s => s.values.filter(v => v != null))), fmt, upright }, { x, y, w, h }), n = times.length;
-  for (const s of [...series].reverse()) stroke(p, s.values.map((v, i) => (v == null ? null : [X(times[i]), Y(v)])), 3.5, s.color);
+  for (const s of [...series].reverse()) stroke(p, s.values.map((v, i) => (v == null ? null : [X(times[i]), Y(v)])).filter((_, i) => !s.pass?.includes(i)), 3.5, s.color);
   // names from the bottom up, each at the end of its line and at least a row above the one before
   const step = 28, low = y + h - 38, list = series.filter(s => s.values[n - 1] != null).map(s => ({ s, v: s.values[n - 1], at: Y(s.values[n - 1]) + 7 })).sort((a, b) => a.v - b.v);
   list.forEach((e, i) => { e.at = Math.min(e.at, i ? list[i - 1].at - step : low); });

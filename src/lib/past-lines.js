@@ -5,7 +5,26 @@
  * a function of Cloudflare has no time to read past.json and gets src/data/past-lines.json, made
  * by tools/past-months.mjs with the same code. Only numbers and strings here, no page.
  */
+import { BAM_GAP } from '../data/bam-gap.js';
+
 const known = (key) => key && !/^(unknown|unresolved|null)$/i.test(key);
+
+/**
+ * past.json with Jito and JitoBAM apart also in the two months for which it knows only the two together
+ * (src/data/bam-gap.js); what the file knows by itself stays. meta.unsure still says which months those are.
+ */
+export function parted(d) {
+  const u = d?.meta?.unsure, old = d?.by?.client;
+  if (!u || u.from_epoch !== BAM_GAP.from_epoch || !old?.Jito || !old.JitoBAM) return d;
+  const first = d.epochs.indexOf(u.from_epoch), rest = Object.entries(old).filter(([k]) => !u.clients.includes(k)), copy = (x) => ({ stake_pct: [...x.stake_pct], validators: [...x.validators] }), jito = copy(old.Jito), bam = copy(old.JitoBAM);
+  BAM_GAP.stake_pct.forEach((v, k) => {
+    const i = first + k;
+    if (bam.stake_pct[i] == null) { bam.stake_pct[i] = v; jito.stake_pct[i] = Math.round(100 * (u.together_pct[k] - v)) / 100; }
+    // how many run one of the two is what the other clients leave
+    if (bam.validators[i] == null) { bam.validators[i] = BAM_GAP.validators[k]; jito.validators[i] = Math.max(0, (d.lines.validators[i] || 0) - rest.reduce((a, [, x]) => a + (x.validators[i] || 0), 0) - BAM_GAP.validators[k]); }
+  });
+  return { ...d, by: { ...d.by, client: { ...old, Jito: jito, JitoBAM: bam } } };
+}
 
 /** Shares of the clients that ever had 0.1% of the stake. */
 export const clientLines = (d) => Object.fromEntries(Object.entries(d.by.client || {}).filter(([, x]) => x.stake_pct.some(v => v >= 0.1)).map(([key, x]) => [key, x.stake_pct]));

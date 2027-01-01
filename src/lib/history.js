@@ -16,13 +16,14 @@
 import { loadIfAny, R2_BASE } from './load.js';
 import { fmt, plural } from './formatters.js';
 import { longDay } from './plain.js';
+import { parted } from './past-lines.js';
 
 const cache = new Map();
 async function load(cluster, name) {
   const key = `${cluster}/${name}`;
   if (!cache.has(key)) {
     cache.set(key, loadIfAny(`/epochs/${key}.json`)
-      .then(d => { if (!d?.epochs?.length) { cache.delete(key); return null; } return d; }));
+      .then(d => { if (!d?.epochs?.length) { cache.delete(key); return null; } return name === 'past' ? parted(d) : d; }));
   }
   return cache.get(key);
 }

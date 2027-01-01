@@ -145,7 +145,6 @@ fetchSummary('mainnet-beta').then(m => { if (m) document.querySelectorAll('[data
 
 const el = document.getElementById('yr-clients'), pct = (v) => `${v.toFixed(1)}%`;
 const names = stacked(Object.keys(y.clients)), series = names.map(name => ({ key: name, name, color: clientColor(name), values: y.clients[name].map(v => v || 0) }));
-if (y.jito_or_jitobam) series.splice(names.indexOf('Jito') + 1, 0, { key: 'either', name: 'Jito or JitoBAM', color: clientColor('Jito'), hatch: [clientColor('Jito'), clientColor('JitoBAM')], values: y.jito_or_jitobam.map(v => v || 0) });
 stackChart(el, { times: timesOf(y.dates), series, fmt: pct, height: innerWidth < 700 ? 300 : 360, title: `Clients by share of the stake in ${y.year}`, marks: [{ t: Date.parse(y.alpenglow.date), text: 'Alpenglow' }], when: (i) => `${longDate(Date.parse(y.dates[i]))}, epoch ${y.epochs[i]}` });
 
 // ---------- the picture ----------

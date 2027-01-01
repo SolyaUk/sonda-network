@@ -13,7 +13,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { PLACES } from '../src/data/places.js';
-import { pastLines } from '../src/lib/past-lines.js';
+import { parted, pastLines } from '../src/lib/past-lines.js';
 import { weeksOf } from '../src/lib/map-weeks.js';
 
 const folder = process.argv[2], DATA = 'https://data.sonda.network/', E = 'epochs/mainnet-beta/';
@@ -37,7 +37,7 @@ const write = (name, text) => writeFileSync(new URL(`../src/data/${name}.json`, 
 write('past-months', `${JSON.stringify(out).replace(/("(?:dates|validators|provider|country|city)":)/g, '\n$1').replace(/\],"/g, '],\n"')}\n`);
 console.log(`${out.dates.length} months, ${['provider', 'country', 'city'].map(k => `${Object.keys(out[k]).length} by ${k}`).join(', ')}`);
 
-const lines = pastLines(past);
+const lines = pastLines(parted(past));
 write('past-lines', `{\n${Object.entries(lines).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`);
 console.log(`${lines.dates.length} epochs, clients ${Object.keys(lines.clients).join(', ')}`);
 

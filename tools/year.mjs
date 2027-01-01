@@ -11,11 +11,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { codeOf } from '../src/lib/clients.js';
 import { departuresOf } from '../src/lib/departures.js';
+import { parted } from '../src/lib/past-lines.js';
 import { lastYear, LINE_SOL, yearsLater } from '../src/lib/survival.js';
 
 const YEAR = Number(process.argv[2]), folder = process.argv[3], DATA = 'https://data.sonda.network/epochs/mainnet-beta/';
 const read = async (name) => (folder ? JSON.parse(readFileSync(`${folder}/epochs_mainnet-beta_${name.replace('/', '_')}.json`, 'utf8')) : (await fetch(`${DATA}${name}.json`, { headers: { 'user-agent': 'SONDA year' } })).json());
-const [past, trends, pastStays, moves, axis, outages, pastOutages, releases, pastVoted] = await Promise.all(['past', 'trends', 'past_stays', 'moves', 'series/axis', 'outages', 'past_outages', 'releases', 'past_voted'].map(read));
+const [early, trends, pastStays, moves, axis, outages, pastOutages, releases, pastVoted] = await Promise.all(['past', 'trends', 'past_stays', 'moves', 'series/axis', 'outages', 'past_outages', 'releases', 'past_voted'].map(read));
+const past = parted(early);
 
 const [survival, departures, halts] = await Promise.all(['survival', 'departures', 'halts'].map(read));
 const calendar = folder ? JSON.parse(readFileSync(`${folder}/calendar.json`, 'utf8')) : await (await fetch('https://data.sonda.network/calendar.json', { headers: { 'user-agent': 'SONDA year' } })).json();
@@ -90,11 +92,8 @@ const code = (kind, i) => round([...new Set([...Object.keys(past.by.client), ...
 const seconds = (d) => Date.parse(`${d}T00:00:00Z`) / 1000, inYear = (t) => t >= seconds(`${YEAR}-01-01`) && t < seconds(`${YEAR + 1}-01-01`);
 // until our own watch began outages are read from the votes on the chain
 const events = [...pastOutages.events, ...outages.events].map(e => ({ t: typeof e.start === 'number' ? e.start : Date.parse(e.from) / 1000, minutes: Math.max(1, Math.round(e.chain?.minutes ?? e.minutes ?? e.minutes_of_votes)), provider: e.provider, validators: e.chain?.validators ?? e.validators, stake_pct: round(e.chain?.stake_pct ?? e.stake_pct, 1), city: e.cities?.length === 1 ? e.cities[0].city : null })).filter(e => inYear(e.t)).sort((a, b) => a.t - b.t);
-// for a while in spring the chain did not tell Jito from JitoBAM: only the two together are known
-const u = past.meta.unsure, blur = u && u.to_epoch >= E0 && u.from_epoch <= E1 ? range.map(i => (epochs[i] >= u.from_epoch && epochs[i] <= u.to_epoch ? round(u.together_pct[epochs[i] - u.from_epoch], 1) : null)) : null;
-if (blur) for (const k of u.clients) if (clients[k]) clients[k] = clients[k].map((v, i) => (blur[i] == null ? v : null));
-// Jito and JitoBAM together are known for every epoch; what depends on the code of Agave, wholly or by half
-const jitos = range.map(i => round(epochs[i] >= u?.from_epoch && epochs[i] <= u?.to_epoch ? u.together_pct[epochs[i] - u.from_epoch] : (share('client', 'Jito', i) || 0) + (share('client', 'JitoBAM', i) || 0), 1));
+// Jito and JitoBAM together; what depends on the code of Agave, wholly or by half
+const jitos = range.map(i => round((share('client', 'Jito', i) || 0) + (share('client', 'JitoBAM', i) || 0), 1));
 const onAgave = (i) => round([...new Set([...Object.keys(past.by.client), ...Object.keys(trends.by.client)])].filter(k => known(k) && ['agave', 'both'].includes(codeOf(k))).reduce((s, k) => s + (share('client', k, i) || 0), 0), 1);
 const complete = after > 0;
 // ---------- who lasts a year, the rules of the year, the hours that went wrong, what comes next ----------
@@ -113,7 +112,7 @@ const out = {
   third: { validator: line('nakamoto_validator'), provider: line('nakamoto_provider'), city: line('nakamoto_city'), country: line('nakamoto_country') }, half_km: line('half_km'),
   moves: { changes: changes.length, validators: new Set(changes.map(c => c.vote)).size, abroad: changes.filter(c => c.a.country_code !== c.b.country_code).length, to: tally(changes.filter(c => c.a.city !== c.b.city).map(c => `${c.b.city}, ${c.b.country_code}`)).slice(0, 5), from: tally(changes.filter(c => c.a.city !== c.b.city).map(c => `${c.a.city}, ${c.a.country_code}`)).slice(0, 5) },
   provider: change('provider', 6), country: change('country', 6), city: change('city', 6), top_city: null,
-  clients, jito_or_jitobam: blur, jito_and_jitobam: jitos, on_agave_code: [onAgave(i0), onAgave(i1)], code: { firedancer: [code('firedancer', 0), code('firedancer', range.length - 1)], both: [code('both', 0), code('both', range.length - 1)] }, firedancer_code: range.map((_, i) => code('firedancer', i)),
+  clients, jito_and_jitobam: jitos, on_agave_code: [onAgave(i0), onAgave(i1)], code: { firedancer: [code('firedancer', 0), code('firedancer', range.length - 1)], both: [code('both', 0), code('both', range.length - 1)] }, firedancer_code: range.map((_, i) => code('firedancer', i)),
   lasted: { from: lasted.from, line_sol: LINE_SOL, small_pct: lasted.small.pct, large_pct: lasted.large.pct, all_pct: lasted.all.pct, year_before_pct: earlier.pct }, more_validators: lands, top_provider: { name: host1, was: round(share('provider', host1, i0), 1), now: round(share('provider', host1, i1), 1) }, harmonic: [harmonic(0), harmonic(range.length - 1)], slots, left,
   thin: thin ? { t: thin.start, minutes: thin.minutes, max_pct: thin.max_pct, why: thin.why, url: thin.url } : null, ahead: next ? { release: /[\d.]+/.exec(next.id)[0], day: next.start.slice(0, 10), rules: opens?.start.slice(0, 10) || null } : null,
   outages: events, releases: releases.releases.filter(r => r.reached?.['95'] && r.reached['95'].startsWith(String(YEAR))).map(r => ({ release: r.release, half: r.reached['50'], most: r.reached['95'], days: r.days_to_95 })), features: releases.opened.filter(f => f.date?.startsWith(String(YEAR))).length, alpenglow: { epoch: axis.alpenglow_from_epoch, date: dates[epochs.indexOf(axis.alpenglow_from_epoch)] || null, on_agave_code: onAgave(epochs.indexOf(axis.alpenglow_from_epoch)) },

@@ -3,12 +3,11 @@
  * A crosshair with a tooltip that lists the bands from the top down. Pointer, touch and arrow
  * keys as in line-chart.js, whose styles it shares. Names stand inside the bands where they fit.
  *
- * stackChart(el, { times, series: [{ key, name, short, color, values, hatch }], fmt, title, height, groups, marks, when, max, unit })
+ * stackChart(el, { times, series: [{ key, name, short, color, values }], fmt, title, height, groups, marks, when, max, unit })
  *   groups  [{ to, name, label }]: a line over the series with the key `to`; its name and the share
  *           of everything from the last such line up to it stand in the tooltip, the label at the
  *           line; edge: false draws no line
  *   marks   [{ t, text }]: a moment with a word over it
- *   hatch   stripes: two series that cannot be told apart at that time
  *   max     the end of the axis, 100 when it is left out; unit = what stands after its numbers, %
  * returns { destroy }.
  */
@@ -51,7 +50,7 @@ function runs(layer, max) {
 
 export function stackChart(el, opts) {
   const { times, series, fmt = (v) => `${v}`, title = '', height = 340, groups = [], marks = [], max = 100, unit = '%' } = opts, n = times.length;
-  const t0 = times[0], t1 = times[n - 1], layers = layersOf(series, n), hatch = `hatch-${Math.random().toString(36).slice(2, 8)}`;
+  const t0 = times[0], t1 = times[n - 1], layers = layersOf(series, n);
   let xs = [], w = 0, at = null;
   const head = PAD.t + (marks.length ? HEAD : 0), y = (v) => head + (height - head - PAD.b) * (1 - Math.min(v, max) / max);
   el.classList.add('lchart', 'schart');
@@ -65,7 +64,7 @@ export function stackChart(el, opts) {
     const inner = w - PAD.l - PAD.r;
     xs = times.map(t => PAD.l + inner * (t1 > t0 ? (t - t0) / (t1 - t0) : 0.5));
     const edge = (k, side) => layers[k].map((v, i) => `${xs[i].toFixed(1)} ${y(v[side]).toFixed(1)}`);
-    const bands = series.map((s, k) => (s.values.some(v => v > 0) ? `<path class="sc-band" data-k="${k}" d="M${edge(k, 1).join('L')}L${edge(k, 0).reverse().join('L')}Z" style="--c:${s.color}"${s.hatch ? ` fill="url(#${hatch})"` : ''}/>` : '')).join('');
+    const bands = series.map((s, k) => (s.values.some(v => v > 0) ? `<path class="sc-band" data-k="${k}" d="M${edge(k, 1).join('L')}L${edge(k, 0).reverse().join('L')}Z" style="--c:${s.color}"/>` : '')).join('');
     const grid = [0, 25, 50, 75, 100].map(p => (p * max) / 100).map(v => `<text x="${PAD.l - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}${unit}</text><line x1="${PAD.l}" x2="${w - PAD.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${v === 0 ? 'lc-base' : 'sc-grid'}"/>`).join('');
     const ticks = timeTicks(t0, t1, inner).map(([t, text]) => { const x = PAD.l + inner * ((t - t0) / (t1 - t0 || 1)); return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${height - PAD.b}" y2="${height - PAD.b + 4}" class="lc-base"/><text x="${x.toFixed(1)}" y="${height - 8}" text-anchor="${x > w - 30 ? 'end' : x < PAD.l + 14 ? 'start' : 'middle'}">${esc(text)}</text>`; }).join('');
     const names = series.map((s, k) => {
@@ -74,8 +73,7 @@ export function stackChart(el, opts) {
     }).join('');
     const lines = last.slice(0, -1).map((k, g) => (k < 0 || groups[g].edge === false ? '' : `<path class="sc-edge" d="${runs(layers[k], max).map(([a, b]) => `M${edge(k, 1).slice(a, b + 1).join('L')}`).join('')}"/>${groups[g].label ? `<text class="sc-label" x="${w - PAD.r - 6}" y="${(Math.min(...layers[k].slice(-Math.ceil(n * 0.16)).map(v => y(v[1]))) - 7).toFixed(1)}" text-anchor="end">${esc(groups[g].label)}</text>` : ''}`)).join('');
     const said = marks.filter(m => m.t > t0 && m.t < t1).map(m => { const x = PAD.l + inner * ((m.t - t0) / (t1 - t0 || 1)); return `<line class="lc-mark" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${head - 5}" y2="${height - PAD.b}"/><text x="${x.toFixed(1)}" y="${head - 9}" text-anchor="${x > w - 40 ? 'end' : 'middle'}">${esc(m.text)}</text>`; }).join('');
-    const stripes = series.find(s => s.hatch);
-    plot.innerHTML = `<svg width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" aria-hidden="true">${stripes ? `<defs><pattern id="${hatch}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${stripes.hatch[0]}"/><rect width="3.5" height="7" fill="${stripes.hatch[1]}"/></pattern></defs>` : ''}${bands}${grid}${lines}${said}${names}${ticks}<g class="lc-cross" hidden><line y1="${PAD.t}" y2="${height - PAD.b}"/></g></svg>`;
+    plot.innerHTML = `<svg width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" aria-hidden="true">${bands}${grid}${lines}${said}${names}${ticks}<g class="lc-cross" hidden><line y1="${PAD.t}" y2="${height - PAD.b}"/></g></svg>`;
     if (at != null) show(at);
   }
   /** The bands of one moment from the top down, with the sum of a group over its members. */
@@ -84,7 +82,7 @@ export function stackChart(el, opts) {
     for (let k = series.length - 1; k >= 0; k--) {
       const g = last.indexOf(k);
       if (g >= 0 && groups[g].name) rows.push({ head: true, name: groups[g].name, text: fmt(sum((last[g - 1] ?? -1) + 1, k)) });
-      if (series[k].values[i] > 0) rows.push({ name: series[k].name, text: fmt(series[k].values[i]), color: series[k].hatch ? series[k].hatch[0] : series[k].color, k });
+      if (series[k].values[i] > 0) rows.push({ name: series[k].name, text: fmt(series[k].values[i]), color: series[k].color, k });
     }
     return rows.filter((r, i2) => !r.head || (rows[i2 + 1] && !rows[i2 + 1].head));
   }
@@ -123,15 +121,6 @@ export function stackChart(el, opts) {
   return { destroy() { watch.disconnect(); document.removeEventListener('pointerdown', away); el.innerHTML = ''; el.classList.remove('schart'); } };
 }
 
-function stripes(ctx, [a, b]) {
-  const c = document.createElement('canvas'), q = c.getContext('2d');
-  c.width = c.height = 12;
-  q.fillStyle = a; q.fillRect(0, 0, 12, 12);
-  q.fillStyle = b;
-  for (const x of [-12, 0, 12]) { q.beginPath(); q.moveTo(x, 12); q.lineTo(x + 6, 12); q.lineTo(x + 18, 0); q.lineTo(x + 12, 0); q.fill(); }
-  return ctx.createPattern(c, 'repeat');
-}
-
 /**
  * The same on the canvas of a picture to share: p is the painter of share.js. ends = room on the
  * right for the names of the bands with their last values, fmt = how these read.
@@ -145,7 +134,7 @@ export function paintStack(p, { times, series, groups = [], max = 100, ends = 0,
     ctx.save(); ctx.beginPath();
     layers[k].forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v[1])) : ctx.moveTo(X(i), Y(v[1]))));
     for (let i = n - 1; i >= 0; i--) ctx.lineTo(X(i), Y(layers[k][i][0]));
-    ctx.closePath(); ctx.fillStyle = s.hatch ? stripes(ctx, s.hatch.map(p.color)) : p.color(s.color); ctx.fill();
+    ctx.closePath(); ctx.fillStyle = p.color(s.color); ctx.fill();
     ctx.strokeStyle = p.color('bg-primary'); ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
   });
   for (const v of [0, 25, 50, 75, 100].map(q => (q * max) / 100)) p.text(`${+v.toFixed(1)}%`, x + left - 12, Y(v) + 6, { ...small, align: 'right' });

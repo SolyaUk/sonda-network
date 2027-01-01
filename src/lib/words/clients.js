@@ -25,15 +25,14 @@ function clientsPage({ trends: t, past }) {
   const why = ['A bug in one client stops only the validators that run it, and a bug in code that many clients share stops them all.', `[[${one(agave)}]] of the stake runs code that goes back to Agave, so a bug there could ${agave >= STOPS ? 'stop finality' : 'slow finality down'}.`];
   if (fire > 0) why.push(`If the validators on Firedancer code went silent, ${failureOf(fire) === 'ok' ? 'blocks would still become final in one round of votes' : failureOf(fire) === 'slow' ? 'blocks would still become final, in two rounds of votes instead of one' : 'finality would stop too'}.`);
   const back = Math.max(0, dates.findIndex(d => Date.parse(d) >= Date.parse(dates[end]) - 30 * 86400000)), order = stacked(Object.keys(all));
-  const unsure = (i) => old?.unsure && old.epochs[i] >= old.unsure.from_epoch && old.epochs[i] <= old.unsure.to_epoch;
   return {
     title: 'Which software runs Solana', about: line, at: t.meta?.updated || dates[end], epoch: t.epochs[m - 1], lead,
     asks: [['How much of Solana runs Firedancer?', firedancer, 'firedancer'], ['Why does it matter?', why, 'why']].filter(([, x]) => x.length),
     table: {
       name: 'Clients of Solana validators by stake', columns: [['client', 'Client'], ['code', 'Code'], C.share, C.validators, C.change, ['year_ago_pct', `In ${monthYear(dates[ago])}`, one]],
       rows: now.map(([client, v]) => ({ client, code: CODES[codeOf(client)], stake_pct: two(v), validators: t.by.client[client]?.validators[m - 1] ?? null, change_30d_points: two(v - (all[client][back] || 0)), year_ago_pct: two(all[client][ago] || 0), href: `/validators/?client=${encodeURIComponent(client)}` })),
-      // every epoch, a column for each client; for some epochs of 2026 only the sum of Jito and JitoBAM is known
-      since: monthYear(dates[0]), history: () => dates.map((date, i) => ({ date, epoch: i < a ? old.epochs[i] : t.epochs[i - a], ...Object.fromEntries(order.map(name => [name, all[name][i] ?? null])), jito_and_jitobam: unsure(i) ? old.unsure.together_pct[old.epochs[i] - old.unsure.from_epoch] : two((all.Jito?.[i] || 0) + (all.JitoBAM?.[i] || 0)) })),
+      // every epoch, a column for each client; the two of Jito also together
+      since: monthYear(dates[0]), history: () => dates.map((date, i) => ({ date, epoch: i < a ? old.epochs[i] : t.epochs[i - a], ...Object.fromEntries(order.map(name => [name, all[name][i] ?? null])), jito_and_jitobam: two((all.Jito?.[i] || 0) + (all.JitoBAM?.[i] || 0)) })),
     },
   };
 }

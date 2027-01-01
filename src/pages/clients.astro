@@ -82,7 +82,7 @@ const TONE = { agave: 'color-mix(in srgb, var(--text-muted) 75%, transparent)', 
 const s = { sum: null, trends: null, past: null, whole: null, by: 'stake_pct', drawn: null, charts: [] };
 const pct = (v) => (v > 0 && v < 0.05 ? '<0.1%' : `${v.toFixed(1)}%`), all = () => s.whole || s.trends;
 const first = () => new Date(`${all().dates[0]}T00:00:00Z`), since = () => `${first().toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} ${first().getUTCFullYear()}`;
-const JITOS = 'Jito or JitoBAM', ALPENGLOW = 1064;   // the first epoch of it: for that night the whole network went over to Agave code
+const ALPENGLOW = 1064;   // the first epoch of it: for that night the whole network went over to Agave code
 const mark = () => { const i = all().epochs.indexOf(ALPENGLOW); return i < 0 ? [] : [{ t: timesOf(all().dates)[i], text: 'Alpenglow' }]; };
 
 function words() {
@@ -92,27 +92,23 @@ function words() {
   document.querySelectorAll('[data-words]').forEach(e => { const html = slots[e.dataset.words]; if (html && !e.contains(document.activeElement) && !e.querySelector('details[open]')) { e.innerHTML = html; e.hidden = false; } });
 }
 
-/** Every client as a band, those with one code together. Where only the sum of Jito and JitoBAM is known, a striped band stands for both. */
+/** Every client as a band, those with one code together. */
 function bands(by) {
-  const t = all(), n = t.epochs.length, names = stacked(Object.keys(t.by.client).filter(k => t.by.client[k][by].some(v => v > (by === 'validators' ? 0 : 0.05))));
-  const series = names.map(name => ({ key: name, name, color: clientColor(name), values: t.by.client[name][by].map(v => v || 0) })), u = t.unsure;
-  // of the stake the sum of the two is known; of the validators it is what the other clients leave
-  const rest = Object.entries(t.by.client).filter(([k]) => !u?.clients?.includes(k)), both = (i) => (by === 'stake_pct' ? u.together_pct[t.epochs[i] - u.from_epoch] : Math.max(0, (t.lines.validators[i] || 0) - rest.reduce((sum, [, x]) => sum + (x.validators[i] || 0), 0)));
-  if (u) series.splice(names.indexOf('Jito') + 1, 0, { key: 'either', name: JITOS, color: clientColor('Jito'), hatch: [clientColor('Jito'), clientColor('JitoBAM')], values: Array.from({ length: n }, (_, i) => (t.epochs[i] >= u.from_epoch && t.epochs[i] <= u.to_epoch ? both(i) : 0)) });
-  return series;
+  const t = all(), names = stacked(Object.keys(t.by.client).filter(k => t.by.client[k][by].some(v => v > (by === 'validators' ? 0 : 0.05))));
+  return names.map(name => ({ key: name, name, color: clientColor(name), values: t.by.client[name][by].map(v => v || 0) }));
 }
 const groups = (series) => {
-  const out = [], named = (k) => (k === 'either' ? 'agave' : codeOf(k));
-  series.forEach((x, i) => { const code = named(x.key); if (i + 1 === series.length || named(series[i + 1].key) !== code) out.push({ to: x.key, name: CODES[code] || '' }); });
+  const out = [];
+  series.forEach((x, i) => { const code = codeOf(x.key); if (i + 1 === series.length || codeOf(series[i + 1].key) !== code) out.push({ to: x.key, name: CODES[code] || '' }); });
   // no line over the last kind of code: what is not known lies above it
   out.forEach((g, i) => { g.edge = !!out[i + 1]?.name; });
   return out;
 };
 function chart() {
-  const t = all(), series = bands(s.by), stake = s.by === 'stake_pct', most = Math.max(...t.lines.validators);
+  const trillium = '<a href="https://trillium.so" target="_blank" rel="noopener">Trillium</a>', t = all(), series = bands(s.by), stake = s.by === 'stake_pct', most = Math.max(...t.lines.validators);
   s.charts.push(stackChart($('cl-chart'), { times: timesOf(t.dates), series, groups: groups(series), marks: mark(), fmt: stake ? pct : (v) => fmt(v), max: stake ? 100 : 4 * niceStep(most, 4), unit: stake ? '%' : '', height: innerWidth < 700 ? 320 : 420, title: `Clients by ${stake ? 'stake' : 'validators'} since ${since()}`, when: (i) => `${longDate(Date.parse(t.dates[i]))}, epoch ${fmt(t.epochs[i])}` }));
   $('cl-title').textContent = `Clients by ${stake ? 'stake' : 'number of validators'} since ${since()}`;
-  $('cl-note').innerHTML = `The thick lines part the code: Firedancer below, Agave above${t.by.client.Frankendancer ? ', Frankendancer between them' : ''}.${t.unsure ? ` From ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.from_epoch)]))} to ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.to_epoch)]))} the chain does not tell Jito from JitoBAM, so the striped band shows the two together.` : ''}${night()}`;
+  $('cl-note').innerHTML = `The thick lines part the code: Firedancer below, Agave above${t.by.client.Frankendancer ? ', Frankendancer between them' : ''}.${t.unsure ? ` From ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.from_epoch)]))} to ${longDate(Date.parse(t.dates[t.epochs.indexOf(t.unsure.to_epoch)]))} the client of Jito said that it ran BAM even where it did not. For those weeks the two are told apart by who was connected to BAM, as ${trillium} wrote it down.` : ''}${night()}`;
 }
 
 /** The night of the change to Alpenglow, in words, when the files have it. */
