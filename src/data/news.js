@@ -5,7 +5,7 @@
 export const NEWS = [
   { day: '2027-01-01', big: [
     ['Solana validators with 0% commission', 'Who takes nothing from its stakers, where they run, who never raised a fee, and why other lists show 6%.', '/zero-commission/', 'zero-commission'],
-  ], small: ["What Solana's staking APY is now, as the first answer on the page of staking rewards", 'How many times Solana stopped in every year since 2020, as dots next to the list', 'The homepage is half as heavy on a phone', 'A newcomer gets its first epoch counted in what its stakers got', 'What tips add to a year of staking is counted anew every day'] },
+  ], small: ["What Solana's staking APY is now, as the first answer on the page of staking rewards", 'How many times Solana stopped in every year since 2020, as dots next to the list', 'The homepage is half as heavy on a phone', 'A newcomer gets its first epoch counted in what its stakers got', 'What tips add to a year of staking is counted anew every day', 'The page of 2026 has the figures of the whole year: 789 validators at its start, 647 at its end'] },
   { day: '2026-12-30', big: [
     ['A year of Solana in one minute', 'The validators of 2026 as a film: who stopped and who came, where the stake went, and the two bad days.', '/solana-validators-2026/#film', 'solana-validators-2026'],
     ["Solana's roadmap for 2027", 'Eighteen big changes that are planned, and how far each one is, from an announcement to mainnet.', '/roadmap/', 'roadmap'],

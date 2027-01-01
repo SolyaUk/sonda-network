@@ -52,7 +52,7 @@ const show = (k, v) => (k === 'date' ? dayOf(v) : k.endsWith('_pct') ? one(v) : 
 const OPEN = dataset({ name: `Solana validators in ${y.year}, month by month`, about: `Solana mainnet in ${y.year}: how many validators ran, how much stake shares a provider or a country, the share of Frankfurt, stake on Jito and JitoBAM and on Firedancer code, by month.`, url: PATH, since: `${y.from.date}/${y.complete ? y.to.date : '..'}`, at: y.to.date, files: [['The table by months', 'text/csv', `${SITE}/solana-validators-2026.csv`], ['The same with every epoch, moves and outages', 'application/json', `${SITE}/solana-validators-2026.json`]] });
 ---
 
-<BaseLayout only="mainnet" ogImage="/og/solana-validators-2026.jpg" title={`How Solana's validators changed in ${y.year} | SONDA`} description={`Of ${num(y.validators.start)} Solana validators that began ${y.year}, ${num(groups[0][1])} still run where they ran. Who moved, who stopped, where the stake went and what software it runs, in figures.`} alternate={[['text/markdown', '/solana-validators-2026.md'], ['application/json', '/solana-validators-2026.json'], ['text/csv', '/solana-validators-2026.csv']]}>
+<BaseLayout only="mainnet" ogImage="/og/solana-validators-2026.jpg" title={`How Solana's validators changed in ${y.year} | SONDA`} description={`Of ${num(y.validators.start)} Solana validators that began ${y.year}, ${num(groups[0][1])} ${y.complete ? 'ended it where they had begun' : 'still run where they ran'}. Who moved, who stopped, where the stake went and what software it runs, in figures.`} alternate={[['text/markdown', '/solana-validators-2026.md'], ['application/json', '/solana-validators-2026.json'], ['text/csv', '/solana-validators-2026.csv']]}>
   <Header activePage="history" part="year-2026" />
   <StatusStrip />
   <ClusterBanner />
@@ -66,7 +66,7 @@ const OPEN = dataset({ name: `Solana validators in ${y.year}, month by month`, a
     <div class="jp-body">
       <Film film="year-2026" />
       <section class="jp-card yr-who" id="who">
-        <div class="jp-head"><h2 class="jp-title">Where are the {num(y.validators.start)} now?</h2><button type="button" class="share-btn" id="yr-share"></button></div>
+        <div class="jp-head"><h2 class="jp-title">{y.complete ? `Where did the ${num(y.validators.start)} end up?` : `Where are the ${num(y.validators.start)} now?`}</h2><button type="button" class="share-btn" id="yr-share"></button></div>
         <svg class="yr-waffle" viewBox={`0 0 ${COLS * 10} ${ROWS * 10}`} role="img" aria-label={groups.map(([, n, text]) => `${n} ${text}`).join(', ')}>{waffle.map(g => <path class={`is-${g.kind}`} d={g.d} />)}</svg>
         <ul class="yr-key">{groups.map(([kind, n, text]) => <li><i class={`is-${kind}`}></i><b>{num(n)}</b><span>{text}</span></li>)}</ul>
       </section>
@@ -121,7 +121,7 @@ const OPEN = dataset({ name: `Solana validators in ${y.year}, month by month`, a
 
       <details class="wd-table"><summary>The year month by month, as a table</summary><div class="wd-scroll"><table><thead><tr>{fields.map(k => <th class:list={[k !== 'date' && k !== 'largest_client' && 'is-num']}>{headOf(k)}</th>)}</tr></thead><tbody>{rows.map(r => <tr>{fields.map((k, i) => i ? <td class:list={[k !== 'largest_client' && 'is-num']}>{show(k, r[k])}</td> : <th scope="row">{show(k, r[k])}</th>)}</tr>)}</tbody></table></div></details>
       <p class="wd-cite"><span>SONDA, {SITE}{PATH}, {asOf}</span> <span>Same data: <a href="/solana-validators-2026.csv">CSV</a>, <a href="/solana-validators-2026.json">JSON</a>, <a href="/solana-validators-2026.md">Markdown</a></span></p>
-      <p class="yr-note">A validator is counted while it votes; one that is back within eight epochs has not left. {y.validators.no_place > 0 && <>Where {num(y.validators.no_place)} of the {num(y.validators.start)} stood on 1 January is not known, and all of them have stopped. </>} A move is another provider or another city; a visit to a spare server for two epochs at most is not one. Places come from the addresses on the chain and are checked by ping since April: <a href="/methodology/">how the figures are counted</a>.</p>
+      <p class="yr-note">A validator is counted while it votes; one that is back within eight epochs has not left. {y.validators.no_place > 0 && <>Where {num(y.validators.no_place)} of the {num(y.validators.start)} stood on 1 January is not known, and all of them {y.complete ? '' : 'have '}stopped. </>} A move is another provider or another city; a visit to a spare server for two epochs at most is not one. Places come from the addresses on the chain and are checked by ping since April: <a href="/methodology/">how the figures are counted</a>.</p>
     </div>
     <script is:inline type="application/ld+json" set:html={ldText(OPEN)} />
   </main>
