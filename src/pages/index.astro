@@ -20,7 +20,7 @@ import '../styles/facts.css';
 import '../styles/follow.css';
 ---
 
-<BaseLayout words="overview" first={['current/~/network_summary', 'current/~/validators', 'epochs/~/trends']}>
+<BaseLayout words="overview" first={['current/~/network_summary', 'current/~/cards', 'epochs/~/trends']}>
   <Header activePage="overview" />
   <StatusStrip />
   <ClusterBanner />
@@ -626,7 +626,7 @@ a.infra-card:focus-visible { outline: 2px solid var(--cluster-accent); outline-o
 
 
 <script>
-import { fetchSummary, fetchValidators, fetchMainnetSummaryCached, bootstrapCluster, aggregateByAsn, aggregateByProvider, isValidatorRecord, isInGossip, providerLogoUrl, providerTagsText, getCluster } from '../lib/data.js';
+import { fetchLight, fetchSummary, fetchValidatorsCached, fetchMainnetSummaryCached, bootstrapCluster, aggregateByAsn, isValidatorRecord, isInGossip, providerLogoUrl, providerTagsText, getCluster } from '../lib/data.js';
 import { circleFlagSvg, slugOf } from '../lib/validator-table.js';
 import { fmt, pct, fmtCompact, giniRating, clientColor, plural } from '../lib/formatters.js';
 import { linkDonuts, renderDonut } from '../lib/charts.js';
@@ -1247,22 +1247,20 @@ function renderGeoAsnFromRecords(d: any, records: any[]) {
   if (agg.length === 0) return;
   const top = agg.slice(0, 10);
   const maxA = Math.max(0.01, ...top.map(e => e.stake_pct));
-  // Per provider: most common ASN (names the R2 logo file) and the full ASN list for the tooltip
-  const provInfo = new Map<string, { primary_asn: string | null; asns: { asn: string; name: string; count: number }[] }>();
-  for (const e of aggregateByProvider(records)) provInfo.set(e.provider, { primary_asn: e.primary_asn, asns: e.asns });
+  // the networks of a provider with the validators in each, for the hint: from the registry and the counts of the summary
+  const inNet = v.asn_distribution || {}, netsOf = (name: string) => (d?.metrics?.providers?.[name]?.asns || []).filter((a: string) => inNet[a]).map((asn: string) => ({ asn, count: inNet[asn] })).sort((a: any, b: any) => b.count - a.count);
   const geoAsns = document.getElementById('geo-asns');
   if (geoAsns) {
     geoAsns.innerHTML = top.map(e => {
       const cls = e.stake_pct > 25 ? 'crit' : e.stake_pct > 15 ? 'warn' : 'normal';
       const w = Math.round((e.stake_pct / maxA) * 100);
       const label = shortenLabel(e.name);
-      const info = provInfo.get(e.name);
-      const asn = e.asn !== e.name ? e.asn : (info?.primary_asn || '');
+      const nets = netsOf(e.name), asn = e.asn !== e.name ? e.asn : (nets[0]?.asn || '');
       const src = providerLogoUrl(d, e.name, asn);
       const logo = `<span class="dc-logo" data-initial="${escapeHtml((e.name || '?').charAt(0).toUpperCase())}">${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
-      const asnLines = info && info.asns.length > 1
-        ? [`${e.name}: ${info.asns.length} networks`, ...info.asns.map(a => `${a.asn}${a.name && a.name !== e.name ? ` ${a.name}` : ''} · ${a.count}`)]
-        : [`${e.name}${asn ? ` (${asn})` : ''}`];
+      // a host can also stand in the network of another company: those validators are not in any of its own
+      const rest = nets.length ? e.count - nets.reduce((n: number, a: any) => n + a.count, 0) : 0, lines = nets.map((a: any) => `${a.asn} · ${a.count}`);
+      const asnLines = rest > 0 ? [e.name, ...lines, `in networks of others · ${rest}`] : nets.length > 1 ? [`${e.name}: ${nets.length} networks`, ...lines] : [`${e.name}${asn ? ` (${asn})` : ''}`];
       const tip = [...asnLines, ...providerTagsText(d, e.name)].join('\n');
       return `<a class="geo-row geo-link" href="/datacenter/?provider=${slugOf(e.name)}&cluster=${getCluster()}" data-tip="${escapeHtml(`${tip}\nOpen the provider page`)}">
         <div class="geo-country">${logo}<span class="geo-cc">${escapeHtml(label)}</span></div>
@@ -1515,7 +1513,8 @@ async function loadAll(cluster: string, isClusterChange: boolean = false) {
   }
 
   try {
-    const validatorsData = await fetchValidators(cluster);
+    // the light file is enough for the page; whoever follows somebody is told everything about those, so for him the whole records are read
+    const follows = followedIn(cluster).length > 0, validatorsData = (!follows && await fetchLight(cluster, true)) || await fetchValidatorsCached(cluster, follows ? 60000 : 300000);
     if (cluster !== currentCluster) return;
     if (isNew('records', cluster, validatorsData) || changed) {
       const records = (validatorsData?.records || []).filter((r: any) => r != null);

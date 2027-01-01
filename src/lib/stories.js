@@ -3,7 +3,7 @@
  * its list. Everything is counted over the records, so that a number and the list behind it are the same.
  */
 import { halfOf, PIE_PALETTE } from './charts.js';
-import { clientLabel, fetchValidatorsCached, isInGossip, isValidatorRecord } from './data.js';
+import { clientLabel, fetchLight, fetchValidatorsCached, isInGossip, isValidatorRecord } from './data.js';
 import { clientColor, fmt, plural, shortenIdentity, versionColor } from './formatters.js';
 import { OTHERS, ringCard, share } from './ring-card.js';
 import { logoHtml, validatorHref } from './validator-table.js';
@@ -112,7 +112,7 @@ export function storiesHtml(d, list, cluster, pq = '') {
 
 /** Testnet: whose keys stand in a record of the program on mainnet, by the state of that record now. */
 export async function fillLinked(box, list) {
-  const main = (await fetchValidatorsCached('mainnet-beta'))?.records || [], state = new Map(main.filter(r => r?.testnet_pubkey && r.sfdp_state).map(r => [r.testnet_pubkey, r.sfdp_state])), own = list.filter(r => state.has(r.identity_pubkey));
+  const main = (await fetchLight('mainnet-beta', true) || await fetchValidatorsCached('mainnet-beta', 600000))?.records || [], on = new Map(main.filter(r => r?.sfdp_state).map(r => [r.identity_pubkey, r.sfdp_state])), state = new Map(list.filter(r => on.has(r.mainnet_pubkey)).map(r => [r.identity_pubkey, on.get(r.mainnet_pubkey)])), own = list.filter(r => state.has(r.identity_pubkey));
   if (!own.length || !box.isConnected) return;
   const n = (s) => own.filter(r => state.get(r.identity_pubkey) === s).length, good = own.filter(r => state.get(r.identity_pubkey) === 'Approved'), seen = (f) => new Set(good.map(f).filter(x => x && x !== '??')).size;
   const rest = [['from its former testnet queue', n('TestnetOnboarded')], ['retired', n('Retired')], ['rejected', n('Rejected')]].filter(([, x]) => x);
