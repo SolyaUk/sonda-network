@@ -6,7 +6,7 @@ import { CREATOR, ldText } from '../lib/structured.js';
 import '../styles/film.css';
 const { film } = Astro.props, x = FILMS[film], file = (end) => `public/film/${film}.${end}`, there = x && ['mp4', 'jpg', 'txt'].every(e => existsSync(file(e)));
 const said = there ? readFileSync(file('txt'), 'utf-8').trim() : '', lines = said.split(/\n+/), at = (end) => `/film/${film}.${end}`, SITE = 'https://sonda.network';
-const ld = there && { '@context': 'https://schema.org', '@type': 'VideoObject', name: x.name, description: x.about, thumbnailUrl: `${SITE}${at('jpg')}`, contentUrl: `${SITE}${at('mp4')}`, uploadDate: `${x.date}T08:00:00Z`, duration: `PT${x.seconds}S`, width: x.wide, height: x.high, transcript: lines.join(' '), inLanguage: 'en', isAccessibleForFree: true, creator: CREATOR, publisher: CREATOR };
+const ld = there && { '@context': 'https://schema.org', '@type': 'VideoObject', name: x.name, description: x.about, thumbnailUrl: `${SITE}${at('jpg')}`, contentUrl: `${SITE}${at('mp4')}`, ...(x.youtube ? { embedUrl: `https://www.youtube.com/embed/${x.youtube}` } : {}), uploadDate: `${x.date}T08:00:00Z`, duration: `PT${x.seconds}S`, width: x.wide, height: x.high, transcript: lines.join(' '), inLanguage: 'en', isAccessibleForFree: true, creator: CREATOR, publisher: CREATOR };
 ---
 {there && (
   <section class="jp-card film" id="film">
@@ -14,6 +14,7 @@ const ld = there && { '@context': 'https://schema.org', '@type': 'VideoObject', 
     <div class="film-side">
       <h2 class="jp-title">{x.name}</h2>
       <p class="jp-say">{x.about}</p>
+      {x.youtube && <a class="film-tube" href={`https://youtu.be/${x.youtube}`} target="_blank" rel="noopener">Watch it on YouTube</a>}
       <details class="film-words" open><summary>What it says</summary>{lines.map(t => <p>{t}</p>)}</details>
     </div>
     <script is:inline type="application/ld+json" set:html={ldText(ld)} />

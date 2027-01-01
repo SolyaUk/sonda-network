@@ -152,7 +152,7 @@ stackChart(el, { times: timesOf(y.dates), series, fmt: pct, height: innerWidth <
 const share = document.getElementById('yr-share'), w = yearWords(y), plain = (t) => t.replace(/\[\[(.+?)\]\]/g, '$1');
 share.innerHTML = `${SHARE_ICON}<span>Share</span>`;
 share.addEventListener('click', () => openShare({
-  title: `Solana validators in ${y.year}`, subtitle: `What has become of the ${y.validators.start} that ran on 1 January`, file: `solana-validators-${y.year}`, url: 'https://sonda.network/solana-validators-2026/', footer: `Mainnet, 1 January to ${dayOf(y.to.date)} ${y.year}`,
+  title: `Solana validators in ${y.year}`, subtitle: `What has become of the ${y.validators.start} that ran on 1 January ${y.year}`, file: `solana-validators-${y.year}`, url: 'https://sonda.network/solana-validators-2026/', footer: `Mainnet, 1 January to ${dayOf(y.to.date)} ${y.year}`,
   text: plain(w.lead.join(' ')),
   draw(p, { w: W, h: H, pad }) {
     const groups = groupsOf(y), TONES = { same: 'line-1', moved: 'line-7', gone: 'border', new: 'line-3' }, all = groups.flatMap(([k, n]) => Array.from({ length: n }, () => k)), cols = 40, step = 16.4, x0 = pad, y0 = 176;
