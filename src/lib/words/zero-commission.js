@@ -22,7 +22,7 @@ function zeroCommission({ summary: s, cards }) {
       `[[${num(z.steady.length)}]] of them have never raised a fee and were not offline once in 90 days.`],
     asks: [
       ['How do I pick one of them?', [`By where it stands: if its host or its country fails, all the stake there stops at once. The lists begin with the validators that the least goes dark with, ${low.shared_fate_pct != null ? `[[${one(low.shared_fate_pct)}]]` : 'little'} of all stake for the first one.`,
-        ...(best > 0 ? [`Then by what it paid: [[${best.toFixed(2)}%]] a year is the most there is now; less means missed votes, or a commission until lately.`] : []), `${link('Compare up to four of them', '/compare/')} side by side.`], 'pick'],
+        ...(best > 0 ? [`Then by what it paid: [[${best.toFixed(2)}%]] a year is what one would pay now that misses no vote; less means missed votes, or a commission until lately.`] : []), `${link('Compare up to four of them', '/compare/')} side by side.`], 'pick'],
       ['Why do other lists show 6% for some of them?', [`Luck. What a validator pays in one epoch depends mostly on how many leader slots the draw gives it, and every epoch has a new draw.`,
         `The ${LUCK.group} that paid the most in one epoch gave [[${one(once.most[0])}]] a year, and [[${one(once.most[1])}]] in the next, like all the others. Over ten epochs it was [[${one(ten.most[0])}]], then [[${one(ten.most[1])}]].`, 'SONDA counts without this luck: what the votes of a validator earned.'], 'luck'],
       ['Will it stay at 0%?', ['Nobody can promise that. A raise is known at least one epoch before it costs you anything, so there is time to leave.', `The ${link('feed of a validator', '/alerts/#validator')} tells you about it.`], 'stay'],

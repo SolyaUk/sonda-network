@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
+import Support from '../components/Support.astro';
 import Words from '../components/Words.astro';
 import { EPOCHS_ICS, linksOf } from '../lib/calendar.js';
 import '../styles/page.css';
@@ -62,6 +63,7 @@ const epochs = linksOf(EPOCHS_ICS);
       </section>
     </div>
     <Words />
+    <Support />
   </main>
   <Footer />
 </BaseLayout>
