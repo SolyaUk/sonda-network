@@ -1,5 +1,4 @@
 ---
-import About from '../components/About.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
@@ -7,6 +6,8 @@ import ClusterBanner from '../components/ClusterBanner.astro';
 import Footer from '../components/Footer.astro';
 import Support from '../components/Support.astro';
 import Words from '../components/Words.astro';
+import { monthYear } from '../lib/words/base.js';
+import { APY, apyTitle } from '../lib/words/staking-rewards.js';
 import '../styles/page.css';
 import '../styles/chart.css';
 import '../styles/share.css';
@@ -15,15 +16,15 @@ import '../styles/jito-stake-pool.css';
 import '../styles/staking-rewards.css';
 ---
 
-<BaseLayout only="mainnet" words="staking-rewards" ogImage="/og/staking-rewards.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/cards']} title="Solana staking calculator: what stakers really got | SONDA" description="Enter your stake and pick a validator: see what its stakers really got in the last 30 epochs, after commission and with MEV. Measured on chain.">
+<BaseLayout only="mainnet" words="staking-rewards" ogImage="/og/staking-rewards.jpg" first={['current/mainnet-beta/network_summary', 'current/mainnet-beta/cards']} title={apyTitle(monthYear(new Date().toISOString()))} description="Enter your stake and pick a validator: see what its stakers really got in the last 30 epochs, after commission and with MEV. Measured on chain.">
   <Header activePage="validators" part="staking-rewards" />
   <StatusStrip />
   <ClusterBanner />
 
   <main class="page-main jp rw">
     <a href="/" class="back-link">&larr; Back to overview</a>
-    <section class="page-hero"><h1 class="page-title">What do Solana stakers really get?</h1><About path="/staking-rewards/" /></section>
-    <p class="jp-lead" id="rw-lead" data-words="lead">Loading what the validators have paid…</p>
+    <section class="page-hero"><h1 class="page-title">What do Solana stakers really get?</h1><h2 class="page-about">{APY}</h2></section>
+    <p class="jp-lead" id="rw-lead"><span data-words="apy">Loading what the validators have paid…</span> <span data-words="lead"></span></p>
 
     <div class="jp-body" id="rw-body" hidden>
       <section class="jp-top">
@@ -206,7 +207,7 @@ async function load() {
   const [sum, cards] = await Promise.all([fetchSummary('mainnet-beta').catch(() => null), loadIfAny('/current/mainnet-beta/cards.json').catch(() => null)]);
   if (sum) window.sondaUpdateStrip?.(sum);
   const rows = readCards(cards), w = sum?.metrics?.rewards;
-  if (!w || !rows.some(r => r.kept_pct != null)) { if (!s.w) { $('rw-lead').textContent = 'What the validators have paid is not available at the moment. Please come later.'; delete $('rw-lead').dataset.words; } return; }
+  if (!w || !rows.some(r => r.kept_pct != null)) { if (!s.w) $('rw-lead').firstElementChild.textContent = 'What the validators have paid is not available at the moment. Please come later.'; return; }
   Object.assign(s, { sum, cards, w, rows: rows.filter(r => r.stake_sol > 0).sort((a, b) => b.stake_sol - a.stake_sol) });
   $('rw-body').hidden = false;
   words(); answer(); bands(); table(); picks(); detail(); raises();

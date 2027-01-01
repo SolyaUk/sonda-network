@@ -31,5 +31,10 @@ export function usdText(v) {
   const a = Math.abs(v), n = a >= 1000 ? Math.round(a / 10) * 10 : a >= 10 ? Math.round(a) : Number(a.toFixed(1));
   return `${v < 0 && n ? '-' : ''}$${fmt(n)}`;
 }
+/** What the tips of Jito add to a year of staking, in percent and before any commission on them; null where they are not counted. */
+export function mevYear(summary) {
+  const tips = summary?.metrics?.earnings?.per_100k_sol?.tips_sol, days = summary?.metrics?.rewards?.epoch_days;
+  return tips > 0 && days > 0 ? (tips / 1000) * (365.25 / days) : null;
+}
 /** How much stake covers the ticket with this commission. */
 export const stakeNeeded = (per, ticket, commission) => (100000 * ticket) / ((per.blocks_sol || 0) + (per.others_sol || 0) + ((per.inflation_sol || 0) * commission) / 100);

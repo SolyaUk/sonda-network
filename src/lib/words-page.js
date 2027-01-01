@@ -72,10 +72,9 @@ export async function answer(ctx) {
     const [text, one] = await Promise.race([made, new Promise((_, no) => { setTimeout(() => no(new Error('late')), WAIT); })]);
     if (!text) return shell;
     const slots = JSON.parse(text), rewriter = new HTMLRewriter().on('[data-words]', { element(e) { const html = slots[e.getAttribute('data-words')]; if (!html) return; e.setInnerContent(html, { html: true }); e.removeAttribute('hidden'); } });
-    if (one) {
-      const set = (value) => ({ element(e) { e.setAttribute('content', value); } });
-      rewriter.on('head > title', { element(e) { e.setInnerContent(one.title); } }).on('meta[property="og:title"], meta[name="twitter:title"], meta[property="og:image:alt"]', set(one.title)).on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set(one.text));
-    }
+    const set = (value) => ({ element(e) { e.setAttribute('content', value); } }), title = one?.title || (slots.head && bareText(slots.head));   // a title with the month in it: a build may be weeks old
+    if (title) rewriter.on('head > title', { element(e) { e.setInnerContent(title); } }).on('meta[property="og:title"], meta[name="twitter:title"], meta[property="og:image:alt"]', set(title));
+    if (one) rewriter.on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set(one.text));
     const out = rewriter.transform(shell);
     out.headers.delete('etag');   // it is the mark of the page without these words
     return out;
@@ -108,7 +107,7 @@ export async function weekAnswer(ctx) {
       .on('link[rel="canonical"]', set('href', address)).on('meta[property="og:url"]', set('content', address))
       // the files are those of the last seven days
       .on('link[rel="alternate"][href^="/week."], script[data-words="dataset"]', { element(e) { e.remove(); } })
-      .on('#ld-way', { element(e) { e.setInnerContent(ldText(crumbsOf('/week/', [title.replace(/^Solana validators, /, '').replace(/^./, c => c.toUpperCase()), weekPath(id[1])])), { html: true }); } })
+      .on('#ld-way', { element(e) { e.setInnerContent(ldText(crumbsOf('/week/', [title.replace(/^Solana validator news, /, '').replace(/^./, c => c.toUpperCase()), weekPath(id[1])])), { html: true }); } })
       .transform(shell);
     out.headers.delete('etag');
     return out;

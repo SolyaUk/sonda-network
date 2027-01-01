@@ -31,7 +31,7 @@ function tableHtml({ columns, rows, name }) {
 
 /** What goes into the slots of the page: lead at the top, body at the end, and a slot for each question that has its own. */
 export function slotsOf(w) {
-  const out = { lead: say(w.lead), ...(w.about ? { about: esc(plain([w.about])) } : {}) }, asks = w.asks.filter(a => !a[2]), files = `/${w.file}`, open = datasetOf(w.file, w.at);
+  const out = { lead: say(w.lead), ...(w.head ? { head: esc(w.head) } : {}), ...(w.about ? { about: esc(plain([w.about])) } : {}) }, asks = w.asks.filter(a => !a[2]), files = `/${w.file}`, open = datasetOf(w.file, w.at);
   if (open) out.dataset = ldText(open);
   for (const [q, a, slot] of w.asks) if (slot) { out[slot] = say(a); out[`${slot}-title`] = esc(q); }   // a question that changes with the figures has its heading written too
   if (!w.table) return out;
