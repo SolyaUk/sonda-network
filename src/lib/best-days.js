@@ -1,7 +1,7 @@
 /**
  * The days on which blocks brought validators the most, and what happened then: /best-days and its words. Only numbers and
- * strings here. income.json has the fees of all blocks for every epoch since May 2024 (blocks, contract R17.40), axis.json
- * the start of every epoch. An epoch took two days until August 2026, so everything is counted for one day.
+ * strings here. income.json has the fees of all blocks and the start of every epoch since January 2024 (blocks, contract
+ * R17.50). An epoch took two days until August 2026, so everything is counted for one day.
  */
 import { EVENTS } from '../data/best-days.js';
 import { aDay, daily } from './all-earnings.js';

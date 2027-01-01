@@ -19,7 +19,7 @@ export const TABLES = [
   ['staking-rewards', 'What every validator passed on to its stakers'],
   ['zero-commission', 'Validators that take nothing from their stakers, and which of them never raised a fee'],
   ['unstake', 'When the next ten epochs begin: the hours at which SOL that was unstaked is free'],
-  ['best-days', 'What the blocks of every epoch since May 2024 brought all validators for a day, and what happened on the days that stood out'],
+  ['best-days', 'What the blocks of every epoch since January 2024 brought all validators for a day, and what happened on the days that stood out'],
   ['missed-votes', 'Share of its votes that every validator missed in the last full epoch'],
   ['who-hears-whom', 'Pairs of validators that did not hear each other in the last full epoch'],
   ['week', 'Everything that happened among validators in the last seven days'],

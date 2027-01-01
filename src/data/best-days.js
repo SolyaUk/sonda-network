@@ -1,10 +1,15 @@
 /**
  * What happened on the days that brought validators more than the days around them, and the two rules that changed what
  * they get (/best-days). The figures are not here: they come with the data. Every sentence was read at its source on
- * 29 December 2026. kind: coin (it began with a memecoin), market (all of crypto moved) or rule; name: a word or two for a
+ * 29 December 2026, the two of early 2024 on 1 January 2027. kind: coin (it began with a memecoin), drop (a token was given
+ * away), market (all of crypto moved) or rule; name: a word or two for a
  * mark on the chart. The pictures are drawn for SONDA on the grid of its other icons, 24 by 24, one colour.
  */
 export const EVENTS = [
+  { epoch: 567, kind: 'drop', name: 'JUP', says: 'Jupiter gives its new token JUP to almost a million wallets.', source: ['Phantom', 'https://phantom.app/learn/developers/jup-airdrop-at-phantom'],
+    icon: '<path d="M3.5 10.5a8.5 7.5 0 0 1 17 0z"/><path d="M3.5 10.5l6.7 7M20.5 10.5l-6.7 7M9 10.5l2 7M15 10.5l-2 7"/><rect x="9.6" y="17.5" width="4.8" height="4" rx="1"/>' },
+  { epoch: 590, kind: 'coin', name: 'SLERF', says: 'The maker of SLERF burns $10 million of its buyers by mistake, and people trade $2 billion of the coin in a day.', source: ['Decrypt', 'https://decrypt.co/222207/solana-meme-coin-slerf-racks-up-2-billion-in-volume-despite-dev-burning-presale-funds'],
+    icon: '<path d="M2 4.3h20"/><path d="M6.6 4.3c0 3.1.7 5 2.1 6.4M17.4 4.3c0 3.1-.7 5-2.1 6.4"/><circle cx="12" cy="14.6" r="5.9"/><path d="M8.5 13.9l2.1-.8M15.5 13.9l-2.1-.8"/><path d="M11.6 15.4h.8"/><path d="M10 17.3c1.2.9 2.8.9 4 0"/>' },
   { epoch: 631, kind: 'coin', name: 'DJT', says: 'A rumor without proof says that Donald Trump is behind a token called DJT.', source: ['Decrypt', 'https://decrypt.co/235871/djt-solana-meme-coin-skyrockets'],
     icon: '<path d="M3.5 10v4a1 1 0 0 0 1 1H8l8 4.5v-15L8 9H4.5a1 1 0 0 0-1 1z"/><path d="M7 15l1.3 5h2.5l-1-3.9"/><path d="M19 9.2a4 4 0 0 1 0 5.6"/>' },
   { epoch: 688, kind: 'coin', name: 'GOAT', says: 'GOAT, a coin praised by an AI bot, is everywhere, and what people pay to use Solana sets records.', source: ['Blockworks', 'https://blockworks.com/news/ai-bots-solana-memecoin-trading'],

@@ -6,6 +6,7 @@
 import { startsOf } from './history.js';
 
 const LAST = 10;   // epochs that make an average
+const FIRST = Date.UTC(2024, 0, 1);
 /** With a commission from here on a validator keeps the rewards of its stake, or pays them out in a way of its own. */
 export const KEEPS = 50;
 const mean = (a) => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0; };
@@ -28,13 +29,14 @@ export function together(income, rows) {
 /**
  * The fees in the blocks of all validators, by the day: an epoch took two days until August 2026 and takes one now,
  * so epochs of different years do not compare. axis: series/axis.json with the start of every epoch.
- * income.blocks has every epoch since May 2024 (contract R17.40), the sums of all sources only every fourth one until October 2026.
+ * income.blocks has every epoch and its start since the last days of 2023 (contract R17.50), the sums of all sources only
+ * every fourth one until October 2026. The first epoch counted is the first one that began in 2024.
  */
 export function daily(income, axis) {
-  const at = startsOf(axis?.starts || []), long = (i) => (at[i + 1] - at[i]) / 86400000, b = income?.blocks;
-  if (at.length < 2) return [];
+  const b = income?.blocks, own = b?.starts?.length ? startsOf(b.starts) : null, at = startsOf(axis?.starts || []), start = (e) => own?.[e - b.from_epoch] ?? at[e - axis?.from_epoch] ?? null, DAY = 86400000;
   const fees = b?.fees_sol?.length ? b.fees_sol.map((sol, k) => [b.from_epoch + k, sol]) : (income?.all?.fees_sol || []).map((sol, k) => [income.epochs[k], sol]);
-  return fees.map(([epoch, sol]) => { const i = epoch - axis.from_epoch; return { epoch, t: at[i], sol, days: long(Math.min(i, at.length - 2)) }; }).filter(x => x.sol != null && x.t && x.days > 0);
+  // the epoch that ended last is as long as the one before it, while the start of the next one is not in the files
+  return fees.map(([epoch, sol]) => { const t = start(epoch), next = start(epoch + 1), before = start(epoch - 1); return { epoch, t, sol, days: t == null ? 0 : next != null ? (next - t) / DAY : before != null ? (t - before) / DAY : 0 }; }).filter(x => x.sol != null && x.days > 0 && x.t >= FIRST);
 }
 export const aDay = (list) => list.reduce((s, x) => s + x.sol, 0) / (list.reduce((s, x) => s + x.days, 0) || 1);
 /** { '2024-05': SOL a day, ... } */

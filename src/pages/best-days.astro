@@ -13,10 +13,9 @@ import '../styles/chart.css';
 import '../styles/share.css';
 import '../styles/jito-stake-pool.css';
 import '../styles/best-days.css';
-const half = Math.ceil(EVENTS.length / 2);
 ---
 
-<BaseLayout only="mainnet" words="best-days" ogImage="/og/best-days.jpg" first={['epochs/mainnet-beta/income', 'epochs/mainnet-beta/series/axis']} title="Best days of Solana validators, and what happened | SONDA" description="What the blocks of Solana brought its validators a day since May 2024, and what happened on the days that stood out: TRUMP, tariffs, a penguin. With sources.">
+<BaseLayout only="mainnet" words="best-days" ogImage="/og/best-days.jpg" first={['epochs/mainnet-beta/income', 'epochs/mainnet-beta/series/axis']} title="Best days of Solana validators, and what happened | SONDA" description="What the blocks of Solana brought its validators a day since January 2024, and what happened on the days that stood out: TRUMP, tariffs, a penguin. With sources.">
   <Header activePage="validators" part="best-days" />
   <StatusStrip />
   <ClusterBanner />
@@ -24,18 +23,18 @@ const half = Math.ceil(EVENTS.length / 2);
   <main class="page-main jp bd">
     <a href="/validator-earnings/" class="back-link">&larr; What a validator earns</a>
     <section class="page-hero"><h1 class="page-title">What were the best days for Solana validators?</h1><About path="/best-days/" /></section>
-    <p class="jp-lead" id="bd-lead" data-words="lead">Loading every epoch since May 2024…</p>
+    <p class="jp-lead" id="bd-lead" data-words="lead">Loading every epoch since January 2024…</p>
 
     <div class="jp-body" id="bd-body" hidden>
       <section class="jp-card" id="days">
-        <div class="jp-head"><h2 class="jp-title">What blocks brought all validators, SOL a day</h2><ul class="bd-key" aria-hidden="true"><li class="is-coin">a memecoin</li><li class="is-market">all of crypto</li><li class="is-rule">a new rule</li></ul><button type="button" class="share-btn" id="bd-share"></button></div>
+        <div class="jp-head"><h2 class="jp-title">What blocks brought all validators, SOL a day</h2><ul class="bd-key" aria-hidden="true"><li class="is-coin">a memecoin</li><li class="is-drop">a token given away</li><li class="is-market">all of crypto</li><li class="is-rule">a new rule</li></ul><button type="button" class="share-btn" id="bd-share"></button></div>
         <div class="bd-chart" id="bd-chart"><div class="bd-pins" id="bd-pins" role="group" aria-label="Days that stood out"></div><svg class="bd-stems" id="bd-stems" aria-hidden="true"></svg><div id="bd-line"></div></div>
         <div class="bd-now" id="bd-now" aria-live="polite"></div>
       </section>
       <section class="jp-card" id="events">
         <h2 class="jp-title">What happened on the days that stood out</h2>
         <p class="jp-say" data-words="cause"></p>
-        <div class="bd-list">{[EVENTS.slice(0, half), EVENTS.slice(half)].map(part => <ol>{part.map(e => <li class={`is-${e.kind}`} data-epoch={e.epoch}><Fragment set:html={iconSvg(e)} /><div><p class="bd-date"><b>{e.name}</b><span data-when></span></p><p>{e.says} <a href={e.source[1]} target="_blank" rel="noopener">{e.source[0]}</a></p></div><p class="bd-sol" data-sol></p></li>)}</ol>)}</div>
+        <ol class="bd-list">{EVENTS.map(e => <li class={`is-${e.kind}`} data-epoch={e.epoch}><Fragment set:html={iconSvg(e)} /><div><p class="bd-date"><b>{e.name}</b><span data-when></span></p><p>{e.says} <a href={e.source[1]} target="_blank" rel="noopener">{e.source[0]}</a></p></div><p class="bd-sol" data-sol></p></li>)}</ol>
       </section>
       <div class="bd-three">
         <section class="jp-card" id="fits"><h2 class="jp-title">Then and now</h2><div id="bd-fits"></div><p class="jp-say" data-words="one"></p></section>
@@ -64,7 +63,7 @@ import { slotsOf } from '../lib/words-html.js';
 import { span, wordsOf } from '../lib/words/best-days.js';
 
 const $ = (id) => document.getElementById(id), s = { b: null, sum: null, chart: null, at: 729, data: null }, sol = (v) => fmt(Math.round(v)), tens = (v) => `${v.toFixed(1)}x`;
-const KIND = { coin: ['a memecoin', 'var(--line-1)'], market: ['all of crypto', 'var(--line-2)'], rule: ['a new rule', 'var(--text-muted)'] };
+const KIND = { coin: ['a memecoin', 'var(--line-1)'], drop: ['a token given away', 'var(--line-4)'], market: ['all of crypto', 'var(--line-2)'], rule: ['a new rule', 'var(--text-muted)'] };
 
 function words() {
   const slots = slotsOf(wordsOf('/best-days/', { ...s.data, summary: s.sum }));
@@ -75,7 +74,7 @@ function words() {
 function line() {
   const b = s.b, small = matchMedia('(max-width: 700px)').matches;
   s.chart?.destroy();
-  s.chart = lineChart($('bd-line'), { times: b.days.map(x => x.t), height: small ? 240 : 272, area: true, title: 'What blocks brought all validators, SOL a day, every epoch since May 2024', fmt: (v) => (v >= 1000 ? `${Math.round(v / 1000)}K` : String(v)), series: [{ key: 'sol', name: 'All validators', color: 'var(--line-3)', values: b.days.map(x => x.sol) }],
+  s.chart = lineChart($('bd-line'), { times: b.days.map(x => x.t), height: small ? 240 : 272, area: true, title: 'What blocks brought all validators, SOL a day, every epoch since January 2024', fmt: (v) => (v >= 1000 ? `${Math.round(v / 1000)}K` : String(v)), series: [{ key: 'sol', name: 'All validators', color: 'var(--line-3)', values: b.days.map(x => x.sol) }],
     when: (i) => span(b.days[i]), rows: (i) => { const e = b.events.find(x => x.epoch === b.days[i].epoch); return [{ name: `Epoch ${b.days[i].epoch}`, text: `${sol(b.days[i].sol)} SOL a day`, color: 'var(--line-3)', strong: true }, ...(e ? [{ name: e.name, text: '' }] : [])]; }, ondraw: () => requestAnimationFrame(pins) });
 }
 function pins() {
@@ -120,24 +119,24 @@ function fits() {
 }
 function months() {
   const list = s.b.months, top = Math.max(...list.map(m => m.sol)), best = s.b.two.months;
-  $('bd-months').innerHTML = `<div class="bd-bars" role="img" aria-label="SOL a day, month by month since May 2024">${list.map(m => `<i class="${best.includes(m.month) ? 'is-best' : ''}" style="height:${((100 * m.sol) / top).toFixed(1)}%" data-tip="${esc(`${monthText(Date.parse(`${m.month}-15`))} ${m.month.slice(0, 4)}: ${sol(m.sol)} SOL a day`)}"></i>`).join('')}</div><div class="bd-years">${[...new Set(list.map(m => m.month.slice(0, 4)))].map(y => `<span style="flex:${list.filter(m => m.month.startsWith(y)).length}">${y}</span>`).join('')}</div>`;
+  $('bd-months').innerHTML = `<div class="bd-bars" role="img" aria-label="SOL a day, month by month since January 2024">${list.map(m => `<i class="${best.includes(m.month) ? 'is-best' : ''}" style="height:${((100 * m.sol) / top).toFixed(1)}%" data-tip="${esc(`${monthText(Date.parse(`${m.month}-15`))} ${m.month.slice(0, 4)}: ${sol(m.sol)} SOL a day`)}"></i>`).join('')}</div><div class="bd-years">${[...new Set(list.map(m => m.month.slice(0, 4)))].map(y => `<span style="flex:${list.filter(m => m.month.startsWith(y)).length}">${y}</span>`).join('')}</div>`;
 }
 function kinds() {
-  const news = s.b.events.filter(e => e.kind !== 'rule'), n = (k) => news.filter(e => e.kind === k).length, items = ['coin', 'market'].map(k => ({ label: KIND[k][0], value: n(k), color: KIND[k][1], text: `${n(k)} of ${news.length}`, title: `${n(k)} of ${news.length}: ${news.filter(e => e.kind === k).map(e => e.name).join(', ')}` }));
+  const news = s.b.events.filter(e => e.kind !== 'rule'), n = (k) => news.filter(e => e.kind === k).length, items = ['coin', 'market', 'drop'].map(k => ({ label: KIND[k][0], value: n(k), color: KIND[k][1], text: `${n(k)} of ${news.length}`, title: `${n(k)} of ${news.length}: ${news.filter(e => e.kind === k).map(e => e.name).join(', ')}` }));
   $('bd-ring').innerHTML = renderDonut(items, { size: 150, ringR: 66, innerR: 48, mid: [String(n('coin')), `of ${news.length}`] }).svg;
-  $('bd-kinds').innerHTML = items.map((x, i) => `<li><i style="background:${x.color}"></i><span>${x.label}</span><b>${x.value}</b><small>${esc(news.filter(e => e.kind === ['coin', 'market'][i]).map(e => e.name).join(', '))}</small></li>`).join('');
+  $('bd-kinds').innerHTML = items.map((x, i) => `<li><i style="background:${x.color}"></i><span>${x.label}</span><b>${x.value}</b><small>${esc(news.filter(e => e.kind === ['coin', 'market', 'drop'][i]).map(e => e.name).join(', '))}</small></li>`).join('');
 }
 
 function picture() {
   const b = s.b;
   return {
     title: 'Best days of Solana validators', subtitle: 'What blocks brought all of them, SOL a day', file: 'sonda-best-days', footer: 'Fees in all blocks, counted by Trillium',
-    text: `On ${span(b.top)} Solana's blocks brought validators ${fmt(Math.round(b.top.sol / 100) * 100)} SOL a day, as much as ${Math.round(b.fits)} days bring now.\n\nWhat happened on the days that stood out:`, url: 'https://sonda.network/best-days/',
+    text: `From ${span(b.top)} Solana's blocks brought validators ${fmt(Math.round(b.top.sol / 100) * 100)} SOL a day, as much as ${Math.round(b.fits)} days bring now.\n\nWhat happened on the days that stood out:`, url: 'https://sonda.network/best-days/',
     draw(p, { w, pad }) {
       const box = { x: pad - 8, y: 186, w: w - 2 * pad + 8, h: 396 }, first = b.days[0].t, last = b.days.at(-1).t, X = (t) => box.x + 62 + ((box.w - 78) * (t - first)) / (last - first), Y = (v) => box.y + (box.h - 34) * (1 - v / 60000);
       paintLine(p, { times: b.days.map(x => x.t), values: b.days.map(x => x.sol), color: 'line-3', fmt: (v) => (v >= 1000 ? `${v / 1000}K` : String(v)) }, box);
       // the names of a few, where there is room for them: [epoch, side, how far above the day]
-      for (const [epoch, side, up] of [[631, 'center', 16], [700, 'right', 6], [729, 'left', -14], [786, 'left', 14], [916, 'center', 16], [995, 'center', 16]]) {
+      for (const [epoch, side, up] of [[590, 'center', 16], [631, 'left', 10], [700, 'right', 6], [729, 'left', -14], [786, 'left', 14], [916, 'center', 16], [995, 'center', 16]]) {
         const e = b.events.find(v => v.epoch === epoch), best = epoch === b.top.epoch, x = e && X(e.t), y = e && Y(e.sol);
         if (e) p.text(best ? `${e.name}: ${sol(e.sol)} a day` : e.name, x + (side === 'left' ? 14 : side === 'right' ? -14 : 0), y - up, { size: best ? 26 : 20, weight: best ? 700 : 600, align: side, fill: best ? 'text-primary' : 'text-secondary' });
       }
