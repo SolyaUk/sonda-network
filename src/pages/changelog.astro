@@ -4,34 +4,49 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import StatusStrip from '../components/StatusStrip.astro';
 import Footer from '../components/Footer.astro';
-import { NEWS } from '../data/news.js';
+import { MONTHS, NEWS } from '../data/news.js';
 import { longDate } from '../lib/history.js';
 import '../styles/page.css';
 import '../styles/changelog.css';
 
-const days = NEWS.map(n => ({ ...n, long: longDate(Date.parse(n.day)) }));
+const named = (month, style = 'long') => new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', { month: style, year: 'numeric', timeZone: 'UTC' });
+const months = Object.entries(MONTHS).map(([month, [name, say, pic]]) => ({ month, name, say, pic, title: named(month), days: NEWS.filter(n => n.day.startsWith(month)).map(n => ({ ...n, long: longDate(Date.parse(n.day)) })) })), first = months[0].days[0];
 ---
 
-<BaseLayout only="all" alternate={[['application/atom+xml', '/changelog.xml']]} ogImage="/og/home.jpg" title="What is new on SONDA, day by day | SONDA" description="Every new page, figure and file of SONDA, the open data on Solana validators, in plain words and by date. Follow it as a feed.">
+<BaseLayout only="all" alternate={[['application/atom+xml', '/changelog.xml']]} ogImage="/og/home.jpg" title="What is new on SONDA, month by month since March 2026 | SONDA" description="How SONDA grew from a program that finds every node of Solana to its pages of today: by date, with pictures and in plain words. Follow it as a feed.">
   <Header activePage="methodology" part="changelog" />
   <StatusStrip />
 
   <main class="page-main ch">
     <a href="/" class="back-link">&larr; Overview</a>
     <section class="page-hero"><h1 class="page-title">What is new on SONDA</h1><About path="/changelog/" /></section>
-    <p class="ch-lead">The same as a <a href="/changelog.xml">feed</a>; every change of the code is on <a href="https://github.com/SolyaUk/sonda-network/commits/main" target="_blank" rel="noopener">GitHub</a>. Something is missing? Write to <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>
+    <p class="ch-lead">SONDA began in March 2026 as a program that finds where every node of Solana stands. The site opened on 2 May, lists of all validators and datacenters followed on 1 June, pages of hosting providers in September and ranks in stake pools in October. In December came the history since 2021, outages, income, the program of the Foundation, answers for assistants and most of the other pages.</p>
 
-    {days.map((d, i) => (
-      <section class="ch-day" id={d.day}>
-        <h2><time datetime={d.day}>{d.long}</time></h2>
-        <div>
-          {d.big.length > 0 && <ul class="ch-big">{d.big.map(([name, what, href, pic]) => (
-            <li><a href={href}><img src={`/og/small/${pic}.webp`} alt="" width="480" height="252" loading={i ? 'lazy' : 'eager'} decoding="async" /><b>{name}</b><span>{what}</span></a></li>
-          ))}</ul>}
-          {d.small.length > 0 && <ul class="ch-small">{d.small.map(t => <li>{t}</li>)}</ul>}
-        </div>
+    <nav class="ch-line" aria-label="Month by month">
+      <ol>{[...months].reverse().map(m => <li><a href={`#${m.month}`}><img src={`/og/small/${m.pic}.webp`} alt="" width="480" height="252" decoding="async" /><b>{named(m.month, 'short')}</b><span>{m.name}</span></a></li>)}</ol>
+    </nav>
+    <p class="ch-note">The pictures up to October are the site as it was then, built again from its code, most of them with the figures of 1 January 2027. The same as a <a href="/changelog.xml">feed</a>; every change of the code is on <a href="https://github.com/SolyaUk/sonda-network/commits/main" target="_blank" rel="noopener">GitHub</a>. Something is missing? Write to <a href="https://x.com/SondaNetwork" target="_blank" rel="noopener">@SondaNetwork</a>.</p>
+
+    {months.map(m => (
+      <section class="ch-month" id={m.month}>
+        <header><h2>{m.title}</h2><p>{m.say}</p></header>
+        {m.days.map(d => (
+          <div class="ch-day" id={d.day}>
+            <h3><time datetime={d.day}>{d.long}</time></h3>
+            <div>
+              {d.big.length > 0 && <ul class="ch-big">{d.big.map(([name, what, href, pic]) => (
+                <li><a href={href}><img src={`/og/small/${pic}.webp`} alt="" width="480" height="252" loading={d === first ? 'eager' : 'lazy'} decoding="async" /><b>{name}</b><span>{what}</span></a></li>
+              ))}</ul>}
+              {d.small.length > 0 && <ul class="ch-small">{d.small.map(t => <li>{typeof t === 'string' ? t : <a href={t[1]} target="_blank" rel="noopener">{t[0]}</a>}</li>)}</ul>}
+            </div>
+          </div>
+        ))}
       </section>
     ))}
+
+    <section class="ch-month" id="before">
+      <header><h2>Before March 2026</h2><p>In 2023 SONDA was a few scripts that compared datacenters by how well the validators in them do, to choose one for the validator Solya.</p></header>
+    </section>
   </main>
   <Footer />
 </BaseLayout>

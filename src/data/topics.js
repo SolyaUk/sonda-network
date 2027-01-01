@@ -23,7 +23,7 @@ export const PAGES = [
 export const TOPICS = [
   ['Join a cluster', 'Shred version, entrypoints, who gives a snapshot', '/join/', 'snapshot snapshots download entrypoint shred version genesis hash known validator only-known-rpc testnet devnet mainnet start new node bootstrap catch up unable to find any rpc peers'],
   ['Privacy', 'What SONDA stores about a visitor', '/privacy/', 'privacy policy cookies tracking plausible analytics gdpr personal data ip address'],
-  ['What is new on SONDA', 'New pages and data, day by day', '/changelog/', 'changelog news updates release notes new features history of the site whats new latest'],
+  ['What is new on SONDA', 'New pages and data since March 2026', '/changelog/', 'changelog news updates release notes new features history of the site whats new latest when did sonda start timeline'],
   ['Map of Solana validators', 'City by city, week by week since May 2024', '/map/', 'world map geography location cities countries where nodes run located time lapse animation europe frankfurt amsterdam tokyo'],
   ['What would it take to stop Solana', 'Switch off a host, a city or a country and see', '/what-if/', 'how close has solana come to stopping simulation simulator what if fails failure goes down offline aws amazon hetzner teraswitch cherry germany frankfurt country city client bug agave stop solana halt resilience test 20% 40% finality'],
   ['How decentralized is Solana', 'Who holds a third of the stake, since May 2024', '/decentralization/', 'decentralization nakamoto coefficient superminority third 33% validators count number lost fewer why decline 2023 hetzner europe frankfurt middle centre map failure 2024 2025'],

@@ -121,7 +121,7 @@ When you quote a figure, please name SONDA as the source, link to https://sonda.
 ## Method and code
 
 - [Open data](https://sonda.network/data/): the history of the network since May 2021 as CSV tables with the meaning of every column, every public file, how old it is, examples for Google Sheets, Python, JavaScript and the shell
-- [What is new](https://sonda.network/changelog/): new pages and data day by day, also as an Atom feed at https://sonda.network/changelog.xml
+- [What is new](https://sonda.network/changelog/): what SONDA added, by date since March 2026, when it began; also as an Atom feed at https://sonda.network/changelog.xml
 - [Methodology](https://sonda.network/methodology/): how the numbers are counted: sources, checks and limits
 - [Privacy](https://sonda.network/privacy/): no accounts, no cookies, no ads; what is counted and what is not kept
 - [Collector](https://github.com/SolyaUk/sonda): code of the pipeline (MIT); [every file](https://github.com/SolyaUk/sonda/blob/main/docs/DATA.md), [every field of a validator and of the summary](https://github.com/SolyaUk/sonda/blob/main/docs/FIELDS.md), [what changed](https://github.com/SolyaUk/sonda/blob/main/CHANGELOG.md)

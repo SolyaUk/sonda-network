@@ -1,11 +1,25 @@
 /**
  * What is new on the site, the latest day first: the page /changelog/, its feed and the line on
- * the homepage. big: [title, what it is for, address, picture in public/og]; small: what else changed.
+ * the homepage. big: [title, what it is for, address, picture in public/og/small]; small: what else changed,
+ * as a sentence or [sentence, address]. The pictures in then/ are the site as it was on that day, built
+ * again from its code; but for March they show the figures of 1 January 2027.
  */
+/** What every month was about: [a few words, a sentence, its picture]. */
+export const MONTHS = {
+  '2027-01': ['2026 is counted', 'The figures of the whole year 2026, and pages for people who choose a validator.', 'solana-validators-2026'],
+  '2026-12': ['Most of its pages', 'Mainnet moved to Alpenglow in October, and the site follows it. The history now goes back to 2021, and there are pages for stake pools, outages, hosting providers, income, stakers and assistants.', 'home'],
+  '2026-10': ['How good is a validator?', 'Every validator gets its age and its place in four stake pools.', 'then/2026-10-10-validator'],
+  '2026-09': ['Hosting providers', 'Datacenters are counted by company, each with a page of its own, and lists are filtered with a click.', 'then/2026-09-24-datacenters'],
+  '2026-06': ['Every validator', 'Lists of all validators and all datacenters on four clusters, and a page for each of them.', 'then/2026-06-01-validators'],
+  '2026-05': ['The site opens', 'Mainnet, testnet and devnet on one page, and three weeks later the community cluster of Alpenglow.', 'then/2026-05-02'],
+  '2026-04': ['The record begins', 'The whole network is written down around the clock: what the history is made of today.', 'history'],
+  '2026-03': ['The first page', 'A program that finds where every node of Solana stands, and one page with what it has found.', 'then/2026-03-31'],
+};
+
 export const NEWS = [
   { day: '2027-01-01', big: [
     ['Solana validators with 0% commission', 'Who takes nothing from its stakers, where they run, who never raised a fee, and why other lists show 6%.', '/zero-commission/', 'zero-commission'],
-  ], small: ["What Solana's staking APY is now, as the first answer on the page of staking rewards", 'How many times Solana stopped in every year since 2020, as dots next to the list', 'The homepage is half as heavy on a phone', 'A newcomer gets its first epoch counted in what its stakers got', 'What tips add to a year of staking is counted anew every day', 'The page of 2026 has the figures of the whole year: 789 validators at its start, 647 at its end'] },
+  ], small: ["What Solana's staking APY is now, as the first answer on the page of staking rewards", 'How many times Solana stopped in every year since 2020, as dots next to the list', 'The homepage is half as heavy on a phone', 'The calculator of income takes the price of the servers of the validator that you choose, a guess until you put in your own', 'The stake on Jito and on JitoBAM without a gap in January and February 2026, by who was connected to BAM', 'This page goes back to March 2026, with the site as it was in every month', 'A newcomer gets its first epoch counted in what its stakers got', 'What tips add to a year of staking is counted anew every day', 'The page of 2026 has the figures of the whole year: 789 validators at its start, 647 at its end'] },
   { day: '2026-12-30', big: [
     ['A year of Solana in one minute', 'The validators of 2026 as a film: who stopped and who came, where the stake went, and the two bad days.', '/solana-validators-2026/#film', 'solana-validators-2026'],
     ["Solana's roadmap for 2027", 'Eighteen big changes that are planned, and how far each one is, from an announcement to mainnet.', '/roadmap/', 'roadmap'],
@@ -63,8 +77,45 @@ export const NEWS = [
     ['Validators by what they do for the network', 'Shared risk, 90 days online, the record of commission and five checks, not only size.', '/validators/', 'validators'],
     ['Methodology', 'How every figure is made, and what it cannot tell.', '/methodology/', 'methodology'],
   ], small: ['Alpenglow on mainnet: exact missed votes, whose stake makes blocks final, thresholds of 20% and 40%', 'Post-quantum transactions on the community cluster', 'Cities proven by ping', 'Every move of a validator since April 2026, and its path before that', 'The code is under the MIT license'] },
-  { day: '2026-10-10', big: [], small: ['Age of validators and their ranks in four stake pools', 'The location penalty of SOL Strategies for every provider', 'The bar of a cluster restart', 'Better on touch screens'] },
-  { day: '2026-09-28', big: [], small: ['Filters that include or exclude', 'Providers that run infrastructure of Solana without validators', 'Datacenters grouped by hosting provider, with a page for each'] },
-  { day: '2026-06-01', big: [], small: ['Lists of validators and datacenters, with a page for every validator'] },
-  { day: '2026-05-02', big: [], small: ['sonda.network opens with the state of the clusters of Solana'] },
+  { day: '2026-10-10', big: [
+    ['How old is a validator?', 'The epochs in which it has voted, counted on the chain from its first one. Stake pools look at it as well.', '/validators/?sort=age-desc', 'then/2026-10-10-validator'],
+    ['Ranks in four stake pools', 'The place of every validator in Jito, xSHIN, SOL Strategies and JPool, which choose by performance.', '/jito-stake-pool/', 'then/2026-10-10-list'],
+    ['What does a crowded place cost?', 'SOL Strategies takes points for a full host, city and country: how many, for every hosting provider.', '/sol-strategies/', 'then/2026-10-10-provider'],
+    ['DoubleZero on testnet', 'Who is connected to it on testnet and on the community cluster, not only on mainnet.', '/?cluster=testnet', 'then/2026-10-10-testnet'],
+  ], small: ['How much of the stake is back when a cluster starts again, as a bar', 'The list of validators in the order of the IBRL score of Jito', 'Easier to use on touch screens', ['Cited in "The State of Solana" by the Fidelity Center for Applied Technology', 'https://www.fcatalyst.com/trends-and-signals/the-state-of-solana-network-health-and-resilience']] },
+  { day: '2026-09-28', big: [
+    ['Filters that include or exclude', 'Only Firedancer, anywhere but Germany: every choice stays in the address, so a list can be sent to somebody.', '/validators/', 'then/2026-09-28-filters'],
+    ['Who hosts Solana without a validator?', 'Providers of RPC nodes, block engines and DoubleZero devices stand next to those with validators.', '/datacenters/', 'then/2026-09-28-providers'],
+  ], small: ['Hosting providers in four bands, by how well their validators vote', 'Names of the nodes behind every number, under the pointer'] },
+  { day: '2026-09-24', big: [
+    ['A page for every hosting provider', 'Its cities, networks and validators, the infrastructure of Solana that it runs, and how much of the stake stands on it.', '/datacenter/?provider=ovhcloud', 'then/2026-09-24-provider'],
+    ['Datacenters by company, not by network', 'One company often has several networks. Counted together they show how much stake a single failure would take.', '/datacenters/', 'then/2026-09-24-datacenters'],
+  ], small: ['How well a validator votes: its vote credits against the best one and the delay of its votes, on all four clusters', 'A panel that names every source of the data', 'Flags of countries and logos of hosts', 'Block engines of Harmonic among the services that are checked'] },
+  { day: '2026-09-15', big: [], small: ['One table of validators for all four clusters, and cards in its place on a phone', 'The state of a cluster is judged by all its RPC nodes together, so that a stale one cannot report a halt', 'Figures update by themselves and show what has changed', '55 more networks checked by hand: which company they belong to'] },
+  { day: '2026-09-12', big: [
+    ['The pulse of the chain', 'Consensus, slot time, transactions a second, validators and how unequal the stake is, in one strip on top of the homepage.', '/', 'then/2026-09-12'],
+  ], small: [] },
+  { day: '2026-09-11', big: [
+    ['Click a chart and the list follows', 'Clients, versions, countries and providers as charts above the list of validators: every part of them is a filter.', '/validators/', 'then/2026-09-11'],
+  ], small: [] },
+  { day: '2026-09-07', big: [], small: ['Which consensus every cluster runs, TowerBFT or Alpenglow, read from the chain', 'Keys for Alpenglow (BLS) of every validator, on all clusters', 'Validators that do not vote or are not seen in gossip are in the list too'] },
+  { day: '2026-06-01', big: [
+    ['Every validator of Solana in one list', 'Software, stake, commission, place, connections and performance, on four clusters.', '/validators/', 'then/2026-06-01-validators'],
+    ['A page for every validator', 'Where it stands and how sure that is, what it runs, and the node of the same operator on the other clusters.', '/validator/?id=HwcVgFSgmfeeF7zGFUBLoVA8Hpx8rtwyfCrJ1npBaSVC', 'then/2026-06-01-validator'],
+    ['Every datacenter with validators', 'How much of the stake one network has, all over the world or in one city, and a mark where it is too much.', '/datacenters/', 'then/2026-06-01-datacenters'],
+  ], small: [] },
+  { day: '2026-05-26', big: [
+    ['Alpenglow before it came to mainnet', 'The cluster where the community ran the new consensus, five months before mainnet changed to it: who votes, who has the keys and which version runs.', '/?cluster=alpenglow-community', 'then/2026-05-26'],
+  ], small: ['A new start of a cluster from its first block is told apart from a normal epoch'] },
+  { day: '2026-05-07', big: [], small: ['RPC nodes and DoubleZero by provider and country', 'How much stake is connected to BAM, the block builder of Jito, in every part of the world'] },
+  { day: '2026-05-02', big: [
+    ['sonda.network opens', 'Mainnet, testnet and devnet on one page: how few it takes to hold a third of the stake, where the nodes stand, and which services answer.', '/', 'then/2026-05-02'],
+  ], small: ['How concentrated the stake is by five measures, each with a word on what it means'] },
+  { day: '2026-04-24', big: [
+    ['A record of the whole network begins', 'Since epoch 961 every validator, its place, stake and software are written down around the clock. The history on SONDA is made of that.', '/history/', 'history'],
+  ], small: ['Earlier places of validators, from the programs of Jito and of the Solana Foundation'] },
+  { day: '2026-03-31', big: [
+    ['The first page', 'Epoch 949 on one screen: 783 validators, 182 RPC nodes, and how unequal the stake is by country, network and validator.', '/', 'then/2026-03-31'],
+  ], small: [] },
+  { day: '2026-03-02', big: [], small: [['The program behind SONDA, with open code: about 5,000 nodes in every pass, and each place compared in four databases', 'https://github.com/SolyaUk/sonda'], 'How concentrated the stake is by country, network, city and validator', 'Three weeks later: DoubleZero, its devices and links, and who publishes through multicast'] },
 ];

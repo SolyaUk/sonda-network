@@ -56,7 +56,7 @@ export const PAGE_GROUPS = [
     ['embed', '/embed/', 'Charts for your site', 'Live charts and validator cards'],
   ]],
   ['SONDA', [
-    ['changelog', '/changelog/', 'What is new', 'New pages and data, day by day'],
+    ['changelog', '/changelog/', 'What is new', 'New pages and data, by date'],
     ['methodology', '/methodology/', 'Methodology', 'How every figure is made'],
     ['privacy', '/privacy/', 'Privacy', 'What is counted, and how to opt out'],
     ['about', '/#about', 'About SONDA', 'What it is and who makes it'],

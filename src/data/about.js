@@ -23,7 +23,7 @@ export const ABOUT = {
   '/mcp/': 'Add one address to Claude, ChatGPT or Cursor and ask. No key, no account.',
   '/api/': 'Plain web addresses that answer in JSON. No key, no account.',
   '/embed/': 'Copy one line of HTML, and the figures on your page stay fresh by themselves.',
-  '/changelog/': 'New pages, figures and corrections, by date.',
+  '/changelog/': 'What SONDA has added since March 2026, by date.',
   '/privacy/': 'No accounts, no cookies, no ads, and nothing is sold.',
 };
 /** What stands there until the live line has come, and for a reader for whom it never does. */

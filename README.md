@@ -61,7 +61,7 @@ Drawn by the Share buttons of the site on 25 December 2026; the live figures are
 - `/moving` whether it matters where a validator runs: vote rewards, blocks and stake after every move since May 2024, next to peers, and what followed another commission or an outage
 - `/map` the map of validators week by week since May 2024: cities by share of stake or by number of validators, a line of time over the shares of continents that plays by itself, the largest changes of a city, a list of cities; an address keeps the week and the part of the world
 - `/what-if` switch off hosting providers, cities, countries or client software on a map and see how much of the stake is left, whether finality gets slower or stops, and the fewest of each kind that would stop it; how close mainnet has come, day by day since May 2026; an address keeps what is off
-- `/changelog` what is new, day by day, also as a feed (`/changelog.xml`); the list is `src/data/news.js`
+- `/changelog` what is new, month by month since March 2026, with the site as it was in each of them, also as a feed (`/changelog.xml`); the list is `src/data/news.js`
 - `/maintenance` what hosting providers have announced on their status pages: the days ahead on one axis with the hour, the city and how many validators stand there, a calendar for each provider, how many common outages were announced work, and what became of the last notices
 - `/spare-server` what a second server is for: how long updates take a validator offline, how many go over a spare, and how long validators with and without one were offline when something failed
 - `/alerts` what SONDA tells by itself: the Telegram channel, a feed for every validator, calendars, and which message comes where
