@@ -11,6 +11,7 @@ import '../styles/suggest.css';
 import '../styles/jito-stake-pool.css';
 import '../styles/staking-rewards.css';
 import '../styles/chart.css';
+import '../styles/servers.css';
 import '../styles/validator-earnings.css';
 import { PRICES_READ, SERVER_PRICES } from '../data/server-prices.js';
 
@@ -46,6 +47,7 @@ const COSTS = [
           <div class="ve-set"><label for="ve-stake">Stake</label><output id="ve-stake-now" for="ve-stake"></output><input type="range" id="ve-stake" min="0" max="120" step="1" /></div>
           <div class="ve-set"><label for="ve-fee">Commission</label><output id="ve-fee-now" for="ve-fee"></output><input type="range" id="ve-fee" min="0" max="10" step="0.5" /></div>
           <div class="ve-set is-line"><label for="ve-server" id="ve-server-in">Server, SOL a month</label><input type="number" id="ve-server" class="filter-search" min="0" max="10000" step="0.1" inputmode="decimal" placeholder="not counted" /></div>
+          <p class="ve-from" id="ve-from" hidden></p>
           <div id="ve-out" aria-live="polite"></div>
           <p class="ve-price" id="ve-price" hidden></p>
         </div>
@@ -132,6 +134,10 @@ import { earningsOf, incomeAt, priceOf, solText, stakeNeeded, usdText } from '..
 import { fmt, plural } from '../lib/formatters.js';
 import { esc } from '../lib/ui.js';
 import { startAutoRefresh } from '../lib/refresh.js';
+import { MONTH, serversOf } from '../lib/costs.js';
+import { listenServers, notMine, priceField, priceHint, serverTip, standsAt } from '../lib/server-fields.js';
+import { providerMark } from '../lib/places.js';
+import { icon } from '../lib/icons.js';
 import { followedIn, initFollow } from '../lib/follow.js';
 import { dayText } from '../lib/history.js';
 import { lineChart } from '../lib/line-chart.js';
@@ -148,13 +154,19 @@ const $ = (id) => document.getElementById(id), at = new URLSearchParams(location
 // the stake goes by the same share with every step: 1,000 SOL at the left end, 10 million at the right
 const stakeAt = (step) => { const v = 1000 * 10 ** (step / 30), unit = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / unit) * unit; }, stepOf = (sol) => Math.max(0, Math.min(120, Math.round(30 * Math.log10(sol / 1000))));
 const number = (key, low, high, usual) => { const v = Number(at.get(key)); return at.has(key) && v >= low && v <= high ? v : usual; };
-const s = { sum: null, survival: null, income: null, axis: null, cards: null, since: null, rows: [], id: at.get('id'), stake: number('stake', 1000, 1e7, 100000), fee: number('fee', 0, 10, 5), server: number('server', 0, 10000, 0), usd: number('usd', 0, 1e6, 0) };
+const s = { sum: null, survival: null, income: null, axis: null, cards: null, since: null, rows: [], id: at.get('id'), stake: number('stake', 1000, 1e7, 100000), fee: number('fee', 0, 10, 5), server: number('server', 0, 10000, 0), usd: number('usd', 0, 1e6, null) };
 const face = (r, size) => logoHtml(r, size), nameOf = (r) => cardName({ name: r.name, vote: r.vote_account, identity: r.identity_pubkey }), solOf = (r) => (r.activated_stake_lamports || 0) / 1e9;
 const short = (v) => solShort(v).replace('.0', ''), pct = (v) => `${Number(v.toFixed(2))}%`, pct1 = (v) => `${Math.round(v)}%`, signed = (v) => `${v < 0 ? '-' : '+'}${solText(Math.abs(v))}`;
 const price = () => priceOf(s.sum)?.value, inUsd = (sol) => (price() ? usdText(sol * price()) : ''), plus = (text) => (text.startsWith('-') ? text : `+${text}`);
-/** What the server costs in a month, in SOL: people pay for it in dollars, so with a price it is asked for in dollars. */
-const serverSol = () => (s.usd && price() ? s.usd / price() : s.server);
-const metrics = () => s.sum?.metrics?.earnings, days = () => s.sum?.metrics?.rewards?.epoch_days || 1.08, chosen = () => (s.id ? s.rows.find(r => r.vote_account === s.id || r.identity_pubkey === s.id) : null);
+const metrics = () => s.sum?.metrics?.earnings, days = () => s.sum?.metrics?.rewards?.epoch_days || 1.08, chosen = () => (s.id ? s.rows.find(r => r.vote_account === s.id || r.identity_pubkey === s.id) : null), inMonth = () => MONTH / days();
+/** The servers of a validator at the prices of its page: what the operator has put in there, else a guess. Without the price of SOL there is nothing to take them off from. */
+const servers = (r) => (r && price() ? serversOf(r) : null);
+/** What the servers in the calculator cost in a month, in dollars: what was typed in (s.usd), else those of the chosen validator. */
+const usdNow = () => s.usd ?? servers(chosen())?.usd ?? 0;
+/** The same in SOL: people pay for it in dollars, so with a price it is asked for in dollars. */
+const serverSol = () => (price() ? usdNow() / price() : s.server);
+/** What an average epoch leaves a validator: after the ticket, and after its servers where their price can be counted in SOL. */
+const leftOf = (r, e) => e.net - (servers(r) ? servers(r).usd / price() / inMonth() : 0);
 
 function words() {
   const slots = slotsOf(wordsOf('/validator-earnings/', { summary: s.sum, survival: s.survival, income: s.income, axis: s.axis, cards: s.cards }));
@@ -164,8 +176,8 @@ function words() {
 /** The parts of an income side by side, the ticket and the server as marks. */
 function barHtml(parts, marks) {
   const income = parts.reduce((a, p) => a + p[1], 0), top = Math.max(income, ...marks.map(m => m[1])) * 1.04 || 1;
-  return `<div class="ve-bar" role="img" aria-label="${esc(`${parts.map(([name, v]) => `${solText(v)} SOL ${name}`).join(', ')}; ${marks.map(([name, v]) => `${name} ${solText(v)} SOL`).join(', ')}`)}"><div>${parts.map(([, v, k]) => `<i class="is-${k}" style="width:${((100 * v) / top).toFixed(2)}%"></i>`).join('')}</div>${marks.map(([name, v]) => `<u style="left:${((100 * v) / top).toFixed(2)}%"><span>${name}</span></u>`).join('')}</div>
-    <ul class="rw-key">${parts.map(([name, v, k]) => `<li><i class="is-${k}"></i><b>${solText(v)}</b> ${name}</li>`).join('')}</ul>`;
+  return `<div class="ve-bar" role="img" aria-label="${esc(`${parts.map(([name, v]) => `${solText(v)} SOL ${name}`).join(', ')}; ${marks.map(([name, v]) => `${name} ${solText(v)} SOL`).join(', ')}`)}"><div>${parts.map(([, v, k]) => `<i class="is-${k}" style="width:${((100 * v) / top).toFixed(2)}%"></i>`).join('')}</div>${marks.map(([name, v]) => `<u${v / top > 0.86 ? ' class="is-end"' : ''} style="left:${((100 * v) / top).toFixed(2)}%"><span>${name}</span></u>`).join('')}</div>
+    <ul class="rw-key">${parts.length > 1 ? `<li class="is-sum"><b>${solText(income)}</b> earned</li>` : ''}${parts.map(([name, v, k]) => `<li><i class="is-${k}"></i><b>${solText(v)}</b> ${name}</li>`).join('')}</ul>`;
 }
 
 function calculator() {
@@ -173,15 +185,18 @@ function calculator() {
   $('ve-stake').value = String(stepOf(s.stake)); $('ve-fee').value = String(s.fee);
   $('ve-stake-now').textContent = `${fmt(s.stake)} SOL`; $('ve-fee-now').textContent = pct(s.fee);
   for (const id of ['ve-stake', 've-fee']) { const e = $(id); e.style.setProperty('--at', `${(100 * (e.value - e.min)) / (e.max - e.min)}%`); e.setAttribute('aria-valuetext', $(`${id}-now`).textContent); }
-  if (price() && s.server && !s.usd) { s.usd = Math.round(s.server * price()); s.server = 0; }
-  $('ve-server-in').textContent = price() ? 'Server, $ a month' : 'Server, SOL a month'; $('ve-server').step = price() ? '1' : '0.1'; $('ve-server').max = price() ? '1000000' : '10000';
-  if (document.activeElement !== $('ve-server')) $('ve-server').value = (price() ? s.usd : s.server) ? String(price() ? s.usd : s.server) : '';
-  const income = incomeAt(per, s.stake, s.fee), inMonth = 30.44 / days(), server = serverSol() / inMonth, left = income - m.ticket_sol - server;
+  if (price() && s.server && s.usd == null) { s.usd = Math.round(s.server * price()); s.server = 0; }
+  const mine = s.usd == null ? servers(chosen()) : null, many = mine?.rows.length > 1, what = many ? 'servers' : 'server', shown = price() ? usdNow() : s.server;
+  $('ve-server-in').textContent = `${many ? 'Servers' : 'Server'}, ${price() ? '$' : 'SOL'} a month`; $('ve-server').step = price() ? '1' : '0.1'; $('ve-server').max = price() ? '1000000' : '10000';
+  if (document.activeElement !== $('ve-server')) $('ve-server').value = shown || mine ? String(shown) : '';
+  $('ve-from').hidden = !mine;
+  if (mine) $('ve-from').textContent = mine.own === mine.rows.length ? `What you pay for the ${what} of ${nameOf(chosen())}.` : `Our guess for the ${what} of ${nameOf(chosen())}. Type in what you pay.`;
+  const income = incomeAt(per, s.stake, s.fee), month = inMonth(), server = serverSol() / month, left = income - m.ticket_sol - server;
   const parts = [['commission', k * per.inflation_sol * s.fee / 100, 'fee'], ['blocks', k * per.blocks_sol, 'kept'], ['other', k * per.others_sol, 'missed']].filter(([, v]) => v >= 0.005);
   const need = stakeNeeded(per, m.ticket_sol + server, s.fee);
-  $('ve-out').innerHTML = `<div class="rw-big ${left >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(left)} SOL${price() ? `<small>${plus(inUsd(left))}</small>` : ''}</b><span>an epoch after the ticket${server ? ' and the server' : ''}, about ${signed(left * inMonth)} SOL${price() ? ` or ${inUsd(left * inMonth)}` : ''} a month</span></div>
-    ${barHtml(parts, server ? [['ticket', m.ticket_sol], ['with the server', m.ticket_sol + server]] : [['ticket', m.ticket_sol]])}
-    <p>With a commission of ${pct(s.fee)} it takes about <b>${fmt(Math.round(need / 100) * 100)} SOL</b> of stake to cover ${server ? 'both' : 'the ticket'}.</p>`;
+  $('ve-out').innerHTML = `<div class="rw-big ${left >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(left)} SOL${price() ? `<small>${plus(inUsd(left))}</small>` : ''}</b><span>an epoch after ${server ? `ticket and ${what}` : 'the ticket'}, about ${signed(left * month)} SOL${price() ? ` or ${inUsd(left * month)}` : ''} a month</span></div>
+    ${barHtml(parts, server ? [['ticket', m.ticket_sol], [`with the ${what}`, m.ticket_sol + server]] : [['ticket', m.ticket_sol]])}
+    <p>With a commission of ${pct(s.fee)} it takes about <b>${fmt(Math.round(need / 100) * 100)} SOL</b> of stake to cover the ticket${server ? ` and the ${what}` : ''}.</p>`;
   const p = priceOf(s.sum); $('ve-price').hidden = !p;
   if (p) $('ve-price').textContent = `1 SOL is $${p.value.toFixed(2)}, by ${p.source} at ${p.at.slice(11, 16)} UTC.`;
 }
@@ -202,8 +217,11 @@ function answer() {
   const e = earningsOf(r, s.sum), who = `<div class="jp-who">${face(r, 44)}<div><a href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=mainnet-beta">${esc(nameOf(r))}</a><small>${solShort(solOf(r))} SOL of stake, commission ${r.commission == null ? 'not known' : pct(Number(r.commission))}</small></div></div>`;
   if (!e) { el.innerHTML = `${who}<p>It has voted for less than three epochs, so there is nothing to count yet.</p>`; return; }
   const kind = { 'commission on staking rewards': ['commission', 'fee'], 'fees of the transactions in its blocks': ['blocks', 'kept'], 'its part of the tips of Jito': ['tips of Jito', 'tips'], 'the subsidy of Jito for running BAM': ['subsidy for BAM', 'bam'] };
-  el.innerHTML = `${who}<div class="rw-big ${e.net >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(e.net)} SOL${price() ? `<small>${plus(inUsd(e.net))}</small>` : ''}</b><span>an epoch after the ticket: ${solText(e.income)} earned, ${String(e.ticket)} paid. In a month about ${signed((e.net * 30.44) / days())} SOL${price() ? ` or ${inUsd((e.net * 30.44) / days())}` : ''}</span></div>
-    ${barHtml(e.parts.map(([name, v]) => [(kind[name] || ['other'])[0], v, (kind[name] || [0, 'missed'])[1]]), [['ticket', e.ticket]])}<p>An average epoch of the last ${e.epochs}. The server is not in it.</p>`;
+  const own = servers(r), left = leftOf(r, e), month = left * inMonth(), what = own?.rows.length > 1 ? 'servers' : 'server';
+  el.innerHTML = `${who}<div class="rw-big ${left >= 0 ? 'is-good' : 'is-bad'}"><b>${signed(left)} SOL${price() ? `<small>${plus(inUsd(left))}</small>` : ''}</b><span>an epoch after ${own ? `ticket and ${what}` : 'the ticket'}, about ${signed(month)} SOL${price() ? ` or ${inUsd(month)}` : ''} a month</span></div>
+    ${barHtml(e.parts.map(([name, v]) => [(kind[name] || ['other'])[0], v, (kind[name] || [0, 'missed'])[1]]), own?.usd ? [['ticket', e.ticket], [`with the ${what}`, e.income - left]] : [['ticket', e.ticket]])}
+    ${own ? `<ul class="sv-list">${own.rows.map(c => `<li${c.no ? ' class="is-no"' : ''}><span class="in-mark" data-tip="${esc(serverTip(c, own))}">${c.place && !c.no ? providerMark(c.place.provider, s.sum) : icon('validator', 18)}</span><span><span data-tip="${esc(serverTip(c, own))}">${c.name}</span> ${notMine(c)}<em>${standsAt(c)}</em></span>${priceField(c)}</li>`).join('')}</ul><p class="in-hint">${priceHint(own)}</p>` : ''}
+    <p class="in-hint">An average of the last ${e.epochs} epochs.${own ? '' : ' The server is not in it.'} <a href="/validator/?id=${encodeURIComponent(r.vote_account)}&cluster=mainnet-beta#v-income-card">Every epoch, with the fees of its stake pools</a></p>`;
 }
 
 const sizeName = (b) => `${b.to_sol == null ? `over ${short(b.from_sol)}` : b.from_sol ? `${short(b.from_sol)} to ${short(b.to_sol)}` : `under ${short(b.to_sol)}`} SOL`;
@@ -254,19 +272,19 @@ function everybody() {
 
 function address() {
   const u = new URL(location.href), put = (key, v, usual) => { if (v && v !== usual) u.searchParams.set(key, String(v)); else if (v === 0 && usual) u.searchParams.set(key, '0'); else u.searchParams.delete(key); };
-  put('id', s.id, null); put('stake', s.stake, 100000); put('fee', s.fee, 5); put('server', s.server, 0); put('usd', s.usd, 0);
+  put('id', s.id, null); put('stake', s.stake, 100000); put('fee', s.fee, 5); put('server', s.server, 0); if (s.usd == null) u.searchParams.delete('usd'); else u.searchParams.set('usd', String(s.usd));
   history.replaceState(history.state, '', u);
 }
 /** The calculator starts from the chosen validator, where its figures fit the sliders. */
 function startFrom(r) {
   if (r && solOf(r) >= 1000 && (r.commission ?? 0) <= 10) { s.stake = Math.min(1e7, stakeAt(stepOf(solOf(r)))); s.fee = Math.round((r.commission ?? 0) * 2) / 2; }
 }
-function choose(vote) { s.id = vote; $('ve-q').value = ''; startFrom(chosen()); address(); answer(); calculator(); }
+function choose(vote) { s.id = vote; s.usd = null; s.server = 0; $('ve-q').value = ''; startFrom(chosen()); address(); answer(); calculator(); }
 function find(q) {
   const t = q.toLowerCase();
   if (!t) return [];
   const fit = (r) => { const n = nameOf(r).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : t.length > 2 && [r.vote_account, r.identity_pubkey].some(k => k?.toLowerCase().startsWith(t)) ? 3 : 9; };
-  return s.rows.map(r => [fit(r), r]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || solOf(b[1]) - solOf(a[1])).slice(0, 7).map(([, r]) => { const e = earningsOf(r, s.sum); return { item: r.vote_account, html: `${face(r, 24)}<span>${esc(nameOf(r))}</span><small>${e ? `${signed(e.net)} SOL` : 'new'}</small>` }; });
+  return s.rows.map(r => [fit(r), r]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0] || solOf(b[1]) - solOf(a[1])).slice(0, 7).map(([, r]) => { const e = earningsOf(r, s.sum); return { item: r.vote_account, html: `${face(r, 24)}<span>${esc(nameOf(r))}</span><small>${e ? `${signed(leftOf(r, e))} SOL` : 'new'}</small>` }; });
 }
 const box = suggest($('ve-q'), { label: 'Validators', find, take: choose });
 function picks() {
@@ -275,9 +293,10 @@ function picks() {
   el.innerHTML = mine.length ? `<span>You follow</span>${mine.map(r => `<button type="button" data-vote="${esc(r.vote_account)}">${face(r, 18)}${esc(nameOf(r))}</button>`).join('')}` : '';
 }
 $('ve-picks').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.vote; if (v) choose(v); });
+listenServers($('ve-answer'), chosen, () => { answer(); calculator(); });
 $('ve-stake').addEventListener('input', (e) => { s.stake = stakeAt(Number(e.target.value)); address(); calculator(); });
 $('ve-fee').addEventListener('input', (e) => { s.fee = Number(e.target.value); address(); calculator(); });
-$('ve-server').addEventListener('input', (e) => { const v = Number(e.target.value); if (price()) { s.usd = v > 0 && v <= 1e6 ? v : 0; s.server = 0; } else s.server = v > 0 && v <= 10000 ? v : 0; address(); calculator(); });
+$('ve-server').addEventListener('input', (e) => { const v = Number(e.target.value); if (price()) { s.usd = e.target.value.trim() && v >= 0 && v <= 1e6 ? v : null; s.server = 0; } else s.server = v > 0 && v <= 10000 ? v : 0; address(); calculator(); });
 
 async function load() {
   const [sum, data, survival, income, axis, cards] = await Promise.all([fetchSummary('mainnet-beta'), fetchValidators('mainnet-beta').catch(() => null), s.survival || loadIfAny('/epochs/mainnet-beta/survival.json'), s.income || loadIfAny('/epochs/mainnet-beta/income.json'), s.axis || loadIfAny('/epochs/mainnet-beta/series/axis.json'), loadIfAny('/current/mainnet-beta/cards.json')]);

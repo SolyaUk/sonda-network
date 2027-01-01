@@ -15,10 +15,10 @@ import { esc } from './ui.js';
 import { columnChart } from './column-chart.js';
 import { dayText, monthText, startsOf } from './history.js';
 import { priceOf, solText, usdText } from './earnings.js';
-import { MONTH, SERVER_PRICES, denyServer, keepServer, serversOf } from './costs.js';
+import { MONTH, SERVER_PRICES, serversOf } from './costs.js';
+import { listenServers, notMine, priceField, priceHint, serverTip, standsAt } from './server-fields.js';
 import { renderRings } from './charts.js';
 import { providerMark } from './places.js';
-import { count } from './share.js';
 import { onTaller, roomFor } from './one-screen.js';
 
 /** [key, name, color, columns of the file]: where the SOL comes from, in the order of the columns. */
@@ -147,13 +147,6 @@ function vsHtml(income, middle, peer) {
 }
 /** What has been taken off before the sum that is left. */
 const paidOf = (s) => (s.pools > 0.004 ? 'the tickets and the fees of pools' : 'the tickets');
-/** Why this server is here and what its price rests on, for the tooltip of its row. */
-function serverTip(row, servers) {
-  const price = row.own ? 'The price is yours' : row.key === 'main' && servers.list ? `The price list of ${servers.list.provider}: $${fmt(servers.list.usd)} a month` : 'The price is a guess';
-  const why = row.no || !row.place ? '' : row.key === 'testnet' ? 'The program of the Foundation asks for a node on testnet' : row.key === 'main' ? '' : servers.second?.kind === 'by_turns' ? 'It works on both by turns' : `Since May 2026 it went there ${plural(servers.second.times, 'time')}, so this is probably its spare server`;
-  return [why, price].filter(Boolean).join('\n');
-}
-const priceHint = (servers) => (servers.own || servers.no ? `What you put in stays in this browser. <button type="button" class="in-forget">Forget it</button>` : 'The prices are a guess. Put in what you really pay: it stays in this browser.');
 /** The shade of a cost: one orange, from strong to pale. */
 const SHADE = { tickets: 100, pools: 76, main: 58, spare: 44, testnet: 32 }, shade = (key) => `color-mix(in srgb, var(--status-warning) ${SHADE[key]}%, var(--bg-card))`, LEFT = 'color-mix(in srgb, var(--status-good) 55%, var(--bg-card))';
 const VIEWS = [['10', '10 epochs'], ['30', '30 epochs'], ['all', ''], ['months', 'By month']];
@@ -203,11 +196,6 @@ export async function renderIncome(el, record, summary) {
   // money that waits for somebody stands across the whole card, whatever time is chosen
   part('.in-claims').innerHTML = `${bam}${!dz ? '' : `${dzOld >= 0.5 ? `<p class="in-claim"><b>${usdText(dzOld)}</b> of DoubleZero waits for its former identity, ${esc(formerName(record.doublezero_pay))}. Only the key of that one can say where to pay it.</p>` : ''}${dz.waits - dzOld >= 0.5 && !dz.address ? `<p class="in-claim"><b>${usdText(dz.waits - dzOld)}</b> of DoubleZero waits: the validator has not said where to pay it.</p>` : ''}`}`;
 
-  const field = (c) => `<label><span>$</span><input class="in-price" data-k="${c.key}" type="text" inputmode="numeric" size="5" maxlength="7" autocomplete="off" placeholder="0" value="${c.usd || ''}" aria-label="${c.name}, dollars a month" /><span>/mo</span></label>`;
-  /** Where a server stands; and beside its name the way to say that it is another one, or to take that back. */
-  const stands = (c) => (c.no ? (c.key === 'main' ? 'another host' : 'not counted') : c.place ? `${esc(c.place.provider)}${c.place.city ? `, ${esc(c.place.city)}` : ''}` : c.key === 'spare' ? 'if there is one' : '');
-  const notMine = (c) => (c.no ? `<button type="button" class="in-not is-back" data-k="${c.key}" aria-label="${c.name}: undo">undo</button>` : c.place ? `<button type="button" class="in-not" data-k="${c.key}" aria-label="${c.name}: this one is not mine">not mine</button>` : '');
-
   /** What came in on the left, what was paid for it on the right, both as rings of one scale around what is left. s: a sum of epochs or a month; months: how much of a month it is; facts: what else there is to say. */
   function statement(s, months, when, ticket, facts) {
     const servers = serversOf(record), counted = price && s.net != null, solOf = (v) => (v * months) / price.value, came = SOURCES.filter(([k]) => s.parts[k] > 0.004 || (k === 'commission' && s.parts[k] != null)), of = shares(came.map(([k]) => s.parts[k]));
@@ -220,7 +208,7 @@ export async function renderIncome(el, record, summary) {
     part('.in-came').innerHTML = `<h3>Came in<b>${sol(s.income)} SOL</b></h3>
       <ul class="in-parts">${came.map(([k, name, color], i) => `<li data-ring="${k}"><span class="in-src" style="--c:${color}">${icon(PICTURE[k], 15)}</span><span>${name}</span><small>${of.some(Boolean) ? `${of[i] || (s.parts[k] > 0 ? '<1' : 0)}%` : ''}</small><b>${sol(s.parts[k])}</b></li>`).join('')}</ul><div class="in-facts">${facts}</div>`;
     part('.in-paid').innerHTML = !costs.length ? `<h3>Paid<b>not known</b></h3><p class="in-hint">What a validator pays for its votes is on record since Alpenglow, ${monthName(d.rows.find(r => r.cost != null)?.t ?? Date.UTC(2026, 9, 1))}. For days before it only what came in is known.</p>` : `<h3>Paid<b>${sol(out)} SOL</b></h3>
-      <ul class="in-parts is-paid">${costs.map(c => `<li data-ring="${c.key}"${c.no ? ' class="is-no"' : ''}><i style="background:${shade(c.of)}"></i><span class="in-mark"${c.tip ? ` data-tip="${esc(c.tip)}"` : ''}>${c.mark}</span><span>${c.tip ? `<span data-tip="${esc(c.tip)}">${c.name}</span>` : c.name}${c.price ? ` ${notMine(c)}<em>${stands(c)}</em>` : `<em>${c.note}</em>`}</span>${c.price ? field(c) : ''}<b>${c.v > 0.004 ? `-${sol(c.v)}` : '0'}</b></li>`).join('')}</ul>${counted ? `<p class="in-hint">${priceHint(servers)}</p>` : ''}`;
+      <ul class="in-parts is-paid">${costs.map(c => `<li data-ring="${c.key}"${c.no ? ' class="is-no"' : ''}><i style="background:${shade(c.of)}"></i><span class="in-mark"${c.tip ? ` data-tip="${esc(c.tip)}"` : ''}>${c.mark}</span><span>${c.tip ? `<span data-tip="${esc(c.tip)}">${c.name}</span>` : c.name}${c.price ? ` ${notMine(c)}<em>${standsAt(c)}</em>` : `<em>${c.note}</em>`}</span>${c.price ? priceField(c) : ''}<b>${c.v > 0.004 ? `-${sol(c.v)}` : '0'}</b></li>`).join('')}</ul>${counted ? `<p class="in-hint">${priceHint(servers)}</p>` : ''}`;
     return counted ? servers : null;
   }
   function draw() {
@@ -283,25 +271,7 @@ export async function renderIncome(el, record, summary) {
     a.href = URL.createObjectURL(new Blob([incomeCsv(seen.rows, seen.monthly)], { type: 'text/csv' })); a.download = `${nameOf(record).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'validator'}-income-${ends.join('-to-')}.csv`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
-  el.addEventListener('input', (e) => {
-    if (!e.target.matches('.in-price')) return;
-    const v = Number(e.target.value.replace(/[^\d.]/g, '')), at = e.target.selectionStart, k = e.target.dataset.k;
-    if (!/\d/.test(e.target.value) || !(v <= 1e6)) return;
-    keepServer(record.vote_account, k, Math.round(v)); draw();
-    const again = el.querySelector(`.in-price[data-k="${k}"]`); again?.focus({ preventScroll: true }); again?.setSelectionRange(Math.min(at, again.value.length), Math.min(at, again.value.length));
-  });
-  // an empty field is the wish to have the first number back
-  el.addEventListener('change', (e) => { if (e.target.matches('.in-price') && !/\d/.test(e.target.value)) { keepServer(record.vote_account, e.target.dataset.k, null); draw(); } });
-  el.addEventListener('click', (e) => {
-    if (e.target.closest('.in-forget')) { keepServer(record.vote_account, null, null); draw(); el.querySelector('.in-price')?.focus({ preventScroll: true }); return; }
-    const b = e.target.closest('.in-not');
-    if (!b) return;
-    // a guess of ours that an operator says is wrong is worth knowing: which of the servers and where it stands, nothing else
-    const k = b.dataset.k, back = b.classList.contains('is-back'), row = serversOf(record).rows.find(x => x.key === k);
-    if (!back) count('Not my server', { server: k, host: [row?.place?.provider, row?.place?.city].filter(Boolean).join(', ') || 'not known' });
-    denyServer(record.vote_account, k, !back); draw();
-    el.querySelector(`.in-not[data-k="${k}"]`)?.focus({ preventScroll: true });
-  });
+  listenServers(el, () => record, draw);
   onTaller(draw);
   draw();
   return true;
