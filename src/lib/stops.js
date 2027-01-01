@@ -40,6 +40,21 @@ export function timesDown(now = Date.now()) {
   return [`[[${SAID[rows.length] ?? fmt(rows.length)} times]] since the launch in March 2020, for [[${Math.round(minutes / 60)} hours]] in all: ${share.toFixed(2)}% of the time.`, `The last time was on ${longText(last)}.`, ...(said ? [`${said.replace(/^i/, 'I')} it did not stop once.`] : [])];
 }
 
+/** [[year, stops, is it still running], ...] since the launch. */
+export function stopsByYear(now = Date.now()) {
+  const last = new Date(now).getUTCFullYear(), by = new Map(Array.from({ length: last - 2019 }, (_, i) => [2020 + i, 0]));
+  for (const r of archive(now).rows) { const y = new Date(at(r.from)).getUTCFullYear(); by.set(y, (by.get(y) || 0) + 1); }
+  return [...by].map(([y, n]) => [y, n, y === last]);
+}
+const few = (n) => (n ? (SAID[n] ?? fmt(n)).toLowerCase() : 'none');
+/** "By year: one in 2020, ... and none so far in 2027." */
+export function byYearText(now = Date.now()) {
+  const list = stopsByYear(now).map(([y, n, open]) => `${few(n)}${open ? ' so far' : ''} in ${y}`);
+  return `By year: ${list.slice(0, -1).join(', ')} and ${list.at(-1)}.`;
+}
+/** The same to look at: a dot for every stop above its year. */
+export const byYearHtml = (now = Date.now()) => stopsByYear(now).map(([y, n, open]) => `<li${n ? '' : ' class="is-none"'} data-tip="${n ? `${few(n).replace(/^./, c => c.toUpperCase())} ${n === 1 ? 'stop' : 'stops'}` : 'No stop'} in ${y}${open ? ' so far' : ''}"><span>${n ? '<i></i>'.repeat(Math.min(n, 6)) : '0'}</span><b>${y}</b></li>`).join('');
+
 /** The list as a picture for openShare(): how long the chain ran before every stop, and until now. */
 export function stopsPicture() {
   const { rows, running, minutes, longest, last } = archive(), hours = Math.round(minutes / 60);

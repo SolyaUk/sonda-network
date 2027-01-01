@@ -1,7 +1,7 @@
 /** Every stop of mainnet as rows for a table: /outages.csv, /outages.md. The same facts as /outages.json. */
 import { CHECKED, CLOSE_CALLS, LAUNCH, STOPS } from '../data/mainnet-outages.js';
 import { longDate } from './history.js';
-import { DOWN, timesDown } from './stops.js';
+import { byYearText, DOWN, timesDown } from './stops.js';
 
 /** 304 -> "5 h 4 min", 360 -> "6 h", 31 -> "31 min" */
 const spell = (m) => (m == null ? '' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`), utc = (t) => (t ? t.replace(/Z$/, '').replace('T', ' ') : '');
@@ -14,5 +14,5 @@ export function csv() { const all = [...stops, ...close], keys = Object.keys(all
 
 const table = (rows) => `| ${COLUMNS.map(c => c[1]).join(' | ')} |\n|${COLUMNS.map(() => '---').join('|')}|\n${rows.map(r => `| ${COLUMNS.map(([k]) => (k === 'source' ? `[${r.source}](${r.source_url})` : String(r[k] || '').replace(/\|/g, '\\|'))).join(' | ')} |`).join('\n')}`;
 export function markdown() {
-  return `# Solana outage history: every stop of mainnet\n\n## ${DOWN}\n\n${timesDown().join(' ').replace(/\[\[|\]\]/g, '')}\n\n## Every stop since the launch\n\nMainnet was launched on ${longDate(LAUNCH)}. The list was last compared with the public reports on ${longDate(CHECKED)}.\n\n${table(stops)}\n\n## Close calls\n\nDays when a large part of the stake was gone and the chain went on.\n\n${table(close)}\n\nWeeks of congestion, as in January 2022, are not in the list: blocks went on. The state of all clusters now: https://sonda.network/outages/\n\nSource: SONDA (https://sonda.network). The same as a table: https://sonda.network/outages.csv, as JSON: https://sonda.network/outages.json\n`;
+  return `# Solana outage history: every stop of mainnet\n\n## ${DOWN}\n\n${timesDown().join(' ').replace(/\[\[|\]\]/g, '')} ${byYearText()}\n\n## Every stop since the launch\n\nMainnet was launched on ${longDate(LAUNCH)}. The list was last compared with the public reports on ${longDate(CHECKED)}.\n\n${table(stops)}\n\n## Close calls\n\nDays when a large part of the stake was gone and the chain went on.\n\n${table(close)}\n\nWeeks of congestion, as in January 2022, are not in the list: blocks went on. The state of all clusters now: https://sonda.network/outages/\n\nSource: SONDA (https://sonda.network). The same as a table: https://sonda.network/outages.csv, as JSON: https://sonda.network/outages.json\n`;
 }

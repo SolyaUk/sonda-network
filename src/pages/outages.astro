@@ -9,7 +9,7 @@ import { fmt } from '../lib/formatters.js';
 import { spanText } from '../lib/status.js';
 import { CHECKED, CLOSE_CALLS, LAUNCH } from '../data/mainnet-outages.js';
 import { dateText, longDate } from '../lib/history.js';
-import { archive, DOWN, timesDown } from '../lib/stops.js';
+import { archive, byYearHtml, byYearText, DOWN, timesDown } from '../lib/stops.js';
 import { dataset, ldText } from '../lib/structured.js';
 import '../styles/page.css';
 import '../styles/history.css';
@@ -17,7 +17,7 @@ import '../styles/outages.css';
 import '../styles/closest.css';
 import '../styles/share.css';
 
-const { rows, last, running, longest } = archive(), down = timesDown().join(' ').replace(/\[\[(.+?)\]\]/g, '<b>$1</b>');
+const { rows, last, running, longest } = archive(), down = timesDown().slice(0, 2).join(' ').replace(/\[\[(.+?)\]\]/g, '<b>$1</b>');
 const time = (t) => new Date(t).toISOString().slice(11, 16), lastDay = longDate(last);
 const OPEN = dataset({
   name: 'Every stop of Solana mainnet since 2020', about: 'When Solana mainnet stopped making or finalizing blocks since its launch in March 2020: the start and the end of every stop, its length, the cause and the official report, and the outages that came close to one.',
@@ -49,8 +49,10 @@ const out = (url) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noope
 
     <section class="story h-card ou-stops" id="stops">
       <div class="story-header"><div class="h-name"><h2 class="story-title">Solana outage history: every stop since the launch</h2><span class="story-tag cluster-tag">Mainnet</span></div><button type="button" class="share-btn" id="ou-share" hidden></button></div>
-      <h3 class="ou-ask">{DOWN}</h3>
-      <p class="h-lead" id="ou-times" set:html={down} />
+      <div class="ou-how">
+        <div><h3 class="ou-ask">{DOWN}</h3><p class="h-lead" id="ou-times" set:html={down} /></div>
+        <div class="ou-by"><p class="ou-ask" aria-hidden="true">Stops by year</p><ol class="ou-years" id="ou-years" aria-hidden="true" set:html={byYearHtml()} /><p class="sr-only" id="ou-years-text">{byYearText()}</p></div>
+      </div>
       <table class="ou-table" style={`--max:${longest}`}>
         <thead><tr><th>Date, UTC</th><th>Stopped for</th><th>What happened</th><th>Ran before it</th></tr></thead>
         <tbody>
@@ -135,7 +137,7 @@ import { haltedFor, liveState, RESTART_STAKE_PCT, spanText } from '../lib/status
 import { dateText, longDate } from '../lib/history.js';
 import { closest, closestSays } from '../lib/closest.js';
 import { closestPicture, drawClosest } from '../lib/closest-view.js';
-import { addSeen, archive, fetchHalts, skippedView, stopsPicture, testLead, testRows, timesDown } from '../lib/stops.js';
+import { addSeen, archive, byYearHtml, byYearText, fetchHalts, skippedView, stopsPicture, testLead, testRows, timesDown } from '../lib/stops.js';
 
 const seen = new Map();
 const w = window;
@@ -202,7 +204,8 @@ async function drawSeen() {
     const { rows } = archive();
     document.querySelector('.ou-table .is-now').insertAdjacentHTML('afterend', rows.slice(0, fresh).map(r => `<tr class="is-seen"><td class="ou-when">${dateText(r.from)}<small>${new Date(r.from).toISOString().slice(11, 16)} - ${new Date(r.to).toISOString().slice(11, 16)}</small></td><td class="ou-long">${spanText(r.minutes)}</td><td class="ou-why">Seen by SONDA. There is no report here yet.</td><td class="ou-ran"><span style="--d:${r.days}"><i></i><b>${fmt(r.days)} days</b></span></td></tr>`).join(''));
     document.querySelector('.ou-table .is-now .ou-why').textContent = '';
-    document.getElementById('ou-times').innerHTML = timesDown().join(' ').replace(/\[\[(.+?)\]\]/g, '<b>$1</b>');
+    document.getElementById('ou-times').innerHTML = timesDown().slice(0, 2).join(' ').replace(/\[\[(.+?)\]\]/g, '<b>$1</b>');
+    document.getElementById('ou-years').innerHTML = byYearHtml(); document.getElementById('ou-years-text').textContent = byYearText();
   }
   drawLead();
   drawSkipped(main);

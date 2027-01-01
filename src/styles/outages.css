@@ -32,7 +32,18 @@
 .ou-stops { margin-bottom: 1rem; }
 h2.story-title { margin: 0; }
 .ou-ask { margin: 0.2rem 0 0.25rem; font-size: 0.86rem; font-weight: 500; color: var(--text-secondary); }
-#ou-times { max-width: 62rem; margin-bottom: 0.8rem; }
+/* the answer, and next to it how many there were in every year */
+.ou-how { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2.5rem; margin-bottom: 0.8rem; }
+.ou-how > div:first-child { flex: 0 1 44rem; }
+#ou-times { margin-bottom: 0; }
+.ou-by { position: relative; flex: none; }
+.ou-by .ou-ask { text-align: right; }
+.ou-years { display: flex; margin: 0; padding: 0; list-style: none; font-family: var(--font-mono); text-align: center; }
+.ou-years li { width: 2.9rem; cursor: help; }
+.ou-years span { display: flex; flex-direction: column-reverse; align-items: center; gap: 3px; height: 33px; }
+.ou-years i { width: 9px; height: 9px; border-radius: 50%; background: var(--status-warning); }
+.ou-years .is-none span { font-size: 0.8rem; font-weight: 600; line-height: 1; color: var(--status-good); }
+.ou-years b { display: block; margin-top: 0.3rem; padding-top: 0.25rem; border-top: 1px solid var(--border-accent); font-size: 0.7rem; font-weight: 500; color: var(--text-muted); }
 .ou-table { width: 100%; border-collapse: collapse; }
 .ou-table th { padding: 0 0.9rem 0.5rem 0; font-family: var(--font-mono); font-size: 0.62rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; color: var(--text-muted); white-space: nowrap; }
 .ou-table td { padding: 0.75rem 0.9rem 0.75rem 0; vertical-align: top; border-top: 1px solid var(--border); font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
@@ -94,7 +105,13 @@ h2.story-title { margin: 0; }
 .ts-row .ou-name { font-size: 0.86rem; font-weight: 500; }
 .ts-row b { font-family: var(--font-mono); font-size: 0.84rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
 
-@media (max-width: 1000px) { .ou-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) {
+  .ou-two { grid-template-columns: minmax(0, 1fr); }
+  .ou-how { flex-direction: column; align-items: stretch; }
+  .ou-how > div:first-child { flex: none; }
+  .ou-by .ou-ask { text-align: left; }
+  .ou-years li { flex: 1 1 0; width: auto; }
+}
 @media (max-width: 900px) { .ou-now { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .ou-lead { font-size: 1.12rem; }
@@ -123,4 +140,4 @@ h2.story-title { margin: 0; }
 }
 @media (max-width: 760px) { .sk-row { grid-template-columns: minmax(0, 1fr) auto auto; } .sk-row .ou-why { grid-column: 1 / -1; } }
 @media (max-width: 370px) { .ou-when small { display: block; margin-left: 0; } }
-@media (forced-colors: active) { .sk-bars i { forced-color-adjust: none; } }
+@media (forced-colors: active) { .sk-bars i, .ou-years i { forced-color-adjust: none; } }
